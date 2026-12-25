@@ -95,6 +95,38 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   for (const off of jest.mocked(audio.onInput).mock.results) expect(off.value).toHaveBeenCalledTimes(1);
 });
 
+test('the monitor separates sent bytes from received events and keeps logging while collapsed', async () => {
+  const ui = await render(<DeveloperTools />);
+  await press('Developer tools');
+  await press('Fake MIDI');
+  await press('Connect simulator');
+  await press('Send C4');
+  await advance(256);
+  expect(screen.getByText('No input received yet')).toBeVisible();
+  await press('Sent bytes');
+  expect(screen.getByText(/0:01\.000 Fake MIDI · 3 bytes\s+90 3C 64/)).toBeVisible();
+  expect(screen.getByText(/0:01\.000 Fake MIDI · 3 bytes\s+80 3C 00/)).toBeVisible();
+  await press('Received events');
+  const receive = jest.mocked(audio.onInput).mock.calls[0][0];
+  const event = { source: 'midi', midiNote: 62, noteName: 'D4', channel: 0, confidence: 1 } as const;
+  receive({ ...event, id: 'down', eventType: 'note_on', timestampMs: 61_025, velocity: 97 });
+  await advance(32);
+  expect(screen.getByText('1:01.025 Fake MIDI NOTE_ON D4 62 v97 ch1')).toBeVisible();
+  await press('Collapse event history');
+  receive({ ...event, id: 'up', eventType: 'note_off', timestampMs: 61_245, velocity: 0 });
+  await advance(32);
+  expect(screen.queryByText(/Fake MIDI NOTE_/)).toBeNull();
+  await press('Expand event history');
+  const lines = screen.getAllByText(/Fake MIDI NOTE_/);
+  expect(lines[0]).toHaveTextContent('1:01.245 Fake MIDI NOTE_OFF D4 62 v0 ch1');
+  expect(lines[1]).toHaveTextContent('1:01.025 Fake MIDI NOTE_ON D4 62 v97 ch1');
+  await press('Clear event history');
+  expect(screen.queryByText(/Fake MIDI NOTE_/)).toBeNull();
+  await press('Sent bytes');
+  expect(screen.getByText('No packets sent yet')).toBeVisible();
+  await ui.unmount();
+});
+
 test('Velocity stays outside the scrolling commands and changes the MIDI bytes across a resize', async () => {
   const previous = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
   const ui = await render(<DeveloperTools />);
@@ -102,9 +134,9 @@ test('Velocity stays outside the scrolling commands and changes the MIDI bytes a
     await press('Developer tools');
     await press('Fake MIDI');
     await press('Connect simulator');
-    for (const [width, height, direction] of [[436, 966, 'column'], [1280, 800, 'row'], [800, 1280, 'row'],
-      [960, 600, 'row'], [420, 800, 'column']] as const) {
-      await act(() => Dimensions.set({ window: { width, height, scale: 2, fontScale: 1 } }));
+    for (const [width, height, direction, fontScale] of [[436, 966, 'column', 1], [1280, 800, 'row', 1], [800, 1280, 'row', 1],
+      [960, 600, 'row', 1], [420, 800, 'column', 1], [320, 568, 'column', 2], [568, 320, 'row', 2]] as const) {
+      await act(() => Dimensions.set({ window: { width, height, scale: 2, fontScale } }));
       expect(ui.getByTestId('lab-layout')).toHaveStyle({ flexDirection: direction });
       expect(within(ui.getByTestId('lab-commands')).queryByTestId('lab-velocity')).toBeNull();
       const controls = within(ui.getByTestId('lab-velocity'));

@@ -1,9 +1,40 @@
 # KeyFlow engineering status
 
 This is an evidence log, not a claim of release readiness. The user’s primary
-setup is an Android tablet in landscape with a piano. The functional pass takes
-precedence over a visual redesign. Phases 0-9 below are dated development
-history, including failures and checks that were unavailable at the time.
+setup is an Android tablet in landscape with a piano. Phases 0-9 below are
+dated development history, including failures and checks that were unavailable
+at the time. Hardware results predate the Studio redesign.
+
+## KeyFlow Studio - visual and interaction pass
+
+- **Audit and shared system:** [UI/UX audit](docs/UI_UX_AUDIT.md). All 11
+  original views were captured on [the hosted test AVD](https://github.com/om306316/pianoteach/actions/runs/51826456358)
+  at `dff42fa` (same client as `d4ca29e`) for a matched comparison.
+  The Android sans type scale, high contrast and
+  reduced-motion preferences, adaptive rail, accessible selection states and
+  score-derived Phraseprint artwork are shared across the existing client.
+- **Student screens:** Home prioritizes the actual checkpoint or suggested
+  lesson. The roadmap preserves its curriculum and unlock rules; Library
+  uses local content for suggestions and collections. A piece can open in
+  a selected practice view without changing the saved default or the grade.
+  The microphone and physical-device experiment is paused, not part of this
+  UI pass. Only the disposable hosted test AVD is used for Android captures.
+- **Practice:** The shared rail, responsive stand, optional two-octave
+  window and four synchronized views use the same key geometry and lesson
+  clock. Strike effects observe evaluated events, not guessed timing.
+  Changing display options does not restart the lesson. Actual tempo, part
+  or loop changes require an explicit restart.
+- **Results and insights:** Completion separates scored notes from unavailable
+  and inapplicable parts. Progress offers 7- and 30-day windows, compares
+  weighted totals, and explains which day receives a saved run.
+- **Import and diagnostics:** The four formats share a staged import with
+  real PDF page progress, draft review and corrections. Input diagnostics
+  and the MIDI lab's timestamped event and packet views are debug-only.
+- **Host integration:** TypeScript, ESLint, 155 host tests, 5 MIDI replays,
+  7 worker tests and 77 mounted UI cases passed. An initial missed-note
+  check found the large-text score had lost the accessible progress role.
+  The score exposes the same value on both layouts; the rerun covers both.
+  These are not Android rendering or acoustic observations.
 
 ## Functional acceptance checklist
 

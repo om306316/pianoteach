@@ -1,19 +1,21 @@
 import { requireOptionalNativeModule } from 'expo';
+import { AudioLines, Minus, Plus, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Modal, ScrollView, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { audio } from '../../modules/keyflow-audio';
 import { noteName, type DeviceStatus, type InputEvent } from '../contracts';
-import { Button, AppText, useTheme } from '../design';
+import { AppText, Button, PressTarget, useTheme } from '../design';
 import { validationSong } from '../engine/validation';
 import { PracticeTransport } from '../practice/transport';
 import { hardware, useDevice } from '../runtime';
 import { diagnostic } from '../runtime/errors';
-import { Caption, Choices, ErrorNotice, Stepper, ui, useAction, useSplit } from '../screens/ui';
+import { Caption, Choices, ErrorNotice, IconAction, Meter, SectionHeader, Stepper, ui, useAction, useSplit } from '../screens/ui';
 import { PracticeStage } from '../visuals';
+import { createMidiHistory, MidiHistory } from './MidiHistory';
 import { chord, note, rapid, sequence, type DebugMidi, type Packet, type Source } from './packets';
 
-const lab = requireOptionalNativeModule<Partial<DebugMidi>>('KeyflowAudio');
+const lab = __DEV__ ? requireOptionalNativeModule<Partial<DebugMidi>>('KeyflowAudio') : null;
 const song = validationSong();
 const routes = { virtual: 'Android Virtual MIDI', fake: 'Fake MIDI' };
 
@@ -25,14 +27,6 @@ function sourceName(status: DeviceStatus, input?: InputEvent) {
   return 'Disconnected';
 }
 
-function formatEvent(event: InputEvent) {
-  const time = Math.floor(event.timestampMs);
-  const stamp = `${Math.floor(time / 60_000)}:${String(Math.floor(time / 1000) % 60).padStart(2, '0')}.${String(time % 1000).padStart(3, '0')}`;
-  const action = event.eventType === 'pedal' ? `CC64 ${event.down ? 'down' : 'up'}`
-    : `${event.eventType.toUpperCase()} ${event.noteName} ${event.midiNote} v${event.velocity}`;
-  return `${stamp} ${sourceName(useDevice.getState().status, event)} ${action}${event.channel === undefined ? '' : ` ch${event.channel + 1}`}`;
-}
-
 function validation() {
   return new PracticeTransport(song, { countInBeats: 0 }, audio);
 }
@@ -41,20 +35,84 @@ function Field({ transport, send, connected, channel, velocity }: {
   transport: PracticeTransport; send: (packet: Packet) => void;
   connected: boolean; channel: number; velocity: number;
 }) {
+  const { colors } = useTheme();
+  const { height, fontScale } = useWindowDimensions();
   const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
+  const compact = height < 480 || fontScale >= 1.5;
+  const phase = `${frame.index}/${transport.lesson.events.length} · ${frame.phase}`;
+  const status = `${song.title} · ${song.tempo} BPM · ${phase}`;
   return (
     <View style={ui.grow}>
-      <Caption>{song.title} · {song.tempo} BPM · {frame.index}/4 · {frame.phase}</Caption>
-      <PracticeStage song={song} events={transport.lesson.events} snapshot={frame} view="tiles" labels="all"
+      <AppText variant="caption" color={colors.secondary} accessibilityLabel={status}
+        numberOfLines={compact ? 1 : 2} adjustsFontSizeToFit={compact} minimumFontScale={0.85}
+        style={[ui.numbers, { paddingHorizontal: 12, paddingVertical: 4 }]}>
+        {compact ? phase : status}
+      </AppText>
+      <PracticeStage song={song} events={transport.lesson.events} snapshot={frame} feedback={transport.feedback} view="tiles" labels="all"
         onKey={connected ? (pitch, down) => send(note(pitch, down, channel, velocity)) : undefined} />
     </View>
   );
 }
 
-function Lab({ close }: { close: () => void }) {
+function ValidationPads({ transport, disabled, tap }: {
+  transport: PracticeTransport; disabled: boolean; tap: (key: number) => void;
+}) {
+  const { colors, radii, name } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const index = useSyncExternalStore(transport.subscribe, () => transport.snapshot().index);
+  return (
+    <View style={ui.wrap}>
+      {song.tracks[0].notes.map(({ midiNote, id }, i) => {
+        const current = i === index;
+        const ink = current ? colors.amber : i < index ? colors.teal : colors.text;
+        return (
+          <PressTarget key={id} accessibilityLabel={`Send ${noteName(midiNote)}`}
+            accessibilityHint={`${current ? 'Next in sequence. ' : ''}Send MIDI note ${midiNote} and release it after 220 milliseconds.`}
+            disabled={disabled} accessibilityState={{ disabled }} onPress={() => tap(midiNote)}
+            style={{
+              flexGrow: 1, flexBasis: 56 * fontScale, paddingVertical: 8, alignItems: 'center',
+              backgroundColor: i < index ? colors.tealWash : colors.raised, borderRadius: radii.sm,
+              borderWidth: 1, borderColor: current ? colors.amber : name === 'contrast' ? colors.outline : 'transparent',
+            }}>
+            <AppText variant="heading" color={ink}>{noteName(midiNote)}</AppText>
+            <AppText variant="meta" style={ui.numbers} color={colors.secondary}>
+              {current ? 'Next' : i < index ? 'Done' : midiNote}
+            </AppText>
+          </PressTarget>
+        );
+      })}
+    </View>
+  );
+}
+
+function Velocity({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   const { colors } = useTheme();
-  const { width, height } = useWindowDimensions();
-  const side = useSplit() || (width >= 600 && height < 440);
+  return (
+    <View testID="lab-velocity" style={[ui.row, {
+      flexShrink: 0, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: colors.raised,
+    }]}>
+      <View style={[ui.grow, ui.label]}>
+        <View style={ui.wrap}>
+          <AppText variant="label">Velocity</AppText>
+          <AppText variant="heading" color={colors.tealSoft} style={ui.numbers} accessibilityLiveRegion="polite">{value}</AppText>
+        </View>
+        <Meter value={value / 127} label="Velocity relative to 127" />
+      </View>
+      <IconAction label="Decrease Velocity" icon={<Minus color={colors.text} />} disabled={value <= 1} onPress={() => onChange(value - 1)} />
+      <IconAction label="Increase Velocity" icon={<Plus color={colors.text} />} disabled={value >= 127} onPress={() => onChange(value + 1)} />
+    </View>
+  );
+}
+
+function Lab({ close }: { close: () => void }) {
+  const { colors, motion } = useTheme();
+  const { width, height, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const usable = width - insets.left - insets.right;
+  const short = height - insets.top - insets.bottom < 480;
+  const largeText = fontScale >= 1.5;
+  const compact = short || (largeText && usable < 520);
+  const side = useSplit() || (usable >= 500 && short) || (usable >= 840 && usable >= height);
   const status = useDevice(s => s.status);
   const [route, setRoute] = useState<Source>('virtual');
   const [transport, setTransport] = useState(validation);
@@ -63,8 +121,7 @@ function Lab({ close }: { close: () => void }) {
   const [velocity, setVelocity] = useState(100);
   const [pitch, setPitch] = useState(60);
   const [gap, setGap] = useState(700);
-  const [log, setLog] = useState<string[]>([]);
-  const pending = useRef<string[]>([]);
+  const [history] = useState(createMidiHistory);
   const [notice, setNotice] = useState('');
   const { error, setError, busy, run } = useAction();
   const epoch = useRef(0);
@@ -96,8 +153,7 @@ function Lab({ close }: { close: () => void }) {
       return;
     }
     const off = audio.onInput(event => {
-      if (pending.current.length === 80) pending.current.shift();
-      pending.current.push(formatEvent(event));
+      history.received.push({ event, source: sourceName(useDevice.getState().status, event) });
     });
     const lifecycle = AppState.addEventListener('change', state => {
       if (state !== 'active') void disconnect().catch(fail);
@@ -112,10 +168,8 @@ function Lab({ close }: { close: () => void }) {
     });
     const timer = setInterval(() => {
       current.current.pulse();
-      if (pending.current.length) {
-        const messages = pending.current.splice(0).reverse();
-        setLog(lines => messages.concat(lines).slice(0, 80));
-      }
+      history.received.flush();
+      history.sent.flush();
     }, 32);
     return () => {
       clearInterval(timer);
@@ -124,7 +178,7 @@ function Lab({ close }: { close: () => void }) {
       off();
       void disconnect().catch(fail);
     };
-  }, [disconnect, fail, setError]);
+  }, [disconnect, fail, history, setError]);
 
   async function connect() {
     if (!lab?.startSimulation) throw new Error('Install the debug Android build.');
@@ -161,7 +215,10 @@ function Lab({ close }: { close: () => void }) {
 
   const send = async (packet: Packet) => {
     if (!active.current || !lab?.sendSimulation) throw new Error('Connect the simulator first.');
+    const time = audio.nowMs();
+    const source = sourceName(useDevice.getState().status);
     await lab.sendSimulation([...packet]);
+    history.sent.push({ time, source, packet });
   };
   function playKey(packet: Packet) {
     void send(packet).catch(cause => {
@@ -207,70 +264,89 @@ function Lab({ close }: { close: () => void }) {
   const disabled = !connected || busy;
   const exit = () => void disconnect().then(close, fail);
   const commands = (
-        <ScrollView testID="lab-commands" style={ui.grow} contentContainerStyle={{ gap: 12, padding: 12 }}>
-          <ErrorNotice error={error} />
-          {!!notice && <Caption color={colors.amber}>{notice}</Caption>}
-          {connected ? (
-            <View style={ui.wrap}>
-              <Button label="Start validation" disabled={busy} onPress={start} />
-              <Button variant="secondary" label="Disconnect simulator" onPress={() => void disconnect().catch(fail)} />
-            </View>
-          ) : (
-            <>
-              <Choices label="Test input" value={route} options={routes} onChange={setRoute} disabled={busy} />
-              <Button label="Connect simulator" busy={busy} onPress={() => run(connect)} />
-            </>
-          )}
-          <View style={ui.wrap}>
-            {[60, 62, 64, 67].map(n => <Button key={n} label={`Send ${noteName(n)}`} variant="secondary"
-              disabled={disabled} onPress={() => tap(n)} />)}
-            <Button label="Send wrong note" variant="secondary" disabled={disabled}
-              onPress={() => tap(transport.snapshot().current?.notes[0].midiNote === 62 ? 60 : 62)} />
-            <Button label="Send chord" variant="secondary" disabled={disabled} onPress={() => playPackets([
-              { packet: chord(true, channel, velocity), delay: 300 }, { packet: chord(false, channel, 0), delay: 0 },
-            ])} />
-            <Button label="Run full sequence" disabled={disabled} onPress={() => playPackets(sequence(channel, velocity, gap), true)} />
-            <Button label="Send rapid input" variant="secondary" disabled={disabled} onPress={() => playKey(rapid(channel, velocity))} />
-          </View>
-          <Caption>Hold a key below the tiles to send raw MIDI. Validation starts at C4. Nothing is written to Progress.</Caption>
-          <Stepper label="Sequence spacing" suffix=" ms" step={50} min={50} max={3000} value={gap} onChange={setGap} />
-          <Stepper label={`Pitch · ${noteName(pitch)}`} min={0} max={127} value={pitch} onChange={setPitch} />
-          <Stepper label="Channel" min={1} max={16} value={channel + 1} onChange={n => setChannel(n - 1)} />
-          <View style={ui.wrap}>
-            <Button label="Send note-on" disabled={disabled} onPress={() => playKey(note(pitch, true, channel, velocity))} />
-            <Button label="Send note-off" disabled={disabled} variant="secondary" onPress={() => playKey(note(pitch, false, channel, 0))} />
-            <Button label="Velocity zero" disabled={disabled} variant="secondary" onPress={() => playKey(note(pitch, true, channel, 0))} />
-            {[127, 0].map(value => <Button key={value} label={value ? 'Pedal down' : 'Pedal up'}
-              disabled={disabled} variant="secondary" onPress={() => playKey([176 + channel, 64, value])} />)}
-            <Button label="Pitch bend" disabled={disabled} variant="secondary" onPress={() => playKey([224 + channel, 0, 88, 0, 64])} />
-          </View>
-          <AppText variant="heading">Live input · newest first</AppText>
-          <Caption>Monotonic minutes:seconds.ms · last 80 events. Pitch bend does not produce a note.</Caption>
-          <Button label="Clear event history" variant="ghost" onPress={() => {
-            pending.current = [];
-            setLog([]);
-          }} />
-          {log.map((line, i) => <AppText key={i} variant="caption" style={ui.numbers}>{line}</AppText>)}
-        </ScrollView>
+    <ScrollView testID="lab-commands" style={ui.grow} contentContainerStyle={[ui.sections, { padding: 16 }]}>
+      <ErrorNotice error={error} />
+      {!!notice && <Caption color={colors.amber}>{notice}</Caption>}
+      {connected ? (
+        <View style={ui.wrap}>
+          <Button label="Start validation" style={ui.cell} disabled={busy} onPress={start} />
+          <Button label="Disconnect simulator" style={ui.cell} variant="secondary" onPress={() => void disconnect().catch(fail)} />
+        </View>
+      ) : (
+        <View style={ui.group}>
+          <Choices label="Test input" value={route} options={routes} onChange={setRoute} disabled={busy} />
+          <Button label="Connect simulator" busy={busy} onPress={() => run(connect)} />
+          <Caption>{route === 'virtual'
+            ? 'Opens an Android MIDI port. If unavailable, the test falls back to Fake MIDI.'
+            : 'Sends bytes straight to the parser without testing Android MIDI ports.'}</Caption>
+        </View>
+      )}
+      <View style={ui.group}>
+        <SectionHeader title="Validation pads" subtitle="Only received notes advance the target. Nothing is written to Progress." />
+        <ValidationPads transport={transport} disabled={disabled} tap={tap} />
+        <View style={ui.wrap}>
+          <Button label="Send wrong note" style={ui.cell} variant="secondary" disabled={disabled}
+            onPress={() => tap(transport.snapshot().current?.notes[0].midiNote === 62 ? 60 : 62)} />
+          <Button label="Send chord" style={ui.cell} variant="secondary" disabled={disabled} onPress={() => playPackets([
+            { packet: chord(true, channel, velocity), delay: 300 }, { packet: chord(false, channel, 0), delay: 0 },
+          ])} />
+        </View>
+        <Caption>Start validation to play the keyboard. Hold a key to send note-on and lift to release.</Caption>
+      </View>
+      <View style={ui.group}>
+        <AppText variant="heading">Sequence & burst</AppText>
+        <Stepper label="Sequence spacing" suffix=" ms" step={50} min={50} max={3000} value={gap} onChange={setGap} />
+        <View style={ui.wrap}>
+          <Button label="Run full sequence" variant="secondary" style={ui.cell} disabled={disabled}
+            accessibilityHint="Restart validation and send all four notes at this spacing."
+            onPress={() => playPackets(sequence(channel, velocity, gap), true)} />
+          <Button label="Send rapid input" variant="secondary" style={ui.cell} disabled={disabled}
+            accessibilityHint="Send 50 note-on and note-off pairs in one packet."
+            onPress={() => playKey(rapid(channel, velocity))} />
+        </View>
+      </View>
+      <View style={ui.group}>
+        <SectionHeader title="Manual notes" subtitle="Release on the same pitch and channel with note-off or a zero-velocity note-on." />
+        <Stepper label="Channel" min={1} max={16} value={channel + 1} onChange={n => setChannel(n - 1)} />
+        <Stepper label={`Pitch · ${noteName(pitch)}`} min={0} max={127} value={pitch} onChange={setPitch} />
+        <View style={ui.wrap}>
+          <Button label="Send note-on" disabled={disabled} style={ui.cell} variant="secondary"
+            onPress={() => playKey(note(pitch, true, channel, velocity))} />
+          <Button label="Send note-off" disabled={disabled} style={ui.cell} variant="secondary"
+            onPress={() => playKey(note(pitch, false, channel, 0))} />
+        </View>
+        <Button label="Velocity zero" disabled={disabled} variant="ghost" onPress={() => playKey(note(pitch, true, channel, 0))} />
+      </View>
+      <View style={ui.group}>
+        <AppText variant="heading">Pedal & bend</AppText>
+        <View style={ui.wrap}>
+          {[127, 0].map(value => <Button key={value} label={value ? 'Pedal down' : 'Pedal up'}
+            disabled={disabled} style={ui.cell} variant="secondary" onPress={() => playKey([176 + channel, 64, value])} />)}
+        </View>
+        <Button label="Pitch bend" disabled={disabled} variant="ghost" onPress={() => playKey([224 + channel, 0, 88, 0, 64])} />
+      </View>
+      <MidiHistory history={history} />
+    </ScrollView>
   );
   return (
-    <Modal visible onRequestClose={exit}>
+    <Modal visible onRequestClose={exit} animationType={motion === 'full' ? 'fade' : 'none'}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={[ui.row, { paddingHorizontal: 10 }]}>
-          <View style={ui.grow}>
-            <AppText variant="caption" color={colors.amber}>DEVELOPER TOOLS · NOT GRADED</AppText>
-            <AppText variant="heading" color={sourceColor}
-              accessibilityLiveRegion="polite">{sourceName(status)}</AppText>
+        <View style={[ui.row, { paddingHorizontal: 12, paddingVertical: compact ? 0 : 4, backgroundColor: colors.backdrop }]}>
+          <AudioLines size={24} color={sourceColor} />
+          <View style={[ui.grow, short && side && ui.row]}>
+            <AppText variant="meta" color={colors.secondary} accessibilityLabel="Developer tools · not graded">
+              {compact ? largeText ? 'MIDI LAB' : 'MIDI LAB · UNGRADED' : 'DEVELOPER TOOLS · NOT GRADED'}
+            </AppText>
+            <AppText variant={compact ? 'label' : 'heading'} color={sourceColor} style={short && side && ui.grow}
+              accessibilityLabel={sourceName(status)} accessibilityLiveRegion="polite" numberOfLines={compact ? 1 : 2}>{sourceName(status)}</AppText>
           </View>
-          <Button label="Close" accessibilityLabel="Close developer tools" variant="ghost" onPress={exit} />
+          <IconAction label="Close developer tools" icon={<X color={colors.text} />} onPress={exit} />
         </View>
         <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column', gap: 8 }]}>
           <Field transport={transport} connected={connected} send={playKey} channel={channel} velocity={velocity} />
-          <View style={[side ? { width: Math.min(400, Math.max(288, width * 0.34)) } : ui.grow,
-            { overflow: 'hidden', backgroundColor: colors.surface }]}>
-            <View testID="lab-velocity" style={{ paddingHorizontal: 12, paddingVertical: 4, backgroundColor: colors.raised }}>
-              <Stepper label="Velocity" min={1} max={127} value={velocity} onChange={setVelocity} />
-            </View>
+          <View style={[side ? { width: Math.min(400, Math.max(300, usable * 0.36)) } : { flex: compact ? 0.7 : 1 },
+            { backgroundColor: colors.surface }]}>
+            <Velocity value={velocity} onChange={setVelocity} />
             {commands}
           </View>
         </View>
@@ -281,6 +357,7 @@ function Lab({ close }: { close: () => void }) {
 
 export default function DeveloperTools() {
   const [open, setOpen] = useState(false);
+  if (!__DEV__) return null;
   return (
     <>
       <Button label="Developer tools" variant="secondary" onPress={() => setOpen(true)} />

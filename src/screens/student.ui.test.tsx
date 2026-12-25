@@ -217,6 +217,27 @@ test('Library search filters existing songs, saves a favorite and starts the sel
   expect(ui.getByLabelText(/Measure 1\. Play Right C4\./)).toBeTruthy();
 });
 
+test('Library shortcuts use real skills and imports; the selected score view applies to this run only', async () => {
+  const song = { ...referenceScore(), sourceType: 'midi' as const };
+  const ui = await launch({ songs: [song] }, '/library');
+  const field = ui.getByLabelText('Search');
+  await fireEvent(field, 'focus');
+  await press('Search for notes');
+  expect(field).toHaveDisplayValue('notes');
+  expect(ui.getByText(curriculum[0].title)).toBeVisible();
+  expect(ui.queryByText(song.title)).toBeNull();
+  await press('Clear');
+  await press('Imported');
+  expect(ui.queryByText(curriculum[0].title)).toBeNull();
+  await fireEvent.press(ui.getByText(song.title));
+  await press('Score');
+  await press('Start practice');
+  expect(ui.getByRole('button', { name: 'Switch to Both' })).toBeEnabled();
+  expect(useStudio.getState().preferences.style).toBe('tiles');
+  expect(repository.savePreferences).not.toHaveBeenCalled();
+  expect(repository.saveSession).not.toHaveBeenCalled();
+});
+
 describe('tablet rotation and split screen', () => {
   const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
 

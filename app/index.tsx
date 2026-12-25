@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, BrandMark, Button, Screen, useTheme } from '@/design';
+import { AppText, Button, LoadingSkeleton, Phraseprint, Reveal, Screen, useTheme } from '@/design';
 import { studio, useStudio } from '@/runtime';
 import { ErrorNotice, useAction } from '@/screens/ui';
 
@@ -14,15 +14,22 @@ export default function Launch() {
   if (ready) return <Redirect href={onboarded ? '/home' : '/onboarding'} />;
   return (
     <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
-      <BrandMark size={84} />
-      <AppText variant="display">KeyFlow</AppText>
+      <Reveal style={{ alignItems: 'center', gap: 16 }}>
+        <Phraseprint size={124} />
+        <AppText variant="hero">KeyFlow</AppText>
+      </Reveal>
       {error ? (
         <View style={{ gap: 12 }}>
           <AppText>Could not open your library.</AppText>
           <ErrorNotice error={retry.error ?? error} />
           <Button label="Retry" busy={retry.busy} onPress={() => retry.run(() => studio.reload())} />
         </View>
-      ) : <AppText variant="caption" color={colors.secondary}>Opening your library…</AppText>}
+      ) : (
+        <Reveal delay={160} style={{ alignItems: 'center', gap: 8 }}>
+          <LoadingSkeleton label="Opening your library" />
+          <AppText variant="caption" color={colors.secondary}>Opening your library…</AppText>
+        </Reveal>
+      )}
     </Screen>
   );
 }

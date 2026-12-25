@@ -91,6 +91,10 @@ export function percent(hits: Hits) {
   return hits.attempts ? `${Math.round(hits.correct * 100 / hits.attempts)}%` : 'Not measured';
 }
 
+export function masteredSkill(hits: Hits) {
+  return hits.attempts >= 5 && hits.correct / hits.attempts >= 0.9;
+}
+
 function emptyHits(): Hits {
   return { attempts: 0, correct: 0 };
 }
@@ -105,32 +109,64 @@ function midnight(date: Date, offset = 0) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
 }
 
+function emptySummary() {
+  return {
+    duration: 0, total: emptyHits(), left: emptyHits(), right: emptyHits(), chords: emptyHits(),
+    timing: emptyHits(), waitTiming: emptyHits(), unknownTiming: emptyHits(),
+  };
+}
+
+type Summary = ReturnType<typeof emptySummary>;
+
+// Sum counts before computing percentages: one short run must not outweigh a long one.
+function summarize(days: Iterable<Summary>) {
+  const result = emptySummary();
+  for (const day of days) {
+    result.duration += day.duration;
+    for (const skill of ['total', 'left', 'right', 'chords', 'timing', 'waitTiming', 'unknownTiming'] as const) {
+      add(result[skill], day[skill]);
+    }
+  }
+  return result;
+}
+
+function period(days: Map<number, Summary>, today: Date, span: 7 | 30) {
+  const stride = span === 7 ? 1 : 5;
+  const current: Summary[] = [];
+  const previous: Summary[] = [];
+  const bars = Array.from({ length: span / stride }, (_, i) => {
+    const offset = 1 - span + i * stride;
+    const group: Summary[] = [];
+    for (let d = offset; d < offset + stride; d++) {
+      const day = days.get(midnight(today, d).getTime());
+      const prior = days.get(midnight(today, d - span).getTime());
+      if (day) group.push(day);
+      if (prior) previous.push(prior);
+    }
+    current.push(...group);
+    const { duration, total } = summarize(group);
+    return { date: midnight(today, offset), end: midnight(today, offset + stride - 1), ms: duration, hits: total };
+  });
+  return { span, bars, current: summarize(current), previous: summarize(previous) };
+}
+
 export function activity(sessions: readonly PracticeSession[], today: Date) {
-  const days = new Map<number, { ms: number; hits: Hits }>();
+  const days = new Map<number, Summary>();
   const notes = new Map<string, Hits>();
-  const left = emptyHits();
-  const right = emptyHits();
-  const chords = emptyHits();
-  const timing = emptyHits();
-  const waitTiming = emptyHits();
-  const total = emptyHits();
-  let duration = 0;
   for (const run of sessions) {
     const key = midnight(new Date(run.updatedAt)).getTime();
     const metrics = run.metrics;
     const hits = { attempts: attempts(metrics), correct: metrics.correct };
     if (!run.elapsedMs && !hits.attempts) continue;
-    const day = days.get(key) ?? { ms: 0, hits: emptyHits() };
-    day.ms += run.elapsedMs;
-    add(day.hits, hits);
+    const day = days.get(key) ?? emptySummary();
+    day.duration += run.elapsedMs;
+    add(day.total, hits);
+    add(day.left, metrics.left);
+    add(day.right, metrics.right);
+    add(day.chords, metrics.chords);
+    const mode = run.selection?.mode;
+    add(mode === 'continuous' ? day.timing : mode === 'wait' ? day.waitTiming : day.unknownTiming, metrics.timing);
     days.set(key, day);
-    duration += run.elapsedMs;
-    add(total, hits);
-    add(left, metrics.left);
-    add(right, metrics.right);
-    add(chords, metrics.chords);
-    if (run.selection?.mode === 'continuous') add(timing, metrics.timing);
-    if (run.selection?.mode === 'wait') add(waitTiming, metrics.timing);
     for (const [key, value] of Object.entries(metrics.notes)) {
       if (!value.attempts) continue;
       const name = /^\d+$/.test(key) && Number(key) < 128 ? noteName(Number(key)) : key;
@@ -139,23 +175,19 @@ export function activity(sessions: readonly PracticeSession[], today: Date) {
       notes.set(name, result);
     }
   }
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const date = midnight(today, i - 6);
-    const day = days.get(date.getTime());
-    return { date, ms: day?.ms ?? 0, hits: day?.hits ?? emptyHits() };
-  });
+  const periods = { week: period(days, today, 7), month: period(days, today, 30) };
+  const week = periods.week.bars;
   const todayMs = week[6].ms;
-  const weekMs = week.reduce((sum, d) => sum + d.ms, 0);
-  let previousMs = 0;
-  for (let i = 7; i <= 13; i++) previousMs += days.get(midnight(today, -i).getTime())?.ms ?? 0;
+  const weekMs = periods.week.current.duration;
+  const previousMs = periods.week.previous.duration;
   let streak = 0;
   const start = days.has(week[6].date.getTime()) ? 0 : -1;
   while (days.has(midnight(today, start - streak).getTime())) streak++;
   const pitches = [...notes.entries()].sort(([, a], [, b]) =>
     (b.attempts - b.correct) - (a.attempts - a.correct) || b.attempts - a.attempts,
   );
-  const mastered = pitches.filter(([, h]) => h.attempts >= 5 && h.correct / h.attempts >= 0.9).map(([pitch]) => pitch);
-  return { week, weekMs, previousMs, todayMs, streak, duration, total, timing, waitTiming, chords, left, right, pitches, mastered };
+  const mastered = pitches.filter(([, h]) => masteredSkill(h)).map(([pitch]) => pitch);
+  return { ...summarize(days.values()), periods, week, weekMs, previousMs, todayMs, streak, pitches, mastered };
 }
 
 export function weakPassages(songs: readonly Song[], sessions: readonly PracticeSession[], limit = 3) {

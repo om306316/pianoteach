@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import type { PracticeSession, Song } from '../contracts';
 import { createLesson, makeDrill } from '../engine';
-import { activity, describeSong, latestRuns, pathState, weakPassages } from './model';
+import { activity, describeSong, latestRuns, pathState, percent, weakPassages } from './model';
 
 function piece(id: string): Song {
   return {
@@ -66,6 +66,38 @@ test('practice days cross midnight locally, ignore empty checkpoints, and separa
   assert.deepEqual(stats.waitTiming, { attempts: 4, correct: 3 });
   assert.equal(activity(history, new Date(2025, 2, 10)).streak, 2);
   assert.equal(activity(history, new Date(2025, 2, 11)).streak, 0);
+});
+
+test('trend windows use adjacent local days, weighted attempts and the actual timing mode', () => {
+  const day = (offset: number) => new Date(2024, 2, 3 + offset, 23, 59);
+  const today = session('a', day(0), { selection: { mode: 'continuous' } });
+  const leapDay = session('b', day(-3), {
+    completed: false, index: 0, progress: 0,
+    metrics: {
+      ...createLesson(piece('b')).snapshot().metrics,
+      wrong: 1, right: { correct: 0, attempts: 1 }, timing: { correct: 0, attempts: 1 },
+    },
+  });
+  const previous = session('c', day(-7), { selection: undefined });
+  const { week, month } = activity([
+    today, leapDay, previous, session('d', day(-29)), session('e', day(-30)), session('f', day(-60)),
+  ], day(0)).periods;
+  assert.equal(week.current.duration, 120_000);
+  assert.equal(week.previous.duration, 60_000);
+  assert.equal(percent(week.current.total), '67%');
+  assert.equal(percent(week.current.right), '75%');
+  assert.equal(percent(week.bars[3].hits), '0%');
+  assert.equal(percent(week.bars[4].hits), 'Not measured');
+  assert.equal(week.current.timing.attempts, 4);
+  assert.equal(week.current.waitTiming.attempts, 1);
+  assert.equal(week.previous.unknownTiming.attempts, 4);
+  assert.equal(week.previous.waitTiming.attempts, 0);
+  assert.equal(month.current.duration, 240_000);
+  assert.equal(month.previous.duration, 60_000);
+  assert.equal(month.bars[0].date.getDate(), 3);
+  assert.equal(month.bars[5].date.getDate(), 28);
+  assert.equal(month.bars[5].end.getDate(), 3);
+  assert.deepEqual(month.bars[5].hits, week.current.total);
 });
 
 test('legacy empty attempts remain accessible without masking a previous saved position', () => {

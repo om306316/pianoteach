@@ -1,132 +1,285 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { ChevronRight, Trophy } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { AppText, Button, Card, useTheme } from '@/design';
+import { AppText, Button, Card, Chip, motionTokens, Phraseprint, PressTarget, Reveal, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
-import { levels, percent, timeLabel } from '@/screens/model';
-import { FocusPractice, SkillBar, usePath } from '@/screens/pieces';
-import { Caption, Choices, Columns, Heading, Page, ui, useActivity } from '@/screens/ui';
+import { attempts, levels, masteredSkill, percent, timeLabel } from '@/screens/model';
+import { FocusPractice, openSong, SkillBar, usePath } from '@/screens/pieces';
+import { Caption, Columns, Heading, Page, SectionHeader, ui, useActivity } from '@/screens/ui';
 
 type Activity = ReturnType<typeof useActivity>;
+type Range = keyof Activity['periods'];
+type Period = Activity['periods'][Range];
+type Bar = Period['bars'][number];
+const skills = {
+  left: 'Left hand', right: 'Right hand', chords: 'Chords',
+  timing: 'Timing · Continuous', waitTiming: 'Timing · Wait for Me',
+};
+const skillKeys = Object.keys(skills) as (keyof typeof skills)[];
 
-function Week({ stats }: { stats: Activity }) {
+function dateLabel(date: Date) {
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function detail({ date, end, ms, hits }: Bar) {
+  const range = date.getTime() === end.getTime() ? dateLabel(date) : `${dateLabel(date)} – ${dateLabel(end)}`;
+  if (!ms && !hits.attempts) return `${range} · No saved practice`;
+  return `${range} · ${timeLabel(ms)} · ${hits.attempts} ${hits.attempts === 1 ? 'attempt' : 'attempts'} · ${percent(hits)}`;
+}
+
+function change(current: Bar['hits'], previous: Bar['hits']) {
+  if (!current.attempts || !previous.attempts) return null;
+  const delta = 100 * (current.correct / current.attempts - previous.correct / previous.attempts);
+  if (delta === 0) return 'No change';
+  const points = Math.round(Math.abs(delta));
+  return `${points || '<1'} ${points <= 1 ? 'point' : 'points'} ${delta > 0 ? 'higher' : 'lower'}`;
+}
+
+function timeChange({ current, previous }: Period) {
+  if (!previous.duration && !previous.total.attempts) return null;
+  const difference = current.duration - previous.duration;
+  return difference ? `${timeLabel(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'}` : 'No change';
+}
+
+function TrendBar({ bar, fraction, selected, onPress }: {
+  bar: Bar; fraction?: number; selected: boolean; onPress: () => void;
+}) {
+  const { colors, motion } = useTheme();
+  const fill = useSharedValue(motion === 'full' ? 0 : fraction ?? 0);
+  useEffect(() => {
+    const next = fraction ?? 0;
+    fill.set(motion === 'full' ? withTiming(next, { duration: motionTokens.expressive }) : next);
+  }, [fill, fraction, motion]);
+  const level = useAnimatedStyle(() => ({ transform: [{ scaleY: fill.get() }] }));
+  const single = bar.date.getTime() === bar.end.getTime();
+  const ink = selected ? colors.teal : colors.violet;
+  return (
+    <PressTarget accessibilityLabel={detail(bar)} accessibilityState={{ selected }} onPress={onPress}
+      style={[styles.column, selected && { backgroundColor: colors.elevated }]}>
+      <View style={[styles.track, { backgroundColor: colors.backdrop }]}>
+        {fraction === undefined ? <View style={[styles.dash, { backgroundColor: colors.outline }]} />
+          : fraction === 0 ? <View style={[styles.dot, { backgroundColor: ink }]} />
+            : <Animated.View style={[styles.fill, { backgroundColor: ink }, level]} />}
+      </View>
+      <AppText variant="meta" color={selected ? colors.tealSoft : colors.secondary}>
+        {single ? bar.date.toLocaleDateString(undefined, { weekday: 'short' }) : dateLabel(bar.date)}
+      </AppText>
+      <AppText variant="label" style={ui.numbers}>
+        {single ? bar.date.getDate() : dateLabel(bar.end)}
+      </AppText>
+    </PressTarget>
+  );
+}
+
+function Trends({ period, onRange }: { period: Period; onRange: (range: Range) => void }) {
   const { colors } = useTheme();
-  const [metric, setMetric] = useState<'time' | 'notes'>('time');
+  const [accuracy, setAccuracy] = useState(false);
   const [selected, setSelected] = useState<number>();
   const chart = useRef<ScrollViewInstance>(null);
-  const { week, previousMs, weekMs } = stats;
-  const current = week.find(d => d.date.getTime() === selected) ?? week[6];
-  const maxTime = Math.max(...week.map(d => d.ms), 1);
-  const difference = weekMs - previousMs;
-  const dateLabel = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const dateDetail = (day: Activity['week'][number]) =>
-    `${dateLabel(day.date)} · ${timeLabel(day.ms)} · ${day.hits.attempts} attempts · ${percent(day.hits)}`;
+  const { current, previous, bars, span } = period;
+  const daily = span === 7;
+  const maximum = Math.max(...bars.map(d => d.ms));
+  const hasData = !!(current.total.attempts || (!accuracy && current.duration));
+  const comparison = accuracy ? change(current.total, previous.total) : timeChange(period);
+  const latest = [...bars].reverse().find(d => d.hits.attempts || (!accuracy && d.ms));
+  const chosen = bars.find(d => d.date.getTime() === selected) ?? latest;
+  const scale = accuracy ? `${daily ? 'Daily' : '5-day'} note accuracy · 0–100%`
+    : `${daily ? 'Daily' : '5-day'} high: ${timeLabel(maximum)}`;
   return (
-    <Card>
-      <AppText variant="title">{timeLabel(weekMs)} in 7 days</AppText>
-      <Caption>
-        {dateLabel(week[0].date)} – {dateLabel(week[6].date)}
-        {previousMs > 0 && (difference === 0 ? ' · Same as previous 7 days'
-          : ` · ${timeLabel(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than previous 7 days`)}
-      </Caption>
-      <Choices label="Last 7 days" options={{ time: 'Time', notes: 'Accuracy' }} value={metric} onChange={setMetric} />
-      <Caption>{metric === 'time' ? `Daily high: ${timeLabel(Math.max(0, ...week.map(d => d.ms)))}` : 'Daily note accuracy · 0–100%'}</Caption>
-      <ScrollView ref={chart} horizontal contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => chart.current?.scrollToEnd({ animated: false })}>
-        {week.map(day => {
-          const fraction = metric === 'time' ? day.ms / maxTime
-            : day.hits.attempts ? day.hits.correct / day.hits.attempts : 0;
-          const active = day === current;
-          return (
-            <Pressable
-              key={day.date.getTime()} accessibilityRole="button" accessibilityLabel={dateDetail(day)}
-              accessibilityState={{ selected: active }} onPress={() => setSelected(day.date.getTime())}
-              style={{ alignItems: 'center', minWidth: 48, flexGrow: 1, paddingVertical: 8, gap: 8,
-                backgroundColor: active ? colors.raised : 'transparent', borderRadius: 8 }}
-            >
-              <View style={{ height: 96, justifyContent: 'flex-end', borderBottomWidth: 1, borderColor: colors.outline }}>
-                <View style={{ width: 18, height: fraction ? Math.max(2, 94 * fraction) : 0, borderRadius: 5,
-                  backgroundColor: active ? colors.teal : colors.violet }} />
-              </View>
-              <Caption color={active ? colors.teal : colors.secondary}>
-                {day.date.toLocaleDateString(undefined, { weekday: 'short' })}
-              </Caption>
-              <AppText variant="label" style={ui.numbers}>{day.date.getDate()}</AppText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      <AppText variant="label" accessibilityLiveRegion="polite">{dateDetail(current)}</AppText>
-      <Caption>Runs count toward the date of their latest saved checkpoint.</Caption>
+    <Card tone="hero">
+      <View style={ui.wrap}>
+        <View style={[ui.cell, ui.label]}>
+          <AppText variant="heading">Last {span} days</AppText>
+          <Caption>{dateLabel(bars[0].date)} – {dateLabel(bars[bars.length - 1].end)}</Caption>
+        </View>
+        <View style={ui.wrap}>
+          <Chip label="Week" selected={daily} onPress={() => { setSelected(undefined); onRange('week'); }} />
+          <Chip label="Month" selected={!daily} onPress={() => { setSelected(undefined); onRange('month'); }} />
+        </View>
+      </View>
+      <View style={ui.wrap}>
+        <AppText variant="display" color={colors.tealSoft} style={[ui.numbers, { flexGrow: 1, flexShrink: 1 }]}>
+          {accuracy ? percent(current.total) : timeLabel(current.duration)}
+        </AppText>
+        <View style={[ui.wrap, styles.switch, { backgroundColor: colors.backdrop }]}>
+          {['Time', 'Accuracy'].map(label => {
+            const active = (label === 'Accuracy') === accuracy;
+            return (
+              <PressTarget key={label} accessibilityLabel={label} accessibilityState={{ selected: active }}
+                onPress={() => setAccuracy(label === 'Accuracy')}
+                style={[styles.metric, active && { backgroundColor: colors.elevated }]}>
+                <AppText variant="label" color={active ? colors.tealSoft : colors.secondary}>{label}</AppText>
+              </PressTarget>
+            );
+          })}
+        </View>
+      </View>
+      {hasData && chosen ? (
+        <>
+          <View style={ui.label}>
+            {comparison && <AppText variant="label">{comparison} vs previous {span} days</AppText>}
+            <View style={ui.wrap}>
+              <Caption>{scale}</Caption>
+              {accuracy && <Caption>● zero · — not measured</Caption>}
+            </View>
+          </View>
+          <ScrollView ref={chart} horizontal style={styles.chart} contentContainerStyle={{ flexGrow: 1 }}
+            keyboardShouldPersistTaps="handled" onContentSizeChange={() => chart.current?.scrollToEnd({ animated: false })}>
+            {bars.map(day => {
+              const fraction = accuracy ? (day.hits.attempts ? day.hits.correct / day.hits.attempts : undefined)
+                : day.ms ? day.ms / maximum : day.hits.attempts ? 0 : undefined;
+              return (
+                <TrendBar key={day.date.getTime()} bar={day} fraction={fraction}
+                  selected={chosen === day} onPress={() => setSelected(day.date.getTime())} />
+              );
+            })}
+          </ScrollView>
+          <View style={ui.label}>
+            <AppText variant="label" accessibilityLiveRegion="polite">{detail(chosen)}</AppText>
+            <Caption>Runs count toward the date of their latest saved checkpoint.</Caption>
+          </View>
+        </>
+      ) : (
+        <Caption>{current.duration ? 'Play a scored note to measure accuracy.'
+          : `No practice saved in the last ${span} days. Try a lesson to start a new trend.`}</Caption>
+      )}
     </Card>
   );
 }
 
-function Evidence({ stats }: { stats: Activity }) {
+function Evidence({ stats, period }: { stats: Activity; period: Period }) {
+  const { colors } = useTheme();
+  const { current, previous, span } = period;
+  return (
+    <Reveal delay={motionTokens.fast} style={ui.stack}>
+      <SectionHeader title="Skills across all runs" />
+      <SkillBar label="Note accuracy" hits={stats.total} />
+      {skillKeys.map(skill => {
+        const difference = change(current[skill], previous[skill]);
+        return (
+          <View key={skill} style={ui.label}>
+            <SkillBar label={skills[skill]} hits={stats[skill]} color={skill === 'left' ? colors.violet
+              : skill === 'right' ? colors.teal : colors.blue} />
+            {difference && (
+              <Caption>Last {span} days · {percent(current[skill])} · {difference.toLowerCase()} vs previous {span} days</Caption>
+            )}
+          </View>
+        );
+      })}
+      {stats.unknownTiming.attempts > 0 && (
+        <SkillBar label="Timing · Mode not recorded" hits={stats.unknownTiming} color={colors.blue} />
+      )}
+      <Caption>Hands reflect the assigned parts, not finger tracking. Timing measures attacks within the beat window. Wait for Me still accepts late notes.</Caption>
+    </Reveal>
+  );
+}
+
+function Notes({ stats }: { stats: Activity }) {
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
+  const revisit = stats.pitches.filter(([, hits]) => hits.correct < hits.attempts).slice(0, 5);
   return (
-    <>
-      <Card style={{ gap: 16 }}>
-        <AppText variant="title">Skills across all runs</AppText>
-        <SkillBar label="Note accuracy" hits={stats.total} />
-        <SkillBar label="Left hand" hits={stats.left} color={colors.violet} />
-        <SkillBar label="Right hand" hits={stats.right} />
-        <SkillBar label="Chords" hits={stats.chords} color={colors.amber} />
-        <SkillBar label="Timing · Continuous" hits={stats.timing} />
-        <SkillBar label="Timing · Wait for Me" hits={stats.waitTiming} color={colors.violet} />
-        <Caption>Timing counts attacks within the beat window. Wait for Me still lets you finish a late note. Hand results describe the assigned parts, not finger tracking.</Caption>
-      </Card>
-      <Card>
-        <AppText variant="title">Notes to revisit</AppText>
-        {stats.pitches.length ? (
-          <>
-            <Caption>Correct attempts per target note, most errors first.</Caption>
-            {(all ? stats.pitches : stats.pitches.slice(0, 5)).map(([pitch, hits]) => (
-              <SkillBar key={pitch} label={pitch} hits={hits} color={colors.violet} />
-            ))}
-            {stats.pitches.length > 5 && <Button label={all ? 'Show fewer' : `See all ${stats.pitches.length} notes`}
-              variant="ghost" onPress={() => setAll(!all)} />}
-          </>
-        ) : <Caption>Not measured. Detailed note history stays on the device where you played.</Caption>}
-      </Card>
-    </>
+    <View style={ui.stack}>
+      <SectionHeader title={revisit.length && !all ? 'Notes to revisit' : 'Note history'} />
+      {stats.pitches.length ? (
+        <>
+          <Caption>{revisit.length ? 'Correct attempts per target note, most errors first.'
+            : 'Every recorded target note matched on this device.'}</Caption>
+          {(all ? stats.pitches : revisit).map(([pitch, hits]) => (
+            <SkillBar key={pitch} label={pitch} hits={hits} color={colors.violet} />
+          ))}
+          {stats.pitches.length > revisit.length && (
+            <Button label={all ? 'Show fewer' : `See all ${stats.pitches.length} notes`}
+              variant="ghost" onPress={() => setAll(!all)} />
+          )}
+        </>
+      ) : <Caption>Not measured. Detailed note history stays on the device where you played.</Caption>}
+    </View>
   );
 }
 
 function Milestones({ stats }: { stats: Activity }) {
+  const { colors } = useTheme();
   const { completed } = usePath();
+  const sessions = useStudio(s => s.sessions);
   const songs = useStudio(s => s.songs);
-  const level = useStudio(s => s.recommended?.metadata.difficulty);
-  const learned = songs.filter(song => completed.has(song.id) && !song.metadata.skills?.includes('drill'));
+  const next = useStudio(s => s.recommended);
+  const level = next?.metadata.difficulty;
+  const pieces = songs.filter(song => !song.metadata.skills?.includes('drill'));
+  const finished = new Set(sessions.filter(s => s.completed && s.fullSong !== false && attempts(s.metrics)).map(s => s.songId));
+  const learned = pieces.filter(song => completed.has(song.id)).length;
+  const mastered = skillKeys.filter(key => masteredSkill(stats[key]));
   return (
-    <Card>
-      {level && <AppText variant="heading">Current lesson level · {levels[level]}</AppText>}
-      <AppText variant="label">Songs learned · {learned.length}</AppText>
-      <Caption>Lessons and pieces played in full with at least 85% accuracy. Sections and drills don’t count.</Caption>
-      <AppText variant="label">Notes mastered · {stats.mastered.length}</AppText>
-      <Caption>At least 90% correct over five or more attempts per note on this device.</Caption>
-      {!!stats.mastered.length && <AppText>{stats.mastered.join(' · ')}</AppText>}
+    <Card style={ui.stack}>
+      <View style={ui.row}>
+        <Trophy size={20} color={colors.amber} />
+        <AppText variant="title" style={ui.grow}>Milestones</AppText>
+      </View>
+      <View style={ui.label}>
+        <AppText variant="label">Songs completed · {pieces.filter(song => finished.has(song.id)).length}</AppText>
+        <AppText variant="label">Songs learned · {learned}</AppText>
+        <Caption>Play a full piece with at least 85% accuracy to learn it. Sections and drills don’t count.</Caption>
+      </View>
+      <View style={ui.label}>
+        <AppText variant="label">Skills mastered · {skillKeys.some(key => stats[key].attempts) ? mastered.length : 'Not measured'}</AppText>
+        {!!mastered.length && <Caption color={colors.tealSoft}>{mastered.map(key => skills[key]).join(' · ')}</Caption>}
+        <AppText variant="label">Notes mastered · {stats.pitches.length ? stats.mastered.length : 'Not measured'}</AppText>
+        {!!stats.mastered.length && <Caption color={colors.tealSoft}>{stats.mastered.join(' · ')}</Caption>}
+        <Caption>At least 90% correct over five or more attempts per skill or local note.</Caption>
+      </View>
+      {next && (
+        <PressTarget accessibilityLabel={`Explore lesson: ${next.title}`} onPress={() => openSong(next.id)}
+          style={[ui.row, styles.next, { backgroundColor: colors.raised }]}>
+          <Phraseprint song={next} size={48} />
+          <View style={[ui.grow, ui.label]}>
+            {level && <Caption>Current lesson level · {levels[level]}</Caption>}
+            <AppText variant="label">{next.title}</AppText>
+          </View>
+          <ChevronRight color={colors.teal} size={18} />
+        </PressTarget>
+      )}
     </Card>
   );
 }
 
 export default function Progress() {
   const stats = useActivity();
-  const runs = useStudio(s => s.sessions.length);
+  const [range, setRange] = useState<Range>('week');
+  const period = stats.periods[range];
+  const populated = !!(stats.duration || stats.total.attempts);
   return (
-    <Page tab wide>
-      <Heading title="Progress" subtitle={runs ? `${timeLabel(stats.duration)} practiced · ${stats.total.attempts} attempts · ${stats.streak}-day streak` : undefined} />
-      {stats.duration || stats.total.attempts ? (
-        <Columns tab first={<><Week stats={stats} /><Milestones stats={stats} /><FocusPractice /></>} second={<Evidence stats={stats} />} />
+    <Page tab wide={populated}>
+      <Heading title="Progress" subtitle={populated ? `${timeLabel(stats.duration)} practiced · ${stats.total.attempts} attempts · ${stats.streak}-day streak` : undefined} />
+      {populated ? (
+        <>
+          <Columns tab first={<Trends period={period} onRange={setRange} />} second={<Evidence period={period} stats={stats} />} />
+          <Columns tab first={<Milestones stats={stats} />} second={<><FocusPractice /><Notes stats={stats} /></>} />
+        </>
       ) : (
-        <Card>
-          <AppText variant="title">Your first notes start here</AppText>
-          <Caption>Play a phrase to see your practice time, hand accuracy and rhythm. Listening to a demo does not count as practice.</Caption>
-          <Button label="Choose a lesson" onPress={() => router.navigate('/learn')} />
-        </Card>
+        <Reveal>
+          <Card tone="hero">
+            <Phraseprint size={104} />
+            <AppText variant="display">Your first notes start here</AppText>
+            <Caption>Play a phrase to see practice time, hand accuracy and rhythm. Listening to a demo doesn’t count as practice.</Caption>
+            <Button label="Choose a lesson" onPress={() => router.navigate('/learn')} />
+          </Card>
+        </Reveal>
       )}
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  switch: { borderRadius: 16, padding: 4, gap: 0 },
+  metric: { borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  chart: { marginHorizontal: -16 },
+  column: { flexGrow: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 12, gap: 4 },
+  track: { height: 96, width: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 4 },
+  fill: { ...StyleSheet.absoluteFill, borderRadius: 10, transformOrigin: 'bottom' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  dash: { width: 10, height: 2, marginBottom: 4 },
+  next: { padding: 12, borderRadius: 16, gap: 12 },
+});

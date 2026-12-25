@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { AudioLines, Play, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { type Selection, type Song } from '@/contracts';
-import { AppText, Button, Card, Chip, useTheme } from '@/design';
+import { AppText, Button, Card, Chip, Phraseprint, Reveal, useTheme } from '@/design';
 import { compile, requiresPolyphony } from '@/engine/timeline';
 import { studio, useStudio } from '@/runtime';
-import { describeSong, levels, measureLabel, recognition, timeLabel } from '@/screens/model';
+import { describeSong, levels, measureLabel, recognition, timeLabel, views } from '@/screens/model';
 import { DeviceLink, Favorite, isLesson, practice, sourceLabel, usePath } from '@/screens/pieces';
 import {
-  back, Caption, Choices, Columns, confirm, ErrorNotice, Heading, messageOf, Page, Stepper, ui, useAction,
+  back, Caption, Choices, Columns, confirm, ErrorNotice, Heading, messageOf, Page, SectionHeader, Stepper, ui, useAction,
 } from '@/screens/ui';
 import { ScoreView } from '@/visuals';
 
@@ -19,8 +19,11 @@ const modes = { wait: 'Wait for Me', continuous: 'Continuous' };
 
 function Details({ song }: { song: Song }) {
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   const source = useStudio(s => s.preferences.source);
   const strictHold = useStudio(s => s.preferences.strictHold);
+  const defaultView = useStudio(s => s.preferences.style);
+  const [view, setView] = useState(defaultView);
   const { latest, locked } = usePath();
   const session = latest.get(song.id);
   const needsReview = song.metadata.recognition === 'review';
@@ -49,8 +52,11 @@ function Details({ song }: { song: Song }) {
   const polyphonicMic = source === 'microphone' && selection.polyphonic;
   const metadata = song.metadata;
   const time = song.timeSignature;
+  const instrument = song.tracks.length === 1 ? song.tracks[0].instrument ?? song.tracks[0].name : `${song.tracks.length} tracks`;
+  const compact = width < 380 || fontScale > 1.3;
   function start(demo = false) {
     const params: Record<string, string> = { mode: demo ? 'demo' : mode, hand };
+    if (view !== defaultView) params.view = view;
     if (tracks.length !== song.tracks.length) params.tracks = JSON.stringify(tracks);
     if (tempo !== song.tempo) params.tempo = String(tempo);
     if (from > 1) params.fromMeasure = String(from);
@@ -69,74 +75,81 @@ function Details({ song }: { song: Song }) {
       <Heading title="Piece details" onBack={back} action={<Favorite song={song} />} />
       <Columns first={(
         <>
+          <Reveal style={ui.stack}>
+            <View style={[ui.row, { gap: 16 }, compact && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+              <Phraseprint song={song} size={compact ? 80 : width > 640 ? 140 : 104} />
+              <View style={[ui.group, !compact && ui.grow]}>
+                <AppText variant="meta" color={colors.violetText}>
+                  {sourceLabel(song)}{metadata.recognition && ` · ${recognition[metadata.recognition]}`}
+                  {metadata.difficulty && ` · ${levels[metadata.difficulty]}`}
+                </AppText>
+                <AppText accessibilityRole="header" variant="display">{song.title}</AppText>
+                {!!song.composer && <AppText color={colors.secondary}>{song.composer}</AppText>}
+              </View>
+            </View>
+            <View style={ui.group}>
+              <AppText variant="label" style={ui.numbers}>
+                {info.measures} {info.measures === 1 ? 'measure' : 'measures'} · {tempo} BPM
+                {selection.duration && ` · ${selection.duration} selected`}
+              </AppText>
+              <Caption>
+                {time.numerator}/{time.denominator}{song.keySignature && ` · ${song.keySignature}`} · {info.range}
+                {` · ${info.hands.size > 1 ? 'Both hands' : info.hands.has('left') ? 'Left hand' : 'Right hand'}`}
+              </Caption>
+              <Caption>{instrument}{metadata.skills?.length ? ` · ${metadata.skills.join(' · ')}` : ''}</Caption>
+              {info.outside && <Caption color={colors.amber}>Some notes are outside a 61-key piano (C2–C7). No notes have been transposed.</Caption>}
+            </View>
+            {needsReview ? (
+              <Card>
+                <AppText variant="heading">Review needed before playing</AppText>
+                <Caption>Open your source in Import and confirm the interpreted notes before saving.</Caption>
+                <Button label="Open import" onPress={() => router.push('/import')} />
+              </Card>
+            ) : (
+              <>
+                {session && !session.completed && !isLocked && (
+                  <Card>
+                    <AppText variant="heading">Measure {measureLabel(song, session.measure)} · {Math.round(session.progress * 100)}%</AppText>
+                    <Caption>Continue with the saved tempo, selection and playing mode.</Caption>
+                    <Button label="Resume" onPress={() => practice(song.id, { resume: '1' })} />
+                  </Card>
+                )}
+                <ErrorNotice error={selection.error} />
+                {polyphonicMic && <Caption color={colors.amber}>Microphone detects one note at a time. Choose Melody, Touch or MIDI for this section.</Caption>}
+                {isLocked && <Caption color={colors.amber}>Finish the previous lesson to unlock practice.</Caption>}
+                <View style={ui.wrap}>
+                  {isLocked ? (
+                    <Button label="View learning path" style={ui.cell} onPress={() => router.dismissTo('/learn')} />
+                  ) : (
+                    <Button label="Start practice" style={[ui.cell, { flexBasis: 162 }]}
+                      variant={session && !session.completed ? 'secondary' : 'primary'}
+                      icon={<Play size={18} color={session && !session.completed ? colors.teal : colors.bg} />}
+                      disabled={!!selection.error || polyphonicMic} onPress={() => start()} />
+                  )}
+                  <Button label="Hear demo" variant="ghost" icon={<AudioLines size={18} color={colors.teal} />}
+                    onPress={() => start(true)} disabled={!!selection.error} />
+                </View>
+              </>
+            )}
+          </Reveal>
           <View style={ui.group}>
-            <Caption color={colors.violetText}>
-              {sourceLabel(song)}{metadata.recognition && ` · ${recognition[metadata.recognition]}`}
-              {metadata.difficulty && ` · ${levels[metadata.difficulty]}`}
-            </Caption>
-            <AppText accessibilityRole="header" variant="display">{song.title}</AppText>
-            {!!song.composer && <AppText color={colors.secondary}>{song.composer}</AppText>}
-            {!!metadata.sourceFileName && <Caption>{metadata.sourceFileName}</Caption>}
-          </View>
-          <Card>
-            <AppText variant="heading">Score preview</AppText>
-            <View style={{ height: 192 }}>
+            <SectionHeader title="Score preview" />
+            <View style={{ height: 192, borderRadius: 16, overflow: 'hidden' }}>
               <ScoreView song={song} beat={info.first} />
             </View>
-            <AppText variant="label" style={ui.numbers}>
-              {info.measures} {info.measures === 1 ? 'measure' : 'measures'} · {tempo} BPM
-              {selection.duration && ` · ${selection.duration} selected`}
-            </AppText>
-            <Caption>
-              {time.numerator}/{time.denominator}{song.keySignature && ` · ${song.keySignature}`} · {info.range}
-              {` · ${info.hands.size > 1 ? 'Both hands' : info.hands.has('left') ? 'Left hand' : 'Right hand'}`}
-            </Caption>
-            {song.sourceType !== 'musicxml' && <Caption>Preview based on the saved notes, not the original engraving.</Caption>}
+            {song.sourceType !== 'musicxml' && <Caption>Based on saved notes, not the original engraving.</Caption>}
             {info.inferred && <Caption color={colors.amber}>Unmarked hands are estimated: below C4 left, C4 or higher right.</Caption>}
-            {info.outside && <Caption color={colors.amber}>Some notes are outside a 61-key piano (C2–C7). No notes have been transposed.</Caption>}
-          </Card>
-          {(metadata.objective || metadata.explanation || !!metadata.skills?.length) && (
-            <View style={ui.group}>
-              <AppText variant="title">What to practice</AppText>
-              {!!metadata.objective && <AppText variant="heading">{metadata.objective}</AppText>}
-              {!!metadata.explanation && <AppText color={colors.secondary}>{metadata.explanation}</AppText>}
-              {!!metadata.skills?.length && <Caption color={colors.teal}>{metadata.skills.join(' · ')}</Caption>}
-            </View>
-          )}
-          {!!metadata.warnings?.length && (
-            <View style={ui.group}>
-              <AppText variant="heading" color={colors.amber}>Source notes</AppText>
-              {metadata.warnings.map((warning, i) => <Caption key={i}>{warning}</Caption>)}
-            </View>
-          )}
-          {!!metadata.attribution && <Caption>{metadata.attribution}</Caption>}
-          {!!metadata.license && <Caption>{metadata.license}</Caption>}
+          </View>
         </>
       )} second={(
         <>
-          {needsReview ? (
-            <Card>
-              <AppText variant="heading">Review needed before playing</AppText>
-              <Caption>Open your source in Import and confirm the interpreted notes before saving.</Caption>
-              <Button label="Open import" onPress={() => router.push('/import')} />
-            </Card>
-          ) : (
-            <>
-              {session && !session.completed && !isLocked && (
-                <Card>
-                  <AppText variant="heading">Measure {measureLabel(song, session.measure)} · {Math.round(session.progress * 100)}%</AppText>
-                  <Caption>Continue with the saved tempo, selection and playing mode.</Caption>
-                  <Button label="Resume" onPress={() => practice(song.id, { resume: '1' })} />
-                </Card>
-              )}
-              <Card>
-                <View style={ui.row}>
-                  <AppText variant="heading" style={ui.grow}>New run</AppText>
-                  <DeviceLink />
-                </View>
+          {!needsReview && (
+            <Reveal delay={60} style={ui.stack}>
+                <SectionHeader title="New run" action={<DeviceLink />} />
                 <Choices label="Mode" options={modes} value={mode} onChange={setMode} />
                 <Choices label="Part" options={parts} value={hand} onChange={setHand} />
                 {hand === 'melody' && <Caption>Plays the highest selected note at each onset.</Caption>}
+                <Choices label="Learning view" options={views} value={view} onChange={setView} />
                 {song.tracks.length > 1 && (
                   <>
                     <AppText variant="label">Tracks</AppText>
@@ -164,22 +177,24 @@ function Details({ song }: { song: Song }) {
                   <Button label="Reset measures and tempo" variant="ghost"
                     onPress={() => { setFrom(1); setTo(info.measures); setTempo(song.tempo); }} />
                 )}
-                <ErrorNotice error={selection.error} />
-                {polyphonicMic && <Caption color={colors.amber}>Microphone detects one note at a time. Choose Melody, Touch or MIDI for this section.</Caption>}
-                {isLocked ? (
-                  <>
-                    <Caption color={colors.amber}>Finish the previous lesson to unlock practice.</Caption>
-                    <Button label="View learning path" onPress={() => router.dismissTo('/learn')} />
-                  </>
-                ) : (
-                  <Button label="Start practice" icon={<Play size={18} color={colors.bg} />}
-                    disabled={!!selection.error || polyphonicMic} onPress={() => start()} />
-                )}
-                <Button label="Hear demo" variant="secondary" icon={<AudioLines size={18} color={colors.teal} />}
-                  onPress={() => start(true)} disabled={!!selection.error} />
-              </Card>
-            </>
+            </Reveal>
           )}
+          {(metadata.objective || metadata.explanation) && (
+            <Card>
+              <AppText variant="title">What to practice</AppText>
+              {!!metadata.objective && <AppText variant="heading">{metadata.objective}</AppText>}
+              {!!metadata.explanation && <AppText color={colors.secondary}>{metadata.explanation}</AppText>}
+            </Card>
+          )}
+          {!!metadata.sourceFileName && <Caption>{metadata.sourceFileName}</Caption>}
+          {!!metadata.warnings?.length && (
+            <View style={ui.group}>
+              <AppText variant="heading" color={colors.amber}>Source notes</AppText>
+              {metadata.warnings.map((warning, i) => <Caption key={i}>{warning}</Caption>)}
+            </View>
+          )}
+          {!!metadata.attribution && <Caption>{metadata.attribution}</Caption>}
+          {!!metadata.license && <Caption>{metadata.license}</Caption>}
           {!isLesson(song) && (
             <View style={ui.group}>
               <Button label="Delete piece" variant="ghost" icon={<Trash2 size={18} color={colors.coral} />} busy={busy} onPress={remove} />

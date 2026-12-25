@@ -1,5 +1,5 @@
 import {
-  noteName, type AudioPort, type InputEvent, type Lesson, type LessonOptions,
+  noteName, type AudioPort, type InputEvent, type Lesson, type LessonEvent, type LessonOptions,
   type LessonSnapshot, type Preferences, type Song,
 } from '../contracts';
 import { createLesson } from '../engine';
@@ -9,6 +9,12 @@ import { diagnostic } from '../runtime/errors';
 type Playback = Pick<Preferences, 'metronome' | 'sound' | 'source'> & {
   onAudioError?: (cause: unknown) => void;
 };
+
+export interface PracticeFeedback {
+  readonly attack?: { pitch: number; velocity: number };
+  readonly accepted?: LessonEvent;
+  readonly error?: { pitch?: number };
+}
 
 export function isRunning(phase: LessonSnapshot['phase']) {
   return phase !== 'IDLE' && phase !== 'PAUSED' && phase !== 'COMPLETED';
@@ -32,6 +38,7 @@ export class PracticeTransport {
   private sequence = 0;
   private frame: LessonSnapshot;
   private published: LessonSnapshot;
+  private presentation?: PracticeFeedback;
   microphoneReading?: { pitch: number; confidence: number };
 
   constructor(song: Song, private readonly options: LessonOptions, private readonly audio: AudioPort) {
@@ -49,6 +56,10 @@ export class PracticeTransport {
 
   get polyphonic() {
     return requiresPolyphony(this.lesson.events, this.options, this.frame.index);
+  }
+
+  get feedback() {
+    return this.presentation;
   }
 
   subscribe = (notify: () => void) => {
@@ -195,10 +206,37 @@ export class PracticeTransport {
       report(cause);
       return;
     }
-    this.publish(next, !!event);
+    this.publish(next, !!event, event);
   }
 
-  private publish(next: LessonSnapshot, input: boolean) {
+  // Retain the last evaluated edge across a batched note-off, not across a new pass.
+  private feedbackFor(before: LessonSnapshot, next: LessonSnapshot, event?: InputEvent): PracticeFeedback | undefined {
+    if (this.demo || !isRunning(before.phase) || next.phase === 'PAUSED' || next.iteration !== before.iteration) return;
+    const a = before.metrics;
+    const b = next.metrics;
+    const attack = event?.eventType === 'note_on' && event.source === 'midi' && event.velocity &&
+      b.observations?.velocityCount !== a.observations?.velocityCount
+      ? { pitch: event.midiNote, velocity: event.velocity } : undefined;
+    if (b.wrong > a.wrong || b.extras > a.extras || next.wrong.some(pitch => !before.wrong.includes(pitch))) {
+      return { attack, error: { pitch: b.mistakes.at(-1)?.actual } };
+    }
+    if (b.correct > a.correct) {
+      // Continuous can advance before proof, or award individual notes in a failed chord.
+      const target = this.lesson.events[next.index - 1];
+      if (target && next.holdProgress === undefined && b.missed === a.missed &&
+        (target.notes.length === 1 || b.chords.correct > a.chords.correct) &&
+        target.notes.every(n => {
+          const name = noteName(n.midiNote);
+          return (b.notes[name]?.correct ?? 0) > (a.notes[name]?.correct ?? 0);
+        })) return { attack, accepted: target };
+    }
+    if (attack) return { attack };
+    if (next.index === before.index && next.revision === before.revision &&
+      next.matched.length <= before.matched.length) return this.presentation;
+    return undefined;
+  }
+
+  private publish(next: LessonSnapshot, input: boolean, event?: InputEvent) {
     const previous = this.frame;
     if (!isRunning(next.phase)) {
       this.detach?.();
@@ -210,6 +248,7 @@ export class PracticeTransport {
     if (!input && previous.phase === next.phase && next.beat === previous.beat &&
         previous.index === next.index && previous.holdProgress === next.holdProgress &&
         next.iteration === previous.iteration) return;
+    this.presentation = this.feedbackFor(previous, next, event);
     this.published = next;
     for (const notify of this.observers) notify();
   }

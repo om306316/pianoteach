@@ -5,7 +5,7 @@ import test from 'node:test';
 import { noteName, preferencesSchema, type PianoNoteEvent } from '../contracts';
 import { recommend } from '../engine';
 import { evaluate, type Trial } from './assessment';
-import { delaySummary, emptyTrace, estimateOffset, observe } from './inputModel';
+import { appendLevel, delaySummary, emptyTrace, estimateOffset, levelHistorySize, observe } from './inputModel';
 
 function note(pitch: number, timestampMs: number, down = true, channel = 0): PianoNoteEvent {
   return {
@@ -57,6 +57,30 @@ test('diagnostics distinguish channels, sustain pedal, physical releases and bou
   for (let i = 0; i < 70; i++) observe(trace, note(61, i + 100), i + 110);
   assert.equal(trace.ages.length, 64);
   assert.deepEqual(delaySummary(trace.ages), { median: 10, p95: 10 });
+});
+
+test('the last detected pitch survives pedal events and zero-velocity releases without claiming a held note', () => {
+  const trace = emptyTrace();
+  const attack = note(61, 1);
+  observe(trace, attack);
+  observe(trace, { ...note(61, 2), velocity: 0 });
+  observe(trace, { id: 'p', source: 'midi', eventType: 'pedal', channel: 0, down: true, timestampMs: 3 });
+  assert.equal(trace.lastNote, attack);
+  assert.equal(trace.keys.size, 0);
+  assert.equal(trace.ages.length, 0);
+});
+
+test('level history follows recent microphone levels, never the old peak or missing frames', () => {
+  const sample = { state: 'signal', sampleRate: 16000, peakDb: -3, attacks: 1 } as const;
+  let levels = appendLevel([], { ...sample, levelDb: -48 });
+  levels = appendLevel(levels, { ...sample, levelDb: -96 });
+  assert.deepEqual(levels, [0.5, 0]);
+  for (let i = 0; i < levelHistorySize; i++) levels = appendLevel(levels, { ...sample, levelDb: -24 });
+  assert.equal(levels.length, levelHistorySize);
+  assert.ok(levels.every(value => value === 0.75));
+  assert.deepEqual(appendLevel(levels, sample), []);
+  assert.deepEqual(appendLevel(levels, { ...sample, state: 'stalled', levelDb: -12 }), []);
+  assert.deepEqual(appendLevel(levels, { ...sample, state: 'waiting' }), []);
 });
 
 test('calibration uses actual pulse times and ignores count-in, missed and duplicate taps', () => {

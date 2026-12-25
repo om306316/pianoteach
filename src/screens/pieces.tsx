@@ -2,13 +2,14 @@ import { randomUUID } from 'expo-crypto';
 import { router } from 'expo-router';
 import { ChevronRight, Heart, LockKeyhole, Mic, Piano, ScanLine, Touchpad, type LucideIcon } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { type Mistake, type PracticeSession, type Song, type SkillMetrics } from '@/contracts';
-import { AppText, Button, Card, useTheme } from '@/design';
+import { AppText, Button, Card, Phraseprint, PressTarget, useTheme } from '@/design';
 import { curriculum, makeDrill } from '@/engine';
+import { tempoMap } from '@/engine/timeline';
 import { studio, useDevice, useStudio } from '@/runtime';
-import { describeSong, levels, measureLabel, pathState, percent, recognition, sources, weakPassages } from './model';
+import { describeSong, levels, measureLabel, pathState, percent, recognition, sources, timeLabel, weakPassages } from './model';
 import { Caption, ErrorNotice, IconAction, Meter, ui, useAction } from './ui';
 
 const bundled = new Set(curriculum.map(song => song.id));
@@ -48,16 +49,13 @@ export function DeviceLink({ prominent = false }: { prominent?: boolean }) {
   const ready = source === 'touch' || (source === 'midi' ? !!status.connected : status.microphone);
   const color = ready ? colors.teal : colors.amber;
   return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel={`${label}. Input settings`} onPress={() => router.push('/devices')}
-      style={({ pressed }) => [
-        ui.row, { paddingHorizontal: 12, minHeight: 48, maxWidth: '60%', borderRadius: 24,
-          borderWidth: 1, borderColor: colors.outline, backgroundColor: pressed ? colors.raised : colors.surface },
-      ]}
+    <PressTarget
+      accessibilityLabel={`${label}. Input settings`} onPress={() => router.push('/devices')}
+      style={[ui.row, { paddingHorizontal: 12, maxWidth: '60%', borderRadius: 24, backgroundColor: colors.surface }]}
     >
       <Icon size={prominent ? 22 : 19} color={color} />
       <AppText variant={prominent ? 'label' : 'caption'} color={color} style={{ flexShrink: 1 }}>{label}</AppText>
-    </Pressable>
+    </PressTarget>
   );
 }
 
@@ -79,29 +77,42 @@ export function Favorite({ song }: { song: Song }) {
 
 export function SongRow({ song, session, locked }: { song: Song; session?: PracticeSession; locked?: boolean }) {
   const { colors } = useTheme();
-  const details = useMemo(() => describeSong(song), [song]);
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360 || fontScale > 1.3;
+  const details = useMemo(() => {
+    const { end, range } = describeSong(song);
+    return { range, duration: timeLabel(tempoMap(song).millisecondsAt(end)) };
+  }, [song]);
   const review = song.metadata.recognition === 'review';
   const position = review ? 'Needs review' : locked ? 'Locked on the path'
     : !session ? details.range : session.completed
       ? session.fullSong === false ? 'Section complete' : 'Finished'
       : `Measure ${measureLabel(song, session.measure)} · ${Math.round(session.progress * 100)}%`;
   return (
-    <View style={[ui.row, { borderBottomWidth: 1, borderColor: colors.divider }]}>
-      <Pressable
-        accessibilityRole="button" accessibilityHint="Open song details" onPress={() => openSong(song.id)}
-        style={({ pressed }) => [ui.grow, ui.label, { paddingVertical: 16, opacity: pressed ? 0.7 : 1 }]}
+    <View style={[ui.row, { paddingVertical: 4 }]}>
+      <PressTarget
+        accessibilityHint="Open song details" onPress={() => openSong(song.id)}
+        style={[ui.grow, ui.row, { paddingVertical: 8, gap: 12, borderRadius: 16 }]}
       >
-        <Caption color={colors.violetText}>
-          {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
-          {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
-        </Caption>
-        <AppText variant="heading">{song.title}</AppText>
-        {!!song.composer && <Caption>{song.composer}</Caption>}
-        <View style={ui.row}>
-          {locked && <LockKeyhole color={colors.amber} size={15} />}
-          <AppText variant="caption" color={review || locked ? colors.amber : colors.secondary}>{position}</AppText>
+        <Phraseprint song={song} size={compact ? 48 : 72} />
+        <View style={[ui.grow, ui.label]}>
+          <AppText variant="heading">{song.title}</AppText>
+          <Caption color={colors.violetText}>
+            {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
+            {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
+          </Caption>
+          {!!song.composer && !isLesson(song) && <Caption>{song.composer}</Caption>}
+          <View style={ui.row}>
+            {locked && <LockKeyhole color={colors.muted} size={14} />}
+            <AppText variant="caption" color={review ? colors.amber : colors.secondary} style={ui.grow}>
+              {details.duration} · {position}
+            </AppText>
+          </View>
+          {session && !session.completed && !review && (
+            <Meter label={`${song.title} progress`} value={session.progress} />
+          )}
         </View>
-      </Pressable>
+      </PressTarget>
       <Favorite song={song} />
     </View>
   );

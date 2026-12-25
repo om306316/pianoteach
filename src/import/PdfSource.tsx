@@ -1,15 +1,17 @@
+import { Laptop, Server } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, PermissionsAndroid, Platform, View } from 'react-native';
+import { AppState, PermissionsAndroid, Platform, View } from 'react-native';
 import { URL } from 'react-native-url-polyfill';
 import type { Song } from '../contracts';
-import { AppText, Button, Card, Chip, useTheme } from '../design';
+import { AppText, Button, Card, Chip, ChoiceCard, Reveal, useTheme } from '../design';
 import { parseOmrPages } from '../music';
 import { MAX_BYTES } from '../music/common';
 import { pickDocument, type PickedDocument } from '../runtime/documents';
-import { Caption, Choices, Columns, confirm, ErrorNotice, Field, Heading, Page, Stepper, Toggle, ui, useAction } from '../screens/ui';
+import { Caption, Columns, confirm, ErrorNotice, Field, Heading, Page, SectionHeader, Stepper, Toggle, ui, useAction } from '../screens/ui';
+import { ImportSteps, Processing } from './ImportProgress';
 import { PdfPreview } from './PdfPreview';
 
-const routes = { local: 'Desktop exports', https: 'My recognition host' };
+export type PrintSource = { route: 'local' | 'https'; pages: readonly number[] };
 
 async function readExport() {
   const file = await pickDocument('musicxml');
@@ -40,16 +42,17 @@ function localAddress(host: string) {
 }
 
 export function PdfSource({ document, onReady, discard }: {
-  document: PickedDocument; onReady: (song: Song) => void; discard: () => void;
+  document: PickedDocument; onReady: (song: Song, source: PrintSource) => void; discard: () => void;
 }) {
   const { colors } = useTheme();
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState([1]);
-  const [route, setRoute] = useState<keyof typeof routes>('local');
+  const [route, setRoute] = useState<PrintSource['route']>('local');
   const [address, setAddress] = useState('');
   const [lan, setLan] = useState<boolean>();
   const [token, setToken] = useState('');
   const [stage, setStage] = useState('');
+  const [received, setReceived] = useState<number>();
   const { run, busy, error, setError } = useAction();
   const job = useRef(0);
   const uploading = useRef(false);
@@ -64,8 +67,16 @@ export function PdfSource({ document, onReady, discard }: {
   }, [document]);
   function cancel() {
     invalidate();
-    setStage('Cancelled. Already sent pages cannot be recalled.');
+    setReceived(undefined);
+    setStage(route === 'https' ? 'Cancelled. Already sent pages cannot be recalled.' : 'Export selection cancelled. No files saved.');
     setToken('');
+  }
+  function selectRoute(next: PrintSource['route']) {
+    if (route === next) return;
+    setToken('');
+    setStage('');
+    setError(null);
+    setRoute(next);
   }
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
@@ -73,6 +84,7 @@ export function PdfSource({ document, onReady, discard }: {
       setToken('');
       if (route === 'https') invalidate();
       if (uploading.current) {
+        setReceived(undefined);
         setStage('Recognition stopped while KeyFlow was in the background.');
       }
     });
@@ -92,6 +104,7 @@ export function PdfSource({ document, onReady, discard }: {
         uploading.current = true;
         setToken('');
       }
+      setReceived(0);
       try {
         if (host && localNetwork) {
           setStage('Checking local network access...');
@@ -119,15 +132,17 @@ export function PdfSource({ document, onReady, discard }: {
           }
           remaining -= bytes.length;
           recognized.push({ page: sheet, bytes });
+          setReceived(recognized.length);
         }
         setStage('Validating the interpreted score...');
         const result = parseOmrPages(document, recognized);
-        if (ticket === job.current) onReady(result);
+        if (ticket === job.current) onReady(result, { route, pages });
       } catch (cause) {
         if (ticket !== job.current) return;
         setStage(`Could not finish ${recognized.length === pages.length ? 'score validation' : `page ${pages[recognized.length]}`}.`);
         throw cause;
       } finally {
+        if (ticket === job.current) setReceived(undefined);
         uploading.current = false;
         if (host) document.cancel();
       }
@@ -150,8 +165,9 @@ export function PdfSource({ document, onReady, discard }: {
   return (
     <Page wide>
       <Heading title="Printed score" subtitle={document.name} onBack={discard} />
+      <ImportSteps current="Prepare" />
       <Columns first={(
-        <>
+        <View style={ui.stack}>
           <Stepper label="Page" min={1} max={document.pages} value={page} onChange={setPage} disabled={busy} />
           <PdfPreview document={document} page={page} />
           <View style={ui.wrap}>
@@ -161,22 +177,34 @@ export function PdfSource({ document, onReady, discard }: {
             {document.pages <= 8 && <Button label="Select all pages" variant="secondary" disabled={busy}
               onPress={() => setPages(Array.from({ length: document.pages }, (_, i) => i + 1))} />}
           </View>
-        </>
+          <View style={ui.label}>
+            <AppText variant="label" color={pages.length ? colors.tealSoft : colors.amber} accessibilityLiveRegion="polite">
+              Pages: {pages.join(', ') || 'None selected'}
+            </AppText>
+            <Caption>{pages.length === 8
+              ? 'Eight-page limit reached. Remove a page to include another.'
+              : 'Choose up to eight pages of one movement. KeyFlow reads them in page order.'}</Caption>
+          </View>
+        </View>
       )} second={(
-        <>
-          <Card>
-            <AppText variant="heading">Pages: {pages.join(', ') || 'None selected'}</AppText>
-            <Caption>Choose up to eight pages of one movement, in reading order. Clear print works best. Scans can produce wrong octaves, rhythms or entire measures.</Caption>
-            <Choices label="How to read the print" options={routes} value={route} disabled={busy}
-              onChange={next => { setToken(''); setStage(''); setError(null); setRoute(next); }} />
+        <View style={ui.stack}>
+          <SectionHeader title="How to read the print"
+            subtitle="Compare the draft with the original before saving. Scans can miss octaves, rhythms or entire measures." />
+          <ChoiceCard label="Desktop exports" icon={<Laptop color={colors.teal} size={22} />}
+            description="Pair MusicXML files on this device. No upload or recognition here."
+            selected={route === 'local'} disabled={busy} onPress={() => selectRoute('local')} />
+          <ChoiceCard label="My recognition host" icon={<Server color={colors.blue} size={22} />}
+            description="Send selected page images to a server you control, only after confirmation."
+            selected={route === 'https'} disabled={busy} onPress={() => selectRoute('https')} />
+          <Reveal key={route} style={ui.stack}>
             {route === 'local' ? (
               <>
-                <Caption>Nothing leaves this device. On a computer, export one MusicXML or MXL file per selected page from Audiveris. Choose the files here, one per prompt, in the order above.</Caption>
+                <Caption>On a computer, export one MusicXML or MXL file per page from Audiveris. Choose one file at each prompt{pages.length ? ` for pages ${pages.join(', ')}` : ''}.</Caption>
                 <Button label="Pair page exports" disabled={!pages.length || busy} onPress={() => processPages()} />
               </>
             ) : (
               <>
-                <Caption>Use your own KeyFlow recognition worker with Audiveris over HTTPS. Only the selected page images will be sent, one at a time, after confirmation. The token is not saved.</Caption>
+                <Caption>Use your own KeyFlow worker with Audiveris over HTTPS. Pages are sent one at a time. Your PDF stays here and the token is not saved.</Caption>
                 <Field label="Recognition host" value={address} editable={!busy} autoCorrect={false}
                   autoCapitalize="none" keyboardType="url" placeholder="https://your-host"
                   onChangeText={value => { setAddress(value); setLan(undefined); }} />
@@ -189,13 +217,18 @@ export function PdfSource({ document, onReady, discard }: {
                 <Button label="Start recognition" disabled={!pages.length || busy} onPress={request} />
               </>
             )}
-            {busy && <ActivityIndicator color={colors.teal} />}
-            {!!stage && <AppText variant="label" accessibilityLiveRegion="polite">{stage}</AppText>}
-            {busy && <Button label="Cancel processing" variant="secondary" onPress={cancel} />}
-            <ErrorNotice error={error} />
-          </Card>
+          </Reveal>
+          {received !== undefined ? (
+            <Card>
+              <Processing stage={stage} progress={{
+                completed: received, total: pages.length, label: route === 'https' ? 'page results received' : 'exports opened',
+              }} />
+              <Button label="Cancel processing" variant="secondary" onPress={cancel} />
+            </Card>
+          ) : !!stage && <AppText variant="label" accessibilityLiveRegion="polite">{stage}</AppText>}
+          <ErrorNotice error={error} />
           <Button label="Choose another file" variant="ghost" disabled={busy} onPress={discard} />
-        </>
+        </View>
       )} />
     </Page>
   );

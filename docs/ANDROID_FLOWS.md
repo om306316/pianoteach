@@ -87,10 +87,12 @@ hidden database edits or bundled validation entry are needed.
 **Hosted landscape gate.** The disposable GitHub-hosted AVD also verifies
 that Velocity is below the portrait lab keyboard and can be changed both
 ways. After A–F, the `--deploy` path on that guest alone switches to
-1280×800 at 160 dpi. It checks the navigation rail, the saved piece, visible
-practice controls outside the runway, the matching keyboard bounds and the
-side-by-side lab. It taps the lab keyboard and verifies that Progress did
-not change. Display overrides made by the test are reset on exit. The job
+1280×800 at 160 dpi. It checks the navigation rail, weekly and monthly
+Progress and the saved piece. It verifies the 61-key C2–C7 range, all ten
+toolbar targets outside the runway, and matching keyboard bounds before
+and after switching through Score, Both and Keyboard. It taps the
+side-by-side lab keyboard and verifies that Progress did not change.
+Display overrides made by the test are reset on exit. The job
 requires `T-home.png`, `T-library.png`, `T-practice.png` and `T-midi-lab.png`
 along with the separate **Tablet landscape** pass. These are resized
 emulator views, not physical tablet or real keyboard evidence. USB and

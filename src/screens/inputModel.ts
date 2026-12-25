@@ -1,15 +1,24 @@
-import { type InputEvent } from '../contracts';
+import type { InputEvent, MicrophoneSignal, PianoNoteEvent } from '../contracts';
+
+export const levelHistorySize = 24;
+
+export function appendLevel(history: readonly number[], sample: MicrophoneSignal) {
+  const { state, levelDb } = sample;
+  if (state === 'waiting' || state === 'stalled' || levelDb === undefined || !Number.isFinite(levelDb)) return [];
+  // PitchStream reports the latest level down to -96 dB. The peak is cumulative, not a live sample.
+  const level = state === 'silent' ? 0 : Math.max(0, Math.min(1, (levelDb + 96) / 96));
+  return [...history.slice(1 - levelHistorySize), level];
+}
 
 export function emptyTrace() {
   return {
     keys: new Map<string, number>(), pedals: new Set<number>(), tested: new Set<number>(),
-    ages: [] as number[], last: null as InputEvent | null, velocity: null as number | null,
+    ages: [] as number[], lastNote: null as PianoNoteEvent | null, velocity: null as number | null,
     peak: 0, pedalSeen: false,
   };
 }
 
-export function observe(trace: ReturnType<typeof emptyTrace>, event: InputEvent, receivedAt: number) {
-  trace.last = event;
+export function observe(trace: ReturnType<typeof emptyTrace>, event: InputEvent, receivedAt?: number) {
   if (event.eventType === 'pedal') {
     trace.pedalSeen = true;
     if (event.down) trace.pedals.add(event.channel);
@@ -21,11 +30,12 @@ export function observe(trace: ReturnType<typeof emptyTrace>, event: InputEvent,
     trace.keys.delete(key);
     return;
   }
+  trace.lastNote = event;
   trace.keys.set(key, event.midiNote);
   trace.tested.add(event.midiNote);
   trace.peak = Math.max(trace.peak, new Set(trace.keys.values()).size);
   if (event.source === 'midi') trace.velocity = event.velocity;
-  if (event.source !== 'touch' && receivedAt >= event.timestampMs) {
+  if (event.source !== 'touch' && receivedAt !== undefined && receivedAt >= event.timestampMs) {
     trace.ages.push(receivedAt - event.timestampMs);
     if (trace.ages.length > 64) trace.ages.shift();
   }

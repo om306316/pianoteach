@@ -1,29 +1,42 @@
 import { router, useFocusEffect } from 'expo-router';
 import { AudioLines, FileMusic, FileText, Piano } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import type { Song } from '@/contracts';
-import { AppText, Button, Card, useTheme } from '@/design';
-import { PdfSource } from '@/import/PdfSource';
+import { AppText, Button, Card, ChoiceCard, Phraseprint, Reveal, useTheme } from '@/design';
+import { ImportSteps, Processing } from '@/import/ImportProgress';
+import { PdfSource, type PrintSource } from '@/import/PdfSource';
 import { ScoreReview } from '@/import/ScoreReview';
 import { parseMusicFile } from '@/music';
 import { hardware, studio } from '@/runtime';
 import { pickDocument, type PickedDocument } from '@/runtime/documents';
 import { diagnostic, displayError } from '@/runtime/errors';
-import { back, Caption, Columns, confirm, ErrorNotice, Heading, Page, ui, useAction } from '@/screens/ui';
+import { back, Caption, Columns, confirm, ErrorNotice, Heading, Page, SectionHeader, ui, useAction } from '@/screens/ui';
 
 const formats = [
-  { kind: 'midi', label: 'MIDI file', icon: Piano, description: 'MID or MIDI · notes, tracks, timing, velocity and sustain. Select hands and tracks before playing.' },
-  { kind: 'musicxml', label: 'MusicXML score', icon: FileMusic, description: 'MusicXML, XML or MXL · written parts, measures and notation. Review recognized exports.' },
-  { kind: 'pdf', label: 'PDF sheet music', icon: FileText, description: 'Preview up to 32 MiB of printed music locally. Pair desktop exports or opt into your own recognition host. No handwriting.' },
-  { kind: 'audio', label: 'Audio recording', icon: AudioLines, description: 'Experimental · up to 30 seconds of 16-bit PCM WAV, 8–48 kHz. One clear melody only. No chords, MP3 or M4A.' },
+  {
+    kind: 'midi', label: 'MIDI file', icon: Piano, color: 'teal', status: 'MID or MIDI · 8 MiB max',
+    description: 'Keep the timing, velocity and sustain of a performance. Choose tracks and hands before practice.',
+  },
+  {
+    kind: 'musicxml', label: 'MusicXML score', icon: FileMusic, color: 'violetText', status: 'MusicXML, XML or MXL · 8 MiB max',
+    description: 'Bring in written parts, measures and notation. Check any notes recognized from print.',
+  },
+  {
+    kind: 'pdf', label: 'PDF sheet music', icon: FileText, color: 'blue', status: 'Printed PDF · 32 MiB max',
+    description: 'Preview the pages and pair desktop exports or use your own recognition host. No handwriting.',
+  },
+  {
+    kind: 'audio', label: 'Audio recording', icon: AudioLines, color: 'violetText', status: '16-bit PCM WAV · 8–48 kHz · 8 MiB max',
+    description: 'Experimental. Choose up to 30 seconds of one clear melody. No chords, MP3 or M4A.',
+  },
 ] as const;
 
 export default function ImportCenter() {
   const { colors } = useTheme();
-  const [draft, setDraft] = useState<Song>();
+  const [draft, setDraft] = useState<{ song: Song; print?: PrintSource }>();
   const [pdf, setPdf] = useState<PickedDocument>();
-  const [stage, setStage] = useState('');
+  const [stage, setStage] = useState<{ step: 'Choose' | 'Prepare'; text: string }>();
   const [saving, setSaving] = useState(false);
   const { busy, run, error, setError } = useAction();
   const job = useRef(0);
@@ -46,7 +59,7 @@ export default function ImportCenter() {
     function clear() {
       setDraft(undefined);
       setPdf(undefined);
-      setStage('');
+      setStage(undefined);
       setError(null);
       void release();
     }
@@ -59,10 +72,10 @@ export default function ImportCenter() {
     return () => listener.remove();
   }, [discard]));
 
-  function choose(kind: typeof formats[number]['kind']) {
+  function choose({ kind, label }: typeof formats[number]) {
     void run(async () => {
       const ticket = ++job.current;
-      setStage('Choose a file on this device.');
+      setStage({ step: 'Choose', text: `Choose a file on this device: ${label}` });
       try {
         const picked = await pickDocument(kind);
         if (!picked) return;
@@ -72,7 +85,7 @@ export default function ImportCenter() {
           setPdf(picked);
           return;
         }
-        setStage(`Reading ${picked.name}...`);
+        setStage({ step: 'Prepare', text: `Reading ${picked.name}…` });
         let bytes: Uint8Array;
         try {
           bytes = await picked.bytes();
@@ -80,11 +93,11 @@ export default function ImportCenter() {
           await picked.close();
         }
         if (ticket !== job.current) return;
-        setStage(kind === 'audio' ? 'Listening for a melody...' : 'Validating notes and measures...');
+        setStage({ step: 'Prepare', text: kind === 'audio' ? 'Finding the melody in your recording…' : 'Checking notes and measures…' });
         const song = parseMusicFile({ id: picked.id, name: picked.name, bytes });
-        if (ticket === job.current) setDraft(song);
+        if (ticket === job.current) setDraft({ song });
       } finally {
-        if (ticket === job.current) setStage('');
+        if (ticket === job.current) setStage(undefined);
       }
     });
   }
@@ -99,28 +112,47 @@ export default function ImportCenter() {
     await release();
     router.replace({ pathname: '/song', params: { id: song.id } });
   }
-  if (draft) return <ScoreReview initial={draft} pdf={pdf} onSave={save} discard={discard} saving={saving} />;
-  if (pdf) return <PdfSource document={pdf} onReady={setDraft} discard={discard} />;
-  const sources = formats.map(({ kind, label, icon: Icon, description }) => (
-    <Card key={kind}>
-      <Button label={label} icon={<Icon color={colors.teal} size={22} />} variant="secondary"
-        disabled={busy} onPress={() => choose(kind)} />
-      <Caption>{description}</Caption>
-    </Card>
-  ));
+  if (draft) return <ScoreReview initial={draft.song} pdf={pdf} print={draft.print} onSave={save} discard={discard} saving={saving} />;
+  if (pdf) return <PdfSource document={pdf} onReady={(song, print) => setDraft({ song, print })} discard={discard} />;
+  const sources = formats.map((format, i) => {
+    const { icon: Icon, kind, label, description, status, color } = format;
+    return (
+      <Reveal key={kind} delay={i * 40}>
+        <ChoiceCard label={label} description={description} status={status} icon={<Icon color={colors[color]} size={24} />}
+          disabled={busy} onPress={() => choose(format)} />
+      </Reveal>
+    );
+  });
   return (
     <Page wide>
       <Heading title="Import your own song" onBack={discard} subtitle="Choose music you own or have permission to use." />
-      <Caption>Music and audio up to 8 MiB. Files are read locally. Nothing is uploaded unless you approve PDF recognition for selected pages.</Caption>
+      <ImportSteps current={stage?.step ?? 'Choose'} />
       <ErrorNotice error={error} />
-      {busy && (
-        <View style={ui.group}>
-          <ActivityIndicator color={colors.teal} />
-          <AppText variant="label" accessibilityLiveRegion="polite">{stage}</AppText>
+      {stage && (
+        <Card tone="hero">
+          <Processing stage={stage.text} />
+          <Caption>You’ll be able to review and correct the notes before saving.</Caption>
           <Button label="Cancel import" variant="secondary" onPress={discard} />
-        </View>
+        </Card>
       )}
-      <Columns first={sources.slice(0, 2)} second={sources.slice(2)} />
+      <Columns first={(
+        <View style={ui.stack}>
+          <SectionHeader title="Note files" />
+          {sources.slice(0, 2)}
+        </View>
+      )} second={(
+        <View style={ui.stack}>
+          <SectionHeader title="Print & audio" />
+          {sources.slice(2)}
+        </View>
+      )} />
+      <View style={ui.row}>
+        <Phraseprint size={56} />
+        <View style={[ui.grow, ui.label]}>
+          <AppText variant="label" color={colors.tealSoft}>Local by default</AppText>
+          <Caption>KeyFlow only uploads selected PDF page images if you approve a recognition host.</Caption>
+        </View>
+      </View>
     </Page>
   );
 }

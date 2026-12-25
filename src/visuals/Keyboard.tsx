@@ -4,9 +4,11 @@ import {
   AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View,
   useWindowDimensions, type GestureResponderEvent,
 } from 'react-native';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { noteName, type Hand } from '../contracts/music';
-import { AppText, useTheme } from '../design';
+import { AppText, motionTokens, useTheme } from '../design';
 import { hitKey, TouchNotes, type KeyLabels, type OnKey, type PianoGeometry, type PianoKey } from './piano';
+import { handColor, type Strike } from './useStrike';
 
 interface KeyboardProps {
   geometry: PianoGeometry;
@@ -16,6 +18,7 @@ interface KeyboardProps {
   matched: readonly number[];
   wrong: readonly number[];
   waiting: boolean;
+  strike?: Strike;
   onKey?: OnKey;
 }
 
@@ -116,65 +119,129 @@ export function Keyboard({ onKey, ...props }: KeyboardProps) {
   );
 }
 
+function faceBounds({ x, width, height, black }: PianoKey, depth: boolean) {
+  const gap = Math.min(0.65, width * 0.055);
+  const w = width - 2 * gap;
+  const r = Math.min(3, w * 0.18);
+  const lip = depth ? Math.min(height * 0.09, black ? 7 : 6) : 0;
+  return { x: x + gap, w, r, lip, rest: height - lip };
+}
+
+// Pivot at the rail: only the front edge of the Skia face travels, never the
+// key's bounds, center, label or touch surface.
+const KeySurface = memo(function KeySurface({ pianoKey, down, velocity }: {
+  pianoKey: PianoKey; down: boolean; velocity?: number;
+}) {
+  const { black, height } = pianoKey;
+  const { x, w, r, lip, rest } = faceBounds(pianoKey, true);
+  const edge = useSharedValue(rest);
+  const pressed = useRef(false);
+  useLayoutEffect(() => {
+    if (pressed.current === down && !(down && velocity !== undefined)) return;
+    pressed.current = down;
+    const force = velocity === undefined ? 0.65 : Math.max(0, Math.min(1, velocity / 127));
+    edge.set(withTiming(down ? rest + lip * (0.4 + 0.45 * force) : rest, {
+      duration: down ? motionTokens.fast * (1 - force * 0.5) : motionTokens.fast,
+    }));
+  }, [down, velocity, edge, rest, lip]);
+  const shade = Math.min(4, w * 0.18);
+  return (
+    <Group>
+      {black && (
+        <Rect x={x - shade} y={1} width={w + shade * 2} height={height + shade}>
+          <LinearGradient start={{ x: x - shade, y: 0 }} end={{ x: x + w + shade, y: 0 }}
+            colors={['#04081400', '#04081478', '#0408149A', '#04081400']} positions={[0, 0.19, 0.81, 1]} />
+        </Rect>
+      )}
+      <RoundedRect x={x} y={0} width={w} height={height} r={r} color={black ? '#03050D' : '#8695AE'}>
+        <LinearGradient start={{ x, y: rest }} end={{ x, y: height }}
+          colors={black ? ['#21283A', '#070B15', '#01030A'] : ['#A8B4C9', '#8392AB', '#697891']} />
+      </RoundedRect>
+      <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={black ? '#192133' : '#F4F6FB'}>
+        <LinearGradient start={{ x, y: 0 }} end={{ x, y: rest }}
+          colors={black ? ['#060B17', '#1B2537', '#303C52', '#101827'] : ['#ABBCD4', '#D6E0EF', '#FCFDFF', '#E0E7F4']}
+          positions={black ? [0, 0.26, 0.94, 1] : [0, 0.15, 0.8, 1]} />
+      </RoundedRect>
+      <Rect x={x + r} y={edge} width={w - 2 * r} height={0.85} color={black ? '#FFFFFF50' : '#FFFFFFCC'} />
+    </Group>
+  );
+});
+
 const KeyFaces = memo(function KeyFaces({
-  geometry, labels, targets, active, matched, wrong, waiting,
+  geometry, labels, targets, active, matched, wrong, waiting, strike,
 }: Omit<KeyboardProps, 'onKey'>) {
   const { colors, motion, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   const depth = motion === 'full' && name === 'midnight';
   const keys = [...geometry.whites, ...geometry.blacks];
-  function face(key: PianoKey) {
-    const { pitch, black, height, width, center } = key;
-    const expected = targets.find(n => n.midiNote === pitch);
+  function labelFor(key: PianoKey, expected: boolean) {
+    if (labels === 'off' || (labels === 'octaves' && key.pitch % 12 !== 0 && !expected)) return;
+    const label = noteName(key.pitch);
+    const size = Math.min(geometry.width >= 720 ? 14 : 12, Math.floor((key.width - 2) / (label.length * 0.64 * fontScale)));
+    if (size < 10 || key.height < (key.black ? 48 : 82) * fontScale) return;
+    const lineHeight = size + 4;
+    return { label, fontSize: size, lineHeight, top: key.height - 11 - lineHeight * fontScale };
+  }
+  const faces = keys.map(key => {
+    const expected = targets.find(n => n.midiNote === key.pitch);
+    return { key, expected, label: labelFor(key, !!expected) };
+  });
+  function face({ key, expected, label }: (typeof faces)[number]) {
+    const { pitch, black, height, center } = key;
     const down = active.includes(pitch);
     const error = wrong.includes(pitch);
-    const correct = matched.includes(pitch);
-    const tint = expected?.hand === 'left' ? colors.violet : expected?.hand === 'right' ? colors.teal : colors.secondary;
-    const accent = error ? colors.coral : expected ? tint : colors.teal;
+    const partial = matched.includes(pitch);
+    const tint = handColor(colors, expected?.hand);
+    const marker = partial ? colors.blue : waiting ? colors.amber : tint;
+    const accent = error ? colors.coral : partial ? colors.blue : expected ? tint : colors.teal;
+    const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : undefined;
+    const miss = motion === 'full' && strike?.error?.pitch === pitch;
+    const hit = motion === 'full' && strike?.accepted?.notes.some(n => n.midiNote === pitch);
     const ink = black ? colors.text : colors.bg;
-    const gap = Math.min(0.65, width * 0.055);
-    const x = key.x + gap;
-    const w = width - gap * 2;
-    const radius = Math.min(3, w * 0.18);
-    const lip = depth ? Math.min(height * 0.09, down ? 2 : black ? 6 : 5) : 0;
-    const h = height - lip;
-    const mark = Math.min(7, w * 0.34, h * 0.1);
-    const y = (black ? 0.40 : 0.71) * h;
+    const { x, w, r: radius, rest: h } = faceBounds(key, depth);
+    const top = black ? 0 : geometry.blacks[0]?.height ?? 0;
+    const room = Math.max(1, (label?.top ?? h * 0.92) - top);
+    const mark = Math.min(7, w * 0.32, room * 0.35);
+    const y = top + room / 2;
     const edge = Math.max(1, mark * 0.34);
-    const symbol = error
+    const symbol = error || miss
       ? `M${center - mark} ${y - mark}l${2 * mark} ${2 * mark}M${center + mark} ${y - mark}l${-2 * mark} ${2 * mark}`
       : `M${center - mark} ${y}l${mark * 0.7} ${mark * 0.7}l${mark * 1.4} ${-mark * 1.5}`;
     return (
       <Group key={pitch}>
-        {depth && black && <RoundedRect x={x - 1} y={3} width={w + 2} height={height} r={radius} color="#080B1655" />}
-        {depth && <RoundedRect x={x} y={0} width={w} height={height} r={radius} color={black ? '#03050D' : '#8695AE'} />}
-        <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'}>
-          {depth && (
-            <LinearGradient
-              start={{ x, y: 0 }} end={{ x, y: h }}
-              colors={black ? ['#080D1B', '#303A4D', '#0D1220'] : ['#C9D3E5', '#F4F6FB', '#DFE6F1']}
-            />
-          )}
-        </RoundedRect>
-        {down && <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={accent} opacity={black ? 0.39 : 0.55} />}
-        {black && depth && <Rect x={x + w * 0.12} y={h - 2} width={w * 0.76} height={1} color="#FFFFFF45" />}
+        {depth ? <KeySurface key={height} pianoKey={key} down={down} velocity={velocity} /> :
+          <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'} />}
         {expected && (
           <Group>
-            <Path
-              path={`M${x + w * 0.13} ${h * 0.9}v${h * 0.07}h${w * 0.74}v${-h * 0.07}`}
-              color={ink} style="stroke" strokeWidth={Math.min(2.4, w * 0.18)}
-            />
-            <Rect x={x} y={h - 2} width={w} height={2} color={waiting && !correct ? colors.amber : tint} />
+            <Rect x={x} y={0} width={w} height={h} color={marker} opacity={depth ? 1 : 0.28}>
+              {depth && <LinearGradient start={{ x, y: 0 }} end={{ x, y: h }}
+                colors={[`${tint}7A`, `${tint}15`, `${marker}83`]} />}
+            </Rect>
+            <Rect x={x} y={h - 4} width={w} height={4} color={marker} />
+            <Path path={`M${x + w * 0.14} ${h - 7}v4h${w * 0.72}v-4`}
+              color={ink} style="stroke" strokeWidth={Math.min(2, w * 0.16)} />
+          </Group>
+        )}
+        {down && <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={accent} opacity={black ? 0.43 : 0.56} />}
+        {(miss || hit) && (
+          <Group opacity={strike?.fade}>
+            <Rect x={x} y={0} width={w} height={h} color={miss ? colors.coral : colors.teal} opacity={0.75} />
           </Group>
         )}
         {down && <Circle cx={center} cy={y} r={mark} color={ink} />}
-        {(error || correct) && (
-          <Group>
+        {partial && !error && (
+          <Path path={`M${center - mark * 0.55} ${y}h${mark * 1.1}`} color={colors.blue}
+            style="stroke" strokeWidth={edge} strokeCap="round" />
+        )}
+        {(error || miss || hit) && (
+          <Group opacity={error ? 1 : strike?.fade}>
             <Path path={symbol} style="stroke" strokeWidth={edge + 2} strokeCap="round" color={colors.bg} />
-            <Path path={symbol} style="stroke" strokeWidth={edge} strokeCap="round" color={error ? colors.coral : tint} />
+            <Path path={symbol} style="stroke" strokeWidth={edge} strokeCap="round" color={error || miss ? colors.coral : colors.teal} />
           </Group>
         )}
-        {pitch === 60 && labels !== 'off' && <Rect x={center - w * 0.22} y={h * 0.655} width={w * 0.44} height={2} color={colors.bg} />}
+        {pitch === 60 && labels !== 'off' && !down && !expected && (
+          <Rect x={center - w * 0.22} y={h * 0.655} width={w * 0.44} height={2} color={colors.bg} />
+        )}
       </Group>
     );
   }
@@ -182,31 +249,27 @@ const KeyFaces = memo(function KeyFaces({
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
       <Canvas colorSpace="srgb" style={StyleSheet.absoluteFill}>
         <Rect x={0} y={0} width={geometry.width} height={geometry.height} color={colors.bg} />
-        {keys.map(face)}
+        {faces.map(face)}
       </Canvas>
-      {labels !== 'off' && keys.map(key => {
-        if (labels === 'octaves' && key.pitch % 12 !== 0) return null;
-        const label = noteName(key.pitch);
-        if (key.width < (label.length * 7 + 2) * fontScale || key.height < (key.black ? 52 : 88) * fontScale) return null;
-        const large = geometry.width >= 720 && key.width >= (label.length * 9 + 3) * fontScale &&
-          key.height >= (key.black ? 68 : 116) * fontScale;
+      {faces.map(({ key, expected, label }) => {
+        if (!label) return null;
         return (
           <Text
             key={key.pitch}
             numberOfLines={1}
-            style={[styles.keyLabel, large && { fontSize: 14, lineHeight: 18 }, {
-              left: key.x, width: key.width, top: key.height - 11 - (large ? 18 : 14) * fontScale,
-              color: key.black ? colors.text : colors.bg,
-            }]}
+            style={[styles.keyLabel, {
+              left: key.x, width: key.width, top: label.top, fontSize: label.fontSize, lineHeight: label.lineHeight,
+              color: key.black && !expected ? colors.text : colors.bg,
+            }, expected && { backgroundColor: matched.includes(key.pitch) ? colors.blue : colors.amber, borderRadius: 4 }]}
           >
-            {label}
+            {label.label}
           </Text>
         );
       })}
     </View>
   );
 }, (a, b) => (
-  a.geometry === b.geometry && a.labels === b.labels && a.waiting === b.waiting &&
+  a.geometry === b.geometry && a.labels === b.labels && a.waiting === b.waiting && a.strike === b.strike &&
   a.targets.length === b.targets.length &&
   a.targets.every((n, i) => n.midiNote === b.targets[i].midiNote && n.hand === b.targets[i].hand) &&
   a.active.join() === b.active.join() && a.matched.join() === b.matched.join() && a.wrong.join() === b.wrong.join()
@@ -215,7 +278,7 @@ const KeyFaces = memo(function KeyFaces({
 const styles = StyleSheet.create({
   keys: { flex: 1, overflow: 'hidden' },
   keyLabel: {
-    position: 'absolute', fontSize: 11, lineHeight: 14, fontWeight: '700',
+    position: 'absolute', fontWeight: '700',
     textAlign: 'center', includeFontPadding: false,
   },
   accessibleKey: { minWidth: 48, minHeight: 48, padding: 8, alignItems: 'center', justifyContent: 'center' },

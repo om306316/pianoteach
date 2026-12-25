@@ -1,10 +1,12 @@
+import { ZoomIn } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import { Image, View, useWindowDimensions } from 'react-native';
 import type { PdfPage, SongNote } from '../contracts';
-import { Button, useTheme } from '../design';
+import { AppText, Button, Card, PressTarget, Reveal, useTheme } from '../design';
 import type { PickedDocument } from '../runtime/documents';
 import { diagnostic } from '../runtime/errors';
-import { Caption, ErrorNotice, ui } from '../screens/ui';
+import { ErrorNotice, ui } from '../screens/ui';
+import { Processing } from './ImportProgress';
 
 interface PreviewProps {
   document: PickedDocument; page: number; region?: SongNote['region'];
@@ -15,7 +17,8 @@ export function PdfPreview(props: PreviewProps) {
 }
 
 function RenderedPage({ document, page, region }: PreviewProps) {
-  const { colors } = useTheme();
+  const { colors, radii } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
   const [image, setImage] = useState<PdfPage>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -45,37 +48,59 @@ function RenderedPage({ document, page, region }: PreviewProps) {
       </View>
     );
   }
-  if (!image || image.page !== page) return <ActivityIndicator accessibilityLabel="Rendering page" color={colors.teal} />;
+  if (!image || image.page !== page) {
+    return <Card accessibilityLabel="Rendering page"><Processing stage={`Rendering page ${page} of ${document.pages}…`} /></Card>;
+  }
   const height = width * image.height / image.width;
+  const aspectRatio = image.width / image.height;
   const crop = manual?.region === region ? manual : undefined;
   const focus = crop ?? (region && { x: region.x + region.width / 2, y: region.y + region.height / 2 });
   const offset = (value: number) => Math.min(2, Math.max(0, value * 3 - 0.5));
   return (
-    <View style={ui.group}>
-      <Caption>Original · page {page} of {document.pages}. Tap the print to magnify a passage.</Caption>
-      <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Original page ${page}, magnify`}
+    <Reveal style={ui.group}>
+      <View style={ui.row}>
+        <AppText style={ui.grow} variant="label">Original · page {page} of {document.pages}</AppText>
+        <ZoomIn size={18} color={colors.teal} />
+        <AppText variant="caption" color={colors.tealSoft} style={{ flexShrink: 1 }}>Tap to magnify</AppText>
+      </View>
+      <PressTarget accessibilityRole="imagebutton" accessibilityLabel={`Original page ${page}, magnify`}
+        accessibilityHint="Choose a passage for a three-times magnified view below the page."
         onLayout={e => setWidth(e.nativeEvent.layout.width)}
-        style={{ aspectRatio: image.width / image.height, width: '100%', overflow: 'hidden', borderRadius: 8 }}
+        style={{
+          aspectRatio, width: '100%', maxWidth: Math.max(224, windowHeight * 0.62 * aspectRatio),
+          alignSelf: 'center', borderRadius: radii.sm,
+        }}
         onPress={e => {
           if (width && height) setCrop({ x: e.nativeEvent.locationX / width, y: e.nativeEvent.locationY / height, region });
         }}>
-        <Image pointerEvents="none" source={{ uri: image.uri }} resizeMode="contain" onError={() => setFailed(true)}
+        <Image accessible={false} pointerEvents="none" source={{ uri: image.uri }} resizeMode="contain" onError={() => setFailed(true)}
           style={{ width: '100%', height: '100%' }} />
-      </Pressable>
+        {focus && <View pointerEvents="none" style={{
+          position: 'absolute', left: offset(focus.x) * width / 3, top: offset(focus.y) * height / 3,
+          width: width / 3, height: height / 3, borderColor: colors.bg, borderWidth: 1,
+          backgroundColor: `${colors.blue}28`,
+        }} />}
+      </PressTarget>
       {focus && width > 0 && (
-        <View style={{ height, overflow: 'hidden', borderRadius: 8 }}>
-          <Image source={{ uri: image.uri }} resizeMode="contain" style={{
-            position: 'absolute', width: 3 * width, height: 3 * height,
-            left: -width * offset(focus.x), top: -height * offset(focus.y),
-          }} />
-          {region && !crop && <View testID="source-notehead" pointerEvents="none" style={{
-            position: 'absolute', borderColor: colors.teal, borderWidth: 2, borderRadius: 4,
-            left: width * (3 * region.x - offset(focus.x)) - 3, top: height * (3 * region.y - offset(focus.y)) - 3,
-            width: 3 * width * region.width + 6, height: 3 * height * region.height + 6,
-          }} />}
-        </View>
+        <>
+          <AppText variant="meta" color={colors.blue}>
+            {crop ? '3× detail · selected passage' : '3× detail · reported notehead'}
+          </AppText>
+          <View style={{ width, height, alignSelf: 'center', overflow: 'hidden', borderRadius: radii.sm }}>
+            <Image accessible={false} source={{ uri: image.uri }} resizeMode="contain" style={{
+              position: 'absolute', width: 3 * width, height: 3 * height,
+              left: -width * offset(focus.x), top: -height * offset(focus.y),
+            }} />
+            {region && !crop && <View testID="source-notehead" pointerEvents="none" style={{
+              position: 'absolute', borderColor: colors.teal, borderWidth: 2, borderRadius: 4,
+              outlineColor: colors.bg, outlineWidth: 1,
+              left: width * (3 * region.x - offset(focus.x)) - 3, top: height * (3 * region.y - offset(focus.y)) - 3,
+              width: 3 * width * region.width + 6, height: 3 * height * region.height + 6,
+            }} />}
+          </View>
+        </>
       )}
       {crop && <Button label="Reset magnifier" variant="ghost" onPress={() => setCrop(undefined)} />}
-    </View>
+    </Reveal>
   );
 }

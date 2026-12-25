@@ -131,6 +131,8 @@ test('a debug-only symbol in any DEX or embedded JS rejects the release payload'
   assert.throws(() => inspectPayload(fixture('FakeMidiTransport', ''), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('VirtualMidiTransport', ''), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Start validation'), false), /Debug symbol/);
+  assert.throws(() => inspectPayload(fixture('', 'Expand event history'), false), /Debug symbol/);
+  assert.throws(() => inspectPayload(fixture('', 'Tested pitches:'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(zipSync({ 'classes.dex': bridges }), false), /no embedded JS/);
   const { invocations } = simulate({}, { KEYFLOW_REQUIRE_APKS: '1' });
   assert.ok(!invocations.get('apk').args.includes('--if-present'));
@@ -258,9 +260,11 @@ test('Android lab Velocity buttons stay below the phone keyboard and beside the 
 
 test('Android tablet practice rejects clipped or inert controls, overlap and displaced tiles', () => {
   const xml = stageHierarchy('[0,0][1280,800]', '[0,194][1280,555]', '[0,555][1280,745]', [
-    ['Back', '[12,36][60,84]'], ['Touch. Input settings', '[676,36][804,84]'],
-    ['Play', '[812,32][940,88]'], ['Restart', '[948,36][996,84]'],
-    ['Switch to Score', '[1004,36][1052,84]'], ['Practice controls', '[1060,34][1268,86]'],
+    ['Back', '[12,36][60,84]'], ['Touch. Input settings', '[380,36][508,84]'],
+    ['Play', '[516,32][644,88]'], ['Restart', '[648,36][696,84]'],
+    ['Switch to Score', '[704,36][752,84]'], ['Metronome', '[760,36][808,84]'],
+    ['Tempo', '[812,36][904,84]'], ['Part · Both hands', '[912,36][1040,84]'],
+    ['Repeat section', '[1048,36][1140,84]'], ['Practice controls', '[1148,34][1268,86]'],
   ]);
   const check = fixture => checkStageBounds(parseHierarchy(fixture), 'tablet-practice');
   check(xml);

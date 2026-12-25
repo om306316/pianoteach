@@ -1,19 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import type { LessonEvent, LessonSnapshot, Preferences, Song, SongNote } from '../contracts';
 import { noteName } from '../contracts/music';
 import { AppText, useTheme } from '../design';
+import type { PracticeFeedback } from '../practice/transport';
 import { Keyboard } from './Keyboard';
 import { ScorePane } from './ScoreView';
 import { Tiles } from './Tiles';
 import { fitRange, pianoGeometry, stageLayout, type KeyLabels, type OnKey, type PianoRange } from './piano';
 import { makeTimeline } from './timeline';
 import { usePlayhead } from './usePlayhead';
+import { useStrike } from './useStrike';
 
 export interface PracticeStageProps {
   song: Song;
   events: readonly LessonEvent[];
   snapshot: LessonSnapshot;
+  feedback?: PracticeFeedback;
   view: Preferences['style'];
   range?: PianoRange;
   labels?: KeyLabels;
@@ -48,9 +52,9 @@ function prompt(snapshot: LessonSnapshot, targets: readonly SongNote[], low: num
 }
 
 export function PracticeStage({
-  song, events, snapshot, view, range, labels = 'octaves', onKey, active = [],
+  song, events, snapshot, feedback, view, range, labels = 'octaves', onKey, active = [],
 }: PracticeStageProps) {
-  const { colors, motion } = useTheme();
+  const { colors, motion, type } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [field, setField] = useState({ width: 0, height: 0 });
   const layout = stageLayout(view, field.width, field.height);
@@ -70,35 +74,48 @@ export function PracticeStage({
   const { phase, current, held, wrong, matched, holdProgress } = snapshot;
   const stopped = phase === 'PAUSED' || phase === 'COMPLETED';
   const waiting = !snapshot.moving && !stopped;
-  const targets = phase === 'COMPLETED' ? [] : (current?.notes ?? []).map(note => timeline.byId.get(note.id) ?? note);
-  const next = events[snapshot.index + 1]?.notes.map(note => timeline.byId.get(note.id) ?? note);
+  const strike = useStrike(stopped ? undefined : feedback);
+  const holding = !stopped && phase !== 'CORRECT' && holdProgress !== undefined;
+  const fraction = holding ? Math.max(0, Math.min(1, holdProgress)) : 0;
+  const sustain = useSharedValue(0);
+  useLayoutEffect(() => { sustain.set(fraction); }, [sustain, fraction]);
+  const target = phase === 'COMPLETED' ? null : current;
+  const targets = useMemo(() => (target?.notes ?? []).map(note => timeline.byId.get(note.id) ?? note), [target, timeline]);
+  const next = view === 'keyboard' && events[snapshot.index + 1]?.notes.map(note => timeline.byId.get(note.id) ?? note);
   const cue = prompt(snapshot, targets, low, high);
   const spokenCue = cue.replace(/\bL /g, 'Left ').replace(/\bR /g, 'Right ').replaceAll('#', ' sharp ');
   const rangeLabel = `${noteName(low)}–${noteName(high)}`;
   const wide = field.width >= 720 && fontScale < 1.5;
+  const variant = wide ? 'title' : 'label';
+  const lines = wide ? 1 : 2;
+  // A longer error or chord prompt must not resize the piano under held touches.
+  const cueHeight = Math.max(wide ? 52 : 44, Math.ceil(type[variant].lineHeight * lines * fontScale) + 8);
+  const ink = wrong.length ? colors.coral : holding || matched.length ? colors.blue :
+    phase === 'CORRECT' ? colors.teal : waiting ? colors.amber : colors.text;
   const hasSpace = field.width > 0 && field.height > 0;
   return (
     <View style={[styles.stage, { backgroundColor: colors.bg }]}>
-      <View style={[styles.cue, { backgroundColor: colors.raised, minHeight: 12 + (wide ? 56 : 40) * fontScale }]}>
+      <View style={[styles.cue, { backgroundColor: colors.surface, minHeight: cueHeight }]}>
+        <View style={[styles.signal, { backgroundColor: ink }]} />
         <AppText
-          variant={wide ? 'title' : 'label'}
+          variant={variant}
           accessibilityLiveRegion="polite"
           accessibilityLabel={`Measure ${snapshot.measure}. ${spokenCue}. Keyboard ${rangeLabel}`}
-          numberOfLines={2}
-          color={wrong.length ? colors.coral : waiting ? colors.amber : colors.text}
+          numberOfLines={lines}
+          color={ink}
           style={styles.cueText}
         >
           {cue}
         </AppText>
-        {field.width >= 300 && (
-          <AppText variant={wide ? 'heading' : 'caption'} color={colors.secondary}>
+        {field.width >= 284 * fontScale && (
+          <AppText variant={wide ? 'label' : 'caption'} color={colors.secondary} style={styles.range}>
             {rangeLabel}{wide && ` · ${high - low + 1} keys`}
           </AppText>
         )}
-        {!stopped && phase !== 'CORRECT' && holdProgress !== undefined && matched.length > 0 && (
+        {holding && (
           <View
             testID="hold-progress"
-            style={[styles.hold, { backgroundColor: colors.teal, width: `${Math.max(0, Math.min(1, holdProgress)) * 100}%` }]}
+            style={[styles.hold, { backgroundColor: colors.blue, width: `${fraction * 100}%` }]}
           />
         )}
       </View>
@@ -120,6 +137,8 @@ export function PracticeStage({
             <Tiles
               geometry={geometry} timeline={timeline} height={tiles.height}
               startBeat={Math.floor(snapshot.beat)} playhead={playhead}
+              current={target} waiting={waiting} matched={matched} strike={strike}
+              sustain={holding && matched.length ? sustain : undefined}
             />
           </View>
         )}
@@ -138,6 +157,7 @@ export function PracticeStage({
               geometry={geometry} labels={labels} targets={targets} waiting={waiting}
               active={stopped ? [] : [...held, ...active]}
               matched={stopped ? [] : matched} wrong={stopped ? [] : wrong}
+              strike={strike}
               onKey={stopped ? undefined : onKey}
             />
           </View>
@@ -150,8 +170,10 @@ export function PracticeStage({
 const styles = StyleSheet.create({
   stage: { flex: 1, overflow: 'hidden' },
   panel: { position: 'absolute', overflow: 'hidden' },
-  cue: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  cue: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 4 },
+  signal: { width: 4, height: 20, borderRadius: 2 },
   cueText: { flex: 1, fontVariant: ['tabular-nums'] },
-  hold: { position: 'absolute', bottom: 0, left: 0, height: 3 },
+  range: { fontVariant: ['tabular-nums'] },
+  hold: { position: 'absolute', bottom: 0, left: 0, height: 4 },
   chord: { alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12, overflow: 'hidden' },
 });

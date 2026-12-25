@@ -7,14 +7,14 @@
     "platforms": ["android"],
     "orientation": "default",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#080B16",
+    "backgroundColor": "#080D18",
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.keyflow.piano",
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/mark.png",
-        "backgroundColor": "#080B16"
+        "backgroundColor": "#080D18"
       },
       "permissions": ["android.permission.RECORD_AUDIO", "android.permission.INTERNET", "android.permission.VIBRATE"],
       "blockedPermissions": [
@@ -34,7 +34,7 @@
       ["expo-splash-screen", {
         "image": "./assets/mark.png",
         "imageWidth": 184,
-        "backgroundColor": "#080B16"
+        "backgroundColor": "#080D18"
       }]
     ]
   }

@@ -234,7 +234,10 @@ async function gate(index) {
 }
 
 const velocityControls = ['Decrease Velocity', 'Increase Velocity'];
-const practiceControls = ['Back', 'Touch. Input settings', 'Play', 'Restart', 'Switch to Score', 'Practice controls'];
+const practiceControls = [
+  'Back', 'Touch. Input settings', 'Play', 'Restart', 'Switch to Score', 'Metronome',
+  'Tempo', 'Part · Both hands', 'Repeat section', 'Practice controls',
+];
 
 export function checkStageBounds(nodes, layout) {
   const visible = nodes.filter(node => node.pkg === app);
@@ -648,6 +651,7 @@ async function offlinePrint() {
   await wait('Practice complete');
   await wait('13 correct · 1 wrong · 0 missed · 0 extra');
   shot('P-complete');
+  console.log('Offline release HWUI:', diagnostics());
   await verifyOffline(serial);
   return 'Local page 1 preview, paired MusicXML, F#4 corrected to G4; old pitch held at 0%, G4 advanced to A4; ' +
     'four bars, 13 correct, 1 wrong, 0 missed, 0 extra. No recognition service used.';
@@ -686,15 +690,36 @@ async function tabletScreens() {
   await press('Progress');
   await progress();
   shot('T-progress');
+  await press('Month');
+  await wait('Last 30 days');
+  shot('T-month');
+  await press('Week');
+  await wait('Last 7 days');
   const row = await search();
   shot('T-library');
   tap(row);
   await openPlayer();
   await configureTiles(false);
-  await stage('C4');
+  const { target } = await stage('C4');
+  assert.match(target, /Keyboard C2–C7$/, 'Fit should show all 61 keys on this tablet');
   const player = checkStageBounds(screen, 'tablet-practice');
   shot('T-practice');
   const screenshot = lastShot;
+  await press('Switch to Score');
+  await wait('Measure 1, C4');
+  await wait('Piano keyboard');
+  shot('T-score');
+  await press('Switch to Both');
+  await wait('Measure 1, C4');
+  await stage('C4');
+  shot('T-both');
+  await press('Switch to Keyboard');
+  await wait('Piano keyboard');
+  await wait('Switch to Falling notes');
+  shot('T-keys');
+  await press('Switch to Falling notes');
+  await stage('C4');
+  checkStageBounds(screen, 'tablet-practice');
   // Inspect the idle player, but exercise actual touch input only in the ungraded lab.
   await press('Touch. Input settings');
   await wait('Instruments');
@@ -721,7 +746,7 @@ async function tabletScreens() {
   await press('Close developer tools');
   await press('Progress');
   assert.deepEqual(await verifyProgress(), saved, 'Tablet inspection changed learner Progress');
-  return { screenshot, actual: `1280×800 dp; ${player}; ${lab}; C4 touch advanced to D4, Progress unchanged` };
+  return { screenshot, actual: `1280×800 dp; ${player}, 61 keys, all four views; ${lab}; C4 touch advanced to D4, Progress unchanged` };
 }
 
 function wm(key, ...args) {

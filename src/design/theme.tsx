@@ -3,28 +3,37 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import type { Preferences } from '../contracts';
 
 const colors = {
-  bg: '#080B16', surface: '#141A29', raised: '#1D2436',
-  text: '#F4F7FE', secondary: '#B9C5DC', muted: '#95A4C2',
-  divider: '#3A455C', outline: '#7A8BA9',
-  teal: '#55E6C1', violet: '#8D7CFF', violetText: '#B6ACFF',
-  amber: '#FFC46B', coral: '#FF827A',
+  bg: '#080D18', backdrop: '#0D1422', surface: '#141E30', raised: '#1B2940', elevated: '#22324A',
+  text: '#F4F6FC', secondary: '#A4B0C5', muted: '#99A9C2',
+  divider: '#27344A', outline: '#778BA9',
+  teal: '#58E6C1', tealSoft: '#A0F5DA', tealWash: '#153B3D',
+  violet: '#9587FF', violetText: '#B9AFFF', blue: '#79A9FF',
+  amber: '#FFC879', coral: '#FF858B',
 };
 const contrast = {
-  ...colors, bg: '#000000', text: '#FFFFFF',
-  muted: colors.secondary, outline: colors.secondary, divider: colors.outline,
+  ...colors, bg: '#000000', backdrop: '#000000', text: '#FFFFFF',
+  secondary: '#D9E4F6', muted: '#CCD7EB', outline: '#D9E4F6', divider: colors.outline,
+};
+
+export const motionTokens = {
+  fast: 140, normal: 240, expressive: 420, celebration: 700,
+  spring: { damping: 18, stiffness: 170, mass: 0.8 },
 };
 
 export const theme = {
   colors,
-  space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
-  radii: { sm: 8, md: 16, lg: 24, pill: 999 },
+  space: { xs: 4, sm: 8, md: 12, lg: 16, page: 20, xl: 24, xxl: 32 },
+  radii: { sm: 12, md: 16, lg: 22, pill: 999 },
   type: StyleSheet.create({
-    display: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
-    title: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
-    heading: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+    hero: { fontSize: 38, lineHeight: 44, fontWeight: '700', letterSpacing: -1.1 },
+    display: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6 },
+    title: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.25 },
+    heading: { fontSize: 17, lineHeight: 23, fontWeight: '600' },
     body: { fontSize: 16, lineHeight: 24 },
-    label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
-    caption: { fontSize: 13, lineHeight: 18 },
+    label: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
+    caption: { fontSize: 13, lineHeight: 19 },
+    meta: { fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.4 },
+    mono: { fontFamily: 'monospace', fontSize: 13, lineHeight: 20 },
   }),
   name: 'midnight' as Preferences['theme'],
   motion: 'full' as Preferences['motion'],

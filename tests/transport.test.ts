@@ -255,6 +255,60 @@ test('held and early MIDI downs do not retrigger the app piano, and a hold deadl
   assert.deepEqual(audio.attacks.slice(3), [[69, 0]]);
 });
 
+test('presentation follows evaluated edges, not duplicate attacks, releases or timer samples', () => {
+  const audio = host();
+  const run = new PracticeTransport(referenceScore(), { countInBeats: 0, strictHold: true }, audio.port);
+  const frames: LessonSnapshot[] = [];
+  run.subscribe(() => frames.push(run.snapshot()));
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  audio.note(0, 61);
+  const wrong = run.feedback;
+  assert.deepEqual(wrong?.error, { pitch: 61 });
+  audio.note(1, 61);
+  audio.note(2, 61, false);
+  run.pulse();
+  assert.equal(frames.length, 4);
+  assert.equal(run.feedback, wrong);
+  assert.deepEqual(run.snapshot().held, []);
+  audio.note(5, 60);
+  assert.deepEqual(run.feedback?.attack, { pitch: 60, velocity: 85 });
+  audio.note(100, 60, false);
+  assert.deepEqual(run.feedback?.error, { pitch: 60 });
+  assert.equal(run.feedback?.accepted, undefined);
+  audio.note(110, 60);
+  audio.at(1110);
+  run.pulse();
+  assert.equal(run.feedback?.accepted, undefined, 'the displayed hold fraction is not proof');
+  audio.note(1110, 60, false);
+  assert.equal(run.feedback?.accepted, run.lesson.events[0]);
+  run.pause();
+  assert.equal(run.feedback, undefined);
+  assert.deepEqual(audio.attacks, []);
+});
+
+test('partial Continuous credit and a new loop pass cannot light a completed chord', () => {
+  const audio = host();
+  const settings = preferencesSchema.parse({ source: 'midi', sound: 'silent' });
+  const partial = new PracticeTransport(referenceScore(), {
+    mode: 'continuous', countInBeats: 0, startIndex: 4, chordWindowMs: 500,
+  }, audio.port);
+  partial.play(settings);
+  audio.note(0, 60);
+  audio.at(300);
+  partial.pulse();
+  assert.equal(partial.snapshot().metrics.correct, 1);
+  assert.equal(partial.snapshot().metrics.chords.correct, 0);
+  assert.equal(partial.feedback?.accepted, undefined);
+  partial.pause();
+
+  const loop = new PracticeTransport(referenceScore(), { countInBeats: 0, startIndex: 5, loop: true }, audio.port);
+  loop.play(settings);
+  audio.note(310, 69);
+  assert.equal(loop.snapshot().iteration, 2);
+  assert.equal(loop.feedback, undefined);
+  loop.pause();
+});
+
 test('pausing on the first timestamp retains real grades, not an untouched count-in', () => {
   const song = referenceScore();
   const settings = preferencesSchema.parse({ source: 'midi' });

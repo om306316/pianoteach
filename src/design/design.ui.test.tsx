@@ -2,7 +2,11 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo } from 'react-native';
-import { AppText, Button, Card, Chip, DesignProvider, useTheme } from './index';
+import { AppText, Button, Card, Chip, ChoiceCard, DesignProvider, ProgressRing, useTheme } from './index';
+
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, ...jest.requireActual('react-native-reanimated/mock') }));
 
 test('busy actions, selected choices and system motion preference reach native controls', async () => {
   jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
@@ -27,6 +31,21 @@ test('busy actions, selected choices and system motion preference reach native c
   await ui.rerender(content(false));
   await fireEvent.press(ui.getByRole('button', { name: 'Continue' }));
   expect(press).toHaveBeenCalledTimes(1);
+});
+
+test('choice status is available without color and reduced motion still reports the goal', async () => {
+  const choose = jest.fn();
+  const ui = await render(
+    <DesignProvider motion="reduced">
+      <ChoiceCard label="Touch keyboard" selected icon={null} description="Play here" status="Available" onPress={choose} />
+      <ProgressRing value={0.375} label="Daily goal" />
+    </DesignProvider>,
+  );
+  const action = ui.getByRole('button', { name: 'Touch keyboard', selected: true });
+  expect(action.props.accessibilityHint).toContain('Available');
+  await fireEvent.press(action);
+  expect(choose).toHaveBeenCalledTimes(1);
+  expect(ui.getByRole('progressbar', { name: 'Daily goal' }).props.accessibilityValue.now).toBe(38);
 });
 
 test('a failed haptic never blocks the action or logs the native error', async () => {

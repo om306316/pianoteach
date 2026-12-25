@@ -1,60 +1,37 @@
-import { useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { RotateCcw, Timer } from 'lucide-react-native';
+import { useRef, useState } from 'react';
+import { Modal, View } from 'react-native';
 
 import { noteName, type InputEvent, type InputSource } from '@/contracts';
-import { AppText, Button, Card, useTheme } from '@/design';
+import { AppText, Button, Card, Reveal, useTheme } from '@/design';
 import { usbTools } from '@/dev/diagnostics';
 import { hardware, studio, useDevice, useStudio } from '@/runtime';
-import { checkTime, MicrophoneTest, MidiPorts, NotePads, useInputListener } from '@/screens/input';
-import { delaySummary, emptyTrace, estimateOffset, observe } from '@/screens/inputModel';
+import type { SignalMonitor } from '@/screens/InputDiagnostics';
+import { InputPiano } from '@/screens/InputKeys';
+import { checkTime, InstrumentChoices, MicrophoneTest, MidiPorts, NotePads, useInputListener } from '@/screens/input';
+import { emptyTrace, estimateOffset, observe } from '@/screens/inputModel';
 import { inputs } from '@/screens/model';
-import { back, Caption, Choices, Columns, ErrorNotice, Heading, messageOf, Page, Stepper, ui, useAction } from '@/screens/ui';
-import { Keyboard } from '@/visuals/Keyboard';
-import { pianoGeometry } from '@/visuals/piano';
+import {
+  back, Caption, Columns, ErrorNotice, Heading, messageOf, Page, SectionHeader, Stepper, ui, useAction, useSplit,
+} from '@/screens/ui';
 
 const UsbChecks = usbTools?.UsbChecks;
+// Keep the diagnostics module out of the student bundle.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const debug: typeof import('@/screens/InputDiagnostics') | null = __DEV__ ? require('@/screens/InputDiagnostics') : null;
+const InputDiagnostics = debug?.InputDiagnostics;
 
 function readTrace(trace: ReturnType<typeof emptyTrace>) {
   return {
     held: [...new Set(trace.keys.values())].sort((a, b) => a - b),
-    tested: [...trace.tested].sort((a, b) => a - b),
-    delay: delaySummary(trace.ages), sampleCount: trace.ages.length, velocity: trace.velocity,
-    peak: trace.peak, last: trace.last,
+    low: Math.min(36, ...trace.tested), high: Math.max(96, ...trace.tested),
+    tested: trace.tested.size, peak: trace.peak, last: trace.lastNote,
+    diagnostics: debug?.snapshot(trace),
     pedal: !trace.pedalSeen ? 'Not tested' : trace.pedals.size ? 'Down' : 'Up',
   };
 }
 
-function lastEvent(event: InputEvent | null) {
-  if (!event) return 'Waiting for a note';
-  if (event.eventType === 'pedal') return event.down ? 'Pedal down' : 'Pedal up';
-  const down = event.eventType === 'note_on' && event.velocity > 0;
-  return `${event.noteName} · ${down ? 'Pressed' : 'Released'}`;
-}
-
-function InputStrip({ held, tested }: { held: number[]; tested: number[] }) {
-  const [width, setWidth] = useState(0);
-  const low = Math.min(36, ...tested);
-  const high = Math.max(96, ...tested);
-  const geometry = useMemo(() => pianoGeometry([low, high], width, 96), [width, low, high]);
-  return (
-    <View style={ui.label}>
-      <View style={{ height: 96 }} onLayout={e => setWidth(e.nativeEvent.layout.width)} pointerEvents="none">
-        {width > 0 && (
-          <Keyboard
-            geometry={geometry} labels="octaves" active={held} targets={[]} matched={[]} wrong={[]} waiting={false}
-          />
-        )}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Caption>{noteName(geometry.low)}</Caption>
-        <Caption>Live keys</Caption>
-        <Caption>{noteName(geometry.high)}</Caption>
-      </View>
-    </View>
-  );
-}
-
-function Diagnostics({ source }: { source: InputSource }) {
+function InputTest({ source, monitor }: { source: InputSource; monitor?: SignalMonitor }) {
   const { colors } = useTheme();
   const sound = useStudio(s => s.preferences.sound);
   const offset = useStudio(s => s.preferences.latencyMs);
@@ -62,6 +39,7 @@ function Diagnostics({ source }: { source: InputSource }) {
   const canClick = useDevice(s => s.available && !s.status.microphone);
   const { busy, run, error, setError } = useAction();
   const trace = useRef(emptyTrace());
+  const repaint = useRef<number | null>(null);
   const [data, setData] = useState(() => readTrace(emptyTrace()));
   const [octave, setOctave] = useState(4);
   const [beat, setBeat] = useState(0);
@@ -76,15 +54,26 @@ function Diagnostics({ source }: { source: InputSource }) {
   }
   function reset() {
     stop();
+    if (repaint.current !== null) cancelAnimationFrame(repaint.current);
+    repaint.current = null;
     trace.current = emptyTrace();
     setData(readTrace(trace.current));
     setEstimate(undefined);
   }
   function onEvent(event: InputEvent) {
-    observe(trace.current, event, source === 'touch' ? event.timestampMs : hardware.nowMs());
-    setData(readTrace(trace.current));
+    const receipt = __DEV__ && event.source !== 'touch' && event.eventType === 'note_on' && event.velocity > 0
+      ? hardware.nowMs() : undefined;
+    observe(trace.current, event, receipt);
     if (interval.current !== null && event.eventType === 'note_on' && event.velocity > 0 && taps.current.length < 64) {
       taps.current.push(event.timestampMs);
+    }
+    // Keep every calibration timestamp, but paint a batch of MIDI events just once.
+    if (source !== 'midi') setData(readTrace(trace.current));
+    else if (repaint.current === null) {
+      repaint.current = requestAnimationFrame(() => {
+        repaint.current = null;
+        setData(readTrace(trace.current));
+      });
     }
   }
   useInputListener(source, onEvent, reset);
@@ -115,111 +104,136 @@ function Diagnostics({ source }: { source: InputSource }) {
     await studio.preferences({ latencyMs });
     setEstimate(undefined);
   });
-  const names = data.held.map(noteName).join(' · ');
-  return (
-    <View style={ui.stack}>
-      <Card>
-        <View style={ui.row}>
-          <AppText variant="title" style={ui.grow}>Input test</AppText>
-          <Button variant="ghost" label="Reset" onPress={reset} />
-        </View>
-        <AppText variant="heading" color={colors.teal} accessibilityLiveRegion="polite">{lastEvent(data.last)}</AppText>
-        {source !== 'touch' && <InputStrip held={data.held} tested={data.tested} />}
-        <AppText>Held: {names || 'None'}</AppText>
-        <Caption>{data.tested.length} distinct notes · {data.peak} simultaneous at most</Caption>
-        {!!data.tested.length && <Caption>{data.tested.map(noteName).join(' · ')}</Caption>}
-        {source === 'midi' && (
-          <AppText variant="label">Attack velocity: {data.velocity ?? 'Not tested'} · Pedal: {data.pedal}</AppText>
-        )}
-        {source === 'microphone' && data.last && data.last.eventType !== 'pedal' && (
+  const touch = source === 'touch';
+  const held = data.held.length > 0;
+  const last = data.last ? `${data.last.noteName} · ${data.held.includes(data.last.midiNote) ? 'Pressed' : 'Released'}`
+    : 'Waiting for a note';
+  const test = (
+    <Card>
+      <SectionHeader title="Input test" subtitle={`${inputs[source]} · Not graded`} action={(
+        <Button variant="ghost" label="Reset" disabled={touch && held} onPress={reset}
+          icon={<RotateCcw color={colors.tealSoft} size={16} />} />
+      )} />
+      {touch ? (
+        <>
+          <Caption>Play the on-screen keys. Touch does not connect a physical keyboard.</Caption>
+          <NotePads piano held={data.held} onEvent={onEvent}
+            pitches={Array.from({ length: octave === 7 ? 1 : 12 }, (_, i) => (octave + 1) * 12 + i)} />
+        </>
+      ) : <InputPiano low={data.low} high={data.high} held={data.held} />}
+      <View style={ui.label}>
+        <AppText variant="title" accessibilityRole="text" color={held ? colors.teal : colors.text}
+          accessibilityLiveRegion="polite">{last}</AppText>
+        <Caption>{source === 'microphone' ? 'Current pitch' : 'Held'}: {data.held.map(noteName).join(' · ') || 'None'}</Caption>
+        {source === 'microphone' && data.last && (
           <Caption>Pitch confidence: {Math.round(data.last.confidence * 100)}% · Signal estimate, not a grade</Caption>
         )}
-        {source !== 'touch' && (
-          <Caption>
-            {data.delay ? `Event age · median ${data.delay.median} ms · p95 ${data.delay.p95} ms · ${data.sampleCount} attacks` : 'Event age: not measured'}
-            {'\n'}From the input timestamp to this listener, not total instrument latency.
-          </Caption>
+        {source === 'midi' && (
+          <Caption>{data.tested} distinct notes · Up to {data.peak} together · Pedal: {data.pedal}</Caption>
         )}
-        {source === 'touch' && !beat && (
-          <>
-            <Stepper label="Test octave" min={2} max={7} value={octave} onChange={setOctave} disabled={!!data.held.length} />
-            <NotePads
-              held={data.held} onEvent={onEvent}
-              pitches={Array.from({ length: octave === 7 ? 1 : 12 }, (_, i) => (octave + 1) * 12 + i)}
-            />
-          </>
-        )}
-      </Card>
-      <Card>
-        <AppText variant="heading">Timing calibration</AppText>
-        <Caption>Watch two counts. Play one short note on each of the next six beats. This estimates your combined timing offset, including your reaction. It applies to every input.</Caption>
-        {beat ? (
-          <>
-            <View style={[ui.wrap, { justifyContent: 'center' }]}>
-              {Array.from({ length: 8 }, (_, i) => (
-                <View key={i} style={{
-                  width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.outline,
-                  backgroundColor: beat === i + 1 ? colors.teal : colors.bg,
-                }} />
-              ))}
-            </View>
-            <AppText variant="title" accessibilityLiveRegion="polite">{beat <= 2 ? `Ready · ${beat}` : `Play · ${beat - 2} of 6`}</AppText>
-            {source === 'touch' && <NotePads pitches={[60]} held={data.held} onEvent={onEvent} />}
-            <Button label="Cancel calibration" variant="secondary" onPress={stop} />
-          </>
-        ) : (
-          <>
-            <Button label="Start calibration" variant="secondary" onPress={calibrate} disabled={busy || !!data.held.length} />
-            {estimate === null && <Caption color={colors.amber}>Not enough clear taps. Play once per beat and try again.</Caption>}
-            {typeof estimate === 'number' && (
-              <Button label={`Use measured offset · ${estimate} ms`} onPress={() => save(estimate)} busy={busy} />
-            )}
-            <Stepper label="Saved offset" value={offset} suffix=" ms" onChange={save} min={-500} max={500} step={5} disabled={busy} />
-            <Caption>Positive values compensate for late attacks. Negative values compensate for early ones.</Caption>
-            {!!offset && <Button label="Reset to 0 ms" variant="ghost" onPress={() => save(0)} disabled={busy} />}
-          </>
-        )}
-        <ErrorNotice error={error} />
-      </Card>
+      </View>
+      {touch && <Stepper label="Test octave" min={2} max={7} value={octave} onChange={setOctave} disabled={held} />}
+      {InputDiagnostics && monitor && data.diagnostics && (
+        <InputDiagnostics source={source} trace={data.diagnostics} monitor={monitor} />
+      )}
+    </Card>
+  );
+  const calibration = (
+    <View style={ui.stack}>
+      <View style={ui.row}>
+        <Timer size={22} color={colors.blue} />
+        <AppText variant="title" style={ui.grow}>Timing calibration</AppText>
+      </View>
+      <Caption>Watch two counts, then play one short note on each of six beats. The estimate includes your reaction time and applies to every input.</Caption>
+      <Button label="Start calibration" variant="secondary" onPress={calibrate} disabled={busy || held} />
+      {estimate === null && (
+        <AppText variant="caption" accessibilityLiveRegion="polite" color={colors.amber}>
+          Not enough clear taps. Play once per beat and try again.
+        </AppText>
+      )}
+      {typeof estimate === 'number' && (
+        <Button label={`Use measured offset · ${estimate} ms`} onPress={() => save(estimate)} busy={busy} />
+      )}
+      <Stepper label="Saved offset" value={offset} suffix=" ms" onChange={save} min={-500} max={500} step={5} disabled={busy} />
+      <Caption>Positive values compensate for late attacks. Negative values compensate for early ones.</Caption>
+      {!!offset && <Button label="Reset to 0 ms" variant="ghost" onPress={() => save(0)} disabled={busy} />}
+      <ErrorNotice error={error} />
     </View>
+  );
+  return (
+    <>
+      <View importantForAccessibility={beat ? 'no-hide-descendants' : 'auto'} style={ui.sections}>
+        {touch ? <Columns first={test} second={calibration} /> : <>{test}{calibration}</>}
+      </View>
+      {beat > 0 && (
+        <Modal visible onRequestClose={stop}>
+          <Page>
+            <Heading title="Timing calibration" subtitle={inputs[source]} onBack={stop} />
+            <Card tone="hero">
+              <AppText variant="display" accessibilityLiveRegion="polite" style={ui.numbers}
+                color={beat <= 2 ? colors.amber : colors.teal}>
+                {beat <= 2 ? `Ready · ${beat}` : `Play · ${beat - 2} of 6`}
+              </AppText>
+              <View style={ui.row}>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <View key={i} style={{
+                    flex: 1, height: 12, borderRadius: 6,
+                    backgroundColor: beat !== i + 1 ? colors.bg : i < 2 ? colors.amber : colors.teal,
+                  }} />
+                ))}
+              </View>
+              {touch ? <NotePads pitches={[60]} held={data.held} onEvent={onEvent} /> : <Caption>{last}</Caption>}
+            </Card>
+            <Button label="Cancel calibration" variant="secondary" onPress={stop} />
+          </Page>
+        </Modal>
+      )}
+    </>
   );
 }
 
 export default function Devices() {
+  const split = useSplit();
+  const [monitor] = useState(() => debug?.createSignalMonitor());
   const source = useStudio(s => s.preferences.source);
   const status = useDevice(s => s.status);
   const { busy, run, error } = useAction();
   const active = source === 'touch' || (source === 'midi' ? !!status.connected : status.microphone);
   const key = source === 'midi' ? `${status.connected?.id}:${status.port}` : source;
+  function choose(next: InputSource) {
+    if (source === next) return;
+    void run(async () => {
+      if (status.microphone) await hardware.stopMicrophone();
+      await studio.preferences({ source: next });
+    });
+  }
+  const test = active ? <InputTest key={key} source={source} monitor={monitor} /> : (
+    <View style={ui.group}>
+      <SectionHeader title="Input test" />
+      <Caption>{source === 'midi' ? 'Open a MIDI port' : 'Start a microphone test'} to check notes and calibrate timing.</Caption>
+    </View>
+  );
   return (
-    <Page wide>
-      <Heading title="Instruments" onBack={back} subtitle="Choose the input used for practice." />
-      <Columns first={(
-        <Card>
-          <Choices
-            label="Practice input" options={inputs} value={source} disabled={busy}
-            onChange={next => run(async () => {
-              if (source === next) return;
-              if (status.microphone) await hardware.stopMicrophone();
-              await studio.preferences({ source: next });
-            })}
-          />
-          <ErrorNotice error={error} />
-          {UsbChecks && source === 'midi' && status.connected?.transport === 'usb' && !status.microphone && !status.simulation && (
-            <UsbChecks />
-          )}
-          {source === 'midi' ? <MidiPorts /> : source === 'microphone' ? <MicrophoneTest />
-            : <Caption>Play the on-screen keys. Touch does not connect a physical keyboard.</Caption>}
-          {source !== 'midi' && status.connected && (
-            <Caption>Also connected: {status.connected.name}. MIDI is not the selected practice input.</Caption>
-          )}
-        </Card>
-      )} second={active ? <Diagnostics key={key} source={source} /> : (
-        <Card>
-          <AppText variant="heading">Input test</AppText>
-          <Caption>{source === 'midi' ? 'Open a MIDI port' : 'Start a microphone test'} to check notes and calibrate timing.</Caption>
-        </Card>
-      )} />
+    <Page wide={split}>
+      <Heading title="Instruments" onBack={back} />
+      <Reveal style={ui.stack}>
+        <AppText variant="display" accessibilityRole="header">How would you like to play?</AppText>
+        <InstrumentChoices value={source} onChange={choose} disabled={busy} horizontal={split} />
+        <ErrorNotice error={error} />
+        {source !== 'midi' && status.connected && (
+          <Caption>Also connected: {status.connected.name}. MIDI is not the selected practice input.</Caption>
+        )}
+      </Reveal>
+      {source === 'touch' ? test : (
+        <Columns first={(
+          <>
+            <Card>{source === 'midi' ? <MidiPorts /> : <MicrophoneTest onSignal={monitor?.update} />}</Card>
+            {UsbChecks && source === 'midi' && status.connected?.transport === 'usb' && !status.microphone && !status.simulation && (
+              <UsbChecks />
+            )}
+          </>
+        )} second={test} />
+      )}
     </Page>
   );
 }

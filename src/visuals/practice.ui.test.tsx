@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 import { fireEvent, render } from '@testing-library/react-native';
 import { pcmHops, replayPort } from '../../tests/midi/replay';
-import { key } from '../../tests/reference-score';
+import { key, referenceScore } from '../../tests/reference-score';
 import type { InputEvent, LessonEvent, LessonSnapshot, Song } from '../contracts';
 import { DesignProvider, theme } from '../design';
 import { createLesson } from '../engine';
@@ -268,6 +268,80 @@ test('wrong notes do not replace the target, and hold progress follows the snaps
   );
   expect(ui.getByText('Hold R C4 E4')).toBeTruthy();
   expect(ui.getByTestId('hold-progress')).toHaveStyle({ width: '45%' });
+});
+
+test('batched releases keep the error flash, but only a proven chord lights the strike line', async () => {
+  const host = replayPort();
+  const piece = referenceScore();
+  const run = new PracticeTransport(piece, { startIndex: 4, strictHold: true, countInBeats: 0 }, host.port);
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  const stage = (motion: 'full' | 'reduced' = 'full') => (
+    <DesignProvider motion={motion}>
+      <PracticeStage song={piece} events={run.lesson.events} snapshot={run.snapshot()} feedback={run.feedback}
+        view="tiles" range={[60, 71]} />
+    </DesignProvider>
+  );
+  const ui = await render(stage());
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 700, height: 600 });
+  const keys = () => ui.getByTestId('piano-keys');
+  const runway = () => ui.getByTestId('tile-runway');
+  const lights = () => runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.tealSoft);
+  const edge = (center: number) => keys().queryAll(n => n.type === 'SkRoundedRect' &&
+    n.props.x + n.props.width / 2 === center && typeof n.props.height?.get === 'function')[0].props.height.get();
+  const tiles = () => runway().queryAll(n => n.type === 'SkRoundedRect');
+  const gate = tiles()[0].props;
+  const rest = edge(50);
+  expect(gate.opacity).toBeGreaterThan(tiles()[3].props.opacity);
+  host.send([
+    { ...key(62, 1), source: 'midi' }, { ...key(62, 2, 'note_off'), source: 'midi' },
+  ]);
+  await ui.rerender(stage());
+  expect(keys().queryAll(n => n.type === 'SkCircle')).toHaveLength(0);
+  expect(keys().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.coral)).toHaveLength(1);
+  expect(tiles()[0].props).toMatchObject({ x: gate.x, y: gate.y, height: gate.height, width: gate.width });
+  host.send([{ ...key(60, 20), source: 'midi', velocity: 1 }]);
+  await ui.rerender(stage());
+  expect(ui.getByText('1 of 3 · add R E4 G4')).toBeVisible();
+  const soft = edge(50);
+  expect(soft).toBeGreaterThan(rest);
+  host.send([{ ...key(64, 40), source: 'midi', velocity: 127 }]);
+  await ui.rerender(stage());
+  expect(edge(250)).toBeGreaterThan(soft);
+  expect(edge(250)).toBeLessThan(200);
+  expect(lights()).toHaveLength(0);
+  host.send([{ ...key(67, 60), source: 'midi' }]);
+  host.at(1060);
+  run.pulse();
+  await ui.rerender(stage());
+  expect(ui.getByTestId('hold-progress')).toHaveStyle({ width: '100%' });
+  expect(lights()).toHaveLength(0);
+  host.at(1124);
+  run.pulse();
+  await ui.rerender(stage());
+  expect(lights()).toHaveLength(3);
+  expect(ui.queryByTestId('hold-progress')).toBeNull();
+  await ui.rerender(stage('reduced'));
+  expect(lights()).toHaveLength(0);
+  expect(keys().queryAll(n => n.type === 'SkCircle')).toHaveLength(3);
+  run.pause();
+});
+
+test('normal labels include upcoming targets and octave anchors, while minimal keeps only the cue', async () => {
+  const stage = (labels: 'off' | 'octaves' | 'all') => (
+    <PracticeStage {...common} view="tiles" labels={labels} range={[48, 67]} />
+  );
+  const ui = await render(stage('octaves'));
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1000, height: 600 });
+  const label = (name: string) => ui.queryByText(name, { includeHiddenElements: true });
+  expect(label('C3')).toBeTruthy();
+  expect(label('E4')).toBeTruthy();
+  expect(label('D4')).toBeNull();
+  await ui.rerender(stage('all'));
+  expect(label('D4')).toBeTruthy();
+  await ui.rerender(stage('off'));
+  expect(label('C3')).toBeNull();
+  expect(label('E4')).toBeNull();
+  expect(ui.getByText('Play R C4 E4')).toBeVisible();
 });
 
 test('resumed count-in uses the section boundary and hold ticks never pulse touch input', async () => {

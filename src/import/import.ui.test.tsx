@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
+import { Alert, Dimensions } from 'react-native';
 import ImportCenter from '../../app/import';
 import { midi, page } from '../../tests/music-fixtures';
 import { createLesson } from '../engine';
@@ -44,6 +44,32 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
+test('a pending picker keeps formats visible but disabled across resizes and ignores a late result after cancellation', async () => {
+  const previous = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  const xml = picked('score.xml', page.bytes);
+  let finish!: (file: PickedDocument) => void;
+  jest.mocked(pickDocument).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const ui = await render(<ImportCenter />);
+  try {
+    await press('MusicXML score');
+    for (const [width, height] of [[800, 1280], [420, 800]]) {
+      await act(() => Dimensions.set({ window: { width, height, scale: 2, fontScale: 1 } }));
+      expect(button('MusicXML score')).toBeDisabled();
+      expect(button('MIDI file')).toBeDisabled();
+    }
+    expect(pickDocument).toHaveBeenCalledTimes(1);
+    await press('Cancel import');
+    await act(() => { finish(xml); });
+    expect(xml.close).toHaveBeenCalledTimes(1);
+    expect(xml.bytes).not.toHaveBeenCalled();
+    expect(button('MusicXML score')).toBeEnabled();
+    expect(screen.queryByText('Review import')).toBeNull();
+  } finally {
+    await ui.unmount();
+    Dimensions.set(previous);
+  }
+});
+
 test('a real MIDI import can be corrected, undone, and retried after a failed save without losing the draft', async () => {
   const source = picked('study.mid');
   jest.mocked(pickDocument).mockResolvedValueOnce(source);
@@ -83,6 +109,8 @@ test('pairing a local MusicXML export never contacts a host, and editing invalid
   expect(xml.close).toHaveBeenCalledTimes(1);
   expect(pdf.recognize).not.toHaveBeenCalled();
   expect(pdf.preview).toHaveBeenLastCalledWith(2);
+  expect(screen.getByText('Paired desktop exports · page 2')).toBeVisible();
+  expect(screen.getByLabelText('Import step 3 of 4: Review')).toBeVisible();
   expect(button('Generate lesson')).toBeDisabled();
   const accept = () => fireEvent.press(screen.getByRole('switch', { name: 'I reviewed the notes and timing' }));
   await accept();
@@ -128,6 +156,10 @@ test('review finds the weakest measured head, refocuses the print and removes st
   expect(screen.getByText(/Confidence unknown/)).toBeTruthy();
   expect(screen.getByTestId('source-notehead')).toBeTruthy();
   expect(button('Generate lesson')).toBeDisabled();
+  await press('Previous note');
+  await press('Next unscored note');
+  expect(screen.getByText(/^G3 · /)).toBeVisible();
+  expect(screen.getByText(/Confidence unknown/)).toBeVisible();
 });
 
 test('a strong notehead score never masks a timing discrepancy in another measure', async () => {
@@ -172,6 +204,7 @@ test('remote recognition requires a named HTTPS destination and confirmation; ca
   expect(pdf.recognize).not.toHaveBeenCalled();
   await act(() => { confirmation.mock.calls[0][2]![1].onPress!(); });
   expect(pdf.recognize).toHaveBeenCalledWith(1, 'https://worker.example', token, 8 * 1024 * 1024);
+  expect(screen.getByText('0 of 3 page results received')).toBeVisible();
   expect(screen.getByLabelText('Host token').props.value).toBe('');
   pdf.cancel.mockClear();
   await press('Cancel processing');
@@ -180,4 +213,28 @@ test('remote recognition requires a named HTTPS destination and confirmation; ca
   expect(pdf.recognize).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Review printed score')).toBeNull();
   expect(studio.saveSong).not.toHaveBeenCalled();
+});
+
+test('only completed page results count toward progress, and the reviewed draft names the selected pages', async () => {
+  const pdf = picked('printed.pdf');
+  let finish!: (value: Uint8Array) => void;
+  pdf.recognize.mockResolvedValueOnce(page.bytes).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const confirmation = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  jest.mocked(pickDocument).mockResolvedValueOnce(pdf);
+  await render(<ImportCenter />);
+  await press('PDF sheet music');
+  await press('Increase Page');
+  await press('Include page 2');
+  await press('My recognition host');
+  await fireEvent.changeText(screen.getByLabelText('Host token'), 'x'.repeat(32));
+  await fireEvent.changeText(screen.getByLabelText('Recognition host'), 'https://worker.example');
+  await press('Start recognition');
+  await act(() => { confirmation.mock.calls[0][2]![1].onPress!(); });
+  expect(screen.getByText('Recognizing page 2 at https://worker.example')).toBeVisible();
+  expect(screen.getByText('1 of 2 page results received')).toBeVisible();
+  expect(screen.queryByText('Review printed score')).toBeNull();
+  await act(() => { finish(page.bytes); });
+  expect(screen.getByText('Recognition host results · pages 1, 2')).toBeVisible();
+  expect(screen.queryByText(/page results received/)).toBeNull();
+  expect(button('Generate lesson')).toBeDisabled();
 });

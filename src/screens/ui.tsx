@@ -7,7 +7,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Chip, Screen, useTheme } from '@/design';
+import { AppText, Chip, PressTarget, Screen, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
 import { activity } from './model';
 
@@ -22,9 +22,11 @@ export const ui = StyleSheet.create({
   sections: { gap: 24 },
   numbers: { fontVariant: ['tabular-nums'] },
   icon: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 12 },
-  field: { minHeight: 52, padding: 12, borderWidth: 1, borderRadius: 8, fontSize: 16 },
+  field: { minHeight: 52, paddingHorizontal: 16, borderWidth: 1, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   meter: { height: 6, borderRadius: 4, overflow: 'hidden' },
 });
+
+export const railWidth = 96;
 
 export function useRail() {
   const { width, height } = useWindowDimensions();
@@ -37,7 +39,7 @@ export function useSplit(tab = false) {
   const rail = useRail();
   const { width, fontScale } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
-  return width - left - right - (tab && rail ? 108 : 0) >= 732 && fontScale < 1.5;
+  return width - left - right - (tab && rail ? railWidth : 0) >= 732 && fontScale < 1.5;
 }
 
 export function Page({ children, tab = false, list = false, wide = false }: {
@@ -51,7 +53,7 @@ export function Page({ children, tab = false, list = false, wide = false }: {
       style={list && { paddingBottom: 0 }}
     >
       <View style={[
-        { width: '100%', maxWidth: wide ? 1160 : 680, alignSelf: 'center', gap: 20 }, list && ui.grow,
+        { width: '100%', maxWidth: wide ? 1200 : 680, alignSelf: 'center', gap: 24 }, list && ui.grow,
       ]}>
         {children}
       </View>
@@ -73,18 +75,14 @@ export function IconAction({ label, icon, onPress, disabled, selected }: {
   label: string; icon: ReactNode; onPress: () => void; disabled?: boolean; selected?: boolean;
 }) {
   const { colors } = useTheme();
-  const [focus, setFocus] = useState(false);
   return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, selected }}
-      disabled={disabled} onPress={onPress} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-      style={({ pressed }) => [
-        ui.icon, pressed && { backgroundColor: colors.raised }, disabled && { opacity: 0.54 },
-        focus && { borderWidth: 2, borderColor: colors.teal },
-      ]}
+    <PressTarget
+      accessibilityLabel={label} accessibilityState={{ disabled, selected }}
+      disabled={disabled} onPress={onPress}
+      style={[ui.icon, selected && { backgroundColor: colors.tealWash }]}
     >
       {icon}
-    </Pressable>
+    </PressTarget>
   );
 }
 
@@ -114,21 +112,39 @@ export function Caption({ children, color }: { children: ReactNode; color?: stri
   return <AppText variant="caption" color={color ?? colors.secondary}>{children}</AppText>;
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
-  const { colors } = useTheme();
+export function SectionHeader({ title, action, subtitle }: { title: string; action?: ReactNode; subtitle?: string }) {
+  return (
+    <View style={ui.wrap}>
+      <View style={[ui.cell, ui.label]}>
+        <AppText variant="title">{title}</AppText>
+        {subtitle && <Caption>{subtitle}</Caption>}
+      </View>
+      {action}
+    </View>
+  );
+}
+
+export function Field({ label, leading, ...props }: TextInputProps & { label: string; leading?: ReactNode }) {
+  const { colors, name } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={ui.label}>
       <AppText variant="label">{label}</AppText>
-      <TextInput
-        accessibilityLabel={label} placeholderTextColor={colors.muted} selectionColor={colors.teal}
-        {...props}
-        onFocus={e => { setFocused(true); props.onFocus?.(e); }}
-        onBlur={e => { setFocused(false); props.onBlur?.(e); }}
-        style={[ui.field, {
-          color: colors.text, borderColor: focused ? colors.teal : colors.outline, backgroundColor: colors.bg,
-        }, props.style]}
-      />
+      <View style={[ui.field, {
+        borderColor: focused ? colors.teal : name === 'contrast' ? colors.outline : colors.divider,
+        backgroundColor: colors.backdrop,
+      }]}>
+        {leading}
+        <TextInput
+          accessibilityLabel={label} placeholderTextColor={colors.muted} selectionColor={colors.teal}
+          {...props}
+          onFocus={e => { setFocused(true); props.onFocus?.(e); }}
+          onBlur={e => { setFocused(false); props.onBlur?.(e); }}
+          style={[ui.grow, {
+            fontFamily: 'sans-serif', color: colors.text, fontSize: 16, minHeight: 50, paddingVertical: 12,
+          }, props.style]}
+        />
+      </View>
     </View>
   );
 }
@@ -208,7 +224,7 @@ export function ErrorNotice({ error }: { error: string | null }) {
   const { colors } = useTheme();
   if (!error) return null;
   return (
-    <View style={ui.row}>
+    <View style={[ui.row, { padding: 12, borderRadius: 12, backgroundColor: `${colors.coral}12` }]}>
       <CircleAlert color={colors.coral} size={19} />
       <AppText accessibilityLiveRegion="polite" color={colors.coral} style={ui.grow}>{error}</AppText>
     </View>

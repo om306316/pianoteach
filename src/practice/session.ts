@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import {
-  selectionSchema, type LessonOptions, type LessonSnapshot, type PracticeSession,
+  preferencesSchema, selectionSchema, type LessonOptions, type LessonSnapshot, type PracticeSession,
   type Preferences, type Selection, type Song,
 } from '../contracts';
 import { measureGrid } from '../engine/timeline';
 
 const query = z.object({
   mode: z.enum(['wait', 'continuous', 'demo']).optional(),
+  view: preferencesSchema.shape.style.removeDefault().optional(),
   tracks: z.string().max(48_000).optional(),
   hand: selectionSchema.shape.hand,
   tempo: z.coerce.number().min(1).max(1000).optional(),
@@ -23,6 +24,7 @@ export type PlayOptions = Omit<Selection, 'mode'> & {
 export interface Run {
   id: string;
   options: PlayOptions;
+  view?: Preferences['style'];
   checkpoint?: PracticeSession;
 }
 
@@ -31,7 +33,7 @@ export function newRun(
 ): Run {
   const result = query.safeParse(params);
   if (!result.success) throw new Error('Check the practice settings and reopen the piece.');
-  const { resume, tracks, ...options } = result.data;
+  const { resume, tracks, view, ...options } = result.data;
   const defaults: PlayOptions = {
     mode: 'wait', countInBeats: 2, strictHold: preferences.strictHold,
     tolerateOctave: preferences.tolerateOctave, penalizeExtras: preferences.penalizeExtras,
@@ -54,7 +56,7 @@ export function newRun(
       throw new Error('Check the selected tracks and reopen the piece.');
     }
   }
-  return { id, options: { ...defaults, ...options, mode: options.mode ?? 'wait', trackIds } };
+  return { id, view, options: { ...defaults, ...options, mode: options.mode ?? 'wait', trackIds } };
 }
 
 export function lessonOptions(run: Run, latencyMs: number): LessonOptions {

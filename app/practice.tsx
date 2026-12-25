@@ -1,22 +1,23 @@
 import { randomUUID } from 'expo-crypto';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, PanelsTopLeft, Pause, Play, RotateCcw, SlidersHorizontal } from 'lucide-react-native';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { View, useWindowDimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { audio } from '../modules/keyflow-audio';
 import { noteName, type PracticeSession, type Song } from '@/contracts';
-import { AppText, Button, Card, useTheme } from '@/design';
+import { AppText, Button, useTheme } from '@/design';
 import { usbTools } from '@/dev/diagnostics';
-import { Controls, modes, visibleRange, type Display } from '@/practice/Controls';
+import { Controls, visibleRange, type ControlPage, type Display } from '@/practice/Controls';
+import { MusicStand, PositionStrip } from '@/practice/MusicStand';
+import { Results } from '@/practice/Results';
 import { lessonOptions, newRun, type PlayOptions, type Run } from '@/practice/session';
 import { PracticeTransport } from '@/practice/transport';
 import { usePractice } from '@/practice/usePractice';
 import { useDevice, useStudio } from '@/runtime';
-import { attempts, measureLabel, timeLabel, views } from '@/screens/model';
-import { DeviceLink, SkillBar, usePath } from '@/screens/pieces';
-import { back, Caption, ErrorNotice, Heading, IconAction, messageOf, Meter, Page, ui, useAction } from '@/screens/ui';
+import { attempts, measureLabel } from '@/screens/model';
+import { usePath } from '@/screens/pieces';
+import { back, Caption, ErrorNotice, Heading, messageOf, Page, ui, useAction } from '@/screens/ui';
 import { PracticeStage } from '@/visuals';
 
 const checks = usbTools?.studies ?? [];
@@ -37,42 +38,34 @@ function KeepAwake() {
   return null;
 }
 
-function PlayingField({ song, transport, run, display, wide }: Attempt & { song: Song; display: Display; wide: boolean }) {
+function PlayingField({ song, transport, run, display, onOctave }: Attempt & {
+  song: Song; display: Display; onOctave: (low: number) => void;
+}) {
   const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
   const source = useStudio(s => s.preferences.source);
-  const { colors } = useTheme();
   const range = useMemo(() => visibleRange(display), [display]);
   const bar = useMemo(() => measureLabel(song, frame.measure), [song, frame.measure]);
   const demo = run.options.mode === 'demo';
-  const mic = transport.microphoneReading;
+  const mic = !demo && source === 'microphone';
+  const reading = mic && transport.running() && transport.microphoneReading;
   return (
     <View style={ui.grow}>
-      <View style={[ui.wrap, { paddingHorizontal: 12, paddingBottom: 5 }, wide && { gap: 24, paddingBottom: 10 }]}>
-        <AppText variant={wide ? 'heading' : 'caption'} color={colors.secondary} style={ui.numbers}>
-          Bar {bar} · Beat {transport.beatInBar(frame)} · {Math.round(frame.tempo)} BPM
-        </AppText>
-        <AppText variant={wide ? 'heading' : 'caption'} color={colors.teal} style={ui.numbers}>
-          {Math.round(frame.progress * 100)}% through
-          {!demo && attempts(frame.metrics) > 0 && ` · ${Math.round(frame.metrics.accuracy)}% accurate`}
-        </AppText>
-        {run.options.loop && <Caption>Loop {frame.iteration}</Caption>}
-        {mic && transport.running() && (
-          <AppText variant={wide ? 'heading' : 'caption'} color={colors.secondary}>
-            {noteName(mic.pitch)} · {Math.round(100 * mic.confidence)}% confidence
-          </AppText>
-        )}
-      </View>
-      <Meter label="Practice progress" value={frame.progress} />
+      <PositionStrip
+        bar={bar} beat={transport.beatInBar(frame)} tempo={Math.round(frame.tempo)}
+        active={transport.running()} progress={frame.progress}
+        accuracy={!demo && attempts(frame.metrics) > 0 ? Math.round(frame.metrics.accuracy) : undefined}
+        loop={run.options.loop ? frame.iteration : undefined}
+        mic={mic} reading={reading ? `${noteName(reading.pitch)} · ${Math.round(100 * reading.confidence)}% confidence` : undefined}
+        low={display.range === 'window' ? display.low : undefined} onOctave={onOctave}
+      />
       <PracticeStage
         song={song} events={transport.lesson.events} snapshot={frame} range={range}
-        view={display.view} labels={display.labels}
+        view={display.view} labels={display.labels} feedback={transport.feedback}
         onKey={!demo && source === 'touch' ? transport.touch : undefined}
       />
     </View>
   );
 }
-
-const nextView = { tiles: 'score', score: 'both', both: 'keyboard', keyboard: 'tiles' } as const;
 
 function Player({ song, run, transport, replace, display: previousDisplay }: Attempt & {
   song: Song; replace: (attempt: Attempt) => void;
@@ -80,19 +73,13 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   const preferences = useStudio(s => s.preferences);
   const { source } = preferences;
   const { colors } = useTheme();
-  const { width, height, fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const usable = width - insets.left - insets.right;
-  const wide = usable >= 732 && height >= 440 && fontScale < 1.5;
-  const inline = wide ? usable >= 840 * Math.max(1, fontScale)
-    : height < 440 && usable >= 600 && fontScale < 1.5;
   const focused = useIsFocused();
   const [display, setDisplay] = useState<Display>(previousDisplay ?? {
-    labels: 'octaves', range: 'fit', low: 48, view: preferences.style,
+    labels: 'octaves', range: 'fit', low: 48, layout: 'auto', view: run.view ?? preferences.style,
     sound: run.options.mode === 'demo' && preferences.sound === 'external' ? 'app' : preferences.sound,
     metronome: preferences.metronome,
   });
-  const [controls, setControls] = useState(false);
+  const [controls, setControls] = useState<ControlPage | null>(null);
   const diagnostic = checks.some(check => check.song === song);
   const session = usePractice(song, run, transport, source, !diagnostic);
   useEffect(() => {
@@ -101,102 +88,66 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   }, [diagnostic, focused, song, source, transport]);
   const action = useAction();
   const { active, finished, busy, pause, leave } = session;
-  const demo = run.options.mode === 'demo';
   const restart = async (options: PlayOptions, settings = display) => {
     const next = prepare(song, { id: randomUUID(), options: { ...options, startIndex: 0 } });
     if (!await pause()) throw new Error('Save the current run before starting again.');
     replace({ ...next, display: settings });
   };
   const retrySave = session.saveError && (
-    <View style={[ui.row, { paddingHorizontal: 12 }]}>
-      <AppText style={ui.grow} variant="label" color={colors.coral}>Progress not saved.</AppText>
+    <View style={[ui.wrap, { paddingHorizontal: 12 }]}>
+      <AppText style={ui.cell} variant="label" color={colors.coral}>Progress not saved.</AppText>
       <Button label="Retry save" variant="secondary" onPress={() => void session.save()} />
     </View>
   );
   const problem = <ErrorNotice error={session.error ?? action.error} />;
-  function openControls() {
+  function openControls(page: ControlPage) {
     void pause();
-    setControls(true);
+    setControls(page);
   }
   if (finished) {
-    const { metrics, elapsedMs } = transport.snapshot();
-    const firstIssue = metrics.mistakes[0];
     return (
-      <Page>
-        <Heading title={demo ? 'Demo complete' : 'Practice complete'} subtitle={song.title} onBack={leave} />
-        {demo ? <Caption>Listen only · no score or practice time recorded.</Caption> : (
-          <Card>
-            <Caption>{modes[run.options.mode]} · {timeLabel(elapsedMs)}</Caption>
-            <AppText variant="display" color={colors.teal}>{Math.round(metrics.accuracy)}% accuracy</AppText>
-            <AppText>{metrics.correct} correct · {metrics.wrong} wrong · {metrics.missed} missed · {metrics.extras} extra</AppText>
-            {metrics.earlyReleases > 0 && <Caption>{metrics.earlyReleases} early releases · try holding until the bar clears.</Caption>}
-            <SkillBar label="Left hand" hits={metrics.left} color={colors.violet} />
-            <SkillBar label="Right hand" hits={metrics.right} />
-            {metrics.chords.attempts > 0 && <SkillBar label="Chords" hits={metrics.chords} />}
-            <SkillBar label="Timing" hits={metrics.timing} />
-          </Card>
-        )}
+      <Results
+        song={song} run={run} snapshot={transport.snapshot()} diagnostic={diagnostic}
+        busy={action.busy} onBack={leave} onRestart={options => action.run(() => restart(options))}
+        onProgress={() => action.run(async () => { if (await session.save()) router.dismissTo('/progress'); })}
+      >
         {retrySave}
         {problem}
-        {firstIssue && <Button label={`Repeat measure ${measureLabel(song, firstIssue.measure)}`}
-          disabled={action.busy} onPress={() => action.run(() => restart({
-            ...run.options, fromMeasure: firstIssue.measure, toMeasure: firstIssue.measure, mode: 'wait',
-          }))} />}
-        <Button label={demo ? 'Practice this part' : 'Play again'} disabled={action.busy}
-          variant={firstIssue ? 'secondary' : 'primary'}
-          onPress={() => action.run(() => restart({ ...run.options, mode: demo ? 'wait' : run.options.mode }))} />
-        {!demo && !diagnostic && <Button label="View progress" variant="secondary" busy={action.busy} onPress={() => action.run(async () => {
-          if (await session.save()) router.dismissTo('/progress');
-        })} />}
-      </Page>
+      </Results>
     );
   }
-  const header = (
-    <View style={[ui.row, inline && ui.grow]}>
-      <IconAction label="Back" onPress={leave} icon={<ArrowLeft color={colors.text} />} />
-      <View style={ui.grow}>
-        <AppText accessibilityRole="header" variant={wide ? 'heading' : 'label'} numberOfLines={wide ? 2 : 1}>{song.title}</AppText>
-        <AppText variant={wide ? 'label' : 'caption'} numberOfLines={1} color={colors.secondary}>
-          {demo ? 'Demo · not graded' : modes[run.options.mode]}
-        </AppText>
-      </View>
-      {!demo && <DeviceLink prominent={wide} />}
-    </View>
-  );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       {focused && <KeepAwake />}
-      <View testID="player-toolbar" style={[{ paddingHorizontal: 8, paddingBottom: 6 }, wide && { padding: 12 }, inline && ui.row]}>
-        {header}
-        <View style={[ui.row, { justifyContent: 'space-between' }]}>
-          <Button style={[!inline && ui.grow, wide && { minWidth: 128, minHeight: 56 }]} disabled={action.busy}
-            label={active ? 'Pause' : run.checkpoint || transport.phase() === 'PAUSED' ? 'Resume' : 'Play'}
-            busy={busy} icon={active ? <Pause size={18} color={colors.bg} /> : <Play size={18} color={colors.bg} />}
-            onPress={() => active ? pause() : session.play(display.sound, display.metronome)} />
-          <IconAction label="Restart" disabled={busy || action.busy} icon={<RotateCcw color={colors.text} />}
-            onPress={() => action.run(() => restart(run.options))} />
-          <IconAction label={`Switch to ${views[nextView[display.view]]}`} icon={<PanelsTopLeft color={colors.text} />}
-            onPress={() => setDisplay({ ...display, view: nextView[display.view] })} />
-          {wide ? (
-            <Button label="Controls" accessibilityLabel="Practice controls" variant="secondary"
-              disabled={busy || action.busy} icon={<SlidersHorizontal size={20} color={colors.text} />}
-              onPress={openControls} />
-          ) : (
-            <IconAction label="Practice controls" disabled={busy || action.busy} icon={<SlidersHorizontal color={colors.text} />}
-              onPress={openControls} />
-          )}
-        </View>
-      </View>
-      {problem}
-      {retrySave}
-      <PlayingField song={song} run={run} transport={transport} display={display} wide={wide} />
+      <MusicStand
+        song={song} options={run.options} display={display} mic={source === 'microphone'}
+        playLabel={active ? 'Pause' : run.checkpoint || transport.phase() === 'PAUSED' ? 'Resume' : 'Play'}
+        busy={busy || action.busy} onBack={leave}
+        onPlay={() => active ? pause() : session.play(display.sound, display.metronome)}
+        onRestart={() => action.run(() => restart(run.options))}
+        onView={view => setDisplay({ ...display, view })}
+        onMetronome={metronome => {
+          transport.setClick(metronome);
+          setDisplay({ ...display, metronome });
+        }}
+        onControls={openControls}
+      />
+      {(session.error || action.error || retrySave) && (
+        <ScrollView style={{ flexGrow: 0, maxHeight: '25%' }}>{problem}{retrySave}</ScrollView>
+      )}
+      <PlayingField song={song} run={run} transport={transport} display={display}
+        onOctave={low => setDisplay({ ...display, low })} />
       {controls && (
-        <Controls initial={run.options} display={display} song={song} mic={source === 'microphone'}
-          onClose={() => setControls(false)}
+        <Controls page={controls} initial={run.options} display={display} song={song} mic={source === 'microphone'}
+          onClose={() => setControls(null)}
+          onInput={() => {
+            setControls(null);
+            router.push('/devices');
+          }}
           onApply={async (settings, options) => {
             if (options) await restart(options, settings);
             else setDisplay(settings);
-            setControls(false);
+            setControls(null);
           }} />
       )}
     </SafeAreaView>
@@ -212,7 +163,7 @@ function Selection({ song, params, last }: { song: Song; params: unknown; last?:
         if (useStudio.getState().preferences.source !== 'midi' || status.connected?.transport !== 'usb' ||
           status.microphone || status.simulation) throw new Error('Connect a USB MIDI port to start this check.');
         return { ...prepare(song, { id: randomUUID(), options: check.options }),
-          display: { labels: 'octaves', range: 'full', low: 36, view: 'tiles', sound: 'silent', metronome: false } };
+          display: { labels: 'octaves', range: 'full', low: 36, layout: 'auto', view: 'tiles', sound: 'silent', metronome: false } };
       }
       return prepare(song, newRun(randomUUID(), params, useStudio.getState().preferences, last));
     } catch (cause) {
