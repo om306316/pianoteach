@@ -180,11 +180,21 @@ async function launch(first) {
   const fresh = landing.labels.includes('Where are you starting?');
   if (fresh) {
     assert(first, 'Onboarding returned after saved practice');
+    if (hostedDeploy) shot('A-onboarding');
     await press('Skip');
     await press('Go to Home', 1);
   }
   for (const tab of ['Home', 'Learn', 'Library', 'Progress', 'Settings']) await wait(tab);
   await wait(/^(Start first lesson|Start lesson|Continue)$/);
+  if (hostedDeploy && first) {
+    shot('A-home');
+    await press('Learn');
+    await wait('Learning path');
+    await wait('Start lesson', { direction: 1 });
+    shot('A-learn');
+    await press('Home');
+    await wait('KeyFlow');
+  }
   await wait('Streak', { direction: 1 });
   return fresh;
 }
@@ -276,6 +286,10 @@ async function simulator(requested) {
   await press('Progress');
   const before = await progress();
   await press('Settings');
+  if (hostedDeploy && requested === virtual) {
+    await wait('Developer tools');
+    shot('A-settings');
+  }
   await press('Developer tools');
   await press(requested);
   await press('Connect simulator', 1);
@@ -349,8 +363,14 @@ async function pickDownload(filename) {
 async function importMidi() {
   const size = stageDownload(join(root, 'tests', 'fixtures', 'midi', 'validation.mid'));
   await press('Library');
+  if (hostedDeploy) {
+    await wait('Search');
+    await wait('Import');
+    shot('D-library');
+  }
   await press('Import');
   await wait('Import your own song');
+  if (hostedDeploy) shot('D-import-center');
   await press(/^(Import MIDI|MIDI file)$/, 1);
   await pickDownload(/^validation\.mid(?:,|$)/i);
   await wait('Review import');
@@ -413,11 +433,12 @@ export function touchPoint({ keys, target }, pitch) {
 }
 
 let saved;
-async function verifyProgress() {
+async function verifyProgress(capture = false) {
   const total = await progress();
   assert(total.attempts > 0 && !total.text.startsWith('0 sec'), 'No time or attempts in Progress');
   await press('Accuracy', 1);
   await wait('Daily note accuracy · 0–100%');
+  if (capture && hostedDeploy) shot('E-trend');
   await wait('Note accuracy', { direction: 1 });
   const pattern = new RegExp(`^(\\d+) / ${total.attempts}\\s*·\\s*(\\d+)%$`);
   const score = label(await wait(pattern, { direction: 1 }), pattern);
@@ -432,7 +453,10 @@ async function configureTiles(capture) {
   await wait('View');
   await press('Falling notes');
   await press('All notes');
-  if (capture) shot('E-controls');
+  if (capture) {
+    await wait('Keyboard range');
+    shot('E-controls');
+  }
   await press('Apply controls', 1);
 }
 
@@ -440,6 +464,7 @@ async function practice(before) {
   await press(/\. Input settings$/);
   await press('Touch');
   await wait(/^Play the on-screen keys\./);
+  if (hostedDeploy) shot('E-instruments');
   await press('Back');
   await wait('Touch. Input settings');
   await configureTiles(true);
@@ -461,7 +486,7 @@ async function practice(before) {
   const duration = label(await wait(time), time);
   shot('E-complete');
   await press('View progress', 1);
-  saved = await verifyProgress();
+  saved = await verifyProgress(true);
   assert.equal(saved.attempts, before.attempts + 4, 'Expected exactly four new attempts');
   shot('E-progress');
   return `${duration}, 4 correct, 100% accuracy; ${saved.text}; ${saved.score}`;
@@ -655,6 +680,12 @@ async function tabletScreens() {
   await wait(node => node.left === 0 && node.top === 0 && node.right === 1280 && node.bottom === 800);
   assert(find('Home').bottom <= find('Settings').top, 'Expected the tablet navigation rail');
   shot('T-home');
+  await press('Learn');
+  await wait('Learning path');
+  shot('T-learn');
+  await press('Progress');
+  await progress();
+  shot('T-progress');
   const row = await search();
   shot('T-library');
   tap(row);
@@ -665,6 +696,11 @@ async function tabletScreens() {
   shot('T-practice');
   const screenshot = lastShot;
   // Inspect the idle player, but exercise actual touch input only in the ungraded lab.
+  await press('Touch. Input settings');
+  await wait('Instruments');
+  shot('T-instruments');
+  await press('Back');
+  await wait('Practice controls');
   await press('Back');
   await wait('Piece details', { direction: -1 });
   await press('Back');
