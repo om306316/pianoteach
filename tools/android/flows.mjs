@@ -397,18 +397,18 @@ async function importMidi() {
   return `${size} bytes selected via Android picker, C4 D4 E4 G4 on beats 0–3; ${title} saved, 100 BPM, player opened`;
 }
 
-async function search() {
+async function search(query = 'Validation', piece = title) {
   await press('Library');
   await wait('Search', { direction: -1 });
   if (find('Clear')) await press('Clear');
   await press(node => node.type === 'android.widget.EditText' &&
     node.labels.some(text => ['Search', 'Title or composer'].includes(text)));
-  input('text', 'Validation');
-  await wait(node => node.type === 'android.widget.EditText' && node.labels.some(text => /^Validation$/i.test(text)));
+  input('text', query);
+  await wait(node => node.type === 'android.widget.EditText' && node.labels.some(text => text.toLowerCase() === query.toLowerCase()));
   if (/mInputShown=true|isInputViewShown\(\)=true/.test(shell('dumpsys', 'input_method'))) {
     input('keyevent', 'KEYCODE_BACK');
   }
-  return wait(node => node.labels.some(text => text.includes(title) && !/^(Favorite |Remove )/.test(text)),
+  return wait(node => node.labels.some(text => text.includes(piece) && !/^(Favorite |Remove )/.test(text)),
     { direction: 1 });
 }
 
@@ -627,9 +627,13 @@ async function offlinePrint() {
   await wait(/\bReviewed\b/);
   await press('Start practice', 1);
   await wait('Wait for Me');
+  console.log('Before offline printed practice HWUI:', diagnostics());
   await press('Play');
+  await sleep(450);
+  shot('P-approach');
   await wait('Pause');
   const first = await stage('G4');
+  shot('P-locked');
   // Touch the old F#4, between F4 and G4 in the black-key band.
   const x = (touchPoint(first, 'F4')[0] + touchPoint(first, 'G4')[0]) / 2;
   const y = first.keys.top + 0.3 * (first.keys.bottom - first.keys.top);
@@ -676,6 +680,33 @@ async function offlineRelease() {
       report(name, fixture, expected, 'FAIL', 'Offline exercise stopped at an unmet condition', lastShot, error.message);
       return;
     }
+  }
+}
+
+async function studyTiles(layout) {
+  assert(hostedDeploy && !usb);
+  // Inspect real curriculum selections before playback. Neither demo writes a grade.
+  for (const [name, query, piece, bar, pitches] of [
+    ['triads', 'third', 'Change just the third', 4, 'Right C4 D sharp 4 G4'],
+    ['hands', 'waves', 'Two waves in six', 1, 'Left C3 · Right C4'],
+  ]) {
+    tap(await search(query, piece));
+    await wait('Piece details');
+    await wait(piece);
+    for (let i = 1; i < bar; i++) await press('Increase From measure', 1);
+    await press('Hear demo', -1);
+    await wait('Demo · not graded');
+    await wait('Play');
+    await wait('Falling notes');
+    await wait('Piano keyboard');
+    const cue = `Measure ${bar}. Play ${pitches}. Keyboard `;
+    const target = await wait(node => node.labels.some(text => text.startsWith(cue)));
+    if (layout === 'tablet') assert(target.labels.includes(`${cue}C2–C7`), 'Expected the full keyboard');
+    shot(`S-${layout}-${name}`);
+    await press('Back');
+    await wait('Piece details', { direction: -1 });
+    await press('Back');
+    await wait('Library');
   }
 }
 
@@ -744,9 +775,11 @@ async function tabletScreens() {
   await press('Disconnect simulator');
   await wait('Disconnected');
   await press('Close developer tools');
+  await studyTiles('tablet');
   await press('Progress');
   assert.deepEqual(await verifyProgress(), saved, 'Tablet inspection changed learner Progress');
-  return { screenshot, actual: `1280×800 dp; ${player}, 61 keys, all four views; ${lab}; C4 touch advanced to D4, Progress unchanged` };
+  return { screenshot, actual: `1280×800 dp; ${player}, 61 keys, all four views; ${lab}; C4 touch advanced to D4, ` +
+    'C4 D#4 G4 and two-hand study previews on phone and tablet, Progress unchanged' };
 }
 
 function wm(key, ...args) {
@@ -768,6 +801,7 @@ async function tabletLandscape() {
   let result;
   lastShot = undefined;
   try {
+    await studyTiles('phone');
     for (const [key, value] of [['density', '160'], ['size', '1280x800']]) {
       const { physical, override } = displaySetting(key);
       if ((override ?? physical) === value) continue;

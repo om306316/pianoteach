@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Song } from '../contracts';
+import { validationSong } from '../engine/validation';
 import { fitRange, hitKey, pianoGeometry, stageLayout, TouchNotes } from './piano';
 import { projectFrame } from './playhead';
 import { layoutScore, nearestNote, notationPosition, scoreWindow } from './scoreLayout';
@@ -54,6 +55,24 @@ test('rotating Both moves the score, not the lane centers relative to the keys',
     if (w < h) assert.equal(score.height, tiles.top);
     else assert.ok(score.width < tiles.left);
   }
+});
+
+test('tablet notation fills the stand for a short phrase but keeps longer holds and rests in view', () => {
+  const song = validationSong();
+  const timeline = makeTimeline(song);
+  const { start, span } = scoreWindow(timeline, 0, 1280);
+  const page = layoutScore(timeline, start, span, 1280, 167);
+  assert.ok(page.heads[3].x > page.width * 0.7);
+  assert.ok(page.unit > layoutScore(timeline, start, span, 390, 167).unit);
+  for (const head of page.heads) {
+    assert.ok(head.y + 2 * page.unit <= page.height);
+    assert.equal(nearestNote(page, head.x, head.y), head.note.id);
+  }
+  song.tracks[0].notes[0].durationBeats = 6;
+  assert.ok(scoreWindow(makeTimeline(song), 0, 1280).span >= 6);
+  song.tracks[0].notes[0].durationBeats = 1;
+  song.tracks[0].rests = [{ measure: 2, startBeat: 4, durationBeats: 2 }];
+  assert.ok(scoreWindow(makeTimeline(song), 0, 1280).span >= 6);
 });
 
 test('a pitch belongs to all contacts until the last one leaves; swaps are atomic', () => {

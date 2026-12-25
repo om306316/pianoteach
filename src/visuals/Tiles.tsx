@@ -1,10 +1,11 @@
-import { Canvas, Group, LinearGradient, Path, Rect, RoundedRect } from '@shopify/react-native-skia';
+import { Canvas, Group, LinearGradient, matchFont, Path, Rect, RoundedRect, Text, type SkFont } from '@shopify/react-native-skia';
 import { memo, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import type { LessonEvent } from '../contracts';
+import { noteName } from '../contracts/music';
 import { useTheme } from '../design';
-import type { PianoGeometry } from './piano';
+import type { PianoGeometry, PianoKey } from './piano';
 import { between, type Timeline } from './timeline';
 import { handColor, type Strike } from './useStrike';
 
@@ -21,11 +22,37 @@ interface TilesProps {
   strike?: Strike;
 }
 
+const TileLabel = memo(function TileLabel({ pianoKey, bottom, height, font, color }: {
+  pianoKey: PianoKey; bottom: number; height: number; font: SkFont; color: string;
+}) {
+  const { center, tileWidth, pitch } = pianoKey;
+  const name = noteName(pitch);
+  const width = tileWidth - Math.min(5.5, tileWidth * 0.32);
+  // Stack the octave on narrow lanes, but keep short notes on a single line.
+  const split = pianoKey.black ? 2 : 1;
+  const rows = height >= 23 && width < name.length * 5.75 ? [name.slice(0, split), name.slice(split)] : [name];
+  const gap = rows.length > 1 ? 2 : 0;
+  const rowHeight = Math.min(12, (height - Math.min(7, height * 0.38) - gap) / rows.length);
+  const middle = bottom - Math.min(height / 2, 25);
+  return rows.map((text, i) => {
+    const bounds = font.measureText(text);
+    const scaleY = Math.min(1, rowHeight / bounds.height, 1.8 * width / bounds.width);
+    const scaleX = Math.min(scaleY, width / bounds.width);
+    const translateY = middle + (i - (rows.length - 1) / 2) * (rowHeight + gap);
+    return (
+      <Text key={i} font={font} text={text} color={color}
+        x={-bounds.x - bounds.width / 2} y={-bounds.y - bounds.height / 2}
+        transform={[{ translateX: center }, { translateY }, { scaleX }, { scaleY }]} />
+    );
+  });
+});
+
 export const Tiles = memo(function Tiles({
   geometry, timeline, height, startBeat, playhead, current, waiting, matched, sustain, strike,
 }: TilesProps) {
   const { colors, motion, name } = useTheme();
   const depth = motion === 'full' && name === 'midnight';
+  const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontWeight: 'bold', fontSize: 16 }), []);
   const { width } = geometry;
   const span = Math.max(2, Math.min(8, Math.round(height / 50)));
   const endBeat = startBeat + span + 2;
@@ -107,13 +134,12 @@ export const Tiles = memo(function Tiles({
           const r = Math.min(w * 0.32, h / 2, 5);
           const color = handColor(colors, note.hand);
           const active = focus.has(note.id);
+          const past = current && note.startBeat < current.startBeat;
           const partial = active && matched.includes(note.midiNote);
           const hit = accepted?.notes.some(n => n.id === note.id);
           const highlight = partial ? colors.blue : waiting ? colors.amber : colors.text;
           const trail = Math.min(22, h * 0.45);
-          const edge = Math.min(1.5, w * 0.12, h * 0.18);
-          const side = note.hand === 'left' ? x : x + w;
-          const notch = Math.min(5, w * 0.38, h * 0.25);
+          const edge = Math.min(1.5, w * 0.09, h * 0.09);
           return (
             <Group key={note.id}>
               {active && depth && (
@@ -129,11 +155,11 @@ export const Tiles = memo(function Tiles({
                 />
               )}
               <RoundedRect x={x} y={top} width={w} height={h} r={r} color={color}
-                opacity={active ? 1 : current && note.startBeat < current.startBeat ? 0.37 : 0.64}>
+                opacity={active ? 1 : past ? 0.37 : 0.86}>
                 {depth && (
                   <LinearGradient
                     start={{ x, y: top }} end={{ x, y: top + h }}
-                    colors={[`${color}85`, color, color, `${color}A8`]} positions={[0, 0.44, 0.92, 1]}
+                    colors={[`${color}C0`, color, color, `${color}CE`]} positions={[0, 0.24, 0.86, 1]}
                   />
                 )}
               </RoundedRect>
@@ -152,21 +178,13 @@ export const Tiles = memo(function Tiles({
                     path={`M${x + edge} ${top + edge}h${w - 2 * edge}v${h - 2 * edge}h${2 * edge - w}Z`}
                     color={highlight} style="stroke" strokeJoin="round" strokeWidth={edge * 1.3}
                   />
-                  {partial && (
-                    <Path path={`M${key.center} ${bottom - h * 0.25}v${-h * 0.5}`}
-                      color={colors.bg} style="stroke" strokeWidth={edge * 2} strokeCap="round" />
-                  )}
+                  {partial && <Rect x={x + edge} y={top + edge} width={w - 2 * edge} height={2 * edge} color={colors.blue} />}
                 </Group>
               )}
               {hit && (
                 <Rect x={x + edge} y={top} width={w - edge * 2} height={h} color={colors.tealSoft} opacity={glow} />
               )}
-              {note.hand && (
-                <Path
-                  path={`M${side} ${top + h - 3 * notch}l${note.hand === 'left' ? notch : -notch} ${notch}L${side} ${top + h - notch}Z`}
-                  color={colors.bg}
-                />
-              )}
+              <TileLabel pianoKey={key} bottom={bottom} height={h} font={font} color={past ? colors.text : colors.bg} />
             </Group>
           );
         })}

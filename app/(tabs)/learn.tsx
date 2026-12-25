@@ -50,7 +50,7 @@ function Stop({ song, index, duration, locked, done, current }: {
           accessibilityLabel={`Lesson ${index + 1}: ${song.title}. ${state}`}
           accessibilityHint={locked ? `First, complete ${curriculum[index - 1].title}.` : song.metadata.objective}
           accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => openSong(song.id)}
-          style={[ui.label, { borderRadius: 16, opacity: 1 }, current && { backgroundColor: colors.tealWash, padding: 16 }]}
+          style={[ui.label, { opacity: 1 }, current && { backgroundColor: colors.tealWash, borderRadius: 16, padding: 16 }]}
         >
           <AppText variant="meta" color={accent}>
             {current ? done ? 'Review' : 'Next for you' : state} · {duration} at tempo

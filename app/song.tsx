@@ -52,7 +52,10 @@ function Details({ song }: { song: Song }) {
   const polyphonicMic = source === 'microphone' && selection.polyphonic;
   const metadata = song.metadata;
   const time = song.timeSignature;
-  const instrument = song.tracks.length === 1 ? song.tracks[0].instrument ?? song.tracks[0].name : `${song.tracks.length} tracks`;
+  const track = song.tracks[0];
+  const voice = track.instrument ?? track.name;
+  const instrument = song.tracks.length > 1 ? `${song.tracks.length} tracks`
+    : voice.trim() === song.title.trim() ? '1 track' : voice;
   const compact = width < 380 || fontScale > 1.3;
   function start(demo = false) {
     const params: Record<string, string> = { mode: demo ? 'demo' : mode, hand };

@@ -1,5 +1,6 @@
 /// <reference types="jest" />
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { pcmHops, replayPort } from '../../tests/midi/replay';
 import { key, referenceScore } from '../../tests/reference-score';
 import type { InputEvent, LessonEvent, LessonSnapshot, Song } from '../contracts';
@@ -15,10 +16,7 @@ jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, ...jest.requireActual('react-native-reanimated/mock'),
 }));
-jest.mock('@shopify/react-native-skia', () => ({
-  Canvas: 'SkCanvas', Group: 'SkGroup', Rect: 'SkRect', RoundedRect: 'SkRoundedRect',
-  Circle: 'SkCircle', Path: 'SkPath', LinearGradient: 'SkGradient',
-}));
+jest.mock('@shopify/react-native-skia', () => jest.requireActual('../../tests/skia'));
 
 const current: LessonEvent = {
   id: 'chord', startBeat: 0, measure: 1, notes: [
@@ -184,6 +182,77 @@ test('all four views keep the real keyboard and a usable target cue', async () =
     expect(ui.getByText('Play R C4 E4')).toBeTruthy();
     expect(!!ui.queryByTestId('score-page')).toBe(view === 'score' || view === 'both');
     expect(!!ui.queryByTestId('tile-runway')).toBe(view === 'tiles' || view === 'both');
+  }
+});
+
+test('plain-edged tiles carry the full pitches of both hands, short chords and upcoming notes even with key labels off', async () => {
+  const pitches = [48, 60, 61, 62, 66];
+  const piece: Song = {
+    ...song, tracks: [{
+      id: 'keys', name: 'Piano', notes: pitches.map((midiNote, i) => ({
+        id: String(i), midiNote, hand: i === 0 ? 'left' : 'right', measure: 1,
+        startBeat: i === 4 ? 1 : 0, durationBeats: [2, 1, 0.5, 0.25, 1][i],
+      })),
+    }],
+  };
+  const lesson = createLesson(piece, { mode: 'wait', countInBeats: 0 });
+  const frame = lesson.start(0);
+  const stage = (motion: 'full' | 'reduced') => (
+    <DesignProvider motion={motion}>
+      <PracticeStage song={piece} events={lesson.events} snapshot={frame} view="tiles" labels="off" />
+    </DesignProvider>
+  );
+  const ui = await render(stage('full'));
+  for (const [width, height, motion] of [[1280, 548, 'full'], [408, 620, 'reduced']] as const) {
+    await ui.rerender(stage(motion));
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width, height });
+    const runway = ui.getByTestId('tile-runway');
+    const tiles = runway.queryAll(n => n.type === 'SkRoundedRect');
+    const labels = runway.queryAll(n => n.type === 'SkText');
+    expect(tiles).toHaveLength(pitches.length);
+    expect(runway.queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.bg && n.props.style !== 'stroke')).toHaveLength(0);
+    for (const [i, expected] of ['C3', 'C4', 'C#4', 'D4', 'F#4'].entries()) {
+      const tile = tiles[i].props;
+      const rows = labels.filter(n => Math.abs(n.props.transform[0].translateX - (tile.x + tile.width / 2)) < 0.001);
+      expect(rows.map(n => n.props.text).join('')).toBe(expected);
+      let bottom = tile.y;
+      for (const { props } of rows) {
+        const bounds = props.font.measureText(props.text);
+        const [, { translateY }, { scaleX }, { scaleY }] = props.transform;
+        expect(props.x + bounds.x + bounds.width / 2).toBeCloseTo(0);
+        expect(scaleX * bounds.width).toBeLessThan(tile.width);
+        const top = translateY + scaleY * (props.y + bounds.y);
+        expect(top).toBeGreaterThan(bottom);
+        bottom = top + scaleY * bounds.height;
+        expect(bottom).toBeLessThan(tile.y + tile.height);
+      }
+    }
+    expect(ui.getByLabelText(/Play Left C3 · Right C4 C sharp 4 D4/)).toBeVisible();
+  }
+});
+
+test('narrow black keys fit a readable pitch and octave without encroaching on a neighboring key', async () => {
+  const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  const note = { ...current.notes[0], midiNote: 61 };
+  const event = { ...current, notes: [note] };
+  const piece = { ...song, tracks: [{ ...song.tracks[0], notes: [note] }] };
+  try {
+    await act(() => Dimensions.set({ window: { width: 1280, height: 800, scale: 1, fontScale: 1 } }));
+    const ui = await render(
+      <PracticeStage song={piece} events={[event]} snapshot={{ ...snapshot, current: event }}
+        view="both" labels="octaves" range={[36, 96]} />,
+    );
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1280, height: 548 });
+    expect(ui.getByLabelText(/Play Right C sharp 4/)).toBeVisible();
+    const label = ui.getByText(/^C#\s*4$/, { includeHiddenElements: true });
+    const { fontSize, left, width, top, lineHeight } = StyleSheet.flatten(label.props.style);
+    expect(fontSize).toBeGreaterThanOrEqual(12);
+    expect(left + width / 2).toBeCloseTo(15 * 1280 / 36);
+    expect(width).toBeLessThanOrEqual(0.6 * (1280 / 36));
+    expect(top).toBeGreaterThan(0);
+    expect(top + lineHeight * label.props.numberOfLines).toBeLessThan(186 * 0.62);
+  } finally {
+    await act(() => Dimensions.set(original));
   }
 });
 

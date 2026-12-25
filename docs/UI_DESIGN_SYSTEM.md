@@ -138,7 +138,7 @@ between repeating a difficult measure and continuing.
    sends off. Sliding releases the old pitch before acquiring the new one;
    leaving the keys releases it. Cancel, interruption, pause, view teardown or
    input change releases all **touch-owned** notes. No parent scroll capture.
-5. Label octave Cs by default, all notes only where they fit, and offer Off.
+5. On the keyboard label octave Cs by default, all notes only where they fit, and offer Off.
    When narrow, keep C4 marked and put full target names in the feedback line.
    A dense piano cannot provide 48 dp per pitch: offer a magnified range and
    a TalkBack alternative of named 48 dp pitch controls with press/release
@@ -152,7 +152,7 @@ and a dark boundary on ivory; soft white on graphite. Keep these cues additive:
 
 | Layer | Visible cue |
 | --- | --- |
-| Hand | Left violet with left notch and L; right teal with right notch and R. Use note hand, then single-hand track, else neutral. Repeat the cue in the target text. |
+| Hand and pitch | Plain tile edges: violet for left, teal for right. Use note hand, then single-hand track, else neutral. Keep L/R in the target cue. Show the pitch and octave (e.g. C#4) directly on every current and upcoming tile, including chord members, independently of keyboard labels. Stack the octave where needed; fit short notes without extending their duration. |
 | Expected | Open bracket at the key tip; waiting adds an amber underline and “Play …”. |
 | Active | Immediate inset key face and bright contact dot, independent of correctness. Show separate pedal sustain only if reported by the input owner. |
 | Matched / partial | Check on matched members, open brackets on missing ones and “2 of 3 · add G4”. For strict holds keep “Hold” visible until the engine accepts; never infer completion from bar length. |

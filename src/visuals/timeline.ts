@@ -88,11 +88,17 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
     ? [...song.measures] : [...starts].map(([measure, startBeat]) => ({ measure, startBeat }))).sort(order);
   notes.sort((a, b) => order(a, b) || a.midiNote - b.midiNote);
   rests.sort(order);
-  let latest = 0;
-  const through = notes.map(n => latest = Math.max(latest, n.startBeat + n.durationBeats));
+  let endBeat = 0;
+  function extend(item: Timed & { durationBeats: number }) {
+    endBeat = Math.max(endBeat, item.startBeat + item.durationBeats);
+    return endBeat;
+  }
+  const through = notes.map(extend);
+  rests.forEach(extend);
+  song.measures?.forEach(extend);
   const signatures = [...song.timeSignatureChanges ?? []].sort(order);
   return {
-    notes, byId, measures, rests,
+    notes, byId, measures, rests, endBeat,
     sounding(start: number, end: number) {
       const first = lowerBound(through, start, n => n);
       return notes.slice(first, lowerBound(notes, end, onset))

@@ -20,7 +20,7 @@ export function notationPosition(note: DisplayNote) {
 }
 
 export function scoreWindow(timeline: Timeline, beat: number, width: number) {
-  const span = width >= 540 ? 8 : width >= 255 ? 4 : 2;
+  const span = width >= 540 && timeline.endBeat > 4 ? 8 : width >= 255 ? 4 : 2;
   const last = timeline.notes.at(-1)?.startBeat ?? 0;
   const start = Math.floor(Math.min(last, Math.max(0, beat)) / span) * span;
   return { start, span };
@@ -49,7 +49,7 @@ export function layoutScore(
   const first = staves.has('treble') ? 'treble' : 'bass';
   const total = rows(first) + (grand ? rows('bass') + 2 : 0);
   const header = height < 80 ? 0 : 13;
-  const unit = Math.min(6, (height - header) / total);
+  const unit = Math.min(Math.max(6, width / 120), 10, (height - header) / total);
   const origin = header + (height - header - unit * total) / 2;
   const top = (staff: Staff) => origin + unit *
     ((staff === 'bass' && grand ? rows('treble') + 2 : 0) - bounds[staff].min);

@@ -27,10 +27,7 @@ jest.mock('expo-file-system', () => ({
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
 jest.mock('react-native-reanimated', () => ({ __esModule: true, ...jest.requireActual('react-native-reanimated/mock') }));
-jest.mock('@shopify/react-native-skia', () => ({
-  Canvas: 'SkCanvas', Group: 'SkGroup', Rect: 'SkRect', RoundedRect: 'SkRoundedRect',
-  Circle: 'SkCircle', Path: 'SkPath', LinearGradient: 'SkGradient',
-}));
+jest.mock('@shopify/react-native-skia', () => jest.requireActual('./skia'));
 jest.mock('../modules/keyflow-audio', () => ({
   audioAvailable: true,
   audio: {

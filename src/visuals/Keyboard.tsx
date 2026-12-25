@@ -176,11 +176,15 @@ const KeyFaces = memo(function KeyFaces({
   const keys = [...geometry.whites, ...geometry.blacks];
   function labelFor(key: PianoKey, expected: boolean) {
     if (labels === 'off' || (labels === 'octaves' && key.pitch % 12 !== 0 && !expected)) return;
-    const label = noteName(key.pitch);
-    const size = Math.min(geometry.width >= 720 ? 14 : 12, Math.floor((key.width - 2) / (label.length * 0.64 * fontScale)));
+    const name = noteName(key.pitch);
+    const stacked = key.black && key.width < 24;
+    const lines = stacked ? 2 : 1;
+    const label = stacked ? `${name.slice(0, 2)}\n${name.slice(2)}` : name;
+    const letters = stacked ? 2 : name.length;
+    const size = Math.min(geometry.width >= 720 ? 14 : 12, Math.floor((key.width - 2) / (letters * 0.64 * fontScale)));
     if (size < 10 || key.height < (key.black ? 48 : 82) * fontScale) return;
-    const lineHeight = size + 4;
-    return { label, fontSize: size, lineHeight, top: key.height - 11 - lineHeight * fontScale };
+    const lineHeight = size + (stacked ? 2 : 4);
+    return { label, lines, fontSize: size, lineHeight, top: key.height - 11 - lines * lineHeight * fontScale };
   }
   const faces = keys.map(key => {
     const expected = targets.find(n => n.midiNote === key.pitch);
@@ -256,7 +260,7 @@ const KeyFaces = memo(function KeyFaces({
         return (
           <Text
             key={key.pitch}
-            numberOfLines={1}
+            numberOfLines={label.lines}
             style={[styles.keyLabel, {
               left: key.x, width: key.width, top: label.top, fontSize: label.fontSize, lineHeight: label.lineHeight,
               color: key.black && !expected ? colors.text : colors.bg,

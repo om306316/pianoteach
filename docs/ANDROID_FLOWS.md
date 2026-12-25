@@ -91,7 +91,12 @@ ways. After A–F, the `--deploy` path on that guest alone switches to
 Progress and the saved piece. It verifies the 61-key C2–C7 range, all ten
 toolbar targets outside the runway, and matching keyboard bounds before
 and after switching through Score, Both and Keyboard. It taps the
-side-by-side lab keyboard and verifies that Progress did not change.
+side-by-side lab keyboard and verifies that Progress did not change. In
+both sizes it also opens two unplayed curriculum demos. Inspect
+`S-{phone,tablet}-triads.png` for the C4–D#4–G4 chord in bar 4 of
+**Change just the third**, and `S-{phone,tablet}-hands.png` for short
+right-hand notes over the left hand in **Two waves in six**. The checks
+read the cue and keyboard range, not the ink inside the Skia tiles.
 Display overrides made by the test are reset on exit. The job
 requires `T-home.png`, `T-library.png`, `T-practice.png` and `T-midi-lab.png`
 along with the separate **Tablet landscape** pass. These are resized
@@ -122,7 +127,8 @@ USB selection. Only the disposable guest's network is changed.
   `clean.pdf` and a generated MusicXML export of page 1 with an intentional
   F#4 in place of G4. Preview the page, pair the export, edit and confirm,
   then open the generated lesson. Play the old black key and require 0%
-  progress. Play the corrected notes against `expected/pdf.json`, checking
+  progress. Compare `P-approach.png` during count-in with `P-locked.png`
+  at the G4 gate, then `P-wrong.png`. Play the corrected notes against `expected/pdf.json`, checking
   bar, beat, cue and completion with 13 correct and one deliberate error.
   No page is submitted to a recognizer. This checks local PDF rendering
   and the paired-export workflow, **not** recognition accuracy.

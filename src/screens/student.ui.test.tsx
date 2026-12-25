@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter, testRouter } from 'expo-router/testing-library';
-import { Alert, Dimensions, PermissionsAndroid } from 'react-native';
+import { Alert, Dimensions, PermissionsAndroid, StyleSheet } from 'react-native';
 
 import StudentTabs from '../../app/(tabs)/_layout';
 import Home from '../../app/(tabs)/home';
@@ -43,10 +43,7 @@ jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, ...jest.requireActual('react-native-reanimated/mock'),
 }));
-jest.mock('@shopify/react-native-skia', () => ({
-  Canvas: 'SkCanvas', Group: 'SkGroup', Rect: 'SkRect', RoundedRect: 'SkRoundedRect',
-  Circle: 'SkCircle', Path: 'SkPath', LinearGradient: 'SkGradient',
-}));
+jest.mock('@shopify/react-native-skia', () => jest.requireActual('../../tests/skia'));
 jest.mock('../../modules/keyflow-audio', () => ({
   audioAvailable: true,
   audio: {
@@ -175,6 +172,28 @@ test('learner tabs, the path and import buttons navigate to real routes', async 
   expect(ui.getPathname()).toBe('/library');
 });
 
+test('the roadmap keeps status and skill text clear of rounded clipping on every non-current row', async () => {
+  const options = { mode: 'wait', countInBeats: 0 } as const;
+  const lesson = createLesson(curriculum[0], options);
+  lesson.start(0);
+  for (const [i, pitch] of [60, 62, 64, 67].entries()) lesson.input(key(pitch, i * 1000));
+  const completed = checkpoint(curriculum[0], { id: 'first', options }, lesson.snapshot(), Date.now())!;
+  const ui = await launch({
+    preferences: preferencesSchema.parse({ onboarded: true, experience: 'intermediate' }),
+    sessions: [completed],
+  }, '/learn');
+  const rows = ui.getAllByRole('button', { name: /^Lesson \d+:/ });
+  for (const state of ['Complete', 'Available', 'Locked']) {
+    expect(rows.some(row => row.props.accessibilityLabel.endsWith(`. ${state}`))).toBe(true);
+  }
+  for (const row of rows) {
+    const style = StyleSheet.flatten(row.props.style);
+    if (style.overflow === 'hidden') {
+      expect(style.borderRadius ?? 0).toBeLessThanOrEqual(style.padding ?? 0);
+    }
+  }
+});
+
 test('repeated navigation from Home through Library and back leaves no practice route or input listener', async () => {
   const song = referenceScore();
   const ui = await launch({ songs: [song] });
@@ -219,6 +238,7 @@ test('Library search filters existing songs, saves a favorite and starts the sel
 
 test('Library shortcuts use real skills and imports; the selected score view applies to this run only', async () => {
   const song = { ...referenceScore(), sourceType: 'midi' as const };
+  song.tracks[0].name = song.title;
   const ui = await launch({ songs: [song] }, '/library');
   const field = ui.getByLabelText('Search');
   await fireEvent(field, 'focus');
@@ -230,6 +250,8 @@ test('Library shortcuts use real skills and imports; the selected score view app
   await press('Imported');
   expect(ui.queryByText(curriculum[0].title)).toBeNull();
   await fireEvent.press(ui.getByText(song.title));
+  expect(ui.getByText(song.title)).toBeVisible();
+  expect(ui.getByText('1 track')).toBeVisible();
   await press('Score');
   await press('Start practice');
   expect(ui.getByRole('button', { name: 'Switch to Both' })).toBeEnabled();

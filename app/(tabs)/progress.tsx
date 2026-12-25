@@ -60,7 +60,7 @@ function TrendBar({ bar, fraction, selected, onPress }: {
     <PressTarget accessibilityLabel={detail(bar)} accessibilityState={{ selected }} onPress={onPress}
       style={[styles.column, selected && { backgroundColor: colors.elevated }]}>
       <View style={[styles.track, { backgroundColor: colors.backdrop }]}>
-        {fraction === undefined ? <View style={[styles.dash, { backgroundColor: colors.outline }]} />
+        {fraction === undefined ? <View style={[styles.dash, { backgroundColor: colors.secondary }]} />
           : fraction === 0 ? <View style={[styles.dot, { backgroundColor: ink }]} />
             : <Animated.View style={[styles.fill, { backgroundColor: ink }, level]} />}
       </View>
@@ -280,6 +280,6 @@ const styles = StyleSheet.create({
   track: { height: 96, width: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 4 },
   fill: { ...StyleSheet.absoluteFill, borderRadius: 10, transformOrigin: 'bottom' },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  dash: { width: 10, height: 2, marginBottom: 4 },
+  dash: { width: 12, height: 3, borderRadius: 2, marginBottom: 4 },
   next: { padding: 12, borderRadius: 16, gap: 12 },
 });

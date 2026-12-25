@@ -93,19 +93,19 @@ export default function Library() {
           </ScrollView>
         )}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={ui.row}>
+      <View style={ui.wrap}>
         <Chip label={showFilters ? 'Hide filters' : count ? `Filters (${count})` : 'Filters'}
           selected={showFilters} onPress={() => setShowFilters(!showFilters)} />
         <Chip label="Favorites" selected={favoritesOnly} onPress={() => setFavoritesOnly(!favoritesOnly)} />
         {(favoritesOnly || !!query || count > 0) && <Button label="Clear" variant="ghost" onPress={clear} />}
         {!showFilters && (
-          <>
+          <View style={ui.wrap}>
             <Chip label="Recent" selected={status === 'recent'} onPress={() => setStatus(status === 'recent' ? 'any' : 'recent')} />
             <Chip label="Imported" selected={source === 'imported'} onPress={() => setSource(source === 'imported' ? 'any' : 'imported')} />
             <Chip label="Lessons" selected={source === 'lessons'} onPress={() => setSource(source === 'lessons' ? 'any' : 'lessons')} />
-          </>
+          </View>
         )}
-      </ScrollView>
+      </View>
       {showFilters ? (
         <Card>
           <Choices label="Difficulty" value={level} options={difficulty} onChange={setLevel} />

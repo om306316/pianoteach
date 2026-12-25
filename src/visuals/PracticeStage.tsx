@@ -144,10 +144,10 @@ export function PracticeStage({
         )}
         {hasSpace && view === 'keyboard' && keyboard.top > 0 && (
           <View style={[styles.chord, { height: keyboard.top }]}>
-            <AppText variant="title" numberOfLines={1}>
+            <AppText variant={wide ? 'display' : 'title'} numberOfLines={1}>
               {describe(targets, low, high) || cue}
             </AppText>
-            {next && <AppText variant="caption" numberOfLines={1} color={colors.secondary}>Next · {describe(next, low, high)}</AppText>}
+            {next && <AppText variant={wide ? 'heading' : 'caption'} numberOfLines={1} color={colors.secondary}>Next · {describe(next, low, high)}</AppText>}
           </View>
         )}
         {hasSpace && (
