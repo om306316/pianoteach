@@ -265,7 +265,14 @@ checks executed now, separately retained OMR records and missing device evidence
   Deltas include GC and warm-up; they are not leak proofs. Java and Node are
   timed separately; the Node replay clock excludes JVM launch and packet decoding.
 - `screenshots/` holds focused KeyFlow emulator captures; `screenshots/device/`
-  is reserved for separately authorized physical handset captures.
+  is reserved for separately authorized physical handset captures and
+  `screenshots/tablet/` for physical tablet captures. Hosted tablet-size
+  images are `T-*.png` from an AVD, never physical tablet results.
+  Keep downloaded jobs under `test-results/ci/<run-id>/` and preserve
+  the original summaries before including observations in `test:report`.
+  Keep physical and hosted observations in separate external reports with
+  explicit environments. A peripheral-mode USB exercise cannot close the
+  USB-host piano gate, nor can a microphone meter close the accuracy gate.
   Never substitute a web page, component snapshot or drawn image for Android.
   The runtime splash, Android Fake MIDI, virtual port and HWUI counters have
   separate result rows. Neither an APK resource nor a JVM test can pass them.
@@ -290,6 +297,18 @@ absent journey screenshots and failed assertions fail the job. Service tests,
 microphone passthrough and physical acceptance are not enabled. Only summaries,
 test logs and focused-app captures are uploaded, for one day, not APKs,
 original recordings, historical score scans, credentials or build caches.
+
+For the [verified run](../DEVELOPMENT_STATUS.md#hosted-android-and-combined-report),
+`gh run download 51809574911 --dir test-results\ci\51809574911` retrieves
+both jobs while the artifacts are available. Match each job to the run's
+head SHA. The host report's coverage and benchmark links refer to files
+on the runner, not extra uploads. In the local archive these views were
+regenerated from `logs/jest.log` (Istanbul `coverageMap` and matching Git
+sources) and `logs/performance.log` (`KEYFLOW_RESULT` records). See
+`derived.json` in the run directory. The original summaries were not edited.
+`logs/external-ci.json` in the local test root imports the hosted builds and
+emulator, not a second copy of every host assertion. Use `npm run test:report`
+to include these records without rerunning tests or connecting a device.
 
 | Selected tool | Compatibility, license and trade-off |
 | --- | --- |

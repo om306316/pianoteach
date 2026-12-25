@@ -13,15 +13,73 @@ and the [hardware checklist](docs/TESTING_STRATEGY.md#physical-android-checklist
 
 | Capability | Evidence available | Remaining gate |
 | --- | --- | --- |
-| Android application and navigation | ARM64 builds, onboarding and five destinations on Android 16; vivo standalone launch and Moto Pad landscape practice | Current standalone tablet build and hosted Android run |
-| USB and Bluetooth MIDI | Real laptop USB messages to the tablet; separate Android Virtual and Fake MIDI on vivo; native port lifecycle and explicit bonded BLE open with first-event confirmation | Physical USB-host piano and paired BLE instrument, including cable loss and reconnect |
-| Practice and playback | Wait for Me on the tablet; Continuous, demo, strict holds, tempo changes, hand/track selections, loops and resume on the host. Resize checks preserve the playhead and input | Timed hardware passages, input-to-light latency and sustained frame rate |
+| Android application and navigation | ARM64 and x86_64 builds, onboarding, five destinations, [A-F in one hosted run](#hosted-android-and-combined-report), standalone launches on vivo and Moto Pad with saved progress | Store signing, distribution and an airplane-mode run |
+| USB and Bluetooth MIDI | Laptop-to-tablet USB peripheral input; separate Android Virtual MIDI on both devices and Fake MIDI on vivo; native port lifecycle and bonded BLE open with first-event confirmation | Physical USB-host piano and paired BLE instrument, including cable loss and reconnect |
+| Practice and playback | Wait for Me, chords, retries, strict holds, pedal and timed Continuous passages on the tablet; demo, tempo changes, hand/track selections, loops and resume on the host. Resize checks preserve the playhead and input | Input-to-light latency, sustained frame rate and real-instrument play |
 | Library and import | Android MIDI picker; MIDI, MusicXML/MXL and bounded mono PCM WAV import, review, recent/active/finished filters, resized Library and review workflows tested | Additional Android document providers and real recordings |
 | PDF to lesson | Private opt-in Audiveris or local paired exports; 62/62 controlled notes at two resolutions. Reversible edits and explicit bar fitting exercised through practice on two historical exports | Both unedited scans still misread notes or timing. No general recognition guarantee or on-device OMR |
 | Acoustic input | Explicit Android permission, live capture, diagnostic signal/attack counts and tablet lesson input. New attack gate tested separately on host audio | Earlier live run produced false attacks. Validate revised detector with an acoustic instrument. Use MIDI for chords |
 | Teaching and progress | 25 studies, placement, skill-based recommendations, assigned-part drills, level, songs learned and note mastery. No credit for full songs from loops or partial studies | Longitudinal learner outcomes not evaluated |
 | Offline and optional cloud | Android retained progress; host SQLite reopen, malformed backup rollback, retired lessons, credential cleanup, partial-sync recovery, opt-in progress projection and RLS migration | Live two-account Supabase isolation not run; no credentials or live data in CI |
-| Regression and performance | Kotlin, TypeScript, mounted UI, stress replays and Android A-F automation; independent learner probe passed after fixes | Hosted captures and instrument timing. No physical latency or sustained 60 fps claim |
+| Regression and performance | Kotlin, TypeScript, mounted UI, stress replays, Android A-F automation, measured tablet key alignment and independent learner retest | High debug HWUI jank, especially on the software-rendered guest. No physical latency or sustained 60 fps claim |
+
+### Hosted Android and combined report
+
+[Run 51809574911](https://github.com/om306316/pianoteach/actions/runs/51809574911)
+passed on `68bfa29` on 2026-12-25. Both jobs used standard `ubuntu-latest`.
+The [workflow](.github/workflows/keyflow.yml) built and inspected debug and
+release for each ABI. Both releases embedded Hermes and excluded the lab.
+Only the **x86_64 debug** app ran on this emulator. The ARM64 APKs used on
+physical devices were built locally.
+
+| Report | Pass | Fail | Skip | Not run | Hardware required |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hosted ARM64 builds and host suites | 253 | 0 | 4 | 20 | 4 |
+| Hosted x86_64 builds and Android emulator | 26 | 0 | 1 | 3 | 4 |
+| Local aggregate including retained observations | 322 | 10 | 7 | 11 | 4 |
+
+- **Emulator:** Android Emulator 37.3.10, AOSP API 37.0 `default;x86_64`,
+  KVM, ADB 37.0.3, `KeyFlow_Test`. `npm run test:android` and
+  `node tools/testing/run.mjs --android-report` passed all required gates.
+  [A-F](docs/ANDROID_FLOWS.md) ran in one session: visible splash,
+  first-run setup, Android picker import of `validation.mid`, Library search,
+  100 BPM Wait for Me, pause/resume, four correct Touch notes, then the
+  same 16 seconds, 4/4 and Finished status after warm and cold restarts.
+- **MIDI and layout:** both Android Virtual MIDI and Fake MIDI recorded
+  D4 on/off without advancing C4; C4, D4, E4 and G4 then advanced to
+  4/4 without saving grades. On the portrait lab and the resized 1280x800
+  guest, Velocity was outside the piano and changed 100 to 101 to 100.
+  Practice showed 61 keys with controls above the lane. The landscape
+  lab had 42 keys beside the controls and a C4 touch advanced to D4.
+  Comparing tile spans to key faces in 14 original guest PNGs gave a
+  maximum center offset of 0.5 px over 36 tiles. This is separate from
+  the [physical tablet](#landscape-tablet-and-usb-midi---2026-12-25).
+- **Frame diagnostics:** SwiftShader debug HWUI reported 1,199/1,341 and
+  643/711 janky frames in two counter sets after practice, both p50/p95
+  57/150 ms. The diagnostic passed because counters were collected, not
+  because pacing was good. Do not combine counters or infer device latency.
+- **Evidence:** `test-results/ci/51809574911/keyflow-{arm64-v8a,x86_64}/`
+  contains each job's original `summary.md`, `summary.json` and `logs/`.
+  `pixel-check.json` in the run directory records the guest comparison.
+  The 33 emulator PNGs are under `keyflow-x86_64/screenshots/` and copied
+  unchanged into `test-results/screenshots/`, including `C-wrong-still-C4.png`,
+  `C-after-G4.png`, `C-fake-after-G4.png`, `D-import.png`, `E-complete.png`,
+  `F-reopened.png` and `T-{home,library,practice,midi-lab}.png`.
+  The optional Kawai recording, host microphone forwarding, live OMR and
+  live Supabase were not exercised in CI. The ARM64 job had no guest.
+
+**Do not add the rows together.** `npm run test:report` rebuilt the local
+`test-results/summary.{md,json}` from the Windows host run, both hosted
+APK pairs, guest results and previously recorded device, acoustic and OMR
+evidence. It does not repeat the Linux host tests. It exits **1** because
+five OMR failures (one timeout and two inaccurate scores via two paths),
+two failed USB reopen/delivery attempts, two microphone pitch failures and
+the initial vivo Flow E interruption remain recorded. The local skips are
+five unavailable emulator prerequisites and two earlier vivo checks. The
+unrun rows are seven local emulator dependencies, hosted audio forwarding,
+the unobserved vivo splash, the timed-out score's comparison and live sync.
+The four physical requirements remain open: USB-host piano, BLE instrument,
+room microphone accuracy and measured input-to-screen latency.
 
 ### Landscape tablet and USB MIDI - 2026-12-25
 
@@ -30,6 +88,12 @@ No display overrides, data wipe or physical device logs in the repository.
 On the full C2-C7 range the lanes and keyboard shared both horizontal edges
 and met at y=1383. Back, input, Play, Restart, view and controls were enabled
 above the lane. Home, practice, controls and Progress were captured locally.
+The 61-key check sampled 36 white and 25 black key faces independently of
+the renderer. Across 31 full-resolution captures, all 76 sampled tile
+centers were within 0.5 physical pixels of the expected key centers,
+including black keys, an octave, left bass and repeated notes. The wrong
+D4 lit at x=1267 while the target tile stayed over C4. This is a spatial
+check at sampled instants, not a measurement of animation latency.
 
 - **Microphone, earlier build:** after the user granted permission, the
   16 kHz input meter and pitch events responded. With laptop speaker tones
@@ -37,8 +101,9 @@ above the lane. Home, practice, controls and Progress were captured locally.
   4 correct, 22 wrong, 10 extra and 3 early releases. This is a failed
   accuracy check, not proof the intended tones caused each advance. Capture
   was stopped. The run persisted as 14 seconds / 36 attempts. No raw audio
-  was retained. A later detector adds a quiet-note onset and room-floor
-  check; see [audio limits](docs/AUDIO_ENGINE.md#microphone-single-notes-only).
+  was retained. Cumulative debug HWUI counters: 470/4,452 janky frames
+  (10.56%), p50/p90/p95/p99 12/20/23/44 ms. A later detector adds a
+  quiet-note onset and room-floor check; see [audio limits](docs/AUDIO_ENGINE.md#microphone-single-notes-only).
 - **USB peripheral mode:** Windows MIDI output matched the connected
   tablet's USB composite parent. KeyFlow opened Android USB Peripheral
   Port 0 with microphone and simulation off. The debug-only [external
@@ -54,19 +119,56 @@ above the lane. Home, practice, controls and Progress were captured locally.
   keys. Pauses between exercises were intentional; this was not timed play.
 - **Chord retries:** missing G4 and B-flat instead of A4 were rejected;
   the complete C major and D minor retries advanced once each. 22/22
-  messages matched, with no held keys. A slow host safety check aborted
-  the next batch before sending any duplicated pitch. The Wait sender now
-  anchors relative times after verification, tested with a 1.5 s delay.
-  Timed playback retains fixed deadlines and stops on a missed send.
-- **Previous attempts:** a stalled Windows output and one reopen with four
-  submissions but no Android events did not pass. A fresh USB connection
-  restored delivery. A visible port or successful Windows call alone is
-  never counted. None of these checks tests a piano attached via OTG.
+  messages matched. After a slow host safety check stopped the sender,
+  the untimed sender was fixed to anchor relative time after verification
+  and tested with a 1.5 s delay. On a fresh run, E4+G4+E4 could not replace
+  E4+G4+B4. B-flat arriving 295 ms after C4+E4+G4 could not complete C7.
+  Each correct retry advanced just once. 40/40 messages matched including
+  replay of the first two setup chords. Continuous kept fixed deadlines.
+- **Strict holds and pedal:** a 266 ms C4 failed the one-second hold; a
+  1,183 ms retry passed. CC64 sustained D4+F-sharp4 after key-up until
+  pedal-up. C3 stayed down while C4, E4 and G4 lifted independently.
+  20/20 messages matched, eight correct notes and one intentional early error.
+- **Continuous, 100 BPM:** a broken chord, four E4 attacks spaced 150 ms
+  apart and syncopated chord changes gave 18/18 on-time notes, 4/4 chord
+  groups and 36/36 matching messages. **Two hands, 80 BPM:** bass and
+  right-hand parts on distinct channels, six groups including five notes
+  at once, strict holds and independent releases. 3/3 left, 17/17 right,
+  20/20 on time and 40/40 messages matched. The attacks were 23-36 ms
+  and 15-30 ms ahead of the respective score grids, **not** measured
+  input-to-screen latency.
+- **Delivery boundary:** 216 ordered events matched by type, channel and
+  note or pedal state across the verified batches above, including the
+  earlier 22-event retry fragment. The final single-open sender accounted
+  for 136 of them. No keys remained down. A prior Windows reopen error
+  and a separate attempt with four sends but **zero** Android receipts
+  remain failures outside those totals. A fresh USB connection restored
+  delivery. Port presence or successful sends alone do not pass a test.
+  This was **not** a piano attached to the tablet via USB host/OTG.
+- **Android Virtual MIDI, separate from USB:** the actual virtual route
+  held at C4 and 0/4 for a wrong D4, then C4, D4, E4 and G4 advanced to
+  1, 2, 3 and 4/4. The F2-E6 lab used 48 keys, not the practice player's
+  61. Its lane and keys ended at x=2077; both Velocity buttons were
+  separate at x=2698-2919. The simulator was disconnected.
+- **Saved data and standalone launch:** Home before USB and Progress after
+  diagnostics showed 3 min 8 sec, 36 attempts and 4/36 correct. These
+  studies did not save grades. The earlier 14-second microphone result
+  was not the pre-USB baseline. Matching template signatures allowed an
+  in-place owner update. The first launch check stopped at unexpected
+  foreground; after fresh authorization, `am start -S -W` reported
+  `COLD`, a new process and 403 ms activity launch. Home and Progress
+  retained the same totals without Metro. Device networking was not
+  disabled. The non-debuggable ARM64 app was left on Home.
 - Local evidence under `test-results/screenshots/tablet/`: `practice-open.png`,
-  `practice-controls.png`, `mic-sent-G4.png`, `progress-mic.png`,
+  `practice-controls.png`, `mic-visible.png`, `mic-sent-G4.png`, `progress-mic.png`,
   `usb-warmup-held-D4.png`, `usb-warmup-67.png`, `usb-harmony-1.png` through
-  `usb-harmony-8.png`, `usb-retry-missing.png` and `usb-retry-fixed2.png`.
-  Matched message and gate records stay in `test-results/logs/tablet/`.
+  `usb-harmony-8.png`, `usb-retry-{missing,wrong,duplicate,late}.png`,
+  `usb-holds-{short,sustain,hands}.png`, `usb-{motion,hands}-{playing,result}.png`,
+  `usb-released-all.png`, `usb-progress-{before,after}.png`,
+  `virtual-{wrong-D4,after-C4,after-G4}.png` and `release-{home,progress}.png`.
+  `test-results/logs/tablet/` holds `usb-evaluation.json` (per-group
+  expected/sent/observed results), the source traces, `usb-pixel-check.json`,
+  `lab-check.log` and `release-cold.log`. All are private and untracked.
 
 ### Physical phone baseline - 2026-12-25
 
@@ -102,11 +204,30 @@ above the lane. Home, practice, controls and Progress were captured locally.
 
 ### Functional follow-up
 
+- **Candidate `68bfa29`, local:** `npm run test:all` with
+  `KEYFLOW_REQUIRE_NATIVE=1` and `KEYFLOW_REQUIRE_APKS=1` executed 252 passing
+  checks, no new failures, five local emulator prerequisite skips and seven
+  dependent checks not run. TypeScript, ESLint, 147 Node (46 lesson, 33 music
+  import), 24 JVM, 57 Jest, seven Python, five MIDI replays, seven performance
+  workloads, two APK inspections and the ADB check passed. The updated
+  detector produced no attacks in one minute of generated room tone, 7/7
+  strikes over it and 17/17 scored WAV attacks; no new physical mic result.
+  Jest-only line/branch coverage was 77.62%/69.04%. Host parser p50/p95
+  0.0024/0.0271 ms; JS on 1,000 events 0.0059/0.0123 ms. The simulated
+  hour lost or duplicated none of 12,000 events. See `test-results/host-68bfa29/`.
+- **Archived aggregate before device evidence:** 272 pass, 5 fail, 5 skip,
+  20 not run and 4 hardware gates (exit 1). All five failures came from
+  retained `external-omr.json`: the initial timeout and the two inaccurate
+  exports from each of two paths. No new recognition run is implied. The
+  [earlier baseline](#verification-results) below is a different run.
 - The latest ARM64 debug and standalone release builds finished in 5m20s
   and 9m37s respectively. `npm run test:apk` verified signatures, optional
   peripherals, splash linkage and the debug-only service. The template-signed
   release contains 7,877,492 bytes of embedded Hermes code and no simulator,
-  USB study or trace markers. It is a local verification build, not a store APK.
+  USB study or trace markers. Debug: 136,502,963 bytes. Standalone:
+  53,063,313 bytes. These are local verification builds, not store APKs.
+  [Build and install commands](README.md#build-android) and
+  [test stack](docs/TESTING_INFRASTRUCTURE.md#reproducibility-and-ci).
 - Independent learner QA reproduced a confirmed MIDI port being closed on
   picker unmount and a monophonic tail incorrectly blocked by an earlier
   chord. Keep confirmed connections while inventory refreshes; only inspect
@@ -557,7 +678,10 @@ wall time, 656 ms process CPU and +56.3 MiB RSS. These short deltas include
 allocation and GC, not evidence of a leak or sustained device behavior.
 The large MIDI parsed in 113.67 ms and compiled/indexed in 55.25 ms.
 
-### Remaining acceptance work
+### Remaining acceptance work at the original local baseline
+
+The following list predates the physical devices and hosted workflow.
+Use the [current checklist](#functional-acceptance-checklist) for open gates.
 
 1. **Android runtime.** ADB 37.0.3 responded with no targets. The five
    skips are disabled WHP, unsupported Windows ARM64 host, missing emulator,
