@@ -32,6 +32,14 @@ export const recordings = {
   '12-fluid': 'Fluid · E4 accepted',
   '13-learn-key': 'Learn · Touch C4 pressed and released',
 };
+export const effectStudy = {
+  '03-stardust': { look: 'Stardust', still: 'V-stardust' },
+  '04-golden-shatter': { look: 'Golden Shatter', still: 'V-golden' },
+  '09-crystal': { look: 'Crystal', still: 'V-crystal' },
+  '10-plasma': { look: 'Plasma' },
+  '11-ember': { look: 'Ember' },
+  '12-fluid': { look: 'Fluid' },
+};
 export const galleryFiles = [
   'debug.json', 'release.json',
   ...Object.values(stills).map(name => `screenshots/${name}.png`),
@@ -193,6 +201,66 @@ export function analyzeFrames(frames, { keys, x, spacing }) {
   return { first, peak, highlights };
 }
 
+// A descending neighbour can outshine the effect in the broad rail count.
+// Look for isolated points, chips and strands above the light pool, masking
+// every tile column of the validation phrase, not just the struck note.
+export function analyzeImpact(frames, { keys, x, spacing, columns }) {
+  const { pixels: base, width, height } = frames[0];
+  const band = [keys.top - 214, keys.top - 30];
+  assert(columns.includes(x) && spacing > 0 && x >= 72 && x + 72 < width && band[0] >= 3 && keys.top < height,
+    'Expected a measurable validation phrase on the tablet runway');
+  const counts = frames.map(({ pixels }) => {
+    let count = 0;
+    for (let col = Math.floor(x - 68); col <= x + 68; col++) {
+      if (columns.some(center => Math.abs(col + 0.5 - center) <= 0.26 * spacing + 1)) continue;
+      for (let y = band[0]; y <= band[1]; y++) {
+        const i = 4 * (y * width + col);
+        const brightest = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+        const c = brightest === pixels[i] ? i : brightest === pixels[i + 1] ? i + 1 : i + 2;
+        if (brightest < 158 || brightest - base[c] < 80) continue;
+        if (Math.max(pixels[c - 12], pixels[c + 12]) < brightest - 30 ||
+          Math.max(pixels[c - 12 * width], pixels[c + 12 * width]) < brightest - 30) count++;
+      }
+    }
+    return count;
+  });
+  return { center: x, columns, band, counts };
+}
+
+export function impactFrame(samples, counts) {
+  if (!Array.isArray(counts) || counts.length !== samples.length || counts[0] !== 0 ||
+    !counts.every(value => Number.isSafeInteger(value) && value >= 0)) return null;
+  const highlights = Math.max(...counts);
+  if (highlights < 6) return null;
+  const peak = counts.indexOf(highlights);
+  return { peak, frame: frameName(samples, peak), highlights };
+}
+
+// A toolbar change, a few sparks or an empty surface must not count as
+// switching from Learn to the warm Ember Studio background at the C4 gate.
+export function concertTransition(frames, { left, right, top, bottom }) {
+  const { pixels: base, width } = frames[0];
+  const { pixels } = frames.at(-1);
+  let changed = 0, warm = 0, samples = 0;
+  for (let y = top; y < bottom; y += 2) {
+    for (let x = left; x < right; x += 2) {
+      samples++;
+      const i = 4 * (y * width + x);
+      if (Math.max(Math.abs(pixels[i] - base[i]), Math.abs(pixels[i + 1] - base[i + 1]),
+        Math.abs(pixels[i + 2] - base[i + 2])) <= 24) continue;
+      changed++;
+      if (pixels[i] > pixels[i + 2] + 24) warm++;
+    }
+  }
+  return { changed, warm, samples };
+}
+
+export function concertVisible(measurement) {
+  const { changed, warm, samples } = measurement ?? {};
+  return [changed, warm, samples].every(Number.isSafeInteger) && warm <= changed && changed <= samples &&
+    changed > samples * 0.2 && warm > samples * 0.02;
+}
+
 // The hosted Stardust study has a warm sky. Count new cool, locally bright grains
 // in the dark flanks, not the key light, rail, tile body or the approaching D4.
 export function flankHighlights(base, frame, center, { keys, x, spacing }) {
@@ -329,7 +397,7 @@ export function hostedVisuals(serial, variant) {
   mkdirSync(join(destination, 'recordings'), { recursive: true });
   const details = {
     run: env.GITHUB_RUN_ID, revision: env.GITHUB_SHA, variant, guest: 'KeyFlow_Test x86_64 · SwiftShader',
-    method: 'Foreground-bracketed screencap bursts. APNG delay = capture midpoint spacing; no audio. ' +
+    method: 'Foreground-bracketed screencaps on the AVD, transferred after the burst. APNG delay = capture midpoint spacing; no audio. ' +
       'Unmodified PNG frames named index-start-end in ms; samples are command brackets in clip-relative ms.',
     timing: 'Samples bracket capture, not display presentation. Key-face change is not particle onset. ' +
       'Command bounds include injection; event bounds map native attack time via guest clock queries. ' +
@@ -401,23 +469,19 @@ export function hostedVisuals(serial, variant) {
     const wall = Number(stamp) / 1e6;
     return [wall - end - 1, wall - start + 1];
   }
-  async function record(name, steps, region, effect) {
-    assert(Object.hasOwn(recordings, name));
-    assert(!effect || Object.hasOwn(stills, effect));
-    assert(steps.length > 0 && steps.length <= 6 && steps.every(step => step.duration > 0 && step.duration <= 4000));
-    scopedProcess();
+  async function capture(steps, folder, files) {
     const frames = [], commands = [];
     const offset = guestClock();
     const origin = performance.now();
     const now = () => performance.now() - origin;
     async function frame() {
+      const file = `${folder}/${frames.length}`;
+      files.push(file);
       const start = now();
-      const { stdout } = await execute(adbPath, ['-s', serial, 'exec-out', 'screencap'], { ...limit, encoding: 'buffer' });
+      await execute(adbPath, ['-s', serial, 'shell', `screencap > ${file}`], limit);
       const end = now();
       foreground();
-      const capture = readPixels(stdout);
-      assert(capture.width === 1280 && capture.height === 800, 'Expected the scoped tablet display');
-      frames.push({ ...capture, start, end, at: (start + end) / 2 });
+      frames.push({ start, end, at: (start + end) / 2 });
     }
     foreground(3);
     await frame();
@@ -434,7 +498,8 @@ export function hostedVisuals(serial, variant) {
       try {
         // The preceding post-check is also the next frame's pre-check. Never poll
         // UI Automator during a burst: waiting for idle can consume an entire effect.
-        for (let i = 0; i < 20 && (i < 2 || now() - start < duration); i++) {
+        const maxFrames = steps.length > 2 ? 20 : 32;
+        for (let i = 0; i < maxFrames && (i < 2 || now() - start < duration); i++) {
           await frame();
         }
         if (now() - start < duration) {
@@ -450,10 +515,37 @@ export function hostedVisuals(serial, variant) {
     const after = guestClock();
     scopedProcess();
     sampleRuntime();
+    // Pull only after every post-check passes. A four-megabyte ADB transfer
+    // between samples can otherwise consume an entire visible impact.
+    for (const [i, file] of files.entries()) {
+      const raw = execFileSync(adbPath, ['-s', serial, 'exec-out', 'cat', file], { ...limit, stdio: 'pipe' });
+      const capture = readPixels(raw);
+      assert(capture.width === 1280 && capture.height === 800, 'Expected the scoped tablet display');
+      Object.assign(frames[i], capture);
+    }
+    return { frames, commands, offset, origin, after };
+  }
+  async function record(name, steps, region) {
+    assert(Object.hasOwn(recordings, name));
+    const effect = effectStudy[name];
+    assert(!effect || (region.columns && (!effect.still || Object.hasOwn(stills, effect.still))));
+    assert(steps.length > 0 && steps.length <= 6 && steps.every(step => step.duration > 0 && step.duration <= 4000));
+    scopedProcess();
+    const spool = shell('mktemp -d /data/local/tmp/keyflow-frames.XXXXXX');
+    assert(/^\/data\/local\/tmp\/keyflow-frames\.[a-zA-Z0-9]{6}$/.test(spool), 'Unverified AVD capture directory');
+    const files = [];
+    const { frames, commands, offset, origin, after } = await capture(steps, spool, files).finally(() => {
+      if (files.length) shell(`rm -f ${files.join(' ')}`);
+      shell(`rmdir ${spool}`);
+    });
     const { first, peak, highlights } = region.x !== undefined ? analyzeFrames(frames, region) : {};
+    const samples = frames.map(f => [ms(f.start), ms(f.end)]);
+    const impact = effect && analyzeImpact(frames, region);
+    if (impact) impact.selection = impactFrame(samples, impact.counts);
+    const transition = name === '08-learn-concert' ? concertTransition(frames, region.tiles) : undefined;
     const clip = {
       name, scene: recordings[name], commands, width: frames[0].width, height: frames[0].height,
-      samples: frames.map(f => [ms(f.start), ms(f.end)]),
+      samples, impact, transition,
       firstKeyChange: first, mostNewRailHighlights: peak, highlights,
       commandToKeyMs: region.x !== undefined && commands.length ?
         responseBounds(frames, first, commands.at(-1).start, commands.at(-1).end) : null,
@@ -473,7 +565,9 @@ export function hostedVisuals(serial, variant) {
     mkdirSync(folder, { recursive: true });
     const apng = encodeFrames(frames, (index, png) => {
       writeFileSync(join(folder, frameName(clip.samples, index)), png);
-      if (effect && peak === index) writeFileSync(join(destination, 'screenshots', `${stills[effect]}.png`), png);
+      if (effect?.still && impact.selection?.peak === index) {
+        writeFileSync(join(destination, 'screenshots', `${stills[effect.still]}.png`), png);
+      }
     });
     if (moving) writeFileSync(join(destination, 'recordings', `${name}.apng`), apng);
     clip.recorded = moving;
@@ -481,14 +575,17 @@ export function hostedVisuals(serial, variant) {
     const triad = name === '05-chord';
     function reportSamples() {
       const selection = clip.chordFrames;
-      const missing = triad && !selection;
+      const error = triad && !selection ? 'Could not verify a simultaneous post-acceptance burst and decay in all three lanes.' :
+        impact && !impact.selection ? 'No isolated highlights outside the validation tile columns.' :
+          transition && !concertVisible(transition) ? 'Did not capture the Concert runway after the switch.' : undefined;
       console.log('KEYFLOW_RESULT ' + JSON.stringify({
         name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
         expected: triad ? 'Joint C4/E4/G4 Stardust flank highlights after strict acceptance, then decay' :
-          'Distinct real samples; visual quality and effect identity require inspection',
-        actual: selection ?? `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
-        status: missing ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, chord: clip.chord,
-        error: missing ? 'Could not verify a simultaneous post-acceptance burst and decay in all three lanes.' : undefined,
+          impact ? 'New local highlights outside all note bodies; inspect the effect' :
+            transition ? 'Learn runway changes to Ember Studio' : 'Distinct real samples; inspect the effect',
+        actual: selection ?? impact ?? transition ??
+          `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
+        status: error ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, chord: clip.chord, error,
       }));
     }
     if (!triad) reportSamples();

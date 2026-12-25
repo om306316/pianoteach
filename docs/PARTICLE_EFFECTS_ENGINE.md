@@ -14,10 +14,11 @@ label. A late proof therefore dissolves the accepted surface, not whatever
 note happens to be at the rail now. The scene owns the recent window (24
 groups, 128 tiles), pause/reset handling and the separate consumed-note set.
 The native cue can advance before Skia reconciles the runway. `Impacts`
-hands the accepted batch to the visual clock from its layout effect in
-the Skia tree. A delayed reconciliation no longer spends the new burst's
-lifetime while the previous tile tree is still current. This is a scene
-commit, not a measured display presentation.
+hands the accepted batch to the visual clock from a passive effect inside
+the Skia tree, after its child picture registers its derived values.
+This is a scene handoff, not a measured display presentation. The
+[bounded opening sweep](ANIMATION_SYSTEM.md#one-instrument-clock) prevents
+a slow frame from spending the whole effect while the music keeps moving.
 
 The first derived value builds an emission plan only when that window, the
 mode or the controls change. It captures no timeline, input map or React

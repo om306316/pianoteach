@@ -9,7 +9,7 @@ import {
   adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator,
   installOfflineRelease, requireReleaseContext, UsbPaused, verifyOffline, verifyUsb, windowState,
 } from './emulator.mjs';
-import { hostedVisuals, requireVisualJob } from './visual-evidence.mjs';
+import { effectStudy, hostedVisuals, requireVisualJob } from './visual-evidence.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const deploy = process.argv.length === 3 && process.argv[2] === '--deploy';
@@ -498,7 +498,7 @@ async function silentStudy() {
     const field = await stage(cue);
     // The strict hold spends most of the input window waiting for proof. Keep
     // sampling the same untouched gate through the accepted burst and its tail.
-    const attach = await visuals.record(clip, [await tapStep(trigger, duration), { duration: 3000 }], region(field, 'C4'));
+    const attach = await visuals.record(clip, [await tapStep(trigger, duration), { duration: 4000 }], region(field, 'C4'));
     const { onset, measured } = await studyResult(total, accepted);
     attach(onset, measured);
   }
@@ -759,13 +759,14 @@ async function preset(name) {
   await wait('Pause');
 }
 
-async function acceptedEffects(looks) {
+async function acceptedEffects(clips) {
   // Intermediate attacks leave the next gate mounted throughout each sampled effect.
-  for (const [index, [name, clip, still]] of looks.entries()) {
+  for (const [index, clip] of clips.entries()) {
     const pitch = phrase[index];
-    await preset(name);
+    await preset(effectStudy[clip].look);
     const field = await stage(pitch);
-    await visuals.record(clip, [keyStep(field, pitch, 1900)], region(field, pitch), still);
+    const columns = phrase.map(note => touchPoint(field, note)[0]);
+    await visuals.record(clip, [keyStep(field, pitch, 4000)], { ...region(field, pitch), columns });
     screen = [];
     await stage(phrase[index + 1]);
   }
@@ -788,18 +789,14 @@ async function concertEvidence() {
   await wait('Pause');
   await stage('C4');
   shot('V-learn');
-  await visuals.record('08-learn-concert', [await tapStep('Switch to Concert', 1800)], { tiles });
+  await visuals.record('08-learn-concert', [await tapStep('Switch to Concert', 4000), { duration: 1200 }], { tiles });
   screen = [];
   await wait('Switch to Learn');
   await wait('Pause');
   await stage('C4');
   shot('V-concert');
   await visuals.record('07-background', [{ duration: 2100 }], { tiles });
-  await acceptedEffects([
-    ['Stardust', '03-stardust', 'V-stardust'],
-    ['Golden Shatter', '04-golden-shatter', 'V-golden'],
-    ['Crystal', '09-crystal', 'V-crystal'],
-  ]);
+  await acceptedEffects(['03-stardust', '04-golden-shatter', '09-crystal']);
 
   await preset('Stardust');
   await press('Restart');
@@ -819,7 +816,7 @@ async function concertEvidence() {
   await press('Play');
   await wait('Pause');
   await stage('C4');
-  await acceptedEffects([['Plasma', '10-plasma'], ['Ember', '11-ember'], ['Fluid', '12-fluid']]);
+  await acceptedEffects(['10-plasma', '11-ember', '12-fluid']);
 
   // Same gated workload in both modes, without capture, encoding or hierarchy polling.
   await preset('Stardust');

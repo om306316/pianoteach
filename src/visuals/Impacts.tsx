@@ -1,5 +1,5 @@
 import { createPicture, Picture } from '@shopify/react-native-skia';
-import { useLayoutEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useDerivedValue } from 'react-native-reanimated';
 import { compileMask, drawImpacts } from './effects/draw';
 import { prepareImpacts } from './effects/particles';
@@ -12,10 +12,10 @@ interface ImpactsProps {
 }
 
 export function Impacts(props: ImpactsProps) {
-  // Canvas reconciles separately from the native cue. Start the clock for this
-  // batch only when Skia has committed the roll without the accepted tiles.
+  // Canvas reconciles separately from the native cue. Let the child picture
+  // register its derived values before the visual clock takes this batch.
   const { commitImpacts, settings, effect } = props.scene;
-  useLayoutEffect(commitImpacts, [commitImpacts]);
+  useEffect(commitImpacts, [commitImpacts]);
   return settings.intensity > 0 && effect !== 'none' ? <BurstPicture {...props} /> : null;
 }
 

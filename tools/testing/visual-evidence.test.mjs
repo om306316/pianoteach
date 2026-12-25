@@ -3,8 +3,8 @@ import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { crc32, inflateSync } from 'node:zlib';
 import {
-  analyzeChord, analyzeFrames, captureReady, chordFrames, encodeFrames, flankHighlights, readCpu, readFrames, readPixels,
-  readPss, responseBounds, runtimeSignals,
+  analyzeChord, analyzeFrames, analyzeImpact, captureReady, chordFrames, concertTransition, concertVisible,
+  encodeFrames, flankHighlights, impactFrame, readCpu, readFrames, readPixels, readPss, responseBounds, runtimeSignals,
 } from '../android/visual-evidence.mjs';
 
 test('capture rejects null focus, a stale app, other users, keyguard and unfocused overlays', () => {
@@ -80,6 +80,48 @@ test('key-response intervals include command and sample uncertainty, not earlier
   assert.deepEqual(responseBounds(frames, first, 10, 100), [0, 178]);
   assert.equal(responseBounds(frames, first, 200, 220), null);
   assert.equal(responseBounds(frames, analyzeFrames(frames.slice(0, 2), region).first, 10, 20), null);
+});
+
+test('the effect still comes from the plume, not the brighter descending D4 or its label', () => {
+  const spacing = 1280 / 36;
+  const columns = [14.5, 15.5, 16.5, 18.5].map(k => k * spacing);
+  const region = { keys: { top: 558, bottom: 744 }, x: columns[0], spacing, columns };
+  const samples = [[34.1, 315.2], [410.3, 1021], [1133, 1868.2], [2002.6, 2402.7]];
+  const frames = samples.map(([start, end]) => ({
+    width: 1280, height: 800, start, end, at: (start + end) / 2, pixels: Buffer.alloc(1280 * 800 * 4),
+  }));
+  const draw = (i, x, y) => frames[i].pixels.set([166, 242, 255], 4 * (y * 1280 + x));
+  for (const center of columns) {
+    for (let y = 503; y < 550; y++) {
+      for (let x = Math.round(center) - 9; x < center + 9; x++) {
+        if (x !== Math.round(center) || y % 4) draw(3, x, y);
+      }
+    }
+  }
+  for (let y = 530; y < 558; y++) draw(1, 500, y);
+  const select = () => impactFrame(samples, analyzeImpact(frames, region).counts);
+  assert.equal(select(), null);
+  for (let y = 418; y < 490; y += 6) draw(2, 500, y);
+  assert.equal(analyzeFrames(frames, region).peak, 3);
+  assert.deepEqual(select(), { peak: 2, highlights: 12, frame: '002-1133-1868.2.png' });
+  const raw = [];
+  encodeFrames(frames, (i, bytes) => raw.push(bytes));
+  assert.deepEqual(raw[select().peak], encodeFrames([frames[2]]));
+});
+
+test('Learn-to-Concert requires a changed, warm runway, not a toolbar, stray dust or blank surface', () => {
+  const width = 160, height = 100;
+  const rect = { left: 0, right: width, top: 20, bottom: 80 };
+  const sample = () => ({ width, height, pixels: Buffer.alloc(4 * width * height, 46) });
+  const base = sample(), next = sample();
+  const switched = () => concertVisible(concertTransition([base, next], rect));
+  next.pixels.fill(255, 0, 4 * width * rect.top);
+  assert.equal(switched(), false);
+  next.pixels.fill(0, 4 * width * rect.top, 4 * width * rect.bottom);
+  next.pixels.set([167, 120, 50], 4 * width * 40);
+  assert.equal(switched(), false);
+  next.pixels.fill(Buffer.from([98, 55, 23, 255]), 4 * width * 35, 4 * width * 52);
+  assert.equal(switched(), true);
 });
 
 test('Stardust needs new grains on all three flanks at once, after acceptance and before decay', () => {

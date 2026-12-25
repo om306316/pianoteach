@@ -158,6 +158,13 @@ observed intervals, not a fixed video frame rate. Check individual frames
 for the erosion front, contact origin, wrong-note behavior and release.
 Changing pixels alone do not establish that an effect rendered correctly.
 
+During a burst, the sampler writes raw frames to a unique temporary
+directory on that disposable AVD. Each capture remains bracketed by
+foreground checks. It transfers the frames only after the checks and
+process confirmation, then removes the temporary files even on failure.
+This keeps the full RGBA transfer out of the next sample's critical path.
+The filenames and APNG delays measure the capture commands, not transfers.
+
 For `05-chord`, `debug.json` records the estimated strict acceptance
 interval, the last capture entirely before it, and new cool, locally
 bright pixels in the C4, E4 and G4 flanks relative to that capture. Use
@@ -169,6 +176,18 @@ interval. Select the strongest minimum across lanes; the last sample
 must fall to at most a quarter of that peak in each lane. `chordFrames`
 names the exact before, peak and decay PNGs. Counts are pixels, not a
 particle count. The report checks the selection against the filenames.
+
+Each of the six Release effects has `impact.counts` and an
+`impact.selection` in `release.json`. The sampler looks for new, locally
+contrasted highlights 30-214 px above the keyboard and within 68 px of
+the played key, excluding **all** four validation tile columns. The
+strongest sample needs at least six such pixels. The first three effect
+stills use that exact sample, not `mostNewRailHighlights`, which can
+peak on the next descending note. For `08-learn-concert`, the last
+sample must differ from the first across more than 20% of the runway
+and show changed, warm Ember Studio colors across more than 2%. A
+toolbar change or a blank runway alone fails. These checks do not
+replace inspecting the actual effect shape, labels and key lighting.
 
 Workload records use one app process, CPU ticks, PSS snapshots and reset
 HWUI counters without screencap. The two release windows use the same

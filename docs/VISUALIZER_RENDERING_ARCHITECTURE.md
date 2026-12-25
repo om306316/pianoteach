@@ -75,8 +75,10 @@ bounds. Both declare that coverage to Skia so Android can use its
   fixed in runway space. Once accepted, the live tile and label no longer
   compete with its detached material. Scenery may suggest perspective;
   note centers and touch bounds never move sideways to create depth.
-- **Keyboard:** `Keyboard` draws naturals before sharps. Front-edge travel
-  is independent of hit testing. `usePitchLights` combines a short
+- **Keyboard:** `Keyboard` records the fixed face gradients, shadows and
+  bevels once per geometry and detail level. Separate Skia pictures keep
+  sharp keys above the moving natural keys and their lights. Front-edge
+  travel is independent of hit testing. `usePitchLights` combines a short
   sequence-matched pulse with sustained levels from held pitches. The
   alternative screen-reader controls can hold and release distinct notes.
 - **Score:** `ScorePane` consumes the same beat, current event and timeline.
@@ -88,7 +90,9 @@ bounds. Both declare that coverage to Skia so Android can use its
 `projectFrame` transfers elapsed intervals, never absolute timestamps,
 between audio and display clocks. It projects at most 100 ms ahead, never
 past `boundaryBeat`. Revision changes re-anchor it. `sceneMs` is visual
-time: it can finish a plume while the musical beat is stationary.
+time: it can finish a plume while the musical beat is stationary. A
+bounded opening sweep limits visual jumps on slow frames, never the
+musical beat or the next accepted strike.
 `startBursts` preserves timing differences within a batch; `keepBursts`
 expires groups by age. A delayed display can skip old decoration, not
 an evaluator decision. There is no React state update per particle or

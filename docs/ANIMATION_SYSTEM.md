@@ -38,6 +38,12 @@ gate can let dust drift and a previous impact finish without advancing the score
 With no motion, new strike or live burst, decorative updates are limited
 to 15 Hz. Accumulated elapsed time carries into the next update. The
 limit does not delay a new strike or throttle the input clock.
+During an impact's opening sweep (dissolve plus 100 ms), `sweepStep`
+reduces jumps longer than a 15 Hz display interval. Overlapping bursts
+share at most 1200 ms of extra visual time. A fresh batch starts on
+the current callback without waiting for the previous sweep; the score
+and transport always use their own elapsed time. The allowance clears
+on pause, resize or a change of surface.
 Only a moving playhead supplies the short light accent on the quarter-note grid;
 an integer waiting beat cannot leave a pulse running. The scene supplies an
 already velocity- and chord-weighted `impact` from accepted decisions, plus

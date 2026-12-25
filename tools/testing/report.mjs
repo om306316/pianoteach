@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
-import { chordFrames, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
+import { chordFrames, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, invalidEvidence, statuses, validateRecord } from './checks.mjs';
 
 const physical = 'REQUIRES PHYSICAL HARDWARE';
@@ -173,13 +173,23 @@ export function assemble(run, external = [], files = new Set()) {
         if (frames.length < 2 || frames.length !== record?.frameCount ||
           frames.some((file, i) => Number(file.slice(folder.length, folder.length + 3)) !== i)) {
           violations.push(`Hosted visual study: missing ${clip} timestamped frames.`);
-        } else if (clip === '05-chord') {
-          const samples = frames.map(file => file.slice(folder.length + 4, -4).split('-').map(Number));
+          continue;
+        }
+        const samples = frames.map(file => file.slice(folder.length + 4, -4).split('-').map(Number));
+        if (clip === '05-chord') {
           const selection = chordFrames(samples, record.chord);
           if (record.input !== 'debug' || !selection || !isDeepStrictEqual(record.actual, selection) ||
             ![selection.before, selection.peak, selection.decay].every(file => files.has(folder + file))) {
             violations.push('Hosted visual study: missing 05-chord joint C4/E4/G4 flank emission and decay.');
           }
+        } else if (Object.hasOwn(effectStudy, clip)) {
+          const selection = impactFrame(samples, record.actual?.counts);
+          if (record.input !== 'release' || !selection || !isDeepStrictEqual(record.actual.selection, selection) ||
+            !files.has(folder + selection.frame)) {
+            violations.push(`Hosted visual study: missing ${clip} off-tile highlights.`);
+          }
+        } else if (clip === '08-learn-concert' && (record.input !== 'release' || !concertVisible(record.actual))) {
+          violations.push('Hosted visual study: missing Learn-to-Concert runway change.');
         }
       }
       for (const mode of ['Concert · Stardust Medium', 'Learn']) {

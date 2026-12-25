@@ -6,7 +6,7 @@ import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
 import { checkStageBounds, parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
-import { gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
+import { effectStudy, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
 import reporter from './node-reporter.mjs';
 import { assemble, externalRecords, markdown } from './report.mjs';
@@ -369,7 +369,15 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
     if (clip === '05-chord') continue;
     full.add(`test-results/${gallery}/frames/${clip}/000-0-122.5.png`);
     full.add(`test-results/${gallery}/frames/${clip}/001-180.3-265.png`);
+    const record = visuals.results.find(row => row.name === `Screen samples: ${clip}`);
+    if (Object.hasOwn(effectStudy, clip)) {
+      record.input = 'release';
+      record.actual = { counts: [0, 37], selection: { peak: 1, frame: '001-180.3-265.png', highlights: 37 } };
+    }
   }
+  const transition = visuals.results.find(row => row.name === 'Screen samples: 08-learn-concert');
+  transition.input = 'release';
+  transition.actual = { samples: 115840, changed: 48076, warm: 7298 };
   const chord = visuals.results.find(row => row.name === 'Screen samples: 05-chord');
   const times = ['31-312.3', '434.1-884.6', '989.4-1401.3', '1527.6-1950.3', '2054.9-2326.1', '2372-2936.9'];
   times.forEach((time, i) => full.add(`test-results/${gallery}/frames/05-chord/00${i}-${time}.png`));
@@ -387,6 +395,13 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.match(assemble(visuals, [], full).violations.join(), missing);
   chord.chord.flanks[4] = [14, 19, 13];
   assert.equal(assemble(visuals, [], full).exitCode, 0);
+  const dust = visuals.results.find(row => row.name === 'Screen samples: 03-stardust');
+  dust.actual.selection.frame = '000-0-122.5.png';
+  assert.match(assemble(visuals, [], full).violations.join(), /03-stardust off-tile/);
+  dust.actual.selection.frame = '001-180.3-265.png';
+  transition.actual.warm = 0;
+  assert.match(assemble(visuals, [], full).violations.join(), /Learn-to-Concert runway/);
+  transition.actual.warm = 7298;
   const stale = new Set(full);
   stale.delete(`test-results/${gallery}/frames/05-chord/${chord.actual.peak}`);
   stale.add(`test-results/${gallery}/frames/05-chord/004-2055-2326.1.png`);
@@ -397,7 +412,7 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   learn.actual.hwui.p95Ms = 15;
   full.delete('test-results/keyflow-premium-redesign/recordings/05-chord.apng');
   assert.match(assemble(visuals, [], full).violations.join(), /05-chord\.apng/);
-  visuals.results.find(row => row.name === 'Screen samples: 08-learn-concert').status = 'NOT RUN';
+  transition.status = 'NOT RUN';
   assert.match(assemble(visuals, motion, full).violations.join(), /Screen samples: 08-learn-concert/);
   const fallback = read([...rows.slice(0, -1), { ...virtual, status: 'SKIP' }]);
   const imported = externalRecords('external-android.json', JSON.stringify([virtual]));

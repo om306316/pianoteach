@@ -5,7 +5,7 @@ import { key, referenceScore } from '../../tests/reference-score';
 import { selectLook } from '../contracts';
 import { PracticeTransport } from '../practice/transport';
 import { pianoGeometry } from './piano';
-import { decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, tileBounds } from './scene';
+import { decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, sweepStep, tileBounds } from './scene';
 import { makeTimeline } from './timeline';
 
 const piano = pianoGeometry([36, 96], 1280, 180);
@@ -84,6 +84,25 @@ test('a deferred Continuous proof recovers each original surface, while a short 
   assert.deepEqual(keepBursts(batch, [], 1718, 1700), []);
   off();
   run.pause();
+});
+
+test('a late display gets an opening sweep, not indefinite slow motion or a replay of an expired tail', () => {
+  const duration = stardust.dissolveMs;
+  for (const elapsed of [0, 8, 16, 33, 64]) {
+    assert.equal(sweepStep(elapsed, 0, duration, 1200), elapsed);
+  }
+  let age = 0, remaining = 1200;
+  for (const elapsed of [900, 750, 550]) {
+    const step = sweepStep(elapsed, age, duration, remaining);
+    if (!age) assert.ok(step > 0 && step < duration);
+    age += step;
+    remaining -= elapsed - step;
+  }
+  assert.equal(age, 1000);
+  assert.equal(remaining, 0);
+  assert.equal(sweepStep(1000, 0, duration, remaining), 1000);
+  assert.equal(sweepStep(1000, duration + 100, duration, 1200), 1000);
+  assert.ok(sweepStep(3000, 0, duration, 1200) >= duration + 1200);
 });
 
 test('a stalled display retains only bounded, recent groups and uses elapsed native time, never its origin', () => {

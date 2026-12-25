@@ -257,14 +257,31 @@ test('the display clock never grades Wait, repeats a batched tap, or replays it 
     await roll.rerender(surface(310));
     draw(2352);
     expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([62]);
+    const now = () => result.current.scene!.sceneMs.get();
+    const onset = now();
+    draw(2442, 90);
+    expect(now() - onset).toBeLessThan(90);
+    expect(result.current.playhead.get()).toBeCloseTo(run.snapshot().beat + 90 * run.snapshot().tempo / 60_000);
+    draw(3342, 900);
+    expect(now() - onset).toBeLessThan(settings.dissolveMs);
+    const stalled = now();
+    await act(() => tap(64, 1220));
+    await roll.rerender(surface(310));
+    draw(3502, 160);
+    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([62, 64]);
+    expect(bursts()[1].atMs).toBe(stalled + 160);
+    draw(4402, 900);
+    draw(5302, 900);
+    // Overlapping attacks cannot grant another delay to the first burst.
+    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([64]);
     await act(() => run.pause());
     expect(control.setActive).toHaveBeenLastCalledWith(false);
     expect(bursts()).toHaveLength(0);
     await act(() => run.play(playback));
     await roll.rerender(surface(310));
-    draw(2368);
+    draw(5318);
     expect(bursts()).toHaveLength(0);
-    expect(run.snapshot().metrics).toMatchObject({ correct: 2, wrong: 1 });
+    expect(run.snapshot().metrics).toMatchObject({ correct: 3, wrong: 1 });
     await unmount();
     expect(control.setActive).toHaveBeenLastCalledWith(false);
   } finally {

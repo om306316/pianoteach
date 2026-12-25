@@ -1,5 +1,5 @@
-import { Canvas, Circle, Group, LinearGradient, Path, Rect, RoundedRect, select } from '@shopify/react-native-skia';
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Canvas, Circle, createPicture, Group, LinearGradient, Path, Picture, Rect, RoundedRect, select, Skia, TileMode } from '@shopify/react-native-skia';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View,
   useWindowDimensions, type GestureResponderEvent,
@@ -130,13 +130,58 @@ function faceBounds({ x, width, height, black }: PianoKey, depth: boolean) {
   return { x: x + gap, w, r, lip, rest: height - lip };
 }
 
+// Reuse the fixed material across input changes. Naturals and sharps need
+// separate recordings so that black keys still cover lit white keys.
+function keyBed(keys: readonly PianoKey[], width: number, bevel: boolean) {
+  if (!keys.length) return null;
+  const { black, height } = keys[0];
+  const { w, r, rest } = faceBounds(keys[0], true);
+  const shade = Math.min(4, w * 0.18);
+  return createPicture(canvas => {
+    const paint = Skia.Paint();
+    paint.setAntiAlias(true);
+    const gradient = (x: number, y: number, endX: number, endY: number, colors: string[], stops: number[] | null = null) =>
+      Skia.Shader.MakeLinearGradient({ x, y }, { x: endX, y: endY }, colors.map(c => Skia.Color(c)), stops, TileMode.Clamp);
+    const shadow = black && gradient(-shade, 0, w + shade, 0,
+      ['#04081400', '#04081478', '#0408149A', '#04081400'], [0, 0.19, 0.81, 1]);
+    const lip = gradient(0, rest, 0, height,
+      black ? ['#21283A', '#070B15', '#01030A'] : ['#A8B4C9', '#8392AB', '#697891']);
+    const face = gradient(0, 0, 0, rest,
+      black ? ['#060B17', '#1B2537', '#303C52', '#101827'] : ['#ABBCD4', '#D6E0EF', '#FCFDFF', '#E0E7F4'],
+      black ? [0, 0.26, 0.94, 1] : [0, 0.15, 0.8, 1]);
+    const sides = bevel && rest > 2 * r && gradient(0, 0, w, 0, black
+      ? ['#09101D95', '#B0D5FF48', '#09101D00', '#09101D00', '#FFFFFF25', '#050B17B0']
+      : ['#405C8038', '#FFFFFF9C', '#FFFFFF00', '#FFFFFF00', '#ADC3DF32', '#31487366'],
+    [0, 0.055, 0.19, 0.79, 0.94, 1]);
+    for (const key of keys) {
+      canvas.save();
+      canvas.translate(faceBounds(key, true).x, 0);
+      if (shadow) {
+        paint.setShader(shadow);
+        canvas.drawRect({ x: -shade, y: 1, width: w + shade * 2, height: height + shade }, paint);
+      }
+      paint.setShader(lip);
+      canvas.drawRRect({ rect: { x: 0, y: 0, width: w, height }, rx: r, ry: r }, paint);
+      paint.setShader(face);
+      canvas.drawRRect({ rect: { x: 0, y: 0, width: w, height: rest }, rx: r, ry: r }, paint);
+      if (sides) {
+        paint.setShader(sides);
+        canvas.drawRect({ x: 0, y: r, width: w, height: rest - 2 * r }, paint);
+      }
+      canvas.restore();
+    }
+    paint.dispose();
+    for (const shader of [shadow, lip, face, sides]) if (shader) shader.dispose();
+  }, { width, height: height + shade + 1 });
+}
+
 // Pivot at the rail: only the front edge of the Skia face travels, never the
 // key's bounds, center, label or touch surface.
-const KeySurface = memo(function KeySurface({ pianoKey, down, velocity, concert, bevel, tint, pulse, still }: {
-  pianoKey: PianoKey; down: boolean; velocity?: number; concert: boolean; bevel: boolean; tint?: string;
+const KeySurface = memo(function KeySurface({ pianoKey, down, velocity, concert, tint, pulse, still }: {
+  pianoKey: PianoKey; down: boolean; velocity?: number; concert: boolean; tint?: string;
   pulse: Strike; still: boolean;
 }) {
-  const { black, height } = pianoKey;
+  const { black } = pianoKey;
   const { x, w, r, lip, rest } = faceBounds(pianoKey, true);
   const edge = useSharedValue(rest);
   const pressed = useRef(false);
@@ -155,33 +200,11 @@ const KeySurface = memo(function KeySurface({ pianoKey, down, velocity, concert,
     else if (tap) edge.set(withSequence(withTiming(lowered, { duration: attackMs }), withTiming(rest, { duration: motionTokens.fast })));
     else edge.set(withTiming(down ? lowered : rest, { duration: down ? attackMs : motionTokens.fast }));
   }, [down, velocity, edge, rest, lip, concert, pulse, still]);
-  const shade = Math.min(4, w * 0.18);
   return (
     <Group>
-      {black && (
-        <Rect x={x - shade} y={1} width={w + shade * 2} height={height + shade}>
-          <LinearGradient start={{ x: x - shade, y: 0 }} end={{ x: x + w + shade, y: 0 }}
-            colors={['#04081400', '#04081478', '#0408149A', '#04081400']} positions={[0, 0.19, 0.81, 1]} />
-        </Rect>
-      )}
-      <RoundedRect x={x} y={0} width={w} height={height} r={r} color={black ? '#03050D' : '#8695AE'}>
-        <LinearGradient start={{ x, y: rest }} end={{ x, y: height }}
-          colors={black ? ['#21283A', '#070B15', '#01030A'] : ['#A8B4C9', '#8392AB', '#697891']} />
-      </RoundedRect>
-      <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={black ? '#192133' : '#F4F6FB'}>
-        <LinearGradient start={{ x, y: 0 }} end={{ x, y: rest }}
-          colors={black ? ['#060B17', '#1B2537', '#303C52', '#101827'] : ['#ABBCD4', '#D6E0EF', '#FCFDFF', '#E0E7F4']}
-          positions={black ? [0, 0.26, 0.94, 1] : [0, 0.15, 0.8, 1]} />
-      </RoundedRect>
-      {bevel && rest > 2 * r && (
-        <Rect x={x} y={r} width={w} height={rest - 2 * r}>
-          <LinearGradient start={{ x, y: r }} end={{ x: x + w, y: r }}
-            colors={black
-              ? ['#09101D95', '#B0D5FF48', '#09101D00', '#09101D00', '#FFFFFF25', '#050B17B0']
-              : ['#405C8038', '#FFFFFF9C', '#FFFFFF00', '#FFFFFF00', '#ADC3DF32', '#31487366']}
-            positions={[0, 0.055, 0.19, 0.79, 0.94, 1]} />
-        </Rect>
-      )}
+      <Group clip={{ x, y: rest - r, width: w, height: r + lip }}>
+        <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={black ? '#101827' : '#E0E7F4'} />
+      </Group>
       {tint && (
         <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={tint}
           opacity={(black ? 0.18 : 0.3) + 0.17 * pressure(velocity)} />
@@ -199,6 +222,10 @@ const KeyFaces = memo(function KeyFaces({
   const depth = motion === 'full' && name === 'midnight';
   const settings = scene?.settings;
   const detailed = !!settings && settings.quality !== 'low';
+  const beds = useMemo(() => depth ? {
+    white: keyBed(geometry.whites, geometry.width, detailed),
+    black: keyBed(geometry.blacks, geometry.width, detailed),
+  } : null, [depth, geometry, detailed]);
   const { voices, levels } = usePitchLights(scene);
   const keys = [...geometry.whites, ...geometry.blacks];
   function labelFor(key: PianoKey, expected: boolean) {
@@ -251,7 +278,7 @@ const KeyFaces = memo(function KeyFaces({
     return (
       <Group key={pitch}>
         {depth ? <KeySurface key={height} pianoKey={key} down={down} velocity={velocity}
-          concert={!!scene} bevel={detailed} tint={scene && down ? accent : undefined}
+          concert={!!scene} tint={scene && down ? accent : undefined}
           pulse={hit ? strike : undefined} still={settings?.intensity === 0} /> :
           <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'} />}
         {expected && (
@@ -308,7 +335,10 @@ const KeyFaces = memo(function KeyFaces({
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
       <Canvas opaque colorSpace="srgb" style={StyleSheet.absoluteFill}>
         <Rect x={0} y={0} width={geometry.width} height={geometry.height} color={colors.bg} />
-        {faces.map(face)}
+        {beds?.white && <Picture picture={beds.white} />}
+        {faces.slice(0, geometry.whites.length).map(face)}
+        {beds?.black && <Picture picture={beds.black} />}
+        {faces.slice(geometry.whites.length).map(face)}
       </Canvas>
       {faces.map(({ key, expected, label }) => {
         if (!label) return null;

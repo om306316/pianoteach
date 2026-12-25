@@ -6,7 +6,7 @@ import type { PracticeTransport } from '../practice/transport';
 import type { PianoGeometry } from './piano';
 import { projectFrame, type PlayheadFrame } from './playhead';
 import {
-  decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, type Burst, type ConcertScene,
+  decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, sweepStep, type Burst, type ConcertScene,
 } from './scene';
 import type { Timeline } from './timeline';
 
@@ -43,7 +43,8 @@ export function usePlayhead(
   const pending = useSharedValue<{ items: ReturnType<typeof projectImpacts>['pending']; seq: number }>({ items: [], seq: 0 });
   const through = useSharedValue(0);
   const bursts = useSharedValue<readonly Burst[]>([]);
-  const lifetime = useSharedValue(0);
+  const dissolve = useSharedValue(0);
+  const sweepAllowance = useSharedValue(0);
   const impact = useSharedValue(0);
   const hold = useSharedValue(0);
   const active = visible && phase !== 'IDLE' && phase !== 'PAUSED' && (phase !== 'COMPLETED' || finishing);
@@ -59,7 +60,7 @@ export function usePlayhead(
       previous.set(frame);
       playhead.set(frame.beat);
     }
-    const duration = lifetime.get();
+    const duration = dissolve.get();
     if (!duration) return;
     const scheduled = pending.get();
     const fresh = scheduled.seq > through.get();
@@ -71,15 +72,25 @@ export function usePlayhead(
       return;
     }
     idleMs.set(0);
-    const now = sceneMs.get() + elapsed;
+    const previousMs = sceneMs.get();
+    const newest = live[live.length - 1];
+    const allowance = sweepAllowance.get();
+    const step = !fresh && newest
+      ? sweepStep(elapsed, previousMs - newest.atMs, duration, allowance) : elapsed;
+    if (step < elapsed) sweepAllowance.set(allowance - (elapsed - step));
+    const now = previousMs + step;
     sceneMs.set(now);
     const add = fresh ? startBursts(scheduled.items, through.get(), now) : [];
     if (fresh) through.set(scheduled.seq);
-    const next = keepBursts(live, add, now, duration);
+    // Overlapping notes share the allowance. A new acceptance never waits
+    // for an earlier animation, and the transport and playhead use real time.
+    const lifetime = duration + 1200;
+    if (add.length && (!newest || now - newest.atMs >= lifetime)) sweepAllowance.set(1200);
+    const next = keepBursts(live, add, now, lifetime);
     if (next !== live) bursts.set(next);
     const energy = impactEnergy(next[next.length - 1], now);
     if (impact.get() !== energy) impact.set(energy);
-  }, [sample, previous, playhead, lifetime, sceneMs, idleMs, pending, through, bursts, impact]), false);
+  }, [sample, previous, playhead, dissolve, sweepAllowance, sceneMs, idleMs, pending, through, bursts, impact]), false);
 
   useLayoutEffect(() => {
     sample.set({ beat, clockMs, moving, tempo, boundaryBeat, revision });
@@ -98,13 +109,14 @@ export function usePlayhead(
     // Effects belong to one measured surface. Do not replay them after a resize or resume.
     pending.set({ items: [], seq: 0 });
     idleMs.set(0);
+    sweepAllowance.set(0);
     bursts.set([]);
     impact.set(0);
-  }, [feed, geometry, height, settings, concert, pending, idleMs, bursts, impact]);
+  }, [feed, geometry, height, settings, concert, pending, idleMs, sweepAllowance, bursts, impact]);
   useLayoutEffect(() => {
-    lifetime.set(concert ? settings.dissolveMs + 1200 : 0);
+    dissolve.set(concert ? settings.dissolveMs : 0);
     if (!concert) through.set(latest?.seq ?? 0);
-  }, [concert, settings, latest, lifetime, through]);
+  }, [concert, settings, latest, dissolve, through]);
   const commitImpacts = useCallback(() => {
     if (concert && projection) pending.set({ items: projection.pending, seq: latest?.seq ?? 0 });
   }, [concert, projection, latest, pending]);

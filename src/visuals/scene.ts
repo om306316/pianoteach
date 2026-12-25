@@ -169,6 +169,15 @@ export function startBursts(pending: readonly PendingBurst[], through: number, n
   return next;
 }
 
+// Preserve the opening sweep when the display stalls. Below 15 fps slow the
+// effect by up to half, and don't skip a whole dissolve in one callback.
+export function sweepStep(elapsed: number, age: number, dissolveMs: number, remaining: number) {
+  'worklet';
+  if (age >= dissolveMs + 100 || remaining <= 0) return elapsed;
+  const stride = Math.min(dissolveMs / 2, Math.max(1000 / 15, elapsed / 2));
+  return Math.max(elapsed - remaining, Math.min(elapsed, stride));
+}
+
 export function keepBursts(active: readonly Burst[], incoming: readonly Burst[], now: number, lifetime: number) {
   'worklet';
   if (!incoming.length && (!active.length || now - active[0].atMs < lifetime)) return active;
