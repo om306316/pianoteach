@@ -6,6 +6,7 @@ import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
 import { checkStageBounds, parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
+import { gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
 import reporter from './node-reporter.mjs';
 import { assemble, externalRecords, markdown } from './report.mjs';
@@ -131,6 +132,7 @@ test('a debug-only symbol in any DEX or embedded JS rejects the release payload'
   assert.throws(() => inspectPayload(fixture('FakeMidiTransport', ''), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('VirtualMidiTransport', ''), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Start validation'), false), /Debug symbol/);
+  assert.throws(() => inspectPayload(fixture('', 'Start silent study'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Expand event history'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Tested pitches:'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(zipSync({ 'classes.dex': bridges }), false), /no embedded JS/);
@@ -353,6 +355,22 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.equal(assemble(offline, [], files).exitCode, 0);
   assert.match(assemble({ ...offline, results: offline.results.slice(0, -1) }, [], files).violations.join(),
     /Offline PDF correction: missing required Android pass/);
+  const studies = [ui('Silent visual study', 'V-study'), ui('Offline Concert', 'V-wait')];
+  const motion = Object.keys(recordings).map(name => pass(`Screen samples: ${name}`, { category: 'Android UI', frameCount: 2 }));
+  const visuals = androidRun(apk.stdout, evidence(...rows, ui('Tablet landscape', 'T-practice'),
+    ui('Offline release', 'R-updated'), ui('Offline PDF correction', 'P-complete'), ...studies, ...motion).stdout,
+    success.startedAt, { ...releaseJob, KEYFLOW_HOSTED_VISUALS: '1' });
+  const full = new Set([...files, ...studies.map(row => row.screenshot), ...galleryFiles]);
+  assert.match(assemble(visuals, [], full).violations.join(), /timestamped frames/);
+  for (const clip of Object.keys(recordings)) {
+    full.add(`test-results/${gallery}/frames/${clip}/000-0-122.5.png`);
+    full.add(`test-results/${gallery}/frames/${clip}/001-180.3-265.png`);
+  }
+  assert.equal(assemble(visuals, [], full).exitCode, 0);
+  full.delete('test-results/keyflow-premium-redesign/recordings/05-chord.apng');
+  assert.match(assemble(visuals, [], full).violations.join(), /05-chord\.apng/);
+  visuals.results.find(row => row.name === 'Screen samples: 08-learn-concert').status = 'NOT RUN';
+  assert.match(assemble(visuals, motion, full).violations.join(), /Screen samples: 08-learn-concert/);
   const fallback = read([...rows.slice(0, -1), { ...virtual, status: 'SKIP' }]);
   const imported = externalRecords('external-android.json', JSON.stringify([virtual]));
   assert.match(assemble(fallback, imported, files).violations.join(), /Android Virtual MIDI route/);

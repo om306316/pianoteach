@@ -1,7 +1,9 @@
 /// <reference types="jest" />
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 import { referenceScore } from '../../tests/reference-score';
+import { defaultVisualizer, looks, presets, selectLook } from '@/contracts';
+import { DesignProvider } from '@/design';
 import { Controls, type Display } from './Controls';
 import { MusicStand, PositionStrip } from './MusicStand';
 
@@ -60,11 +62,111 @@ test('practice sheet stages a loop, hand, bar and tempo as one explicit restart'
   await press('75%');
   await press('Silent');
   expect(screen.getByRole('switch', { name: 'Metronome', checked: false })).toBeDisabled();
+  await tab('Visualizer');
+  await press('Crystal');
   expect(apply).not.toHaveBeenCalled();
   await press('Apply and restart');
-  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ sound: 'silent' }),
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ sound: 'silent', visualizer: selectLook('crystal') }),
     expect.objectContaining({ loop: true, hand: 'right', toMeasure: 1, tempo: 45 }));
 });
+
+test('Concert looks are previewed, retain quality and apply with display changes without restarting', async () => {
+  await resize(412, 814);
+  const preview = jest.fn(() => null);
+  const apply = jest.fn().mockResolvedValue(undefined);
+  await render(<Controls page="display" song={song} initial={options} mic={false}
+    display={{ ...display, visualizer: { ...defaultVisualizer, quality: 'high' } }}
+    onApply={apply} onInput={jest.fn()} onClose={jest.fn()} renderPreview={preview} />);
+  await press('All notes');
+  expect(preview).not.toHaveBeenCalled();
+  await tab('Visualizer');
+  for (const id of presets) expect(button(looks[id].label)).toBeEnabled();
+  await press('Golden Shatter');
+  expect(button('Concert')).toBeSelected();
+  expect(preview).toHaveBeenLastCalledWith(selectLook('golden', 'high'));
+  await tab('Playback');
+  await resize(1280, 800);
+  await tab('Visualizer');
+  expect(button('Golden Shatter')).toBeSelected();
+  await press('Crystal');
+  expect(apply).not.toHaveBeenCalled();
+  await press('Apply controls');
+  expect(apply).toHaveBeenCalledWith({ ...display, labels: 'all', visualizer: selectLook('crystal', 'high') }, undefined);
+});
+
+test('advanced edits swap conflicting hand colours and survive mode changes only in the draft until applied', async () => {
+  await resize(320, 640, 1.75);
+  const original = { ...selectLook('crystal'), intensity: 10 };
+  const preview = jest.fn(() => null);
+  const apply = jest.fn();
+  const close = jest.fn();
+  await render(<Controls page="visualizer" song={song} initial={options} mic={false} display={{ ...display, visualizer: original }}
+    onApply={apply} onInput={jest.fn()} onClose={close} renderPreview={preview} />);
+  await press('Advanced');
+  await press('Left hand · Cyan');
+  expect(button('Right hand · Violet')).toBeSelected();
+  await press('Note material · Plasma');
+  await press('Background · Ocean');
+  await press('Decrease Animation intensity');
+  expect(screen.getByText(/static at 0% intensity/)).toBeVisible();
+  await fireEvent.press(screen.getByRole('switch', { name: 'Keyboard lighting' }));
+  await resize(640, 320, 1.75);
+  await press('Learn');
+  await press('Concert');
+  expect(preview).toHaveBeenLastCalledWith({
+    ...original, left: 'cyan', right: 'violet', background: 'ocean', style: 'plasma', intensity: 0, lighting: false,
+  });
+  await press('Cancel');
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(apply).not.toHaveBeenCalled();
+  expect(original).toEqual({ ...selectLook('crystal'), intensity: 10 });
+});
+
+test('Android reduced motion and contrast explain the fallback without replacing the preferred look', async () => {
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+  const preview = jest.fn(() => null);
+  const apply = jest.fn().mockResolvedValue(undefined);
+  await render(
+    <DesignProvider motion="full" theme="contrast">
+      <Controls page="visualizer" song={song} initial={options} display={display} mic={false}
+        onApply={apply} onInput={jest.fn()} onClose={jest.fn()} renderPreview={preview} />
+    </DesignProvider>,
+  );
+  expect(preview).toHaveBeenCalledWith(defaultVisualizer);
+  await press('Stardust');
+  expect(await screen.findByText(/Reduced motion.*High contrast.*Learn visuals/)).toBeVisible();
+  await press('Apply controls');
+  expect(apply).toHaveBeenCalledWith({ ...display, visualizer: selectLook('stardust') }, undefined);
+});
+
+test.each([[412, 814, 1], [1280, 800, 1], [320, 380, 2]])(
+  'the live switch keeps transport and shortcuts intact at %i × %i, scale %i', async (width, height, scale) => {
+    await resize(width, height, scale);
+    const switchMode = jest.fn();
+    const other = jest.fn();
+    const stand = (settings: Display) => (
+      <MusicStand song={song} options={options} display={settings} mic={false} playLabel="Play" busy={false}
+        onVisualizerModeChange={switchMode} onBack={other} onPlay={other} onRestart={other} onView={other}
+        onMetronome={other} onControls={other} />
+    );
+    const ui = await render(stand(display));
+    const before = StyleSheet.flatten(button('Switch to Concert').props.style);
+    await press('Switch to Concert');
+    await ui.rerender(stand({ ...display, visualizer: selectLook('fluid') }));
+    if (width === 1280) {
+      for (const label of ['Touch. Input settings', 'Switch to Score', 'Tempo', 'Part · Both hands', 'Repeat section']) {
+        expect(button(label)).toBeEnabled();
+      }
+      expect(screen.getByRole('switch', { name: 'Metronome' })).toBeEnabled();
+    } else {
+      expect(button('Switch to Learn')).toHaveStyle({ width: before.width, height: before.height });
+    }
+    for (const label of ['Back', 'Play', 'Restart', 'Practice controls']) expect(button(label)).toBeEnabled();
+    await press('Switch to Learn');
+    expect(switchMode.mock.calls).toEqual([['concert'], ['learn']]);
+    expect(other).not.toHaveBeenCalled();
+  },
+);
 
 test('practice stand toggles clicks live, opens shortcuts and keeps transport reachable when narrow', async () => {
   await resize(1280, 800);

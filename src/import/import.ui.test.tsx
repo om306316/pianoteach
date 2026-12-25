@@ -205,6 +205,7 @@ test('remote recognition requires a named HTTPS destination and confirmation; ca
   await act(() => { confirmation.mock.calls[0][2]![1].onPress!(); });
   expect(pdf.recognize).toHaveBeenCalledWith(1, 'https://worker.example', token, 8 * 1024 * 1024);
   expect(screen.getByText('0 of 3 page results received')).toBeVisible();
+  expect(screen.getByRole('progressbar', { name: 'page results received' }).props.accessibilityValue.now).toBe(0);
   expect(screen.getByLabelText('Host token').props.value).toBe('');
   pdf.cancel.mockClear();
   await press('Cancel processing');
@@ -232,6 +233,7 @@ test('only completed page results count toward progress, and the reviewed draft 
   await act(() => { confirmation.mock.calls[0][2]![1].onPress!(); });
   expect(screen.getByText('Recognizing page 2 at https://worker.example')).toBeVisible();
   expect(screen.getByText('1 of 2 page results received')).toBeVisible();
+  expect(screen.getByRole('progressbar', { name: 'page results received' }).props.accessibilityValue.now).toBe(50);
   expect(screen.queryByText('Review printed score')).toBeNull();
   await act(() => { finish(page.bytes); });
   expect(screen.getByText('Recognition host results · pages 1, 2')).toBeVisible();

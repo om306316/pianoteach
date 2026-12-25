@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { sourceSchema } from './input';
 import { metricsSchema } from './lesson';
 import { difficultySchema, type Song } from './music';
+import { defaultVisualizer, visualizerSchema } from './visualizer';
 
 export const preferencesSchema = z.object({
   onboarded: z.boolean().default(false),
@@ -15,6 +16,7 @@ export const preferencesSchema = z.object({
   assessment: z.array(z.string().max(64)).max(32).default([]),
   theme: z.enum(['midnight', 'contrast']).default('midnight'),
   motion: z.enum(['full', 'reduced', 'low']).default('full'),
+  visualizer: visualizerSchema.prefault(defaultVisualizer),
   metronome: z.boolean().default(false),
   sound: z.enum(['app', 'external', 'silent']).default('app'),
   haptics: z.boolean().default(true),

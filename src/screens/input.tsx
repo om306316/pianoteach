@@ -3,6 +3,7 @@ import { Bluetooth, Cable, CircleCheck, Mic, MicOff, Piano, RefreshCw, Square, T
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Linking, PermissionsAndroid, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   noteName, type InputEvent, type InputSource, type MicrophoneSignal, type MidiDevice, type PairedBluetoothDevice,
@@ -53,6 +54,9 @@ export function InstrumentChoices({ value, onChange, disabled, horizontal = fals
   value: InputSource; onChange: (source: InputSource) => void; disabled?: boolean; horizontal?: boolean;
 }) {
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const across = horizontal && width - left - right >= 760 * Math.max(1, fontScale);
   const status = useDevice(s => s.status);
   const available = useDevice(s => s.available);
   const availability = {
@@ -61,12 +65,12 @@ export function InstrumentChoices({ value, onChange, disabled, horizontal = fals
     touch: 'Ready to play',
   };
   return (
-    <View style={horizontal ? { flexDirection: 'row', gap: 16 } : ui.group}>
+    <View style={across ? { flexDirection: 'row', gap: 24 } : ui.label}>
       {instruments.map(({ id, icon: Icon, ...option }) => (
         <ChoiceCard
           key={id} {...option} accessibilityLabel={inputs[id]} status={availability[id]} selected={value === id}
           icon={<Icon size={24} color={value === id ? colors.teal : colors.secondary} />}
-          onPress={() => onChange(id)} disabled={disabled} style={horizontal && ui.grow}
+          onPress={() => onChange(id)} disabled={disabled} style={across && ui.grow}
         />
       ))}
     </View>

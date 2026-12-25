@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { noteName, type Preferences, type Song } from '@/contracts';
+import { defaultVisualizer, noteName, type Preferences, type Song, type VisualizerPreferences } from '@/contracts';
 import { AppText, Button, Chip, PressTarget, useTheme } from '@/design';
 import { describeSong, views } from '@/screens/model';
 import { Caption, Choices, ErrorNotice, IconAction, Stepper, Toggle, ui, useAction } from '@/screens/ui';
 import type { KeyLabels, PianoRange } from '@/visuals';
+import { VisualizerSettings } from './VisualizerSettings';
 import type { PlayOptions } from './session';
 
 export const modes = { wait: 'Wait for Me', continuous: 'Continuous Play', demo: 'Demo' };
@@ -19,7 +20,8 @@ const labels = {
   off: ['Minimal', 'Off', 'Hide key labels. The target cue stays visible.'],
 };
 const sounds = { app: 'App piano', external: 'Keyboard sound', silent: 'Silent' };
-const pages = { display: 'Display', playback: 'Playback', section: 'Section' };
+const pages = { display: 'Display', visualizer: 'Visualizer', playback: 'Playback', section: 'Section' };
+const sheetWidth = 520;
 export type ControlPage = keyof typeof pages | 'loop';
 
 export interface Display {
@@ -30,6 +32,7 @@ export interface Display {
   low: number;
   metronome: boolean;
   sound: Preferences['sound'];
+  visualizer?: VisualizerPreferences;
 }
 
 export function visibleRange(display: Display): PianoRange | undefined {
@@ -72,6 +75,7 @@ interface Props {
   onClose: () => void;
   onInput: () => void;
   onApply: (display: Display, options?: PlayOptions) => Promise<void>;
+  renderPreview?: (settings: VisualizerPreferences) => ReactNode;
 }
 
 function DisplaySettings({ settings, change }: { settings: Display; change: (setting: Partial<Display>) => void }) {
@@ -114,7 +118,7 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
               <AppText variant="label" style={[ui.grow, styles.center]}>{noteName(low)}–{noteName(Math.min(low + 24, 127))}</AppText>
               <OctaveButton low={low} up onChange={move} />
             </View>
-            <Caption>Use the arrows above the music to move by an octave while playing.</Caption>
+            <Caption>Swipe the falling notes or the target cue, or use the arrows to move by an octave.</Caption>
           </>
         ) : <Caption>{settings.range === 'fit'
           ? 'Fit keeps the selected notes in view. Rotate for a wider keyboard.'
@@ -128,14 +132,17 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
   );
 }
 
-export function Controls({ page, song, initial, display, mic, onClose, onInput, onApply }: Props) {
+export function Controls({ page, song, initial, display, mic, onClose, onInput, onApply, renderPreview }: Props) {
   const { colors, motion, radii } = useTheme();
   const { width, height, scale: fontScale } = usePracticeSize();
   const side = width >= 680 && width > height;
   const short = height < 480 * fontScale;
+  const wrapTabs = Math.min(sheetWidth, width) < 328 * fontScale;
+  const pinPreview = height >= (wrapTabs ? 640 : 560) * fontScale;
   const [tab, setTab] = useState<keyof typeof pages>(page === 'loop' ? 'section' : page);
   const [options, setOptions] = useState(page === 'loop' ? { ...initial, loop: !initial.loop } : initial);
   const [settings, setSettings] = useState(display);
+  const visualizer = settings.visualizer ?? defaultVisualizer;
   const [bars] = useState(() => describeSong(song).measures);
   const { run, busy, error, setError } = useAction();
   const from = options.fromMeasure ?? 1;
@@ -156,6 +163,11 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
     setOptions({ ...options, ...patch });
   }
   const adjust = (tempo: number) => change({ tempo: tempo === song.tempo ? undefined : tempo });
+  const preview = tab === 'visualizer' && renderPreview && (
+    <View style={[styles.preview, { backgroundColor: colors.bg, height: short ? 104 : 132 }]}>
+      {renderPreview(visualizer)}
+    </View>
+  );
   const playback = tab === 'playback' && (
     <>
       <View style={ui.group}>
@@ -248,18 +260,25 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
             </View>
             <IconAction label="Close practice controls" icon={<X color={colors.text} />} disabled={busy} onPress={onClose} />
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabRow}>
+          <View style={styles.tabRow}>
             {(Object.keys(pages) as (keyof typeof pages)[]).map(key => (
               <PressTarget key={key} accessibilityRole="tab" accessibilityLabel={pages[key]}
-                accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={styles.tab}>
+                accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)}
+                style={[styles.tab, { width: wrapTabs ? '50%' : '25%' }]}>
                 <AppText variant="label" color={tab === key ? colors.teal : colors.secondary}>{pages[key]}</AppText>
                 {tab === key && <View style={[styles.indicator, { backgroundColor: colors.teal }]} />}
               </PressTarget>
             ))}
-          </ScrollView>
+          </View>
+          {pinPreview && preview && <View style={styles.previewInset}>{preview}</View>}
           <ScrollView key={tab} style={ui.grow} contentContainerStyle={styles.body}>
-            {tab === 'display' ? <DisplaySettings settings={settings} change={patch => setSettings({ ...settings, ...patch })} />
-              : tab === 'playback' ? playback : section}
+            {!pinPreview && preview}
+            {tab === 'display' && <DisplaySettings settings={settings} change={patch => setSettings({ ...settings, ...patch })} />}
+            {tab === 'visualizer' && (
+              <VisualizerSettings value={visualizer} onChange={visualizer => setSettings({ ...settings, visualizer })} />
+            )}
+            {playback}
+            {section}
             {short && actions}
           </ScrollView>
           {!short && <View style={[styles.actions, { backgroundColor: colors.backdrop }]}>{actions}</View>}
@@ -271,12 +290,13 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: 520, height: '100%', alignSelf: 'center', overflow: 'hidden' },
+  sheet: { width: '100%', maxWidth: sheetWidth, height: '100%', alignSelf: 'center', overflow: 'hidden' },
   heading: { paddingHorizontal: 16, paddingTop: 8 },
-  tabs: { flexGrow: 0, flexShrink: 0 },
-  tabRow: { flexGrow: 1, paddingHorizontal: 8 },
-  tab: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12 },
+  tabRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8 },
+  tab: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 6 },
   indicator: { position: 'absolute', bottom: 0, left: 12, right: 12, height: 3, borderRadius: 3 },
+  previewInset: { paddingHorizontal: 16, paddingTop: 12 },
+  preview: { borderRadius: 16, overflow: 'hidden' },
   body: { padding: 16, gap: 20 },
   actions: { padding: 16 },
   level: { flexGrow: 1, flexShrink: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, padding: 8 },

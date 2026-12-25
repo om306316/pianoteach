@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { AudioLines, ChevronRight, CirclePlay, Flame, FolderInput, Piano, Play, Timer, type LucideIcon } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { type PracticeSession, type Song } from '@/contracts';
 import { AppText, BrandMark, Button, Card, Phraseprint, PressTarget, ProgressRing, Reveal, useTheme } from '@/design';
@@ -9,30 +9,41 @@ import { measureGrid, tempoMap } from '@/engine/timeline';
 import { studio, useDevice, useStudio } from '@/runtime';
 import { levels, measureLabel, timeLabel } from '@/screens/model';
 import { DeviceLink, openSong, practice, SongRow, sourceLabel, usePath } from '@/screens/pieces';
-import { Caption, Columns, ErrorNotice, Meter, Page, SectionHeader, ui, useAction, useActivity, useRail } from '@/screens/ui';
+import { Caption, ErrorNotice, Meter, Page, SectionHeader, ui, useAction, useActivity, useRail, useSplit } from '@/screens/ui';
 
 function Today({ elapsed, streak }: { elapsed: number; streak: number }) {
   const { colors } = useTheme();
   const goal = useStudio(s => s.preferences.dailyMinutes);
   const progress = elapsed / (goal * 60_000);
   return (
-    <View style={[ui.wrap, { gap: 16 }]}>
-      <View style={[ui.row, ui.cell, { flexBasis: 176, gap: 12 }]}>
-        <ProgressRing label="Daily practice goal" value={progress}>
-          <Timer size={23} color={colors.teal} />
-        </ProgressRing>
-        <View style={[ui.grow, ui.label]}>
-          <Caption>{progress >= 1 ? 'Goal reached' : 'Practice today'}</Caption>
-          <AppText variant="heading" style={ui.numbers}>{timeLabel(elapsed)} / {goal} min</AppText>
+    <View style={[ui.wrap, styles.between]}>
+      <View style={[ui.row, styles.summary]}>
+        {elapsed > 0 && (
+          <ProgressRing label="Daily practice goal" value={progress} size={44} stroke={4}>
+            <Timer size={18} color={colors.teal} />
+          </ProgressRing>
+        )}
+        <View style={[streak ? ui.label : ui.wrap, styles.shrink]}>
+          <Caption>{!elapsed ? 'Daily practice goal' : progress >= 1 ? 'Goal reached' : 'Practice today'}</Caption>
+          <AppText variant={streak ? 'heading' : 'caption'} style={ui.numbers}>
+            {elapsed > 0 && `${timeLabel(elapsed)} / `}{goal} min
+          </AppText>
         </View>
       </View>
-      <View style={[ui.row, { flexShrink: 1 }]}>
-        <Flame color={streak ? colors.amber : colors.muted} size={26} />
-        <View style={[ui.label, { flexShrink: 1 }]}>
+      {streak ? (
+        <View style={[ui.row, styles.shrink]}>
+          <Flame color={colors.amber} size={20} />
+          <View style={[ui.label, styles.shrink]}>
+            <Caption>Streak</Caption>
+            <AppText variant="heading" style={ui.numbers}>{streak} {streak === 1 ? 'day' : 'days'}</AppText>
+          </View>
+        </View>
+      ) : (
+        <View style={[ui.wrap, { gap: 4 }]}>
           <Caption>Streak</Caption>
-          <AppText variant="heading">{streak} {streak === 1 ? 'day' : 'days'}</AppText>
+          <Caption>starts when you play</Caption>
         </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -43,7 +54,7 @@ function NextPiece({ song, checkpoint, first }: { song: Song; checkpoint?: Pract
   const { run, busy, error } = useAction();
   const connected = useDevice(s => !!s.status.connected);
   const source = useStudio(s => s.preferences.source);
-  const compact = width < 380 || fontScale > 1.2;
+  const spacious = width >= 600 && fontScale < 1.3;
   const section = useMemo(() => {
     const bars = measureGrid(song);
     const map = tempoMap(song, checkpoint?.selection?.tempo);
@@ -55,61 +66,67 @@ function NextPiece({ song, checkpoint, first }: { song: Song; checkpoint?: Pract
     return ms > 0 ? `${measures} · ${timeLabel(ms)} at tempo` : measures;
   }, [song, checkpoint]);
   return (
-    <Card tone="hero">
-      <AppText variant="label" color={colors.teal}>
-        {checkpoint ? 'Pick up where you left off' : first ? 'Your first phrase' : 'Up next'}
-      </AppText>
-      <View style={[ui.row, { gap: 16 }, compact && { flexWrap: 'wrap-reverse' }]}>
-        <View style={[ui.group, compact ? { flexBasis: '100%' } : ui.grow]}>
-          <AppText variant="display" accessibilityRole="header">{song.title}</AppText>
-          <Caption>{section}</Caption>
-        </View>
-        <Phraseprint song={song} size={compact ? 64 : width >= 600 ? 124 : 84} />
-      </View>
-      <AppText color={colors.text}>{song.metadata.objective ?? song.composer ?? sourceLabel(song)}</AppText>
-      <View style={ui.row}>
-        <View style={ui.grow}><Meter label="Phrase progress" value={checkpoint?.progress ?? 0} /></View>
-        <AppText variant="meta" color={colors.tealSoft} style={ui.numbers}>{Math.round((checkpoint?.progress ?? 0) * 100)}%</AppText>
-      </View>
-      <Button
-        label={checkpoint ? 'Continue' : first ? 'Start first lesson' : 'Start lesson'}
-        icon={<Play color={colors.bg} size={19} fill={colors.bg} />}
-        onPress={() => practice(song.id, checkpoint ? { resume: '1' } : { mode: 'wait' })}
-      />
-      {source === 'midi' && !connected && (
+    <Card tone="hero" style={{ padding: 0, gap: 0, backgroundColor: colors.surface }}>
+      <Phraseprint song={song} variant="hero" />
+      <View style={[ui.stack, { padding: spacious ? 24 : 16, paddingTop: 8 }]}>
         <View style={ui.group}>
-          <Caption color={colors.amber}>No MIDI keyboard connected.</Caption>
-          <View style={ui.wrap}>
-            <Button label="Connect keyboard" variant="secondary" style={{ backgroundColor: colors.elevated }}
-              onPress={() => router.push('/devices')} />
-            <Button label="Use Touch" variant="ghost" busy={busy}
-              onPress={() => run(() => studio.preferences({ source: 'touch' }))} />
+          <View style={[ui.wrap, styles.between]}>
+            <AppText variant="label" color={colors.tealSoft}>
+              {checkpoint ? 'Pick up where you left off' : first ? 'Your first phrase' : 'Up next'}
+            </AppText>
+            <Caption>{section}</Caption>
           </View>
-          <ErrorNotice error={error} />
+          <AppText variant={spacious ? 'hero' : 'display'} accessibilityRole="header">{song.title}</AppText>
+          <AppText>{song.metadata.objective ?? song.composer ?? sourceLabel(song)}</AppText>
         </View>
-      )}
+        {checkpoint && (
+          <View style={ui.row}>
+            <View style={ui.grow}><Meter label="Phrase progress" value={checkpoint.progress} /></View>
+            <AppText variant="meta" color={colors.tealSoft} style={ui.numbers}>{Math.round(checkpoint.progress * 100)}%</AppText>
+          </View>
+        )}
+        <Button
+          label={checkpoint ? 'Continue' : first ? 'Start first lesson' : 'Start lesson'}
+          style={spacious && styles.widePlay}
+          icon={<Play color={colors.bg} size={19} fill={colors.bg} />}
+          onPress={() => practice(song.id, checkpoint ? { resume: '1' } : { mode: 'wait' })}
+        />
+        {source === 'midi' && !connected && (
+          <View style={ui.group}>
+            <Caption color={colors.amber}>No MIDI keyboard connected.</Caption>
+            <View style={ui.wrap}>
+              <Button label="Connect keyboard" variant="secondary" style={{ backgroundColor: colors.elevated }}
+                onPress={() => router.push('/devices')} />
+              <Button label="Use Touch" variant="ghost" busy={busy}
+                onPress={() => run(() => studio.preferences({ source: 'touch' }))} />
+            </View>
+            <ErrorNotice error={error} />
+          </View>
+        )}
+      </View>
     </Card>
   );
 }
 
-function Shortcut({ label, name, icon: Icon, onPress }: {
-  label: string; name: string; icon: LucideIcon; onPress: () => void;
+function Shortcut({ label, name, icon: Icon, inline, onPress }: {
+  label: string; name: string; icon: LucideIcon; inline: boolean; onPress: () => void;
 }) {
   const { colors } = useTheme();
   return (
     <PressTarget accessibilityLabel={name} onPress={onPress}
-      style={[ui.group, { flexGrow: 1, flexBasis: 68, alignItems: 'center', borderRadius: 16, paddingVertical: 4 }]}>
-      <View style={[ui.icon, { borderRadius: 18, backgroundColor: colors.raised }]}>
-        <Icon size={22} strokeWidth={1.8} color={colors.tealSoft} />
-      </View>
-      <AppText variant="caption" style={{ textAlign: 'center' }}>{label}</AppText>
+      style={[ui.group, styles.shortcut, inline && styles.inlineShortcut]}>
+      <Icon size={22} strokeWidth={1.8} color={colors.tealSoft} />
+      <AppText variant={inline ? 'label' : 'caption'} style={styles.shrink}>{label}</AppText>
     </PressTarget>
   );
 }
 
 export default function Home() {
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
   const rail = useRail();
+  const split = useSplit(true);
+  const inline = split || width < 320 * fontScale;
   const songs = useStudio(s => s.songs);
   const recommended = useStudio(s => s.recommended);
   const prefs = useStudio(s => s.preferences);
@@ -120,58 +137,56 @@ export default function Home() {
   const unfinished = recent.find(song => !latest.get(song.id)?.completed);
   const current = unfinished ?? recommended;
   const level = levels[recommended?.metadata.difficulty ?? prefs.experience];
+  const different = current?.id !== recommended?.id;
   const tip = recommended?.metadata.explanation?.match(/^.*?[.!?](?:\s|$)/)?.[0].trim();
-  return (
-    <Page tab wide>
-      <View style={ui.stack}>
+  const cue = different ? recommended?.title : tip ?? recommended?.metadata.objective;
+  const suggestion = recommended && (
+    <PressTarget accessibilityLabel="Explore lesson" accessibilityHint={cue} onPress={() => openSong(recommended.id)} style={ui.group}>
+      <View style={[ui.wrap, styles.between]}>
+        <AppText variant="meta" color={colors.violetText}>{different ? 'RECOMMENDED LESSON' : 'PLAYING TIP'}</AppText>
         <View style={ui.row}>
+          <Caption>Explore lesson</Caption>
+          <ChevronRight color={colors.violetText} size={16} />
+        </View>
+      </View>
+      <AppText variant="heading">{cue}</AppText>
+    </PressTarget>
+  );
+  return (
+    <Page tab wide={split}>
+      <View style={ui.wrap}>
+        <View style={[ui.row, ui.cell, { flexBasis: 152 * fontScale }]}>
           {!rail && <BrandMark size={32} />}
           <View style={ui.grow}>
-            <AppText variant="heading">KeyFlow</AppText>
-            <Caption color={colors.tealSoft}>{level} · {prefs.goal}</Caption>
+            <AppText variant="title">KeyFlow</AppText>
+            <Caption>{level} · {prefs.goal}</Caption>
           </View>
-          <DeviceLink />
         </View>
-        <AppText variant="hero" accessibilityRole="header">{recent.length ? 'Welcome back' : 'Ready to play?'}</AppText>
+        <DeviceLink />
       </View>
-      <Columns tab first={(
-        <Reveal style={ui.sections}>
+      <View style={[ui.sections, split && styles.split]}>
+        <Reveal style={[ui.stack, split && styles.feature]}>
           {current && <NextPiece song={current} checkpoint={unfinished && latest.get(unfinished.id)} first={!recent.length} />}
           <Today elapsed={stats.todayMs} streak={stats.streak} />
         </Reveal>
-      )} second={(
-        <Reveal delay={70} style={ui.sections}>
-          <View style={ui.group}>
-            <SectionHeader title="Quick practice"
-              subtitle={recommended && recommended.id !== current?.id ? recommended.title : 'Start fresh or listen first'} />
-            <View style={[ui.wrap, { alignItems: 'flex-start', gap: 4 }]}>
+        <Reveal delay={70} style={[ui.sections, split && styles.aside]}>
+          <View style={ui.stack}>
+            <SectionHeader title="Quick practice" />
+            {different && suggestion}
+            <View style={ui.wrap}>
               {recommended && (
                 <>
-                  <Shortcut label="Practice" name="Wait for Me" icon={CirclePlay}
+                  <Shortcut inline={inline} label="Practice" name="Wait for Me" icon={CirclePlay}
                     onPress={() => practice(recommended.id, { mode: 'wait' })} />
-                  <Shortcut label="Listen" name="Hear demo" icon={AudioLines}
+                  <Shortcut inline={inline} label="Listen" name="Hear demo" icon={AudioLines}
                     onPress={() => practice(recommended.id, { mode: 'demo' })} />
                 </>
               )}
-              <Shortcut label="Import" name="Import your music" icon={FolderInput} onPress={() => router.push('/import')} />
-              <Shortcut label="Connect" name="Choose instrument" icon={Piano} onPress={() => router.push('/devices')} />
+              <Shortcut inline={inline} label="Import" name="Import your music" icon={FolderInput} onPress={() => router.push('/import')} />
+              <Shortcut inline={inline} label="Connect" name="Choose instrument" icon={Piano} onPress={() => router.push('/devices')} />
             </View>
           </View>
-          {recommended && (
-            <PressTarget accessibilityLabel="Explore lesson" onPress={() => openSong(recommended.id)}
-              style={[ui.row, { gap: 16, padding: 16, borderRadius: 16, backgroundColor: colors.surface }]}>
-              <View style={[ui.grow, ui.group]}>
-                <AppText variant="meta" color={colors.violetText}>
-                  {recommended.id === current?.id ? 'PLAYING TIP' : 'RECOMMENDED LESSON'}
-                </AppText>
-                <AppText variant="heading">
-                  {recommended.id === current?.id ? tip ?? recommended.metadata.objective : recommended.title}
-                </AppText>
-                <Caption>Explore lesson</Caption>
-              </View>
-              <ChevronRight color={colors.violetText} size={22} />
-            </PressTarget>
-          )}
+          {!different && suggestion}
           {!!recent.length && (
             <View style={ui.group}>
               <SectionHeader title="Recently played" />
@@ -184,7 +199,19 @@ export default function Home() {
             <Button label="Browse learning path" variant="ghost" onPress={() => router.navigate('/learn')} />
           )}
         </Reveal>
-      )} />
+      </View>
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  between: { justifyContent: 'space-between' },
+  shrink: { flexShrink: 1 },
+  summary: { flexShrink: 1, gap: 12 },
+  split: { flexDirection: 'row', gap: 32 },
+  feature: { flex: 3, minWidth: 0 },
+  aside: { flex: 2, minWidth: 0 },
+  widePlay: { alignSelf: 'flex-start', minWidth: 216, paddingHorizontal: 32 },
+  shortcut: { flexGrow: 1, flexBasis: '20%', alignItems: 'center', paddingVertical: 4 },
+  inlineShortcut: { flexBasis: '45%', flexDirection: 'row', gap: 12 },
+});

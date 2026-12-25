@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { AppState, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, {
   cancelAnimation, FadeInDown, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming,
 } from 'react-native-reanimated';
@@ -22,8 +22,29 @@ export function LoadingSkeleton({ label }: { label: string }) {
   const { colors, motion } = useTheme();
   const light = useSharedValue(1);
   useEffect(() => {
-    light.set(motion === 'full' ? withRepeat(withTiming(0.42, { duration: motionTokens.celebration }), -1, true) : 1);
-    return () => cancelAnimation(light);
+    if (motion !== 'full' || AppState.isAvailable === false) {
+      light.set(1);
+      return;
+    }
+    let active = AppState.currentState === 'active';
+    let focused = true;
+    let running = false;
+    const update = () => {
+      if (running === (active && focused)) return;
+      running = active && focused;
+      if (running) light.set(withRepeat(withTiming(0.42, { duration: motionTokens.celebration }), -1, true));
+      else light.set(1);
+    };
+    const state = AppState.addEventListener('change', value => { active = value === 'active'; update(); });
+    const blur = AppState.addEventListener('blur', () => { focused = false; update(); });
+    const focus = AppState.addEventListener('focus', () => { focused = true; update(); });
+    update();
+    return () => {
+      state.remove();
+      blur.remove();
+      focus.remove();
+      cancelAnimation(light);
+    };
   }, [light, motion]);
   const pulse = useAnimatedStyle(() => ({ opacity: light.get() }));
   return (

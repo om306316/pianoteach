@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audio } from '../modules/keyflow-audio';
-import { noteName, type PracticeSession, type Song } from '@/contracts';
+import { looks, noteName, type PracticeSession, type Song } from '@/contracts';
 import { AppText, Button, useTheme } from '@/design';
 import { usbTools } from '@/dev/diagnostics';
 import { Controls, visibleRange, type ControlPage, type Display } from '@/practice/Controls';
@@ -14,11 +14,13 @@ import { Results } from '@/practice/Results';
 import { lessonOptions, newRun, type PlayOptions, type Run } from '@/practice/session';
 import { PracticeTransport } from '@/practice/transport';
 import { usePractice } from '@/practice/usePractice';
-import { useDevice, useStudio } from '@/runtime';
+import { studio, useDevice, useStudio } from '@/runtime';
 import { attempts, measureLabel } from '@/screens/model';
 import { usePath } from '@/screens/pieces';
 import { back, Caption, ErrorNotice, Heading, messageOf, Page, ui, useAction } from '@/screens/ui';
 import { PracticeStage } from '@/visuals';
+import { VisualizerPreview } from '@/visuals/VisualizerPreview';
+import { concertSettings } from '@/visuals/scene';
 
 const checks = usbTools?.studies ?? [];
 
@@ -38,8 +40,8 @@ function KeepAwake() {
   return null;
 }
 
-function PlayingField({ song, transport, run, display, onOctave }: Attempt & {
-  song: Song; display: Display; onOctave: (low: number) => void;
+function PlayingField({ song, transport, run, display, onOctave, finishing }: Attempt & {
+  song: Song; display: Display; onOctave: (low: number) => void; finishing: boolean;
 }) {
   const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
   const source = useStudio(s => s.preferences.source);
@@ -61,10 +63,34 @@ function PlayingField({ song, transport, run, display, onOctave }: Attempt & {
       <PracticeStage
         song={song} events={transport.lesson.events} snapshot={frame} range={range}
         view={display.view} labels={display.labels} feedback={transport.feedback}
+        transport={transport} visualizer={display.visualizer} finishing={finishing}
+        onOctave={display.range === 'window' ? onOctave : undefined}
         onKey={!demo && source === 'touch' ? transport.touch : undefined}
       />
     </View>
   );
+}
+
+function useFinalImpact(transport: PracticeTransport, display: Display, finished: boolean) {
+  const { motion, name } = useTheme();
+  const settings = concertSettings(display.visualizer, motion, name);
+  const [ended, setEnded] = useState(false);
+  // Saving and detaching the input happen at completion. Only the original surface lingers.
+  let remaining = 0;
+  if (finished && !ended && settings?.intensity && looks[settings.preset].effect !== 'none' &&
+    (display.view === 'tiles' || display.view === 'both')) {
+    const last = transport.decisionsSince(0).at(-1);
+    if (last?.kind === 'accepted') {
+      const age = Math.max(0, transport.snapshot().clockMs - last.clockMs);
+      remaining = Math.min(1500, settings.dissolveMs + 450) - age;
+    }
+  }
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const timer = setTimeout(() => setEnded(true), remaining);
+    return () => clearTimeout(timer);
+  }, [remaining]);
+  return remaining > 0;
 }
 
 function Player({ song, run, transport, replace, display: previousDisplay }: Attempt & {
@@ -74,11 +100,12 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   const { source } = preferences;
   const { colors } = useTheme();
   const focused = useIsFocused();
-  const [display, setDisplay] = useState<Display>(previousDisplay ?? {
+  const [currentDisplay, setDisplay] = useState<Display>(previousDisplay ?? {
     labels: 'octaves', range: 'fit', low: 48, layout: 'auto', view: run.view ?? preferences.style,
     sound: run.options.mode === 'demo' && preferences.sound === 'external' ? 'app' : preferences.sound,
     metronome: preferences.metronome,
   });
+  const display = { ...currentDisplay, visualizer: preferences.visualizer };
   const [controls, setControls] = useState<ControlPage | null>(null);
   const diagnostic = checks.some(check => check.song === song);
   const session = usePractice(song, run, transport, source, !diagnostic);
@@ -88,7 +115,8 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   }, [diagnostic, focused, song, source, transport]);
   const action = useAction();
   const { active, finished, busy, pause, leave } = session;
-  const restart = async (options: PlayOptions, settings = display) => {
+  const finishing = useFinalImpact(transport, display, finished && focused);
+  const restart = async (options: PlayOptions, settings: Display = display) => {
     const next = prepare(song, { id: randomUUID(), options: { ...options, startIndex: 0 } });
     if (!await pause()) throw new Error('Save the current run before starting again.');
     replace({ ...next, display: settings });
@@ -104,7 +132,7 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
     void pause();
     setControls(page);
   }
-  if (finished) {
+  if (finished && !finishing) {
     return (
       <Results
         song={song} run={run} snapshot={transport.snapshot()} diagnostic={diagnostic}
@@ -117,15 +145,21 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
     );
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} pointerEvents={finishing ? 'none' : 'auto'}
+      importantForAccessibility={finishing ? 'no-hide-descendants' : 'auto'}>
       {focused && <KeepAwake />}
       <MusicStand
         song={song} options={run.options} display={display} mic={source === 'microphone'}
-        playLabel={active ? 'Pause' : run.checkpoint || transport.phase() === 'PAUSED' ? 'Resume' : 'Play'}
+        playLabel={active || finishing ? 'Pause' : run.checkpoint || transport.phase() === 'PAUSED' ? 'Resume' : 'Play'}
         busy={busy || action.busy} onBack={leave}
         onPlay={() => active ? pause() : session.play(display.sound, display.metronome)}
         onRestart={() => action.run(() => restart(run.options))}
         onView={view => setDisplay({ ...display, view })}
+        onVisualizerModeChange={mode => {
+          if (mode !== display.visualizer.mode) {
+            void action.run(() => studio.preferences({ visualizer: { ...display.visualizer, mode } }));
+          }
+        }}
         onMetronome={metronome => {
           transport.setClick(metronome);
           setDisplay({ ...display, metronome });
@@ -135,16 +169,20 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
       {(session.error || action.error || retrySave) && (
         <ScrollView style={{ flexGrow: 0, maxHeight: '25%' }}>{problem}{retrySave}</ScrollView>
       )}
-      <PlayingField song={song} run={run} transport={transport} display={display}
+      <PlayingField song={song} run={run} transport={transport} display={display} finishing={finishing}
         onOctave={low => setDisplay({ ...display, low })} />
       {controls && (
         <Controls page={controls} initial={run.options} display={display} song={song} mic={source === 'microphone'}
+          renderPreview={settings => <VisualizerPreview settings={settings} />}
           onClose={() => setControls(null)}
           onInput={() => {
             setControls(null);
             router.push('/devices');
           }}
           onApply={async (settings, options) => {
+            if (settings.visualizer && settings.visualizer !== display.visualizer) {
+              await studio.preferences({ visualizer: settings.visualizer });
+            }
             if (options) await restart(options, settings);
             else setDisplay(settings);
             setControls(null);

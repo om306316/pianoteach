@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  metricsSchema, noteName, songSchema, type PedalEvent, type PianoNoteEvent, type Song, type SongNote,
+  metricsSchema, noteName, songSchema, type Lesson, type LessonDecision, type PedalEvent, type PianoNoteEvent,
+  type Song, type SongNote,
 } from '../contracts';
 import { createLesson } from './lesson';
 import { validationSong } from './validation';
@@ -39,6 +40,24 @@ function pedal(down: boolean, timestampMs: number, channel = 0): PedalEvent {
 
 const phrase = song([note(60, 0), note(62, 1), note(64, 2), note(67, 3)]);
 const triad = song([note(60, 0), note(64, 0), note(67, 0), note(69, 1)]);
+
+test('observing decisions never changes grades, snapshots or clocks, and Demo never emits them', () => {
+  const trace = (lesson: Lesson) => [
+    lesson.start(100), lesson.input(on(61, 110)), lesson.input(off(61, 120)),
+    lesson.input(on(60, 150)), lesson.input(on(64, 155)), lesson.input(on(67, 160)),
+    lesson.input(pedal(true, 170)), lesson.input(off(60, 180)), lesson.input(on(60, 200)),
+    lesson.input(pedal(false, 220)), lesson.tick(1200), lesson.pause(1250), lesson.resume(5000),
+    lesson.input(on(69, 5050)), lesson.tick(10_000),
+  ];
+  for (const mode of ['wait', 'continuous', 'demo'] as const) {
+    for (const strictHold of [false, true]) {
+      const options = { mode, strictHold, loop: true, countInBeats: 0 };
+      const outbox: LessonDecision[] = [];
+      assert.deepEqual(trace(createLesson(triad, options, outbox)), trace(createLesson(triad, options)));
+      assert.equal(outbox.length === 0, mode === 'demo');
+    }
+  }
+});
 
 test('KeyFlow MIDI Validation: an early wrong D4 must be released and struck again at its own gate', () => {
   const lesson = createLesson(songSchema.parse(validationSong()), { countInBeats: 0 });
@@ -167,7 +186,8 @@ test('chord members must still sound, arrive in either order and fit the inclusi
 });
 
 test('a late G4 starts a new attempt; simultaneous fresh C4/E4/G4 attacks finish the retry', () => {
-  const lesson = createLesson(triad, { countInBeats: 0, chordWindowMs: 200 });
+  const outbox: LessonDecision[] = [];
+  const lesson = createLesson(triad, { countInBeats: 0, chordWindowMs: 200 }, outbox);
   lesson.start(0);
   lesson.input(on(60, 0));
   const partial = lesson.input(on(64, 0));
@@ -190,6 +210,7 @@ test('a late G4 starts a new attempt; simultaneous fresh C4/E4/G4 attacks finish
   assert.equal(chord.index, 1);
   assert.deepEqual(chord.metrics.chords, { attempts: 2, correct: 1 });
   assert.equal(chord.metrics.correct, 3);
+  assert.deepEqual(outbox.map(d => d.kind === 'muted' ? d.reason : d.kind), ['extra', 'timeout', 'accepted']);
 });
 
 test('a delayed MIDI batch must still fit the chord window, even when the last packet is out of order', () => {
@@ -308,6 +329,35 @@ test('re-striking a sustained key before the hold is proven does not create a fa
   assert.equal(lesson.snapshot().metrics.earlyReleases, 0);
 });
 
+test('Wait reports the proven strikes, not dropped members, a pedal re-strike or the last MIDI velocity', () => {
+  const outbox: LessonDecision[] = [];
+  const lesson = createLesson(triad, {
+    countInBeats: 0, strictHold: true, tolerateOctave: true, penalizeExtras: false,
+  }, outbox);
+  lesson.start(0);
+  lesson.input(on(67, 100, 1));
+  lesson.input(off(67, 110));
+  lesson.input(on(72, 120, 127));
+  lesson.input(on(67, 130, 42));
+  lesson.input(on(64, 140, 11));
+  lesson.input(pedal(true, 160));
+  lesson.input(off(72, 170));
+  lesson.input(on(72, 320, 3));
+  assert.equal(lesson.tick(1140).holdProgress, 1);
+  assert.equal(outbox.length, 0);
+  assert.equal(lesson.tick(1204).beat, 1);
+  lesson.tick(5000);
+  assert.equal(outbox.length, 1);
+  const [decision] = outbox;
+  assert.ok(decision.kind === 'accepted');
+  assert.equal(decision.event, lesson.events[0]);
+  assert.equal(decision.beat, 0);
+  assert.equal(decision.clockMs, 1204);
+  assert.deepEqual(decision.hits.map(h => [h.note.midiNote, h.actual, h.velocity, h.source, h.attackMs]), [
+    [60, 72, 127, 'midi', 120], [64, 64, 11, 'midi', 140], [67, 67, 42, 'midi', 130],
+  ]);
+});
+
 test('strict chord releases are measured independently across a tempo change', () => {
   const score = song([note(60, 0, 2), note(64, 0), note(67, 2)], {
     tempoChanges: [{ startBeat: 1, tempo: 120 }],
@@ -329,7 +379,8 @@ test('a render tick is not a native release watermark, even at the final strict 
   const score = song([note(60, 0)]);
   for (const mode of ['wait', 'continuous'] as const) {
     for (const source of ['midi', 'microphone'] as const) {
-      const lesson = createLesson(score, { strictHold: true, countInBeats: 0, mode });
+      const outbox: LessonDecision[] = [];
+      const lesson = createLesson(score, { strictHold: true, countInBeats: 0, mode }, outbox);
       lesson.start(2000);
       lesson.input({ ...on(60, 2000), source });
       const due = lesson.tick(3008);
@@ -345,6 +396,9 @@ test('a render tick is not a native release watermark, even at the final strict 
       assert.equal(short.metrics.observations?.shortfallMs, 40);
       assert.equal(short.phase, mode === 'wait' ? 'RETRY' : 'COMPLETED');
       assert.deepEqual(lesson.input(release), short);
+      assert.deepEqual(outbox, [{
+        kind: 'muted', reason: 'short', actual: 60, event: lesson.events[0], iteration: 1, clockMs: 3008,
+      }]);
     }
   }
 });
@@ -520,6 +574,51 @@ test('Continuous accepts calibrated edges, reflects level and tempo, and catches
   assert.equal(b.input(on(60, 100)).metrics.correct, 1);
 });
 
+test('timed decisions capture the calibrated count-in and the musical beat before a loop wraps', () => {
+  const score = song([note(60, 0), note(62, 1)], { tempoChanges: [{ startBeat: 1, tempo: 120 }] });
+  const outbox: LessonDecision[] = [];
+  const entry = createLesson(score, {
+    mode: 'continuous', startIndex: 1, countInBeats: 2, latencyMs: -150,
+  }, outbox);
+  entry.start(0);
+  const early = entry.input(on(62, 850));
+  assert.equal(early.phase, 'COUNTDOWN');
+  assert.ok(outbox[0].kind === 'accepted');
+  assert.equal(outbox[0].beat, early.beat);
+  assert.equal(outbox[0].beat, 0.7);
+
+  const loop = createLesson(song([note(60, 0)]), {
+    mode: 'continuous', loop: true, strictHold: true, countInBeats: 0,
+  }, outbox);
+  loop.start(5000);
+  loop.input(on(60, 5000));
+  assert.equal(loop.tick(6064).iteration, 2);
+  assert.ok(outbox[1].kind === 'accepted');
+  assert.equal(outbox[1].iteration, 1);
+  assert.equal(outbox[1].beat, 1);
+});
+
+test('Continuous reports only missing chord members and late evidence, never partial credit as acceptance', () => {
+  for (const strictHold of [false, true]) {
+    const outbox: LessonDecision[] = [];
+    const lesson = createLesson(triad, {
+      mode: 'continuous', countInBeats: 0, chordWindowMs: 500, strictHold,
+    }, outbox);
+    lesson.start(0);
+    lesson.input(on(60, 0));
+    lesson.tick(300);
+    lesson.input(on(64, 330));
+    const { metrics } = lesson.tick(1064);
+    assert.equal(metrics.correct, 1);
+    assert.equal(metrics.missed, 2);
+    const event = lesson.events[0];
+    assert.deepEqual(outbox, [
+      { kind: 'missed', iteration: 1, clockMs: 300, event, missing: event.notes.slice(1) },
+      { kind: 'muted', iteration: 1, clockMs: 330, event, reason: 'late', actual: 64 },
+    ]);
+  }
+});
+
 test('Continuous grades a sustained bass independently of later melody notes', () => {
   const score = song([note(48, 0, 3), note(64, 1), note(65, 2)]);
   const lesson = createLesson(score, { countInBeats: 0, mode: 'continuous', strictHold: true });
@@ -587,7 +686,8 @@ test('strict Continuous: pausing the final hold restores the last attack on live
 test('strict Continuous retries from the earliest interrupted hold without double credit for overlapping notes', () => {
   const score = song([note(48, 0, 3), note(60, 0), note(62, 1), note(64, 2)]);
   const options = { countInBeats: 0, mode: 'continuous', strictHold: true } as const;
-  const lesson = createLesson(score, options);
+  const outbox: LessonDecision[] = [];
+  const lesson = createLesson(score, options, outbox);
   lesson.start(0);
   lesson.input(on(48, 0));
   lesson.input(on(60, 0));
@@ -597,7 +697,8 @@ test('strict Continuous retries from the earliest interrupted hold without doubl
   lesson.input(on(64, 2000));
   const interrupted = lesson.pause(2100);
   assert.equal(interrupted.index, 0);
-  const replay = createLesson(score, { ...options, startIndex: interrupted.index, previous: interrupted });
+  assert.equal(outbox.length, 0);
+  const replay = createLesson(score, { ...options, startIndex: interrupted.index, previous: interrupted }, outbox);
   replay.start(5000);
   replay.input(on(48, 5000));
   replay.input(on(60, 5000));
@@ -610,6 +711,9 @@ test('strict Continuous retries from the earliest interrupted hold without doubl
   assert.deepEqual(done.metrics.right, { attempts: 3, correct: 3 });
   assert.deepEqual(done.metrics.timing, { attempts: 4, correct: 4 });
   assert.equal(done.metrics.missed, 0);
+  assert.deepEqual(outbox.map(d => d.kind === 'accepted' && [d.event, d.clockMs, d.hits.map(h => h.actual)]), [
+    [replay.events[0], 8200, [48, 60]], [replay.events[1], 8200, [62]], [replay.events[2], 8200, [64]],
+  ]);
 });
 
 test('a late continuous attack informs timing without granting credit or charging a second error', () => {
@@ -658,9 +762,10 @@ test('filters sort and collapse unisons, respect note then track hand, melody, p
 });
 
 test('looping through a stalled tick is equivalent to repeated ticks and retains bounded history', () => {
-  const continuous = () => createLesson(triad, { mode: 'continuous', loop: true, countInBeats: 0 });
-  const sparse = continuous();
-  const dense = continuous();
+  const options = { mode: 'continuous', loop: true, countInBeats: 0 } as const;
+  const outbox: LessonDecision[] = [];
+  const sparse = createLesson(triad, options, outbox);
+  const dense = createLesson(triad, options);
   sparse.start(0);
   dense.start(0);
   for (let t = 100; t <= 120_300; t += 100) dense.tick(t);
@@ -670,4 +775,7 @@ test('looping through a stalled tick is equivalent to repeated ticks and retains
   assert.equal(caughtUp.metrics.missed, 243);
   assert.equal(caughtUp.metrics.chords.attempts, 61);
   assert.equal(caughtUp.iteration, 61);
+  assert.deepEqual(outbox.map(d => [d.kind, d.iteration, d.kind === 'missedPasses' ? d.count : d.event.id]), [
+    ['missed', 1, '60-0'], ['missed', 1, '69-1'], ['missedPasses', 2, 59], ['missed', 61, '60-0'],
+  ]);
 });

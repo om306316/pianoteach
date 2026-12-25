@@ -1,19 +1,26 @@
 import { Clock3 } from 'lucide-react-native';
 import { ActivityIndicator, View, useWindowDimensions } from 'react-native';
-import { AppText, useTheme } from '../design';
+import Animated, { StretchInX } from 'react-native-reanimated';
+import { AppText, motionTokens, useTheme } from '../design';
 import { Caption, Meter, ui } from '../screens/ui';
 
 const steps = ['Choose', 'Prepare', 'Review', 'Save'] as const;
 
 export function ImportSteps({ current }: { current: typeof steps[number] }) {
-  const { colors } = useTheme();
+  const { colors, motion } = useTheme();
   const { fontScale } = useWindowDimensions();
   const position = steps.indexOf(current);
   return (
-    <View accessible accessibilityLabel={`Import step ${position + 1} of ${steps.length}: ${current}`} style={ui.wrap}>
+    <View accessible accessibilityLabel={`Import step ${position + 1} of ${steps.length}: ${current}`}
+      accessibilityLiveRegion="polite" style={ui.wrap}>
       {steps.map((step, i) => (
         <View key={step} style={[ui.label, { flexGrow: 1, flexBasis: 56 * fontScale }]}>
-          <View style={{ height: 4, borderRadius: 2, backgroundColor: i <= position ? colors.teal : colors.divider }} />
+          <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.divider }}>
+            {i <= position && (
+              <Animated.View entering={i === position && motion === 'full' ? StretchInX.duration(motionTokens.normal) : undefined}
+                style={{ height: 4, borderRadius: 2, transformOrigin: 'left', backgroundColor: colors.teal }} />
+            )}
+          </View>
           <AppText variant="meta" color={i === position ? colors.tealSoft : colors.secondary}>{step}</AppText>
         </View>
       ))}
@@ -33,7 +40,7 @@ export function Processing({ stage, progress }: {
       </View>
       {progress && (
         <>
-          <Meter label={progress.label} value={progress.completed / progress.total} />
+          <Meter animated label={progress.label} value={progress.completed / progress.total} />
           <Caption>{progress.completed} of {progress.total} {progress.label}</Caption>
         </>
       )}

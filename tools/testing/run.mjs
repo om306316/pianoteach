@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { globSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { machine, release } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { gallery } from '../android/visual-evidence.mjs';
 import { hostedReleaseJob, invalidEvidence, jestResults, pythonResults, resultLines } from './checks.mjs';
 import { assemble, externalRecords, markdown } from './report.mjs';
 
@@ -123,6 +124,7 @@ export function androidRun(apkLog, deviceLog, startedAt, env = process.env) {
     deployRequested: true, deployed: !!serial, requireAndroid: true,
     requireTablet: env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted',
     requireOffline: hostedReleaseJob(env),
+    requireVisuals: hostedReleaseJob(env) && env.KEYFLOW_HOSTED_VISUALS === '1',
     results: [
       ...resultLines(apkLog).map(row => ({ ...row, source: 'apk', log: 'logs/apk.log' })),
       ...rows.map(row => ({ ...row, source: row.category === 'Android UI' ? 'flows' : 'deploy',
@@ -248,6 +250,7 @@ export function assembleFiles(run, directory = output) {
   const external = [];
   const patterns = ['logs/**/*', 'screenshots/**/*', 'performance/**/*', 'coverage/coverage-summary.json',
     'coverage/lcov-report/index.html', 'coverage/lcov.info'];
+  if (run.requireVisuals) patterns.push(`${gallery}/**/*`);
   for (const path of globSync(patterns, { cwd: directory }).sort()) {
     const file = join(directory, path);
     if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;

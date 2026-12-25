@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { preferencesSchema } from '../contracts';
+import { preferencesSchema, selectLook } from '../contracts';
 import { MAX_BACKUP_BYTES, type Backup } from './backup';
 import { checkpoint, database, song } from './fixtures';
 import { migrations } from './sqlite';
@@ -42,6 +42,29 @@ test('failed upgrades roll back DDL and version; future versions are not reset',
   db.exec('PRAGMA user_version = 100;');
   await assert.rejects(openTestRepository(db), /Unsupported/);
   assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 100);
+});
+
+test('legacy backups start in Learn and custom Concert settings survive local reopen and restore without grading', async t => {
+  const db = database(t);
+  const repo = await openTestRepository(db, ['lesson']);
+  await repo.saveSession(checkpoint());
+  const before = await repo.load();
+  const visualizer = { ...selectLook('golden', 'low'), particles: 35, lighting: false, dissolveMs: 700 };
+  await repo.savePreferences({ ...before.preferences, visualizer });
+  const reopened = await openTestRepository(db, ['lesson']);
+  assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
+  const saved: Backup = JSON.parse(await reopened.backup());
+  await reopened.restore(JSON.stringify(saved, (key, value) => key === 'visualizer' ? undefined : value));
+  const legacy = await reopened.load();
+  assert.equal(legacy.preferences.visualizer.mode, 'learn');
+  assert.equal(legacy.preferences.visualizer.preset, 'stardust');
+  assert.equal(legacy.preferences.visualizer.background, 'ember');
+  assert.deepEqual(legacy.sessions, before.sessions);
+  await reopened.restore(JSON.stringify(saved));
+  assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
+  saved.preferences.visualizer.particles = 101;
+  await assert.rejects(reopened.restore(JSON.stringify(saved)), /backup/i);
+  assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
 });
 
 test('local song edits preserve review history, favorites and cascade only on local deletion', async t => {

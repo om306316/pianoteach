@@ -6,7 +6,22 @@ export const RoundedRect = 'SkRoundedRect';
 export const Circle = 'SkCircle';
 export const Path = 'SkPath';
 export const LinearGradient = 'SkGradient';
+export const RadialGradient = 'SkRadialGradient';
+export const Points = 'SkPoints';
+export const Picture = 'SkPicture';
+export const Oval = 'SkOval';
+export const Line = 'SkLine';
 export const Text = 'SkText';
+
+// React tests inspect picture placement, not the GPU. The SkSL test uses real CanvasKit.
+export const Skia = { RuntimeEffect: { Make: () => null } };
+export function createPicture(record: unknown) {
+  return { record };
+}
+
+export function select<T extends object, K extends keyof T>(data: { get(): T }, key: K) {
+  return { get: () => data.get()[key] };
+}
 
 export function matchFont({ fontSize }: { fontSize: number }) {
   return {

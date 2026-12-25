@@ -1,14 +1,15 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { PanResponder, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
-import type { LessonEvent, LessonSnapshot, Preferences, Song, SongNote } from '../contracts';
+import type { LessonEvent, LessonSnapshot, Preferences, Song, SongNote, VisualizerPreferences } from '../contracts';
 import { noteName } from '../contracts/music';
 import { AppText, useTheme } from '../design';
-import type { PracticeFeedback } from '../practice/transport';
+import type { PracticeFeedback, PracticeTransport } from '../practice/transport';
 import { Keyboard } from './Keyboard';
 import { ScorePane } from './ScoreView';
 import { Tiles } from './Tiles';
 import { fitRange, pianoGeometry, stageLayout, type KeyLabels, type OnKey, type PianoRange } from './piano';
+import { concertSettings } from './scene';
 import { makeTimeline } from './timeline';
 import { usePlayhead } from './usePlayhead';
 import { useStrike } from './useStrike';
@@ -18,8 +19,13 @@ export interface PracticeStageProps {
   events: readonly LessonEvent[];
   snapshot: LessonSnapshot;
   feedback?: PracticeFeedback;
+  transport?: PracticeTransport;
+  visualizer?: VisualizerPreferences;
+  finishing?: boolean;
+  embeddedPreview?: boolean;
   view: Preferences['style'];
   range?: PianoRange;
+  onOctave?: (low: number) => void;
   labels?: KeyLabels;
   onKey?: OnKey;
   active?: readonly number[];
@@ -52,9 +58,10 @@ function prompt(snapshot: LessonSnapshot, targets: readonly SongNote[], low: num
 }
 
 export function PracticeStage({
-  song, events, snapshot, feedback, view, range, labels = 'octaves', onKey, active = [],
+  song, events, snapshot, feedback, transport, visualizer, finishing = false,
+  view, range, onOctave, labels = 'octaves', onKey, active = [], embeddedPreview,
 }: PracticeStageProps) {
-  const { colors, motion, type } = useTheme();
+  const { colors, motion, type, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [field, setField] = useState({ width: 0, height: 0 });
   const layout = stageLayout(view, field.width, field.height);
@@ -70,11 +77,22 @@ export function PracticeStage({
     [first, last, keyboard.width, keyboard.height],
   );
   const { low, high } = geometry;
-  const playhead = usePlayhead(snapshot, view === 'keyboard' ? 'low' : motion);
+  const pan = useMemo(() => onOctave && PanResponder.create({
+    onMoveShouldSetPanResponder: (_, { dx, dy }) => Math.abs(dx) > 16 && Math.abs(dx) > 2 * Math.abs(dy),
+    onPanResponderRelease: (_, { dx }) => {
+      if (Math.abs(dx) < 36) return;
+      const next = Math.min(108, Math.max(0, low - Math.sign(dx) * 12));
+      if (next !== low) onOctave(next);
+    },
+  }).panHandlers, [low, onOctave]);
+  const settings = concertSettings(visualizer, motion, name);
+  const { playhead, scene } = usePlayhead(
+    snapshot, view === 'keyboard' ? 'low' : motion, timeline, geometry, tiles?.height ?? 0, settings, transport, finishing,
+  );
   const { phase, current, held, wrong, matched, holdProgress } = snapshot;
   const stopped = phase === 'PAUSED' || phase === 'COMPLETED';
   const waiting = !snapshot.moving && !stopped;
-  const strike = useStrike(stopped ? undefined : feedback);
+  const strike = useStrike(stopped && !finishing ? undefined : feedback);
   const holding = !stopped && phase !== 'CORRECT' && holdProgress !== undefined;
   const fraction = holding ? Math.max(0, Math.min(1, holdProgress)) : 0;
   const sustain = useSharedValue(0);
@@ -95,7 +113,7 @@ export function PracticeStage({
   const hasSpace = field.width > 0 && field.height > 0;
   return (
     <View style={[styles.stage, { backgroundColor: colors.bg }]}>
-      <View style={[styles.cue, { backgroundColor: colors.surface, minHeight: cueHeight }]}>
+      {!embeddedPreview && <View {...pan} style={[styles.cue, { backgroundColor: colors.surface, minHeight: cueHeight }]}>
         <View style={[styles.signal, { backgroundColor: ink }]} />
         <AppText
           variant={variant}
@@ -118,7 +136,7 @@ export function PracticeStage({
             style={[styles.hold, { backgroundColor: colors.blue, width: `${fraction * 100}%` }]}
           />
         )}
-      </View>
+      </View>}
       <View
         testID="practice-stage"
         style={styles.stage}
@@ -132,12 +150,12 @@ export function PracticeStage({
             />
           </View>
         )}
-        {hasSpace && tiles && phase !== 'COMPLETED' && (
-          <View testID="tile-runway" accessible accessibilityLabel="Falling notes" style={[styles.panel, tiles]}>
+        {hasSpace && tiles && (phase !== 'COMPLETED' || finishing) && (
+          <View {...pan} testID="tile-runway" accessible accessibilityLabel="Falling notes" style={[styles.panel, tiles]}>
             <Tiles
               geometry={geometry} timeline={timeline} height={tiles.height}
               startBeat={Math.floor(snapshot.beat)} playhead={playhead}
-              current={target} waiting={waiting} matched={matched} strike={strike}
+              current={target} waiting={waiting} matched={matched} strike={strike} scene={scene}
               sustain={holding && matched.length ? sustain : undefined}
             />
           </View>
@@ -157,7 +175,7 @@ export function PracticeStage({
               geometry={geometry} labels={labels} targets={targets} waiting={waiting}
               active={stopped ? [] : [...held, ...active]}
               matched={stopped ? [] : matched} wrong={stopped ? [] : wrong}
-              strike={strike}
+              strike={strike} scene={scene}
               onKey={stopped ? undefined : onKey}
             />
           </View>

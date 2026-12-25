@@ -1,0 +1,482 @@
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
+import { crc32, deflateSync } from 'node:zlib';
+import { adbPath, applicationId, findTestEmulator, requireReleaseContext } from './emulator.mjs';
+
+export const gallery = 'keyflow-premium-redesign';
+export const stills = {
+  'A-home': '01-home', 'A-learn': '02-learning-path', 'D-library': '03-library', 'B-details': '04-details',
+  'E-instruments': '05-instruments', 'D-import-center': '06-import', 'E-target-C4': '07-portrait',
+  'T-practice': '08-landscape', 'V-learn': '09-learn', 'V-concert': '10-concert',
+  'V-stardust': '11-stardust', 'V-golden': '12-golden', 'V-crystal': '13-crystal',
+  'E-complete': '14-completion', 'T-progress': '15-progress', 'T-midi-lab': '16-midi-lab',
+};
+export const recordings = {
+  '01-falling-notes': 'Learn · Play through count-in to C4',
+  '02-wait-for-me': 'Stardust · Play, count-in, wrong D4, C4 D4 E4 G4 through completion',
+  '03-stardust': 'Stardust · C4 accepted',
+  '04-golden-shatter': 'Golden Shatter · D4 accepted',
+  '05-chord': 'Stardust · Fake MIDI C4 E4 G4 strict hold after timeout',
+  '06-held-note': 'Stardust · Fake MIDI C4 two-beat strict hold',
+  '07-background': 'Stardust · waiting for C4 without input',
+  '08-learn-concert': 'Live Learn to Concert at the same C4 gate',
+  '09-crystal': 'Crystal · E4 accepted',
+  '10-plasma': 'Plasma · C4 accepted',
+  '11-ember': 'Ember · D4 accepted',
+  '12-fluid': 'Fluid · E4 accepted',
+};
+export const galleryFiles = [
+  'debug.json', 'release.json',
+  ...Object.values(stills).map(name => `screenshots/${name}.png`),
+  ...Object.keys(recordings).map(name => `recordings/${name}.apng`),
+].map(file => `test-results/${gallery}/${file}`);
+const destination = join('test-results', gallery);
+const execute = promisify(execFile);
+const limit = { timeout: 12000, maxBuffer: 16 * 1024 * 1024 };
+const ms = value => Math.round(value * 10) / 10;
+const activity = /^app\.keyflow\.piano\/(?:app\.keyflow\.piano)?\.MainActivity$/;
+const decoration = /^(?:StatusBar|NavigationBar\d*|Taskbar|ScreenDecor(?:Hwc)?Overlay(?:Top|Bottom|Left|Right)?)$/;
+
+// Never use the launch-time null-window fallback for media, or accept an unobtrusive
+// non-focusable overlay simply because MainActivity still owns input.
+function blocker(dump, uid) {
+  if (!/^\d+$/.test(uid) || /\b(?:isKeyguardShowing|mShowingLockscreen)=true\b/.test(dump)) return 'owner or lock';
+  const single = field => {
+    const lines = dump.split(/\r?\n/).map(line => line.trim()).filter(line => line.startsWith(field));
+    return lines.length === 1 ? lines[0].slice(field.length) : '';
+  };
+  const focus = /^Window\{(\S+) u0 ([^}]+)\}$/.exec(single('mCurrentFocus='));
+  const active = /^ActivityRecord\{(\S+) u0 (\S+) t\d+(?: (?:d0|displayId=0|rootTaskId=\d+|state=RESUMED))*\}(?: displayId=0)?$/
+    .exec(single('mFocusedApp='));
+  if (!focus) return 'missing or ambiguous window focus';
+  if (!active || !activity.test(active[2])) return 'missing or ambiguous activity focus';
+  let found = false;
+  for (const block of dump.split(/^\s*Window #\d+ /m).slice(1)) {
+    if (!/\bisVisible=true\b/.test(block)) {
+      if (/\bmHasSurface=true\b/.test(block) && !/\bisVisible=false\b/.test(block)) return 'unknown visibility';
+      continue;
+    }
+    const window = /^Window\{(\S+) u0 ([^\n}]+)\}/.exec(block);
+    if (!window) return 'unknown visible window';
+    const owner = /\bmOwnerUid=(\d+)\b/.exec(block)?.[1];
+    const pkg = /\bpackage=([\w.]+)/.exec(block)?.[1];
+    if (decoration.test(window[2]) && ['android', 'com.android.systemui', 'com.android.launcher3'].includes(pkg)) continue;
+    if (owner !== uid || pkg !== applicationId) return 'foreign visible surface';
+    // RN Modal can own a separate APPLICATION window. Check its ActivityRecord
+    // token as well as its package and UID; a dialog-shaped overlay is not enough.
+    const modal = /\bty=(?:APPLICATION|APPLICATION_ATTACHED_DIALOG)\b/.test(block) &&
+      ['mActivityRecord', 'mToken'].some(key => block.includes(`${key}=ActivityRecord{${active[1]} u0 ${active[2]} `));
+    if ((!activity.test(window[2]) && !modal) || /\bty=APPLICATION_OVERLAY\b/.test(block)) return 'unverified app surface';
+    if (focus[1] === window[1] && focus[2] === window[2] && /\bmHasSurface=true\b/.test(block)) found = true;
+  }
+  return found ? null : 'focused surface not visible';
+}
+
+export function captureReady(dump, uid) {
+  return blocker(dump, uid) === null;
+}
+
+export function readPixels(buffer) {
+  assert(buffer.length >= 16, 'Incomplete Android screen buffer');
+  const width = buffer.readUInt32LE(0), height = buffer.readUInt32LE(4);
+  const format = buffer.readUInt32LE(8);
+  assert(width && height && width * height <= 3_000_000 && [1, 2].includes(format),
+    'Expected an RGBA/RGBX KeyFlow_Test display');
+  const head = buffer.length - width * height * 4;
+  assert(head === 16 || head === 12, 'Wrong Android screen buffer length');
+  const pixels = buffer.subarray(head);
+  if (format === 2) for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255;
+  return { width, height, pixels };
+}
+
+// Losslessly encapsulate real screencaps, preserving irregular sample timing. No
+// frame interpolation, compositing, screenrecord display stream or external codec.
+function chunk(type, ...payload) {
+  const bytes = Buffer.concat([Buffer.from(type), ...payload]);
+  const header = Buffer.alloc(4), checksum = Buffer.alloc(4);
+  header.writeUInt32BE(bytes.length - 4);
+  checksum.writeUInt32BE(crc32(bytes));
+  return Buffer.concat([header, bytes, checksum]);
+}
+
+function compress({ width, height, pixels }) {
+  const stride = 4 * width;
+  const data = Buffer.allocUnsafe((stride + 1) * height);
+  let offset = 0;
+  for (let row = 0; row < height; row++) {
+    data[offset++] = 1; // PNG Sub
+    const start = row * stride;
+    for (let i = 0; i < stride; i++) {
+      data[offset++] = pixels[start + i] - (i >= 4 ? pixels[start + i - 4] : 0);
+    }
+  }
+  return deflateSync(data, { level: 4 });
+}
+
+export function encodeFrames(frames, saveFrame) {
+  const { width, height } = frames[0];
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 6;
+  const signature = Buffer.from('89504e470d0a1a0a', 'hex');
+  const ihdr = chunk('IHDR', header), iend = chunk('IEND');
+  const parts = [signature, ihdr];
+  const animated = frames.length > 1;
+  if (animated) {
+    const animation = Buffer.alloc(8);
+    animation.writeUInt32BE(frames.length);
+    parts.push(chunk('acTL', animation));
+  }
+  let sequence = 0;
+  for (const [index, frame] of frames.entries()) {
+    assert(frame.width === width && frame.height === height, 'Display changed during capture');
+    if (animated) {
+      const interval = index + 1 < frames.length ? frames[index + 1].at - frame.at : frame.end - frame.at;
+      assert(interval > 0 && interval < 65536, 'Invalid frame timestamps');
+      const control = Buffer.alloc(26);
+      control.writeUInt32BE(sequence++);
+      control.writeUInt32BE(width, 4);
+      control.writeUInt32BE(height, 8);
+      control.writeUInt16BE(Math.max(1, Math.round(interval)), 20);
+      control.writeUInt16BE(1000, 22);
+      parts.push(chunk('fcTL', control));
+    }
+    const pixels = compress(frame);
+    if (saveFrame) saveFrame(index, Buffer.concat([signature, ihdr, chunk('IDAT', pixels), iend]));
+    if (!index) parts.push(chunk('IDAT', pixels));
+    else {
+      const id = Buffer.alloc(4);
+      id.writeUInt32BE(sequence++);
+      parts.push(chunk('fdAT', id, pixels));
+    }
+  }
+  return Buffer.concat([...parts, iend]);
+}
+
+function changes(base, frame, left, top, right, bottom, step = 2) {
+  let changed = 0, brightened = 0, samples = 0;
+  for (let y = Math.max(0, Math.floor(top)); y < Math.min(base.height, bottom); y += step) {
+    for (let x = Math.max(0, Math.floor(left)); x < Math.min(base.width, right); x += step) {
+      const i = 4 * (base.width * y + x);
+      const r = frame.pixels[i] - base.pixels[i];
+      const g = frame.pixels[i + 1] - base.pixels[i + 1];
+      const b = frame.pixels[i + 2] - base.pixels[i + 2];
+      if (Math.max(Math.abs(r), Math.abs(g), Math.abs(b)) > 24) changed++;
+      if (Math.max(r, g, b) > 45 && Math.max(...frame.pixels.subarray(i, i + 3)) > 150) brightened++;
+      samples++;
+    }
+  }
+  return { fraction: changed / samples, brightened };
+}
+
+export function analyzeFrames(frames, { keys, x, spacing }) {
+  const base = frames[0];
+  const h = keys.bottom - keys.top;
+  let first = -1, peak = -1, highlights = 0;
+  for (const [i, sample] of frames.entries()) {
+    assert(sample.width === base.width && sample.height === base.height, 'Display changed during capture');
+    if (!i) continue;
+    const face = changes(base, sample, x - 0.27 * spacing, keys.top + 0.64 * h, x + 0.27 * spacing, keys.top + 0.86 * h);
+    if (first < 0 && face.fraction > 0.1) first = i;
+    const rail = changes(base, sample, x - spacing, keys.top - 1.75 * spacing, x + spacing, keys.top - 3, 1);
+    if (rail.brightened > highlights) { highlights = rail.brightened; peak = i; }
+  }
+  return { first, peak, highlights };
+}
+
+// The key response is a sampled proxy, not the onset of an individual particle.
+// Both ends include ADB time; a long gap should widen the estimate, not become a fast response.
+export function responseBounds(frames, first, earliest, latest) {
+  if (!frames[first] || first < 1 || !Number.isFinite(earliest + latest) || earliest > latest ||
+    frames[first].end < earliest) return null;
+  return [ms(Math.max(0, frames[first - 1].start - latest)), ms(frames[first].end - earliest)];
+}
+
+export function readCpu(sample) {
+  const [uptime, stat] = sample.split(/\r?\n/);
+  if (!stat?.includes(') ')) return null;
+  const fields = stat.slice(stat.lastIndexOf(') ') + 2).split(/\s+/);
+  const seconds = parseFloat(uptime), ticks = Number(fields[11]) + Number(fields[12]);
+  return Number.isFinite(seconds + ticks) && fields[19] ? { seconds, ticks, start: fields[19] } : null;
+}
+
+export function readPss(meminfo) {
+  const text = /\bTOTAL PSS:\s*(\d+)/.exec(meminfo) ?? /^\s*TOTAL\s+(\d+)\s/m.exec(meminfo);
+  return text ? Number(text[1]) : null;
+}
+
+export function readFrames(dump) {
+  // gfxinfo repeats the process summary for each window. Do not sum those counters.
+  const block = dump.split(/^\s*Total frames rendered:\s*/m)[1];
+  if (!block || !(parseInt(block, 10) > 0)) return null;
+  const value = pattern => {
+    const found = pattern.exec(block);
+    return found ? Number(found[1]) : null;
+  };
+  return {
+    rendered: parseInt(block, 10), janky: value(/^\s*Janky frames:\s*(\d+)/m),
+    p50Ms: value(/50th percentile:\s*(\d+)ms/), p95Ms: value(/95th percentile:\s*(\d+)ms/),
+    p99Ms: value(/99th percentile:\s*(\d+)ms/),
+  };
+}
+
+export function runtimeSignals(log) {
+  return {
+    shaderFallbacks: log.match(/\[KeyFlow\/Impacts\] SkSL unavailable/g)?.length ?? 0,
+    androidRuntimeErrors: log.match(/^[EF]\/AndroidRuntime\s*:/gm)?.length ?? 0,
+    fatalExceptions: log.match(/FATAL EXCEPTION:/g)?.length ?? 0,
+  };
+}
+
+export function requireVisualJob() {
+  requireReleaseContext(process.env);
+  assert(process.env.KEYFLOW_HOSTED_VISUALS === '1' && process.platform === 'linux' && process.arch === 'x64',
+    'Visual QA requires a GitHub-hosted Linux x86_64 runner');
+}
+
+export function hostedVisuals(serial, variant) {
+  assert(['debug', 'release'].includes(variant));
+  const env = process.env;
+  let appUid;
+  let studyPid;
+  function target() {
+    requireVisualJob();
+    assert(serial === 'emulator-5554' && findTestEmulator() === serial, 'Visual QA requires the hosted KeyFlow_Test AVD');
+    assert.equal(shell('getprop ro.product.cpu.abi'), 'x86_64');
+    assert.equal(shell('am get-current-user'), '0');
+    const pkg = shell(`dumpsys package ${applicationId}`);
+    assert(pkg.includes(`Package [${applicationId}]`), 'Missing KeyFlow app');
+    assert.equal(/\bDEBUGGABLE\b/.test(pkg), variant === 'debug');
+    const ids = shell(`cmd package list packages -U --user 0 ${applicationId}`).split(/\r?\n/);
+    const uid = /^package:app\.keyflow\.piano uid:(\d+)$/.exec(ids[0])?.[1];
+    assert(ids.length === 1 && uid && (!appUid || uid === appUid), 'Expected a single unchanged KeyFlow UID');
+    appUid = uid;
+  }
+  function shell(command) {
+    return execFileSync(adbPath, ['-s', serial, 'shell', command], { ...limit, encoding: 'utf8', stdio: 'pipe' }).trim();
+  }
+  target();
+  mkdirSync(join(destination, 'screenshots'), { recursive: true });
+  mkdirSync(join(destination, 'recordings'), { recursive: true });
+  const details = {
+    run: env.GITHUB_RUN_ID, revision: env.GITHUB_SHA, variant, guest: 'KeyFlow_Test x86_64 · SwiftShader',
+    method: 'Foreground-bracketed screencap bursts. APNG delay = capture midpoint spacing; no audio. ' +
+      'Unmodified PNG frames named index-start-end in ms; samples are command brackets in clip-relative ms.',
+    timing: 'Samples bracket capture, not display presentation. Key-face change is not particle onset. ' +
+      'Command bounds include injection; event bounds map native attack time via guest clock queries. ' +
+      'Strict acceptance includes the required hold. Null means not measurable. No physical timing.',
+    quality: 'Default Medium; Concert motion requires manual pixel inspection.',
+    clips: [], workloads: [], runtime: null,
+  };
+  function save() {
+    writeFileSync(join(destination, `${variant}.json`), `${JSON.stringify(details, null, 2)}\n`);
+  }
+  function foreground(retries = 0) {
+    let reason;
+    for (let i = 0; i <= retries; i++) {
+      reason = blocker(shell('dumpsys window'), appUid);
+      if (!reason) return;
+    }
+    throw new Error(`Capture refused: ${reason}`);
+  }
+  function scopedProcess() {
+    target();
+    const pid = shell(`pidof -s ${applicationId}`);
+    assert(/^\d+$/.test(pid) && (!studyPid || pid === studyPid), 'Missing or changed KeyFlow study process');
+    studyPid = pid;
+    return pid;
+  }
+  function sampleRuntime() {
+    // Retain only counts, never raw exception text, logcat or a dump from another PID.
+    try {
+      assert(studyPid);
+      const log = shell(`logcat -d -b main -b crash --pid=${studyPid} --uid=${appUid} ` +
+        `-v tag ReactNativeJS:W ReactNative:W AndroidRuntime:E '*:S'`);
+      assert(!/unknown option|invalid argument|permission denied|usage: logcat/i.test(log));
+      const sample = runtimeSignals(log);
+      // A previous warning may have rolled off the ring. Re-reading isn't another occurrence.
+      for (const key of Object.keys(sample)) sample[key] = Math.max(details.runtime?.[key] ?? 0, sample[key]);
+      details.runtime = sample;
+    } catch {
+      // Never retry with a broader log filter.
+    }
+  }
+  function runtime() {
+    target();
+    sampleRuntime();
+    save();
+    const result = details.runtime;
+    console.log('KEYFLOW_RESULT ' + JSON.stringify({
+      name: `${variant} runtime diagnostics`, category: 'Android UI', input: 'Current KeyFlow study process',
+      method: 'Maximum counts in UID + PID scoped logcat samples. No warning does not establish shader support.',
+      expected: 'Count [KeyFlow/Impacts] SkSL unavailable and AndroidRuntime errors',
+      actual: result ?? 'Scoped log unavailable', status: !result ? 'NOT RUN' :
+        result.androidRuntimeErrors || result.fatalExceptions ? 'FAIL' : 'PASS',
+    }));
+  }
+  function still(name, file) {
+    target();
+    foreground(3);
+    const data = execFileSync(adbPath, ['-s', serial, 'exec-out', 'screencap', '-p'], { ...limit, stdio: 'pipe' });
+    foreground();
+    assert(data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' &&
+      data.subarray(-8).toString('hex') === '49454e44ae426082', 'Incomplete Android PNG');
+    writeFileSync(file, data);
+    if (Object.hasOwn(stills, name)) writeFileSync(join(destination, 'screenshots', `${stills[name]}.png`), data);
+  }
+  function guestClock() {
+    const start = performance.now();
+    const stamp = shell('date +%s%N 2>/dev/null || true');
+    const end = performance.now();
+    if (!/^\d{19}$/.test(stamp)) return null;
+    const wall = Number(stamp) / 1e6;
+    return [wall - end - 1, wall - start + 1];
+  }
+  async function record(name, steps, region, effect) {
+    assert(Object.hasOwn(recordings, name));
+    assert(!effect || Object.hasOwn(stills, effect));
+    assert(steps.length > 0 && steps.length <= 6 && steps.every(step => step.duration > 0 && step.duration <= 4000));
+    scopedProcess();
+    const frames = [], commands = [];
+    const offset = guestClock();
+    const origin = performance.now();
+    const now = () => performance.now() - origin;
+    async function frame() {
+      const start = now();
+      const { stdout } = await execute(adbPath, ['-s', serial, 'exec-out', 'screencap'], { ...limit, encoding: 'buffer' });
+      const end = now();
+      foreground();
+      const capture = readPixels(stdout);
+      assert(capture.width === 1280 && capture.height === 800, 'Expected the scoped tablet display');
+      frames.push({ ...capture, start, end, at: (start + end) / 2 });
+    }
+    foreground(3);
+    await frame();
+    for (const { input, duration } of steps) {
+      if (input) {
+        assert(['swipe', 'tap'].includes(input[0]) && input.slice(1).every(Number.isSafeInteger));
+        foreground();
+      }
+      const start = now();
+      const command = { start: ms(start) };
+      const pending = input && execute(adbPath, ['-s', serial, 'shell', 'input', ...input.map(String)], limit)
+        .then(() => { command.end = ms(now()); }, () => { command.failed = true; });
+      if (pending) commands.push(command);
+      try {
+        // The preceding post-check is also the next frame's pre-check. Never poll
+        // UI Automator during a burst: waiting for idle can consume an entire effect.
+        for (let i = 0; i < 20 && (i < 2 || now() - start < duration); i++) {
+          await frame();
+        }
+        if (now() - start < duration) {
+          await sleep(duration - (now() - start));
+          foreground();
+          await frame();
+        }
+      } finally {
+        await pending;
+      }
+      assert(!command.failed, 'Visual input did not complete');
+    }
+    const after = guestClock();
+    scopedProcess();
+    sampleRuntime();
+    const { first, peak, highlights } = region.x !== undefined ? analyzeFrames(frames, region) : {};
+    const clip = {
+      name, scene: recordings[name], commands, width: frames[0].width, height: frames[0].height,
+      samples: frames.map(f => [ms(f.start), ms(f.end)]),
+      firstKeyChange: first, mostNewRailHighlights: peak, highlights,
+      commandToKeyMs: region.x !== undefined && commands.length ?
+        responseBounds(frames, first, commands.at(-1).start, commands.at(-1).end) : null,
+    };
+    details.clips.push(clip);
+    const { tiles } = region;
+    const moving = frames.some(f => {
+      assert(f.width === frames[0].width && f.height === frames[0].height);
+      for (let y = tiles.top; y < tiles.bottom; y += 3) {
+        const start = 4 * (f.width * y + tiles.left);
+        const end = start + 4 * (tiles.right - tiles.left);
+        if (!f.pixels.subarray(start, end).equals(frames[0].pixels.subarray(start, end))) return true;
+      }
+      return false;
+    });
+    const folder = join(destination, 'frames', name);
+    mkdirSync(folder, { recursive: true });
+    const apng = encodeFrames(frames, (index, png) => {
+      const { start, end } = frames[index];
+      writeFileSync(join(folder, `${String(index).padStart(3, '0')}-${ms(start)}-${ms(end)}.png`), png);
+      if (effect && peak === index) writeFileSync(join(destination, 'screenshots', `${stills[effect]}.png`), png);
+    });
+    if (moving) writeFileSync(join(destination, 'recordings', `${name}.apng`), apng);
+    clip.recorded = moving;
+    save();
+    console.log('KEYFLOW_RESULT ' + JSON.stringify({
+      name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
+      expected: 'Distinct real samples; visual quality and effect identity require inspection',
+      actual: `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
+      status: moving ? 'PASS' : 'NOT RUN', frameCount: frames.length,
+    }));
+    return (onset, measured) => {
+      clip.study = measured;
+      // Bound clock mapping by the outer envelope of guest clock queries around this clip.
+      const mapped = offset && after ? [
+        onset[0] - Math.max(offset[1], after[1]) - origin, onset[1] - Math.min(offset[0], after[0]) - origin,
+      ] : null;
+      clip.eventBracketMs = mapped?.map(ms) ?? null;
+      clip.eventToKeyMs = mapped ? responseBounds(frames, first, ...mapped) : null;
+      save();
+    };
+  }
+  async function profile(quality, steps) {
+    const pid = scopedProcess();
+    foreground();
+    const ticksPerSecond = Number(shell('getconf CLK_TCK 2>/dev/null || true')) || null;
+    const cpu = () => readCpu(shell(`cat /proc/uptime; cat /proc/${pid}/stat 2>/dev/null || true`));
+    const pss = () => readPss(shell(`dumpsys meminfo ${pid}`));
+    const before = pss();
+    shell(`dumpsys gfxinfo ${applicationId} reset`);
+    const begin = cpu();
+    const start = performance.now();
+    for (const { input, duration } of steps) {
+      assert(['swipe', 'tap'].includes(input[0]) && input.slice(1).every(Number.isSafeInteger));
+      foreground();
+      const at = performance.now();
+      shell(`input ${input.join(' ')}`);
+      await sleep(Math.max(1, duration - (performance.now() - at)));
+    }
+    const wallMs = ms(performance.now() - start);
+    const end = cpu();
+    const hwui = readFrames(shell(`dumpsys gfxinfo ${applicationId} framestats`));
+    const after = pss();
+    foreground();
+    assert.equal(shell(`pidof -s ${applicationId}`), pid, 'KeyFlow process changed');
+    const ticks = begin && end && end.start === begin.start && end.ticks >= begin.ticks ? end.ticks - begin.ticks : null;
+    const oneCorePercent = ticks !== null && ticksPerSecond && end.seconds > begin.seconds ?
+      ms(100 * ticks / ticksPerSecond / (end.seconds - begin.seconds)) : null;
+    const measured = {
+      quality, wallMs, ticks, ticksPerSecond, oneCorePercent, hwui,
+      pssKiB: { before, after, delta: before && after ? after - before : null },
+    };
+    details.workloads.push(measured);
+    save();
+    console.log('KEYFLOW_RESULT ' + JSON.stringify({
+      name: `Unrecorded workload: ${quality}`, category: 'Android UI',
+      method: 'Same PID; /proc ticks, meminfo and reset HWUI (not Skia or physical timing)', input: variant,
+      expected: 'Collect scoped diagnostics, not a performance threshold',
+      actual: measured, status: ticks !== null && hwui && before && after ? 'PASS' : 'NOT RUN',
+    }));
+    return data => {
+      measured.study = data;
+      save();
+    };
+  }
+  return { still, record, profile, runtime };
+}

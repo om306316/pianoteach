@@ -9,6 +9,7 @@ import {
   adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator,
   installOfflineRelease, requireReleaseContext, UsbPaused, verifyOffline, verifyUsb, windowState,
 } from './emulator.mjs';
+import { hostedVisuals, requireVisualJob } from './visual-evidence.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const deploy = process.argv.length === 3 && process.argv[2] === '--deploy';
@@ -16,6 +17,7 @@ const resumePractice = process.argv.length === 4 && process.argv[2] === '--usb' 
 const usb = resumePractice || (process.argv.length === 3 && process.argv[2] === '--usb');
 const hostedDeploy = deploy && !usb && process.env.GITHUB_ACTIONS === 'true' &&
   process.env.RUNNER_ENVIRONMENT === 'github-hosted';
+const visualJob = process.env.KEYFLOW_HOSTED_VISUALS === '1';
 const owner = usb ? ['--user', '0'] : [];
 const screenshots = join(root, 'test-results', 'screenshots', usb ? 'device' : '');
 const picker = /^com\.(android|google\.android)\.documentsui$/;
@@ -36,6 +38,7 @@ let serial;
 let screen = [];
 let lastShot;
 let paused;
+let visuals;
 
 function verify() {
   if (paused) throw paused;
@@ -56,7 +59,8 @@ const shell = (...args) => adb('shell', ...args.map(String)).toString().trim();
 
 function shot(name) {
   const file = join(screenshots, `${name}.png`);
-  captureScreenshot(serial, file, usb);
+  if (visuals) visuals.still(name, file);
+  else captureScreenshot(serial, file, usb);
   lastShot = relative(root, file).replaceAll('\\', '/');
 }
 
@@ -83,7 +87,7 @@ export function parseHierarchy(output) {
       const labels = [node['content-desc'], node.text].filter(Boolean);
       if (right > left && bottom > top) {
         nodes.push({ labels, left, top, right, bottom, pkg: node.package, type: node.class, clickable: node.clickable === 'true',
-          enabled: node.enabled !== 'false', scrollable: node.scrollable === 'true' });
+          enabled: node.enabled !== 'false', selected: node.selected === 'true', scrollable: node.scrollable === 'true' });
       }
     }
     for (const child of [node.node ?? []].flat()) visit(child);
@@ -141,7 +145,7 @@ async function wait(selector, { direction = 0, pkg = app, tries = direction ? 9 
     await sleep(220);
   }
   if (!usb && process.env.GITHUB_ACTIONS === 'true') {
-    const labels = screen.filter(n => n.pkg === app || picker.test(n.pkg)).flatMap(n => n.labels);
+    const labels = screen.filter(n => n.pkg === app || (!visuals && picker.test(n.pkg))).flatMap(n => n.labels);
     console.error('Visible test UI:', JSON.stringify(labels).slice(0, 2000));
   }
   throw new Error(`Missing ${enabled ? 'enabled ' : ''}element: ${String(selector)} in ${pkg}`);
@@ -154,6 +158,12 @@ function tap(node) {
 
 async function press(selector, direction = 0, pkg = app) {
   tap(await wait(selector, { direction, pkg, enabled: true }));
+}
+
+async function choose(name) {
+  const option = await wait(name, { direction: 1, enabled: true });
+  if (!option.selected) tap(option);
+  await wait(node => node.selected && node.labels.includes(name), { enabled: true });
 }
 
 async function launch(first) {
@@ -175,7 +185,15 @@ async function launch(first) {
         'Not observed during startup polling; the opening capture alone is not evidence');
   }
   assert(focused, 'KeyFlow never took focus');
-  if (first) shot('A-opening');
+  if (first) {
+    try {
+      shot('A-opening');
+    } catch (error) {
+      // The startup observation may be the null-window handoff, not a drawable KeyFlow window.
+      if (!visuals || !error.message.startsWith('Capture refused:')) throw error;
+      report('Opening capture', app, 'Unambiguous foreground window', 'NOT RUN', error.message);
+    }
+  }
   const landing = await wait(/^(Where are you starting\?|Home)$/, { tries: 22 });
   const fresh = landing.labels.includes('Where are you starting?');
   if (fresh) {
@@ -223,7 +241,7 @@ async function stage(pitch, measure = 1) {
   const tiles = await wait('Falling notes');
   assert(tiles.bottom <= keys.top + 1 && Math.abs(tiles.left - keys.left) <= 1 &&
     Math.abs(tiles.right - keys.right) <= 1, 'Expected a tile runway above and aligned with the keyboard');
-  return { target, keys };
+  return { target, keys, tiles };
 }
 
 async function gate(index) {
@@ -435,6 +453,69 @@ export function touchPoint({ keys, target }, pitch) {
     keys.top + 0.8 * (keys.bottom - keys.top)];
 }
 
+// Use hierarchy-derived coordinates, but never wait for accessibility idle during a burst.
+async function tapStep(name, duration) {
+  const { left, right, top, bottom } = await wait(name, { enabled: true });
+  return { input: ['tap', Math.round((left + right) / 2), Math.round((top + bottom) / 2)], duration };
+}
+
+function keyStep(field, pitch, duration = 1600) {
+  const point = touchPoint(field, pitch).map(Math.round);
+  return { input: ['swipe', ...point, ...point, 720], duration };
+}
+
+function region(field, pitch) {
+  const x = touchPoint(field, pitch)[0];
+  const spacing = touchPoint(field, 'D4')[0] - touchPoint(field, 'C4')[0];
+  return { keys: field.keys, tiles: field.tiles, x, spacing };
+}
+
+async function studyResult(count, accepted) {
+  screen = [];
+  const index = accepted === 'none' ? 0 : accepted.split('+').length;
+  await wait(`Silent harmony · 60 BPM · ${index}/3 · WAITING_FOR_INPUT`);
+  await wait(`Study events ${count}/${count} · duplicate IDs 0 · mismatches 0 · held 0`);
+  const receipt = /^Accepted ([\d+]+|none) · timeouts 1 · receipt p50\/p95 ([\d.]+)\/([\d.]+) ms$/;
+  const [, voices, p50, p95] = receipt.exec(label(await wait(receipt), receipt));
+  assert.equal(voices, accepted);
+  const measured = { received: count, sent: count, duplicateIds: 0, mismatches: 0, held: 0, timeouts: 1,
+    accepted, receiptMs: { p50: Number(p50), p95: Number(p95) } };
+  if (!index) return;
+  const time = /^Last onset (\d+)–(\d+) ms · accepted in ([\d.]+) ms$/;
+  const [, start, end, age] = time.exec(label(await wait(time), time));
+  return { onset: [Number(start), Number(end)], measured: { ...measured, attackToAcceptanceMs: Number(age) } };
+}
+
+async function silentStudy() {
+  await press('Start silent study', -1);
+  await stage('C4 E4 G4');
+  await press('Partial chord');
+  await studyResult(2, 'none');
+  for (const [clip, trigger, duration, cue, total, accepted] of [
+    ['05-chord', 'Play C E G', 2400, 'C4 E4 G4', 8, '3'],
+    ['06-held-note', 'Sustain C4', 3400, 'C4', 10, '3+1'],
+  ]) {
+    const field = await stage(cue);
+    const attach = await visuals.record(clip, [await tapStep(trigger, duration)], region(field, 'C4'));
+    const { onset, measured } = await studyResult(total, accepted);
+    attach(onset, measured);
+  }
+  await stage('D4'); // The stage never reaches completion during the sampled effects.
+  await press('Start silent study');
+  await stage('C4 E4 G4');
+  const attach = await visuals.profile('Fake MIDI · Stardust Medium · partial, triad, hold, 100-event burst', [
+    await tapStep('Partial chord', 1300), await tapStep('Play C E G', 2450),
+    await tapStep('Sustain C4', 3500), await tapStep('Burst 100', 1700),
+  ]);
+  const { measured } = await studyResult(110, '3+1');
+  attach(measured);
+  await stage('D4');
+  shot('V-study');
+  report('Silent visual study', 'Ungraded Fake MIDI · production evaluator, not an instrument',
+    'Timeout without success, then strict triad and C4; all 110 events received in order and released',
+    'PASS', measured, lastShot);
+}
+
 let saved;
 async function verifyProgress(capture = false) {
   const total = await progress();
@@ -459,6 +540,10 @@ async function configureTiles(capture) {
   if (capture) {
     await wait('Keyboard range');
     shot('E-controls');
+    if (visuals) {
+      await press('Playback');
+      await choose('Silent');
+    }
   }
   await press('Apply controls', 1);
 }
@@ -547,6 +632,7 @@ async function offlineLesson() {
   const before = rows.find(row => row.name === 'Flow F: Persistence' && row.status === 'PASS')?.baseline;
   assert(before?.attempts === 4 && before.score && before.text, 'Missing the same-job debug Progress baseline');
   await installOfflineRelease(serial);
+  if (visualJob) visuals = hostedVisuals(serial, 'release');
   await coldRelease();
   await press('Progress');
   assert.deepEqual(await verifyProgress(), before, 'Progress changed during the offline upgrade');
@@ -661,22 +747,119 @@ async function offlinePrint() {
     'four bars, 13 correct, 1 wrong, 0 missed, 0 extra. No recognition service used.';
 }
 
+async function preset(name) {
+  await press('Practice controls');
+  await press('Visualizer');
+  await choose(name);
+  await press('Apply controls', 1);
+  await wait('Switch to Learn');
+  await press('Resume');
+  await wait('Pause');
+}
+
+async function acceptedEffects(looks) {
+  // Intermediate attacks leave the next gate mounted throughout each sampled effect.
+  for (const [index, [name, clip, still]] of looks.entries()) {
+    const pitch = phrase[index];
+    await preset(name);
+    const field = await stage(pitch);
+    await visuals.record(clip, [keyStep(field, pitch, 1900)], region(field, pitch), still);
+    screen = [];
+    await stage(phrase[index + 1]);
+  }
+  await wait('75% through · 100% accurate');
+}
+
+async function concertEvidence() {
+  await coldRelease();
+  await wait(node => node.left === 0 && node.top === 0 && node.right === 1280 && node.bottom === 800);
+  await press('Settings');
+  await wait(node => node.selected && node.labels.includes('Silent'), { direction: 1 });
+  tap(await search());
+  await openPlayer();
+  await wait('Touch. Input settings');
+  await configureTiles(false);
+  await wait('Switch to Concert');
+  const { tiles } = await stage('C4');
+  await visuals.record('01-falling-notes', [await tapStep('Play', 2400)], { tiles });
+  screen = [];
+  await wait('Pause');
+  await stage('C4');
+  shot('V-learn');
+  await visuals.record('08-learn-concert', [await tapStep('Switch to Concert', 1800)], { tiles });
+  screen = [];
+  await wait('Switch to Learn');
+  await wait('Pause');
+  await stage('C4');
+  shot('V-concert');
+  await visuals.record('07-background', [{ duration: 2100 }], { tiles });
+  await acceptedEffects([
+    ['Stardust', '03-stardust', 'V-stardust'],
+    ['Golden Shatter', '04-golden-shatter', 'V-golden'],
+    ['Crystal', '09-crystal', 'V-crystal'],
+  ]);
+
+  await preset('Stardust');
+  await press('Restart');
+  const start = await stage('C4');
+  await wait('Switch to Learn');
+  await visuals.record('02-wait-for-me', [
+    await tapStep('Play', 3000), keyStep(start, 'D4', 1900),
+    ...phrase.map(key => keyStep(start, key, key === 'G4' ? 3200 : 1800)),
+  ], { tiles: start.tiles });
+  screen = [];
+  await wait('Practice complete');
+  await wait('80% accuracy');
+  await wait('4 correct · 1 wrong · 0 missed · 0 extra');
+  shot('V-wait');
+
+  await press('Play again', 1);
+  await press('Play');
+  await wait('Pause');
+  await stage('C4');
+  await acceptedEffects([['Plasma', '10-plasma'], ['Ember', '11-ember'], ['Fluid', '12-fluid']]);
+
+  // Same gated workload in both modes, without capture, encoding or hierarchy polling.
+  await preset('Stardust');
+  for (const mode of ['Concert · Stardust Medium', 'Learn']) {
+    if (mode === 'Learn') await press('Switch to Learn');
+    await wait(mode === 'Learn' ? 'Switch to Concert' : 'Switch to Learn');
+    await press('Restart');
+    await press('Play');
+    await wait('Pause');
+    const field = await stage('C4');
+    await visuals.profile(`${mode} · Touch C4 D4 E4`, phrase.slice(0, 3).map(pitch => keyStep(field, pitch)));
+    screen = [];
+    await stage('G4');
+    await wait('75% through · 100% accurate');
+    await press('Pause');
+    await wait(/Measure 1\. Paused/);
+  }
+  await verifyOffline(serial);
+  return 'Offline Silent Touch: live Learn → Concert; independent Stardust, Golden, Crystal, Plasma, Ember and Fluid gates; ' +
+    'full Wait: wrong D4, then C4 D4 E4 G4 to 80% completion. Three gates per unrecorded comparison. Inspect pixels before judging effects.';
+}
+
 async function offlineRelease() {
   requireReleaseContext(process.env);
+  if (visualJob) requireVisualJob();
   serial = findTestEmulator();
   verify();
-  for (const [name, fixture, expected, exercise] of [
+  const exercises = [
     ['Offline release', 'Embedded release and saved debug lesson',
       'Two offline cold starts, preserved Progress, checkpoint resume and completion', offlineLesson],
     ['Offline PDF correction', 'Original clean.pdf and deliberately imperfect page 1 XML',
       'Local preview, corrected opening and all 13 printed notes playable offline', offlinePrint],
-  ]) {
+  ];
+  if (visualJob) exercises.push(['Offline Concert', title, 'Switch modes, change looks and verify real Wait gates',
+    () => atTabletSize(concertEvidence).finally(visuals.runtime)]);
+  for (const [name, fixture, expected, exercise] of exercises) {
     lastShot = undefined;
     try {
       const actual = await exercise();
       report(name, fixture, expected, 'PASS', actual, lastShot);
     } catch (error) {
-      failureShot(name === 'Offline release' ? 'R' : 'P');
+      failureShot(name === 'Offline release' ? 'R' : name === 'Offline Concert' ? 'V' : 'P');
       report(name, fixture, expected, 'FAIL', 'Offline exercise stopped at an unmet condition', lastShot, error.message);
       return;
     }
@@ -772,9 +955,12 @@ async function tabletScreens() {
   const point = touchPoint(await stage('C4'), 'C4');
   input('swipe', ...point, ...point, 200);
   await gate(1);
-  await press('Disconnect simulator');
+  if (visuals) await silentStudy().finally(visuals.runtime);
+  await press('Disconnect simulator', -1);
   await wait('Disconnected');
   await press('Close developer tools');
+  // Persist Silent only after testing the idle tablet's full set of enabled controls.
+  if (visuals) await choose('Silent');
   await studyTiles('tablet');
   await press('Progress');
   assert.deepEqual(await verifyProgress(), saved, 'Tablet inspection changed learner Progress');
@@ -783,7 +969,7 @@ async function tabletScreens() {
 }
 
 function wm(key, ...args) {
-  assert(hostedDeploy && !usb, 'Display overrides require a GitHub-hosted emulator deployment');
+  assert((hostedDeploy || visuals) && !usb, 'Display overrides require a GitHub-hosted emulator deployment');
   verify();
   return shell('wm', key, ...args);
 }
@@ -795,13 +981,11 @@ function displaySetting(key) {
   return { physical, override: new RegExp(`^Override ${key}: (\\S+)`, 'm').exec(output)?.[1] };
 }
 
-async function tabletLandscape() {
+async function atTabletSize(exercise) {
   const changes = [];
   const errors = [];
   let result;
-  lastShot = undefined;
   try {
-    await studyTiles('phone');
     for (const [key, value] of [['density', '160'], ['size', '1280x800']]) {
       const { physical, override } = displaySetting(key);
       if ((override ?? physical) === value) continue;
@@ -810,10 +994,9 @@ async function tabletLandscape() {
       wm(key, value);
       assert.equal(displaySetting(key).override, value, `Android did not apply ${key}`);
     }
-    result = await tabletScreens();
+    result = await exercise();
   } catch (error) {
     errors.push(error.message);
-    failureShot('T');
   } finally {
     for (const [key, value] of changes.reverse()) {
       try {
@@ -827,10 +1010,24 @@ async function tabletLandscape() {
       }
     }
   }
+  if (errors.length) throw new Error(errors.join('; '));
+  return result;
+}
+
+async function tabletLandscape() {
+  let result;
+  let error;
+  lastShot = undefined;
+  try {
+    await studyTiles('phone');
+    result = await atTabletSize(tabletScreens);
+  } catch (cause) {
+    error = cause.message;
+    failureShot('T');
+  }
   report('Tablet landscape', 'KeyFlow_Test · 1280×800 at 160 dpi · saved MIDI validation piece',
     'Login-free Home, Library, separate practice controls, aligned tiles and keys, working lab Velocity and C4',
-    errors.length ? 'FAIL' : 'PASS', result?.actual ?? 'Tablet check stopped', result?.screenshot ?? lastShot,
-    errors.join('; ') || undefined);
+    error ? 'FAIL' : 'PASS', result?.actual ?? 'Tablet check stopped', result?.screenshot ?? lastShot, error);
 }
 
 function diagnostics() {
@@ -851,6 +1048,10 @@ async function main() {
   let problem;
   const args = process.argv.slice(2);
   try {
+    if (visualJob) {
+      assert(hostedDeploy, 'Visual QA cannot run against an existing client or USB target');
+      requireVisualJob();
+    }
     if (args.length && !deploy && !usb) throw new Error('Usage: node tools/android/flows.mjs [--deploy | --usb [--resume-ef]]');
     // A prerequisite SKIP is a clean exit, not permission to use an old app on an existing AVD.
     serial = usb ? process.env.KEYFLOW_USB_SERIAL : deploy ? await checkEmulator(true) : findTestEmulator();
@@ -859,6 +1060,7 @@ async function main() {
     else {
       if (deploy) process.env.KEYFLOW_EMULATOR_SERIAL = serial;
       verify();
+      if (visualJob) visuals = hostedVisuals(serial, 'debug');
       mkdirSync(screenshots, { recursive: true });
     }
   } catch (error) {

@@ -1,4 +1,6 @@
-import { metricsSchema, noteName, type LessonEvent, type Mistake, type SkillMetrics, type SongNote } from '../contracts';
+import {
+  metricsSchema, noteName, type InputSource, type LessonEvent, type Mistake, type SkillMetrics, type SongNote,
+} from '../contracts';
 import { clockEpsilonMs } from './timeline';
 
 export interface Strike {
@@ -6,6 +8,8 @@ export interface Strike {
   note: SongNote;
   key: string;
   actual: number;
+  source: InputSource;
+  velocity: number;
   time: number;
   length: number;
   deviation: number;

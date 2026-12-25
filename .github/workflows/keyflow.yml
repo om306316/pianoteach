@@ -22,6 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         abi: [arm64-v8a, x86_64]
+    env:
+      KEYFLOW_HOSTED_VISUALS: ${{ matrix.abi == 'x86_64' && github.repository == 'om306316/pianoteach' && github.ref == 'refs/heads/om306316-keyflow-android-engineering' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -80,9 +82,9 @@ jobs:
         run: |
           mkdir -p test-results/logs
           npm run test:apk | tee test-results/logs/apk.log
-      - name: Run Android A-F, both MIDI routes and the offline release
+      - name: Run Android A-F, both MIDI routes, offline release and hosted visual study
         if: matrix.abi == 'x86_64'
-        timeout-minutes: 25
+        timeout-minutes: 35
         shell: bash
         env:
           KEYFLOW_EMULATOR_SERIAL: emulator-5554
@@ -105,7 +107,9 @@ jobs:
             >test-results/logs/avd.log 2>&1 &
           avd_pid=$!
           # Track the actual Metro process, not an npm wrapper that can leave it running.
-          node node_modules/expo/bin/cli start --dev-client --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
+          # The lab flag is only supplied to debug Metro, never to the release build.
+          EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY="$KEYFLOW_HOSTED_VISUALS" \
+            node node_modules/expo/bin/cli start --dev-client --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
           metro_pid=$!
           trap 'kill "$metro_pid" "$avd_pid" 2>/dev/null || true' EXIT
           metro_status=$(curl -fsS --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/status)
@@ -134,6 +138,8 @@ jobs:
           "${device[@]}" shell svc power stayon true
           "${device[@]}" shell wm dismiss-keyguard
           launch_diagnostics() {
+            # In the visual study, only app-scoped signal counts are retained.
+            if [[ "$KEYFLOW_HOSTED_VISUALS" == 1 ]]; then return; fi
             "${device[@]}" shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=|isKeyguardShowing=' \
               >test-results/logs/window.log || true
             "${device[@]}" logcat -d -t 2500 AndroidRuntime:E ReactNativeJS:E ActivityTaskManager:I '*:S' \
@@ -162,7 +168,22 @@ jobs:
           path: |
             test-results/summary.md
             test-results/summary.json
-            test-results/logs/*.log
+            test-results/logs/apk.log
+            test-results/logs/android.log
+            test-results/logs/types.log
+            test-results/logs/lint.log
+            test-results/logs/node.log
+            test-results/logs/jest.log
+            test-results/logs/python*.log
+            test-results/logs/native.log
+            test-results/logs/midi.log
+            test-results/logs/performance.log
+            test-results/logs/emulator.log
             test-results/logs/runner.json
             test-results/screenshots/*.png
+            test-results/keyflow-premium-redesign/debug.json
+            test-results/keyflow-premium-redesign/release.json
+            test-results/keyflow-premium-redesign/screenshots/*.png
+            test-results/keyflow-premium-redesign/recordings/*.apng
+            test-results/keyflow-premium-redesign/frames/*/*.png
           retention-days: 1

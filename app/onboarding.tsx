@@ -1,16 +1,17 @@
 import { router, useFocusEffect } from 'expo-router';
 import { ArrowLeft, AudioLines, Music2, Piano, Play } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { BackHandler, type ScrollViewInstance, View } from 'react-native';
 
 import { type Preferences } from '@/contracts';
-import { AppText, BrandMark, Button, Card, Chip, ChoiceCard, Phraseprint, Reveal, useTheme } from '@/design';
+import { AppText, BrandMark, Button, Chip, ChoiceCard, Phraseprint, Reveal, useTheme } from '@/design';
 import { recommend } from '@/engine';
 import { studio, useDevice, useStudio } from '@/runtime';
 import { Check } from '@/screens/Check';
 import { checks, type Skill } from '@/screens/assessment';
 import { InstrumentChoices, MicrophoneTest, MidiPorts } from '@/screens/input';
 import { inputs, levels, views } from '@/screens/model';
+import { PieceHeading } from '@/screens/pieces';
 import { back, Caption, Choices, Columns, confirm, ErrorNotice, IconAction, Meter, Page, Toggle, ui, useAction, useSplit } from '@/screens/ui';
 
 const goals = ['Learn songs', 'Read music', 'Play chords', 'Build technique', 'Improve rhythm'];
@@ -41,10 +42,13 @@ export default function Onboarding() {
   const [draft, setDraft] = useState(stored);
   const [step, setStep] = useState(0);
   const [question, setQuestion] = useState(0);
+  const page = useRef<ScrollViewInstance>(null);
+  useLayoutEffect(() => { page.current?.scrollTo({ y: 0, animated: false }); }, [step]);
   const status = useDevice(s => s.status);
   const { run, busy, error } = useAction();
   const retaking = stored.onboarded;
   const skills = allSkills.filter(key => key !== 'chords' || draft.source !== 'microphone');
+  const position = step === 5 ? step + (question + 1) / skills.length : step + 1;
   const demonstrated = allSkills.filter(key => draft.assessment.includes(key));
   const ready = draft.source === 'touch' || (draft.source === 'midi' ? !!status.connected : status.microphone);
   const first = step === 6 ? recommend(draft, sessions) : null;
@@ -83,22 +87,25 @@ export default function Onboarding() {
     else setStep(6);
   }
   return (
-    <Page key={step} wide={split}>
-      <View style={ui.row}>
-        {step > 0 || retaking ? <IconAction label="Back" icon={<ArrowLeft color={colors.text} />} onPress={previous} />
-          : <BrandMark size={38} />}
-        <View style={[ui.grow, ui.label]}>
-          <AppText variant="heading">KeyFlow</AppText>
-          <Caption>Step {step + 1} of {titles.length}</Caption>
+    <Page scrollRef={page} wide={split}>
+      <View style={ui.wrap}>
+        <View style={[ui.row, ui.cell]}>
+          {step > 0 || retaking ? <IconAction label="Back" icon={<ArrowLeft color={colors.text} />} onPress={previous} />
+            : <BrandMark size={38} />}
+          <View style={[ui.grow, ui.label]}>
+            <AppText variant="heading">KeyFlow</AppText>
+            <Caption>Step {step + 1} of {titles.length}</Caption>
+          </View>
         </View>
         {step < 6 && <Button label={step === 5 ? 'Finish check' : 'Skip'} variant="ghost" onPress={() => setStep(6)} />}
       </View>
-      <Meter label="Setup" value={step === 5 ? (5 + (question + 1) / skills.length) / 7 : (step + 1) / 7} />
-      <Columns first={(
+      <Meter animated label="Setup" value={position / titles.length} />
+      <Columns key={step} first={(
         <Reveal style={ui.stack}>
-          <View style={split ? ui.stack : [ui.row, { gap: 16 }]}>
-            {(split || step === 0) && <Phraseprint song={first ?? undefined} size={split ? 156 : 62} />}
-            <AppText variant={split ? 'hero' : 'display'} style={!split && ui.grow} accessibilityRole="header">{titles[step]}</AppText>
+          <View style={split ? ui.stack : [ui.wrap, { gap: 16 }]}>
+            {(split || step === 0) && <Phraseprint song={first ?? undefined} size={split ? 168 : 72} />}
+            <AppText variant={split ? 'hero' : 'display'} style={!split && ui.cell}
+              accessibilityRole="header" accessibilityLiveRegion="polite">{titles[step]}</AppText>
           </View>
           <AppText color={colors.secondary}>{guidance[step]}</AppText>
         </Reveal>
@@ -106,13 +113,15 @@ export default function Onboarding() {
         <Reveal delay={55} style={ui.stack}>
           {step === 0 && (
             <>
-              {experienceChoices.map(({ id, description, icon: Icon }) => (
-                <ChoiceCard
-                  key={id} label={levels[id]} description={description} selected={draft.experience === id}
-                  icon={<Icon size={22} color={draft.experience === id ? colors.teal : colors.secondary} />}
-                  onPress={() => patch({ experience: id })}
-                />
-              ))}
+              <View style={ui.label}>
+                {experienceChoices.map(({ id, description, icon: Icon }) => (
+                  <ChoiceCard
+                    key={id} label={levels[id]} description={description} selected={draft.experience === id}
+                    icon={<Icon size={22} color={draft.experience === id ? colors.teal : colors.secondary} />}
+                    onPress={() => patch({ experience: id })}
+                  />
+                ))}
+              </View>
               <Toggle label="I have a piano or keyboard" value={draft.ownsKeyboard} onChange={ownsKeyboard => patch({ ownsKeyboard })} />
             </>
           )}
@@ -183,15 +192,12 @@ export default function Onboarding() {
           )}
           {step === 6 && first && (
             <>
-              <Card tone="hero">
-                {!split && <Phraseprint song={first} size={88} />}
-                <Caption color={colors.teal}>{levels[draft.experience]} · {draft.dailyMinutes} min a day · {inputs[draft.source]}</Caption>
-                <AppText variant="title">{first.title}</AppText>
-                <AppText color={colors.secondary}>{first.metadata.objective ?? first.metadata.explanation}</AppText>
-                {demonstrated.length > 0 && (
-                  <Caption>Demonstrated: {demonstrated.map(key => checks[key].name).join(' · ')}</Caption>
-                )}
-              </Card>
+              <PieceHeading song={first} artwork={!split}
+                eyebrow={`${levels[draft.experience]} · ${draft.dailyMinutes} min a day · ${inputs[draft.source]}`} />
+              <AppText>{first.metadata.objective ?? first.metadata.explanation}</AppText>
+              {demonstrated.length > 0 && (
+                <Caption>Demonstrated: {demonstrated.map(key => checks[key].name).join(' · ')}</Caption>
+              )}
               {draft.source === 'midi' && !status.connected && (
                 <>
                   <Caption color={colors.amber}>No MIDI instrument connected yet.</Caption>

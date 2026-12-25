@@ -80,6 +80,23 @@ test('a completed demo offers the same selection in Wait without a score or hist
   expect(restart).toHaveBeenCalledWith({ ...options, mode: 'wait' });
 });
 
+test('a late Wait attack earns note credit but the retry shows the observed timing separately', async () => {
+  const run = { id: 'late', options: { mode: 'wait' as const, countInBeats: 0, toMeasure: 1 } };
+  const lesson = createLesson(song, run.options);
+  lesson.start(0);
+  [60, 62, 64, 67].forEach((pitch, i) => lesson.input(key(pitch, (i + 1) * 1000)));
+  await render(
+    <DesignProvider motion="low">
+      <Results song={song} run={run} snapshot={lesson.snapshot()} diagnostic={false} busy={false}
+        onBack={jest.fn()} onRestart={jest.fn()} onProgress={jest.fn()} />
+    </DesignProvider>,
+  );
+  expect(screen.getByRole('progressbar', { name: '100% accuracy' }).props.accessibilityValue.now).toBe(100);
+  expect(screen.getByText('On the beat · 3 of 4 attacks')).toBeVisible();
+  expect(screen.getByRole('progressbar', { name: 'Timing' }).props.accessibilityValue.now).toBe(75);
+  expect(screen.getByRole('button', { name: 'Repeat measure 1' })).toBeEnabled();
+});
+
 test('switching periods compares like windows and a measured zero remains selectable', async () => {
   function saved(daysAgo: number, play: boolean) {
     const date = new Date();

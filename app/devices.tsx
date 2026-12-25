@@ -227,7 +227,7 @@ export default function Devices() {
       {source === 'touch' ? test : (
         <Columns first={(
           <>
-            <Card>{source === 'midi' ? <MidiPorts /> : <MicrophoneTest onSignal={monitor?.update} />}</Card>
+            {source === 'midi' ? <MidiPorts /> : <MicrophoneTest onSignal={monitor?.update} />}
             {UsbChecks && source === 'midi' && status.connected?.transport === 'usb' && !status.microphone && !status.simulation && (
               <UsbChecks />
             )}

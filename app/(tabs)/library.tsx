@@ -4,11 +4,11 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
 import { type Difficulty, type Song } from '@/contracts';
-import { AppText, Button, Card, Chip, Phraseprint, Reveal, useTheme } from '@/design';
+import { AppText, Button, Chip, Phraseprint, Reveal, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
 import { describeSong, levels, sources } from '@/screens/model';
 import { isLesson, SongRow, usePath } from '@/screens/pieces';
-import { Caption, Choices, Field, Heading, Page, ui, useSplit } from '@/screens/ui';
+import { Caption, Choices, Field, Heading, Page, Section, ui, useSplit } from '@/screens/ui';
 
 const origins = { any: 'All sources', lessons: 'KeyFlow lessons', imported: 'Imported', ...sources };
 const difficulty = { any: 'All levels', ...levels };
@@ -84,13 +84,13 @@ export default function Library() {
           autoCorrect={false} returnKeyType="search" value={query} onChangeText={setQuery}
           onFocus={() => setSearching(true)} onBlur={() => setSearching(false)} />
         {searching && !query && suggestions.length > 0 && (
-          <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={ui.row}>
+          <View style={ui.wrap}>
             <Caption>Try</Caption>
             {suggestions.map(term => (
               <Button key={term} label={term} accessibilityLabel={`Search for ${term}`} variant="ghost"
                 style={{ maxWidth: 220 }} onPress={() => setQuery(term)} />
             ))}
-          </ScrollView>
+          </View>
         )}
       </View>
       <View style={ui.wrap}>
@@ -107,14 +107,14 @@ export default function Library() {
         )}
       </View>
       {showFilters ? (
-        <Card>
+        <Section>
           <Choices label="Difficulty" value={level} options={difficulty} onChange={setLevel} />
           <Choices label="Practice status" value={status} options={progress} onChange={setStatus} />
           <Choices label="Source" value={source} options={origins} onChange={setSource} />
           <Choices label="Available hands" value={hand} options={parts} onChange={setHand} />
           <Caption>When hands are unmarked, pitches below C4 count as left hand and C4 or higher as right.</Caption>
           <Button label={`Show ${filtered.length} results`} variant="secondary" onPress={() => setShowFilters(false)} />
-        </Card>
+        </Section>
       ) : (level !== 'any' || hand !== 'any' || (status !== 'any' && status !== 'recent') ||
         !['any', 'lessons', 'imported'].includes(source)) && (
         <View style={ui.wrap}>
@@ -131,17 +131,21 @@ export default function Library() {
   );
   return (
     <Page tab list wide={split}>
-      <View style={[ui.grow, split && { flexDirection: 'row', gap: 24 }]}>
+      <View style={[ui.grow, split && { flexDirection: 'row', justifyContent: 'center', gap: 32 }]}>
         {split && (
           <ScrollView style={[ui.grow, { maxWidth: 420 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             {filters}
           </ScrollView>
         )}
         <FlatList
-          style={ui.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+          style={[ui.grow, { maxWidth: 680 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: 32 }} data={filtered} keyExtractor={song => song.id}
           initialNumToRender={7}
-          renderItem={({ item }) => <SongRow song={item} session={latest.get(item.id)} locked={locked.has(item.id)} />}
+          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.divider }} />}
+          renderItem={({ item }) => (
+            <SongRow song={item} session={latest.get(item.id)} locked={locked.has(item.id)}
+              featured={split && filtered.length === 1} />
+          )}
           ListHeaderComponent={split ? undefined : filters}
           ListEmptyComponent={(
             <Reveal style={[ui.stack, { alignItems: 'center', paddingVertical: 24 }]}>

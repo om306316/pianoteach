@@ -3,14 +3,15 @@ import { router } from 'expo-router';
 import { ChevronRight, Heart, LockKeyhole, Mic, Piano, ScanLine, Touchpad, type LucideIcon } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type Mistake, type PracticeSession, type Song, type SkillMetrics } from '@/contracts';
-import { AppText, Button, Card, Phraseprint, PressTarget, useTheme } from '@/design';
+import { AppText, Button, Phraseprint, PressTarget, useTheme } from '@/design';
 import { curriculum, makeDrill } from '@/engine';
 import { tempoMap } from '@/engine/timeline';
 import { studio, useDevice, useStudio } from '@/runtime';
 import { describeSong, levels, measureLabel, pathState, percent, recognition, sources, timeLabel, weakPassages } from './model';
-import { Caption, ErrorNotice, IconAction, Meter, ui, useAction } from './ui';
+import { Caption, ErrorNotice, IconAction, Meter, Section, ui, useAction } from './ui';
 
 const bundled = new Set(curriculum.map(song => song.id));
 
@@ -75,10 +76,33 @@ export function Favorite({ song }: { song: Song }) {
   );
 }
 
-export function SongRow({ song, session, locked }: { song: Song; session?: PracticeSession; locked?: boolean }) {
+export function PieceHeading({ song, eyebrow, byline, artwork = true }: {
+  song: Song; eyebrow: string; byline?: string; artwork?: boolean;
+}) {
+  const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const usable = width - left - right;
+  const size = usable < 360 || fontScale > 1.3 ? 76 : usable >= 960 ? 144 : 100;
+  return (
+    <View style={[ui.wrap, { gap: 16 }]}>
+      {artwork && <Phraseprint song={song} size={size} />}
+      <View style={[ui.cell, ui.group, { flexBasis: 190 * fontScale, maxWidth: '100%' }]}>
+        <AppText variant="meta" color={colors.violetText}>{eyebrow}</AppText>
+        <AppText accessibilityRole="header" variant="display">{song.title}</AppText>
+        {!!byline && <AppText color={colors.secondary}>{byline}</AppText>}
+      </View>
+    </View>
+  );
+}
+
+export function SongRow({ song, session, locked, featured }: {
+  song: Song; session?: PracticeSession; locked?: boolean; featured?: boolean;
+}) {
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 360 || fontScale > 1.3;
+  const large = featured && !compact && width >= 1000;
   const details = useMemo(() => {
     const { end, range } = describeSong(song);
     return { range, duration: timeLabel(tempoMap(song).millisecondsAt(end)) };
@@ -92,11 +116,11 @@ export function SongRow({ song, session, locked }: { song: Song; session?: Pract
     <View style={[ui.row, { paddingVertical: 4 }]}>
       <PressTarget
         accessibilityHint="Open song details" onPress={() => openSong(song.id)}
-        style={[ui.grow, ui.row, { paddingVertical: 8, gap: 12, borderRadius: 16 }]}
+        style={[ui.grow, ui.row, { paddingVertical: 8, gap: large ? 20 : 12 }]}
       >
-        <Phraseprint song={song} size={compact ? 48 : 72} />
+        <Phraseprint song={song} size={compact ? 48 : large ? 120 : 72} />
         <View style={[ui.grow, ui.label]}>
-          <AppText variant="heading">{song.title}</AppText>
+          <AppText variant={large ? 'display' : compact ? 'heading' : 'title'}>{song.title}</AppText>
           <Caption color={colors.violetText}>
             {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
             {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
@@ -118,7 +142,9 @@ export function SongRow({ song, session, locked }: { song: Song; session?: Pract
   );
 }
 
-export function SkillBar({ label, hits, color }: { label: string; hits: SkillMetrics['left']; color?: string }) {
+export function SkillBar({ label, hits, color, animated = true }: {
+  label: string; hits: SkillMetrics['left']; color?: string; animated?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <View style={ui.group}>
@@ -128,7 +154,7 @@ export function SkillBar({ label, hits, color }: { label: string; hits: SkillMet
           {hits.attempts > 0 && `${hits.correct} / ${hits.attempts}  ·  `}{percent(hits)}
         </AppText>
       </View>
-      {hits.attempts > 0 && <Meter label={label} value={hits.correct / hits.attempts} color={color} />}
+      {hits.attempts > 0 && <Meter animated={animated} label={label} value={hits.correct / hits.attempts} color={color} />}
     </View>
   );
 }
@@ -158,7 +184,7 @@ export function FocusPractice({ lessonsOnly = false }: { lessonsOnly?: boolean }
           reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
         }
         return (
-          <Card key={song.id}>
+          <Section key={song.id}>
             <View style={ui.row}>
               <ScanLine size={18} color={colors.amber} />
               <AppText variant="label" color={colors.amber}>Measure {measureLabel(song, measure)}</AppText>
@@ -166,7 +192,8 @@ export function FocusPractice({ lessonsOnly = false }: { lessonsOnly?: boolean }
             <AppText variant="heading">{song.title}</AppText>
             <Caption>{[...reasons].map(([name, count]) => `${name} × ${count}`).join(' · ')}</Caption>
             <Button
-              label="Practice these measures" variant="secondary" icon={<ChevronRight size={18} color={colors.text} />}
+              label="Practice these measures" variant="ghost" icon={<ChevronRight size={18} color={colors.tealSoft} />}
+              style={{ alignSelf: 'flex-start', paddingHorizontal: 4 }}
               disabled={busy} onPress={() => run(async () => {
                 const drill = makeDrill(song, metrics);
                 if (!drill) throw new Error('No matching passage in this score. Open the song to try it again.');
@@ -177,7 +204,7 @@ export function FocusPractice({ lessonsOnly = false }: { lessonsOnly?: boolean }
                 else practice(id);
               })}
             />
-          </Card>
+          </Section>
         );
       })}
       <ErrorNotice error={error} />

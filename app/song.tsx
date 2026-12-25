@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { AudioLines, Play, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 
 import { type Selection, type Song } from '@/contracts';
-import { AppText, Button, Card, Chip, Phraseprint, Reveal, useTheme } from '@/design';
+import { AppText, Button, Chip, Reveal, useTheme } from '@/design';
 import { compile, requiresPolyphony } from '@/engine/timeline';
 import { studio, useStudio } from '@/runtime';
 import { describeSong, levels, measureLabel, recognition, timeLabel, views } from '@/screens/model';
-import { DeviceLink, Favorite, isLesson, practice, sourceLabel, usePath } from '@/screens/pieces';
+import { DeviceLink, Favorite, isLesson, PieceHeading, practice, sourceLabel, usePath } from '@/screens/pieces';
 import {
-  back, Caption, Choices, Columns, confirm, ErrorNotice, Heading, messageOf, Page, SectionHeader, Stepper, ui, useAction,
+  back, Caption, Choices, Columns, confirm, ErrorNotice, Heading, messageOf, Meter, Page, Section, SectionHeader,
+  Stepper, ui, useAction,
 } from '@/screens/ui';
 import { ScoreView } from '@/visuals';
 
@@ -19,7 +20,6 @@ const modes = { wait: 'Wait for Me', continuous: 'Continuous' };
 
 function Details({ song }: { song: Song }) {
   const { colors } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
   const source = useStudio(s => s.preferences.source);
   const strictHold = useStudio(s => s.preferences.strictHold);
   const defaultView = useStudio(s => s.preferences.style);
@@ -56,7 +56,6 @@ function Details({ song }: { song: Song }) {
   const voice = track.instrument ?? track.name;
   const instrument = song.tracks.length > 1 ? `${song.tracks.length} tracks`
     : voice.trim() === song.title.trim() ? '1 track' : voice;
-  const compact = width < 380 || fontScale > 1.3;
   function start(demo = false) {
     const params: Record<string, string> = { mode: demo ? 'demo' : mode, hand };
     if (view !== defaultView) params.view = view;
@@ -79,17 +78,10 @@ function Details({ song }: { song: Song }) {
       <Columns first={(
         <>
           <Reveal style={ui.stack}>
-            <View style={[ui.row, { gap: 16 }, compact && { flexDirection: 'column', alignItems: 'flex-start' }]}>
-              <Phraseprint song={song} size={compact ? 80 : width > 640 ? 140 : 104} />
-              <View style={[ui.group, !compact && ui.grow]}>
-                <AppText variant="meta" color={colors.violetText}>
-                  {sourceLabel(song)}{metadata.recognition && ` · ${recognition[metadata.recognition]}`}
-                  {metadata.difficulty && ` · ${levels[metadata.difficulty]}`}
-                </AppText>
-                <AppText accessibilityRole="header" variant="display">{song.title}</AppText>
-                {!!song.composer && <AppText color={colors.secondary}>{song.composer}</AppText>}
-              </View>
-            </View>
+            <PieceHeading song={song} byline={song.composer} eyebrow={[
+              sourceLabel(song), metadata.recognition && recognition[metadata.recognition],
+              metadata.difficulty && levels[metadata.difficulty],
+            ].filter(Boolean).join(' · ')} />
             <View style={ui.group}>
               <AppText variant="label" style={ui.numbers}>
                 {info.measures} {info.measures === 1 ? 'measure' : 'measures'} · {tempo} BPM
@@ -103,19 +95,20 @@ function Details({ song }: { song: Song }) {
               {info.outside && <Caption color={colors.amber}>Some notes are outside a 61-key piano (C2–C7). No notes have been transposed.</Caption>}
             </View>
             {needsReview ? (
-              <Card>
-                <AppText variant="heading">Review needed before playing</AppText>
+              <Section>
+                <AppText variant="heading" color={colors.amber}>Review needed before playing</AppText>
                 <Caption>Open your source in Import and confirm the interpreted notes before saving.</Caption>
                 <Button label="Open import" onPress={() => router.push('/import')} />
-              </Card>
+              </Section>
             ) : (
               <>
                 {session && !session.completed && !isLocked && (
-                  <Card>
+                  <View style={ui.group}>
                     <AppText variant="heading">Measure {measureLabel(song, session.measure)} · {Math.round(session.progress * 100)}%</AppText>
+                    <Meter animated label="Saved position" value={session.progress} />
                     <Caption>Continue with the saved tempo, selection and playing mode.</Caption>
                     <Button label="Resume" onPress={() => practice(song.id, { resume: '1' })} />
-                  </Card>
+                  </View>
                 )}
                 <ErrorNotice error={selection.error} />
                 {polyphonicMic && <Caption color={colors.amber}>Microphone detects one note at a time. Choose Melody, Touch or MIDI for this section.</Caption>}
@@ -183,11 +176,11 @@ function Details({ song }: { song: Song }) {
             </Reveal>
           )}
           {(metadata.objective || metadata.explanation) && (
-            <Card>
+            <Section>
               <AppText variant="title">What to practice</AppText>
               {!!metadata.objective && <AppText variant="heading">{metadata.objective}</AppText>}
               {!!metadata.explanation && <AppText color={colors.secondary}>{metadata.explanation}</AppText>}
-            </Card>
+            </Section>
           )}
           {!!metadata.sourceFileName && <Caption>{metadata.sourceFileName}</Caption>}
           {!!metadata.warnings?.length && (

@@ -4,6 +4,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { AppState, Dimensions } from 'react-native';
 import { audio } from '../../modules/keyflow-audio';
 import { parsePackets, replayPort, type Command } from '../../tests/midi/replay';
+import { noteName, type InputEvent } from '../contracts';
 import { DesignProvider } from '../design';
 import { useDevice } from '../runtime';
 import DeveloperTools from './MidiLab';
@@ -16,6 +17,7 @@ jest.mock('expo', () => {
     name === 'KeyflowAudio' ? lab : expo.requireOptionalNativeModule(name) };
 });
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
+jest.mock('expo/virtual/env', () => ({ env: { EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY: '' } }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
@@ -67,6 +69,7 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   expect(error).toHaveBeenCalledWith(expect.stringContaining('Virtual MIDI unavailable'));
   expect(screen.getByText(/Android ports were not tested/)).toBeTruthy();
   expect(useDevice.getState().status).toEqual({ microphone: false, simulation: 'fake' });
+  expect(screen.queryByText('Start silent study')).toBeNull();
   await press('Run full sequence');
   await advance(3000);
   expect(lab.sendSimulation.mock.calls.map(([bytes]) => bytes)).toEqual(
@@ -90,6 +93,61 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   expect(screen.getByText(/1\/4 · PAUSED/)).toBeTruthy();
   await ui.unmount();
   for (const off of jest.mocked(audio.onInput).mock.results) expect(off.value).toHaveBeenCalledTimes(1);
+});
+
+test('the hosted silent study times out a partial chord and only accepts received, held attacks', async () => {
+  jest.replaceProperty(jest.requireMock('expo/virtual/env').env, 'EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY', '1');
+  const start = jest.now();
+  jest.mocked(audio.nowMs).mockImplementation(() => 1000 + jest.now() - start);
+  const listeners = new Set<(event: InputEvent) => void>();
+  jest.mocked(audio.onInput).mockImplementation(listener => {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+  });
+  const ui = await render(<DeveloperTools />);
+  await press('Developer tools');
+  await press('Fake MIDI');
+  await press('Connect simulator');
+  await press('Start silent study');
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 872, height: 604 });
+  expect(screen.getByLabelText(/^Measure 1\. Play Right C4 E4 G4\. Keyboard /)).toBeVisible();
+  let sequence = 0;
+  const deliver = (packet: number[]) => {
+    for (let i = 0; i < packet.length; i += 3) {
+      const midiNote = packet[i + 1];
+      const event = {
+        id: String(++sequence), source: 'midi', channel: 0, confidence: 1, midiNote, noteName: noteName(midiNote),
+        eventType: packet[i] === 144 ? 'note_on' : 'note_off', timestampMs: audio.nowMs(), velocity: packet[i + 2],
+      } as const;
+      for (const listener of listeners) listener(event);
+    }
+  };
+  await press('Partial chord');
+  await advance(32);
+  expect(screen.getByText(/Study events 0\/1/)).toBeVisible();
+  await act(() => deliver([144, 60, 100]));
+  lab.sendSimulation.mockImplementation(async packet => deliver(packet));
+  await advance(800);
+  expect(screen.getByText(/Accepted none · timeouts 1/)).toBeVisible();
+  await press('Play C E G');
+  await advance(700);
+  expect(screen.getByText(/Accepted none · timeouts 1/)).toBeVisible();
+  expect(screen.getByLabelText(/^Measure 1\. Hold Right C4 E4 G4\. Keyboard /)).toBeVisible();
+  await advance(1100);
+  expect(screen.getByText(/Accepted 3 · timeouts 1/)).toBeVisible();
+  expect(screen.getByLabelText(/^Measure 1\. Play Right C4\. Keyboard /)).toBeVisible();
+  await press('Sustain C4');
+  await advance(1400);
+  expect(screen.getByLabelText(/^Measure 1\. Hold Right C4\. Keyboard /)).toBeVisible();
+  await advance(1400);
+  expect(screen.getByText(/Accepted 3\+1 · timeouts 1/)).toBeVisible();
+  expect(screen.getByText(/2\/3 · WAITING_FOR_INPUT/)).toBeVisible();
+  await press('Burst 100');
+  await advance(96);
+  expect(screen.getByText(/Study events 110\/110 · duplicate IDs 0 · mismatches 0 · held 0/)).toBeVisible();
+  expect(audio.play).not.toHaveBeenCalled();
+  await ui.unmount();
+  expect(listeners.size).toBe(0);
 });
 
 test('the monitor separates sent bytes from received events and keeps logging while collapsed', async () => {

@@ -6,9 +6,9 @@ import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
 import { type CloudPort } from '@/contracts';
-import { AppText, Button, Card, useTheme } from '@/design';
+import { AppText, Button, useTheme } from '@/design';
 import { studio, useStudio } from '@/runtime';
-import { Caption, confirm, ErrorNotice, Field, ui, useAction } from './ui';
+import { Caption, confirm, ErrorNotice, Field, Section, ui, useAction } from './ui';
 
 type Credentials = { email: string; password: string };
 
@@ -183,19 +183,22 @@ export function Privacy() {
   }
   return (
     <>
-      <Card>
+      <Section>
         <AppText variant="title">Privacy & backup</AppText>
         <Caption>Lessons work offline. Your library stays on this device. Score recognition, microphone tests and progress sync require separate choices.</Caption>
         <AppText variant="label" color={colors.amber}>Backups are not encrypted.</AppText>
         <Caption>Choose a private folder in the Android folder picker. The JSON backup (16 MiB limit) includes music, settings, account pairing and progress, but no passwords, original media or microphone samples.</Caption>
-        <Button label="Create backup" variant="secondary" icon={<FolderOutput size={19} color={colors.text} />} disabled={disabled} onPress={backup} />
-        <Button label="Restore backup" variant="secondary" onPress={restore} disabled={disabled} />
+        <View style={ui.wrap}>
+          <Button label="Create backup" variant="secondary" icon={<FolderOutput size={19} color={colors.text} />}
+            style={[ui.cell, { flexBasis: 168 }]} disabled={disabled} onPress={backup} />
+          <Button label="Restore backup" variant="secondary" style={[ui.cell, { flexBasis: 168 }]} disabled={disabled} onPress={restore} />
+        </View>
         <Button label="Erase local data" variant="ghost" icon={<Trash2 size={18} color={colors.coral} />} onPress={erase} disabled={disabled} />
         {busy && <AppText accessibilityLiveRegion="polite">Updating local data…</AppText>}
         {!!message && <AppText color={colors.teal} accessibilityLiveRegion="polite">{message}</AppText>}
         <ErrorNotice error={error} />
-      </Card>
-      <Card>
+      </Section>
+      <Section>
         <View style={ui.row}>
           <Cloud color={colors.secondary} size={21} />
           <AppText variant="title" style={ui.grow}>Optional progress sync</AppText>
@@ -203,7 +206,7 @@ export function Privacy() {
         {cloud ? <Sync cloud={cloud} disabled={busy} setWorking={setWorking} /> : (
           <Caption>Disabled · This build has no configured cloud service. Keep practicing offline or create a local backup.</Caption>
         )}
-      </Card>
+      </Section>
     </>
   );
 }

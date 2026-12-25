@@ -1,8 +1,10 @@
 /// <reference types="jest" />
 import { fireEvent, render } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo } from 'react-native';
-import { AppText, Button, Card, Chip, ChoiceCard, DesignProvider, ProgressRing, useTheme } from './index';
+import { EventEmitter } from 'node:events';
+import { AccessibilityInfo, AppState } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
+import { AppText, Button, Card, Chip, ChoiceCard, DesignProvider, LoadingSkeleton, ProgressRing, useTheme } from './index';
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
@@ -46,6 +48,33 @@ test('choice status is available without color and reduced motion still reports 
   await fireEvent.press(action);
   expect(choose).toHaveBeenCalledTimes(1);
   expect(ui.getByRole('progressbar', { name: 'Daily goal' }).props.accessibilityValue.now).toBe(38);
+});
+
+test('a loading pulse only resumes with foreground and focus, and lets go on unmount', async () => {
+  const signals = new EventEmitter();
+  const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation((name, listener) => {
+    signals.on(name, listener);
+    return { remove: () => { signals.off(name, listener); } };
+  });
+  const pulse = jest.spyOn(Reanimated, 'withRepeat');
+  try {
+    const ui = await render(<LoadingSkeleton label="Opening" />);
+    signals.emit('change', 'active');
+    expect(pulse).toHaveBeenCalledTimes(1);
+    signals.emit('blur');
+    signals.emit('change', 'active');
+    expect(pulse).toHaveBeenCalledTimes(1);
+    signals.emit('change', 'background');
+    signals.emit('focus');
+    expect(pulse).toHaveBeenCalledTimes(1);
+    signals.emit('change', 'active');
+    expect(pulse).toHaveBeenCalledTimes(2);
+    await ui.unmount();
+    expect(signals.eventNames()).toEqual([]);
+  } finally {
+    listen.mockRestore();
+    pulse.mockRestore();
+  }
 });
 
 test('a failed haptic never blocks the action or logs the native error', async () => {

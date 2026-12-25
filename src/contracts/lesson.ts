@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { InputEvent } from './input';
+import type { InputEvent, InputSource } from './input';
 import type { Difficulty, Hand, SongNote } from './music';
 
 export type LessonPhase = 'IDLE' | 'COUNTDOWN' | 'APPROACHING' | 'WAITING_FOR_INPUT'
@@ -30,6 +30,24 @@ export interface LessonEvent {
   measure: number;
   notes: SongNote[];
 }
+
+export interface DecisionHit {
+  readonly note: SongNote;
+  readonly actual: number;
+  readonly velocity: number;
+  readonly source: InputSource;
+  readonly attackMs: number;
+}
+
+// Transient observations of grading, never persisted or used to drive a lesson.
+export type LessonDecision = Readonly<{ iteration: number; clockMs: number }> & (
+  | { kind: 'accepted'; event: LessonEvent; hits: readonly DecisionHit[]; beat: number }
+  | { kind: 'missed'; event: LessonEvent; missing: readonly SongNote[] }
+  | { kind: 'muted'; event: LessonEvent; actual?: number; reason: 'wrong' | 'extra' | 'late' | 'timeout' | 'short' }
+  | { kind: 'missedPasses'; count: number }
+);
+
+export type PracticeDecision = LessonDecision & { readonly seq: number };
 
 const count = z.int().nonnegative();
 const hits = z.object({ correct: count, attempts: count });

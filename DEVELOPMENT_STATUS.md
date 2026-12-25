@@ -5,6 +5,40 @@ setup is an Android tablet in landscape with a piano. Phases 0-9 below are
 dated development history, including failures and checks that were unavailable
 at the time. Hardware results predate the Studio redesign.
 
+## Cinematic practice and Studio refinement
+
+- **Phase 1:** [inventory](docs/KEYFLOW_UI_AUDIT.md),
+  [reference observations and access limits](docs/KEYFLOW_VISUAL_RESEARCH.md)
+  and [design/ownership agreement](docs/KEYFLOW_REDESIGN_PLAN.md). The eight
+  specialist audits identified a last-edge feedback gap for deferred holds
+  and a final-note unmount. Do not synthesize a grade in the renderer.
+- **Studio checkpoint:** [first pass](https://github.com/om306316/pianoteach/actions/runs/51832811691)
+  supplied the first matched captures. `499fb54` removes the side notches,
+  adds pitch and octave to the actual falling tiles, and corrects path
+  clipping, wrapped collections, sharp labels and short score layout.
+  Local types, lint, 156 host and 80 mounted tests passed. [Android
+  verification](https://github.com/om306316/pianoteach/actions/runs/51842249176)
+  passed 285 host and 28 guest checks. The 26 labelled tile centres sampled
+  in 11 phone and tablet PNGs were within 0.5 physical pixel of their keys.
+  This run is **not** a test of Concert.
+- **Phases 2-4:** Shared theme, safe-area and motion rules, backward-compatible
+  local settings and an ordered evaluator feed now support a separate
+  [bounded impact renderer](docs/PARTICLE_EFFECTS_ENGINE.md). Its shader
+  and fallback remove material from the actual struck note. An incomplete
+  chord, wrong note or missed hold cannot start a successful burst.
+- **Phases 5-7:** Switch between Learn and Concert on the same player. Nine
+  looks, silent preview and advanced controls reuse the lesson timeline and
+  measured key positions. Studio now leads with the current piece and its
+  opening phrase. [Motion policies](docs/ANIMATION_SYSTEM.md) apply to
+  onboarding, playback, the music library, inputs, imports and results.
+- **Phase 8, local:** TypeScript, ESLint, 184 Node tests, 98 mounted cases,
+  24 native checks, five MIDI tests and seven worker tests passed. The JVM
+  PCM case initially exceeded Jest's five-second timeout during Gradle work;
+  the full rerun used `--testTimeout=30000` without changing any assertions.
+  Both ARM64 assemblies and signature, bundle and lab isolation checks
+  passed without installing either APK. Android captures and workload
+  measurements require a separate run on the disposable hosted guest.
+
 ## KeyFlow Studio - visual and interaction pass
 
 - **Audit and shared system:** [UI/UX audit](docs/UI_UX_AUDIT.md). All 11

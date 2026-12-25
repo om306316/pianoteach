@@ -1,23 +1,77 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
-import type { Preferences } from '../contracts';
-import { projectFrame, type ClockSample, type PlayheadFrame } from './playhead';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+import { useFrameCallback, useSharedValue, type FrameInfo } from 'react-native-reanimated';
+import { looks, type LessonSnapshot, type Preferences, type VisualizerPreferences } from '../contracts';
+import type { PracticeTransport } from '../practice/transport';
+import type { PianoGeometry } from './piano';
+import { projectFrame, type PlayheadFrame } from './playhead';
+import {
+  decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, type Burst, type ConcertScene,
+} from './scene';
+import type { Timeline } from './timeline';
+
+function subscribeVisibility(notify: () => void) {
+  const subscription = AppState.addEventListener('change', notify);
+  return () => subscription.remove();
+}
+
+const isVisible = () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+const empty = new Set<string>();
+
+export function useAppActive() {
+  return useSyncExternalStore(subscribeVisibility, isVisible);
+}
 
 export function usePlayhead(
-  { beat, clockMs, moving, tempo, boundaryBeat, revision }: ClockSample,
+  snapshot: LessonSnapshot,
   motion: Preferences['motion'],
+  timeline: Timeline, geometry: PianoGeometry, height: number,
+  settings?: VisualizerPreferences, transport?: PracticeTransport, finishing = false,
 ) {
+  const { beat, clockMs, moving, tempo, boundaryBeat, revision, phase, iteration } = snapshot;
+  const visible = useAppActive();
+  const feed = useMemo(() => decisionWindow(transport), [transport]);
+  const { recent, consumed } = useSyncExternalStore(feed.subscribe, feed.read);
+  const latest = recent.at(-1);
+  const projection = useMemo(() => settings && projectImpacts(recent, timeline, geometry, height, settings),
+    [recent, timeline, geometry, height, settings]);
   const sample = useSharedValue({ beat, clockMs, moving, tempo, boundaryBeat, revision });
   const previous = useSharedValue<PlayheadFrame | null>(null);
   const playhead = useSharedValue(beat);
-  const animate = moving && motion === 'full';
+  const sceneMs = useSharedValue(0);
+  const pending = useSharedValue<{ items: ReturnType<typeof projectImpacts>['pending']; seq: number }>({ items: [], seq: 0 });
+  const through = useSharedValue(0);
+  const bursts = useSharedValue<readonly Burst[]>([]);
+  const lifetime = useSharedValue(0);
+  const impact = useSharedValue(0);
+  const hold = useSharedValue(0);
+  const active = visible && phase !== 'IDLE' && phase !== 'PAUSED' && (phase !== 'COMPLETED' || finishing);
+  const concert = active && height > 0 && !!settings && settings.intensity > 0;
+  const animate = active && moving && motion === 'full';
+  const runClock = animate || concert;
   const lastRevision = useRef(revision);
-  const callback = useFrameCallback(useCallback(({ timestamp }: { timestamp: number }) => {
+  const callback = useFrameCallback(useCallback(({ timestamp, timeSincePreviousFrame }: FrameInfo) => {
     'worklet';
-    const frame = projectFrame(sample.get(), timestamp, previous.get());
-    previous.set(frame);
-    playhead.set(frame.beat);
-  }, [sample, previous, playhead]), false);
+    const state = sample.get();
+    if (state.moving) {
+      const frame = projectFrame(state, timestamp, previous.get());
+      previous.set(frame);
+      playhead.set(frame.beat);
+    }
+    const duration = lifetime.get();
+    if (!duration) return;
+    const now = sceneMs.get() + (timeSincePreviousFrame ?? 0);
+    sceneMs.set(now);
+    const scheduled = pending.get();
+    const fresh = scheduled.seq > through.get();
+    const add = fresh ? startBursts(scheduled.items, through.get(), now) : [];
+    if (fresh) through.set(scheduled.seq);
+    const live = bursts.get();
+    const next = keepBursts(live, add, now, duration);
+    if (next !== live) bursts.set(next);
+    const energy = impactEnergy(next[next.length - 1], now);
+    if (impact.get() !== energy) impact.set(energy);
+  }, [sample, previous, playhead, lifetime, sceneMs, pending, through, bursts, impact]), false);
 
   useLayoutEffect(() => {
     sample.set({ beat, clockMs, moving, tempo, boundaryBeat, revision });
@@ -27,9 +81,40 @@ export function usePlayhead(
     }
     lastRevision.current = revision;
   }, [animate, sample, playhead, previous, motion, beat, clockMs, moving, tempo, boundaryBeat, revision]);
+
+  useLayoutEffect(() => {
+    through.set(feed.initialSeq);
+    sceneMs.set(0);
+  }, [through, sceneMs, feed]);
+  useLayoutEffect(() => {
+    // Effects belong to one measured surface. Do not replay them after a resize or resume.
+    pending.set({ items: [], seq: 0 });
+    bursts.set([]);
+    impact.set(0);
+  }, [feed, geometry, height, settings, concert, pending, bursts, impact]);
+  useLayoutEffect(() => {
+    if (concert && projection) {
+      lifetime.set(settings.dissolveMs + 1200);
+      pending.set({ items: projection.pending, seq: latest?.seq ?? 0 });
+    } else {
+      lifetime.set(0);
+      through.set(latest?.seq ?? 0);
+    }
+  }, [concert, settings, projection, latest, lifetime, pending, through]);
+
+  const down = active ? snapshot.held.filter(p => !snapshot.wrong.includes(p)).join(',') : '';
+  const held = useMemo(() => down ? down.split(',').map(Number) : [], [down]);
+  useLayoutEffect(() => {
+    hold.set(held.length ? 0.35 + 0.65 * Math.min(1, snapshot.holdProgress ?? 0.5) : 0);
+  }, [hold, held, snapshot.holdProgress]);
+
   useEffect(() => {
-    callback.setActive(animate);
+    callback.setActive(runClock);
     return () => callback.setActive(false);
-  }, [callback, animate]);
-  return playhead;
+  }, [callback, runClock]);
+  const scene = useMemo<ConcertScene | undefined>(() => settings && projection && ({
+    settings, effect: looks[settings.preset].effect, sceneMs, bursts, impact, hold, moving,
+    consumed: latest?.iteration === iteration ? consumed : empty, attacks: projection.attacks, held,
+  }), [settings, projection, sceneMs, bursts, impact, hold, moving, latest, iteration, consumed, held]);
+  return { playhead, scene };
 }

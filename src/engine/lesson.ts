@@ -1,5 +1,5 @@
 import type {
-  InputEvent, Lesson, LessonEvent, LessonOptions, LessonPhase, LessonSnapshot,
+  InputEvent, Lesson, LessonDecision, LessonEvent, LessonOptions, LessonPhase, LessonSnapshot,
   PianoNoteEvent, Song, SongNote,
 } from '../contracts';
 import { Feedback, type Strike } from './feedback';
@@ -29,7 +29,7 @@ type Status = 'IDLE' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 const pulseMs = 32;
 const releaseLookbackMs = { touch: 0, midi: 2 * pulseMs, microphone: 32 + 4 * 12 + pulseMs };
 
-export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
+export function createLesson(song: Song, options: LessonOptions = {}, outbox?: LessonDecision[]): Lesson {
   const score = compile(song, options);
   const { events, map, windows, startIndex, startMs, endMs, startBeat, endBeat } = score;
   const wait = !options.mode || options.mode === 'wait';
@@ -93,6 +93,27 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     passEnd = demo ? endMs : Math.max(endMs, deadline(windows.length - 1));
   }
 
+  function liveBeat(limit = endBeat, atGate = false) {
+    if (clock < countUntil) return entry - (countUntil - clock) * entryTempo / 60_000;
+    return atGate ? limit : Math.min(limit, map.beatAt(clock - origin));
+  }
+
+  // Copy only the presentation fields, in target order even when proofs resolve out of order.
+  function accepted(event: LessonEvent, strikes: Iterable<Strike>) {
+    if (!outbox) return;
+    const hits = Array.from(strikes, ({ note, actual, velocity, source, time }) =>
+      Object.freeze({ note, actual, velocity, source, attackMs: time }));
+    hits.sort((a, b) => a.note.midiNote - b.note.midiNote);
+    outbox.push({
+      kind: 'accepted', iteration, clockMs: clock, event, hits: Object.freeze(hits),
+      beat: wait ? event.startBeat : liveBeat(),
+    });
+  }
+
+  function muted(event: LessonEvent, reason: Extract<LessonDecision, { kind: 'muted' }>['reason'], actual?: number) {
+    outbox?.push({ kind: 'muted', iteration, clockMs: clock, event, reason, actual });
+  }
+
   function snapshot(): LessonSnapshot {
     const current = events[index] ?? null;
     const counting = status !== 'IDLE' && status !== 'COMPLETED' && clock < countUntil;
@@ -101,9 +122,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     let beat: number;
     if (status === 'IDLE') beat = entry;
     else if (status === 'COMPLETED') beat = wait ? events[events.length - 1].startBeat : endBeat;
-    else if (counting) beat = entry - (countUntil - clock) * entryTempo / 60_000;
-    else if (atGate) beat = limit;
-    else beat = Math.min(limit, map.beatAt(clock - origin));
+    else beat = liveBeat(limit, !!atGate);
     const moving = status === 'ACTIVE' && beat < limit;
     let phase: LessonPhase;
     if (status !== 'ACTIVE') phase = status;
@@ -180,6 +199,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       feedback.correct(s);
     }
     if (matched.size > 1) feedback.chord(true);
+    accepted(events[index], matched.values());
     matched.clear();
     const previous = windows[index++];
     if (index === events.length) {
@@ -213,6 +233,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       if (proof.remaining) break;
       for (const s of proof.earned) feedback.correct(s);
       if (events[proof.index].notes.length > 1) feedback.chord(!proof.failed);
+      if (!proof.failed) accepted(events[proof.index], proof.earned);
       pendingGrades.delete(proof);
     }
   }
@@ -223,6 +244,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     group.remaining--;
     if (duration + clockEpsilonMs < s.length) {
       group.failed = true;
+      muted(s.event, 'short', s.actual);
       if (wait) {
         if (s.event.notes.length > 1) feedback.chord(false);
         retry();
@@ -262,6 +284,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     } else {
       for (const s of matched.values()) feedback.correct(s);
       if (event.notes.length > 1) feedback.chord(complete);
+      if (complete) accepted(event, matched.values());
     }
     if (!wait) {
       index++;
@@ -282,6 +305,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     const expires = first + chordWindow;
     if (now <= expires + clockEpsilonMs || (!wait && expires >= origin + deadline(index))) return;
     feedback.timeout(event, event.notes.find(n => !matched.has(n.midiNote))!);
+    muted(event, 'timeout');
     retry();
   }
 
@@ -299,6 +323,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
           missed.set(n.midiNote, n);
         }
       }
+      outbox?.push({ kind: 'missed', iteration, clockMs: clock, event, missing: Object.freeze([...missed.values()]) });
       closeAttack(event, false, input);
     }
   }
@@ -325,7 +350,10 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     const period = normalEnd - startMs;
     let skipped = Math.max(0, Math.floor((clock - end) / period));
     if (!demo && skipped && normalEnd === lastDeadline && clock <= end + skipped * period + clockEpsilonMs) skipped--;
-    if (!demo && skipped) feedback.missedPasses(events, skipped);
+    if (!demo && skipped) {
+      feedback.missedPasses(events, skipped);
+      outbox?.push({ kind: 'missedPasses', iteration: iteration + 1, clockMs: clock, count: skipped });
+    }
     repeat(end + skipped * period, skipped + 1);
     advanceTimed(input);
   }
@@ -343,6 +371,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
   function extra(key: Key, event: LessonEvent) {
     if (!penalize) return;
     feedback.extra(event, key.pitch);
+    muted(event, 'extra', key.pitch);
     key.wrong = true;
     cue = 'WRONG_INPUT';
   }
@@ -360,6 +389,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       const previous = windows[index - 1];
       if (key.time > origin + deadline(index - 1)) {
         feedback.late(late, key.pitch, key.time - (origin + previous.at) - offset(index - 1));
+        muted(events[index - 1], 'late', key.pitch);
         missed.delete(key.pitch);
         key.wrong = true;
         cue = 'WRONG_INPUT';
@@ -386,6 +416,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       if (!pitchMatches && (matched.size || early)) extra(key, early && index ? events[index - 1] : event);
       else {
         feedback.wrong(target, key.pitch, early ? deviation : undefined);
+        muted(event, 'wrong', key.pitch);
         key.wrong = true;
         cue = 'WRONG_INPUT';
       }
@@ -395,6 +426,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     const release = Math.min(endBeat, target.startBeat + target.durationBeats);
     const strike: Strike = {
       event, note: target, key: id, actual: key.pitch, time: key.time,
+      source: input.source, velocity: input.velocity,
       length: map.millisecondsAt(release) - window.at,
       deviation: Math.abs(deviation) < clockEpsilonMs ? 0 : deviation, tolerance: window.tolerance,
     };

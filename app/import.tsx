@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
-import { AudioLines, FileMusic, FileText, Piano } from 'lucide-react-native';
+import { AudioLines, ChevronRight, FileMusic, FileText, Piano } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import type { Song } from '@/contracts';
-import { AppText, Button, Card, ChoiceCard, Phraseprint, Reveal, useTheme } from '@/design';
+import { AppText, Button, ChoiceCard, Phraseprint, Reveal, useTheme } from '@/design';
 import { ImportSteps, Processing } from '@/import/ImportProgress';
 import { PdfSource, type PrintSource } from '@/import/PdfSource';
 import { ScoreReview } from '@/import/ScoreReview';
@@ -11,7 +11,7 @@ import { parseMusicFile } from '@/music';
 import { hardware, studio } from '@/runtime';
 import { pickDocument, type PickedDocument } from '@/runtime/documents';
 import { diagnostic, displayError } from '@/runtime/errors';
-import { back, Caption, Columns, confirm, ErrorNotice, Heading, Page, SectionHeader, ui, useAction } from '@/screens/ui';
+import { back, Caption, Columns, confirm, ErrorNotice, Heading, Page, Section, SectionHeader, ui, useAction } from '@/screens/ui';
 
 const formats = [
   {
@@ -119,7 +119,7 @@ export default function ImportCenter() {
     return (
       <Reveal key={kind} delay={i * 40}>
         <ChoiceCard label={label} description={description} status={status} icon={<Icon color={colors[color]} size={24} />}
-          disabled={busy} onPress={() => choose(format)} />
+          trailing={<ChevronRight size={18} color={colors.secondary} />} disabled={busy} onPress={() => choose(format)} />
       </Reveal>
     );
   });
@@ -129,19 +129,19 @@ export default function ImportCenter() {
       <ImportSteps current={stage?.step ?? 'Choose'} />
       <ErrorNotice error={error} />
       {stage && (
-        <Card tone="hero">
+        <Section>
           <Processing stage={stage.text} />
           <Caption>You’ll be able to review and correct the notes before saving.</Caption>
           <Button label="Cancel import" variant="secondary" onPress={discard} />
-        </Card>
+        </Section>
       )}
       <Columns first={(
-        <View style={ui.stack}>
+        <View style={ui.label}>
           <SectionHeader title="Note files" />
           {sources.slice(0, 2)}
         </View>
       )} second={(
-        <View style={ui.stack}>
+        <View style={ui.label}>
           <SectionHeader title="Print & audio" />
           {sources.slice(2)}
         </View>

@@ -1,5 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, invalidEvidence, statuses, validateRecord } from './checks.mjs';
 
 const physical = 'REQUIRES PHYSICAL HARDWARE';
@@ -132,10 +133,10 @@ export function assemble(run, external = [], files = new Set()) {
   if (run.requireNative && !run.nativeReady) violations.push('KEYFLOW_REQUIRE_NATIVE=1: native verification did not complete.');
   if (run.requireAndroid) {
     if (!run.deployed) violations.push('Dedicated KeyFlow_Test boot, installation and launch were not confirmed.');
-    function requirePass(source, name) {
+    function requirePass(source, name, screenshot = source === 'flows') {
       const row = results.find(result => result.source === source && result.name === name);
       if (row?.status !== 'PASS') violations.push(`${name}: missing required Android pass.`);
-      else if (source === 'flows' && !row.screenshot) violations.push(`${name}: missing Android screenshot.`);
+      else if (screenshot && !row.screenshot) violations.push(`${name}: missing Android screenshot.`);
     }
     for (const variant of ['debug', 'release']) requirePass('apk', `Android ${variant} APK`);
     for (const name of ['VM acceleration', 'Guest ABI', 'android.software.midi']) requirePass('deploy', name);
@@ -159,8 +160,28 @@ export function assemble(run, external = [], files = new Set()) {
         }
       }
     }
+    if (run.requireVisuals) {
+      requirePass('flows', 'Silent visual study');
+      requirePass('flows', 'Offline Concert');
+      for (const clip of Object.keys(recordings)) {
+        const name = `Screen samples: ${clip}`;
+        requirePass('flows', name, false);
+        const count = run.results.find(row => row.source === 'flows' && row.name === name)?.frameCount;
+        const folder = `test-results/${gallery}/frames/${clip}/`;
+        const frames = [...files].filter(file => file.startsWith(folder) &&
+          /^\d{3}-\d+(?:\.\d)?-\d+(?:\.\d)?\.png$/.test(file.slice(folder.length))).sort();
+        if (frames.length < 2 || frames.length !== count ||
+          frames.some((file, i) => Number(file.slice(folder.length, folder.length + 3)) !== i)) {
+          violations.push(`Hosted visual study: missing ${clip} timestamped frames.`);
+        }
+      }
+      for (const file of galleryFiles) {
+        if (!files.has(file)) violations.push(`Hosted visual study: missing ${file}.`);
+      }
+    }
   }
-  const artifacts = [...files].filter(path => /^test-results\/(?:screenshots\/[A-FPRT]-[\w.-]+\.png|performance\/[\w ./-]+|coverage\/(?:lcov-report\/index\.html|coverage-summary\.json|lcov\.info))$/.test(path));
+  const artifacts = [...files].filter(path => /^test-results\/(?:screenshots\/[A-FPRSTV]-[\w.-]+\.png|performance\/[\w ./-]+|coverage\/(?:lcov-report\/index\.html|coverage-summary\.json|lcov\.info))$/.test(path));
+  if (run.requireVisuals) artifacts.push(...galleryFiles.filter(path => files.has(path)));
   return {
     startedAt: run.startedAt, finishedAt: run.finishedAt, generatedAt: new Date().toISOString(),
     environment: { host, versions: Object.fromEntries(Object.entries(run.versions).map(([k, v]) => [clean(k), clean(v)])) },

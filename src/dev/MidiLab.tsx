@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { AppState, Modal, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { audio } from '../../modules/keyflow-audio';
-import { noteName, type DeviceStatus, type InputEvent } from '../contracts';
+import { noteName, selectLook, type DeviceStatus, type InputEvent, type Song } from '../contracts';
 import { AppText, Button, PressTarget, useTheme } from '../design';
 import { validationSong } from '../engine/validation';
 import { PracticeTransport } from '../practice/transport';
@@ -18,6 +18,71 @@ import { chord, note, rapid, sequence, type DebugMidi, type Packet, type Source 
 const lab = __DEV__ ? requireOptionalNativeModule<Partial<DebugMidi>>('KeyflowAudio') : null;
 const song = validationSong();
 const routes = { virtual: 'Android Virtual MIDI', fake: 'Fake MIDI' };
+const stardust = selectLook('stardust');
+const studySong: Song = {
+  ...song, id: 'silent-harmony-study', title: 'Silent harmony', tempo: 60,
+  tracks: [{ ...song.tracks[0], notes: [
+    ...[60, 64, 67].map(midiNote => ({ id: `triad-${midiNote}`, midiNote, measure: 1, startBeat: 0, durationBeats: 1 })),
+    { id: 'sustain', midiNote: 60, measure: 1, startBeat: 1, durationBeats: 2 },
+    { id: 'next', midiNote: 62, measure: 1, startBeat: 3, durationBeats: 1 },
+  ] }],
+};
+
+// The transcript keeps 80 rows. Measure the complete synthetic burst before it is truncated,
+// using the existing input observer and the evaluator's actual decisions, not button presses.
+function observeStudy(transport: PracticeTransport) {
+  const expected: number[] = [];
+  const ids = new Set<string>();
+  const ages: number[] = [];
+  const accepted: number[] = [];
+  let repeats = 0, mismatches = 0, timeouts = 0;
+  let latest = '';
+  let dirty = true;
+  const off = transport.subscribeDecisions(batch => {
+    for (const decision of batch) {
+      if (decision.kind === 'muted' && decision.reason === 'timeout') timeouts++;
+      if (decision.kind !== 'accepted') continue;
+      if (accepted.length < 4) accepted.push(decision.hits.length);
+      else mismatches++;
+      // Bridge the guest's monotonic time to a wall-clock interval for the capture sampler.
+      const attack = Math.max(...decision.hits.map(hit => hit.attackMs));
+      const before = Date.now();
+      const age = transport.nowMs() - attack;
+      latest = `Last onset ${Math.floor(before - age)}–${Math.ceil(Date.now() + 1 - age)} ms · accepted in ${(decision.clockMs - attack).toFixed(1)} ms`;
+    }
+    dirty = true;
+  });
+  return {
+    off,
+    sending(packet: Packet) {
+      for (let i = 0; i < packet.length; i += 3) {
+        if (expected.length >= 128) { mismatches++; break; }
+        expected.push((packet[i] << 16) | (packet[i + 1] << 8) | packet[i + 2]);
+      }
+      dirty = true;
+    },
+    receive(event: InputEvent) {
+      dirty = true;
+      if (ages.length >= 128 || event.source !== 'midi' || event.eventType === 'pedal') { mismatches++; return; }
+      const status = (event.eventType === 'note_on' ? 0x90 : 0x80) | (event.channel ?? 0);
+      if (expected[ages.length] !== ((status << 16) | (event.midiNote << 8) | event.velocity)) mismatches++;
+      if (ids.has(event.id)) repeats++;
+      ids.add(event.id);
+      ages.push(transport.nowMs() - event.timestampMs);
+    },
+    read() {
+      if (!dirty) return;
+      dirty = false;
+      const sorted = [...ages].sort((a, b) => a - b);
+      const percentile = (p: number) => sorted[Math.ceil(sorted.length * p) - 1]?.toFixed(1) ?? '—';
+      return [
+        `Study events ${ages.length}/${expected.length} · duplicate IDs ${repeats} · mismatches ${mismatches} · held ${transport.snapshot().held.length}`,
+        `Accepted ${accepted.join('+') || 'none'} · timeouts ${timeouts} · receipt p50/p95 ${percentile(0.5)}/${percentile(0.95)} ms`,
+        latest,
+      ].filter(Boolean);
+    },
+  };
+}
 
 function sourceName(status: DeviceStatus, input?: InputEvent) {
   if (input?.source === 'microphone' || (!input && status.microphone)) return 'Microphone';
@@ -31,16 +96,16 @@ function validation() {
   return new PracticeTransport(song, { countInBeats: 0 }, audio);
 }
 
-function Field({ transport, send, connected, channel, velocity }: {
+function Field({ transport, send, connected, channel, velocity, piece }: {
   transport: PracticeTransport; send: (packet: Packet) => void;
-  connected: boolean; channel: number; velocity: number;
+  connected: boolean; channel: number; velocity: number; piece: Song;
 }) {
   const { colors } = useTheme();
   const { height, fontScale } = useWindowDimensions();
   const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
   const compact = height < 480 || fontScale >= 1.5;
   const phase = `${frame.index}/${transport.lesson.events.length} · ${frame.phase}`;
-  const status = `${song.title} · ${song.tempo} BPM · ${phase}`;
+  const status = `${piece.title} · ${piece.tempo} BPM · ${phase}`;
   return (
     <View style={ui.grow}>
       <AppText variant="caption" color={colors.secondary} accessibilityLabel={status}
@@ -48,7 +113,8 @@ function Field({ transport, send, connected, channel, velocity }: {
         style={[ui.numbers, { paddingHorizontal: 12, paddingVertical: 4 }]}>
         {compact ? phase : status}
       </AppText>
-      <PracticeStage song={song} events={transport.lesson.events} snapshot={frame} feedback={transport.feedback} view="tiles" labels="all"
+      <PracticeStage song={piece} events={transport.lesson.events} snapshot={frame} feedback={transport.feedback} view="tiles" labels="all"
+        transport={transport} visualizer={piece === studySong ? stardust : undefined}
         onKey={connected ? (pitch, down) => send(note(pitch, down, channel, velocity)) : undefined} />
     </View>
   );
@@ -117,6 +183,8 @@ function Lab({ close }: { close: () => void }) {
   const [route, setRoute] = useState<Source>('virtual');
   const [transport, setTransport] = useState(validation);
   const current = useRef(transport);
+  const observer = useRef<ReturnType<typeof observeStudy> | null>(null);
+  const [study, setStudy] = useState<string[] | null>(null);
   const [channel, setChannel] = useState(0);
   const [velocity, setVelocity] = useState(100);
   const [pitch, setPitch] = useState(60);
@@ -128,6 +196,8 @@ function Lab({ close }: { close: () => void }) {
   const active = useRef(false);
   const connecting = useRef(false);
   const connected = !!status.simulation;
+  const hosted = __DEV__ && process.env.EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY === '1';
+  const allowStudy = hosted && status.simulation === 'fake' && !status.connected && !status.microphone;
   const sourceColor = status.microphone ? colors.coral : status.simulation === 'fake' ? colors.amber
     : status.simulation === 'virtual' || status.connected?.transport === 'virtual' ? colors.violetText
     : status.connected ? colors.teal : colors.secondary;
@@ -139,6 +209,8 @@ function Lab({ close }: { close: () => void }) {
   const disconnect = useCallback(async () => {
     ++epoch.current;
     current.current.pause();
+    observer.current?.off();
+    observer.current = null;
     if (active.current || connecting.current || useDevice.getState().status.simulation) {
       active.current = connecting.current = false;
       audio.silence();
@@ -153,7 +225,9 @@ function Lab({ close }: { close: () => void }) {
       return;
     }
     const off = audio.onInput(event => {
-      history.received.push({ event, source: sourceName(useDevice.getState().status, event) });
+      const status = useDevice.getState().status;
+      if (status.simulation === 'fake') observer.current?.receive(event);
+      history.received.push({ event, source: sourceName(status, event) });
     });
     const lifecycle = AppState.addEventListener('change', state => {
       if (state !== 'active') void disconnect().catch(fail);
@@ -163,6 +237,8 @@ function Lab({ close }: { close: () => void }) {
         active.current = false;
         ++epoch.current;
         current.current.pause();
+        observer.current?.off();
+        observer.current = null;
         if (status.error) setError(status.error);
       }
     });
@@ -170,6 +246,8 @@ function Lab({ close }: { close: () => void }) {
       current.current.pulse();
       history.received.flush();
       history.sent.flush();
+      const summary = observer.current?.read();
+      if (summary) setStudy(summary);
     }, 32);
     return () => {
       clearInterval(timer);
@@ -205,6 +283,11 @@ function Lab({ close }: { close: () => void }) {
       if (epoch.current !== ticket) return;
       if (!useDevice.getState().status.simulation) throw new Error('Test input did not open. Reconnect.');
       active.current = true;
+      if (study) {
+        current.current = validation();
+        setTransport(current.current);
+        setStudy(null);
+      }
     } catch (cause) {
       await disconnect();
       throw cause;
@@ -217,6 +300,7 @@ function Lab({ close }: { close: () => void }) {
     if (!active.current || !lab?.sendSimulation) throw new Error('Connect the simulator first.');
     const time = audio.nowMs();
     const source = sourceName(useDevice.getState().status);
+    observer.current?.sending(packet);
     await lab.sendSimulation([...packet]);
     history.sent.push({ time, source, packet });
   };
@@ -226,12 +310,16 @@ function Lab({ close }: { close: () => void }) {
       void disconnect().catch(fail);
     });
   }
-  function start() {
+  function start(silent = false) {
+    if (silent && !allowStudy) return;
     current.current.pause();
-    const next = validation();
+    observer.current?.off();
+    const next = silent ? new PracticeTransport(studySong, { countInBeats: 0, strictHold: true }, audio) : validation();
+    observer.current = silent ? observeStudy(next) : null;
+    setStudy(observer.current?.read() ?? null);
     current.current = next;
     next.play({
-      source: 'midi', sound: 'app', metronome: false,
+      source: 'midi', sound: hosted ? 'silent' : 'app', metronome: false,
       onAudioError(cause) {
         fail(cause);
         void disconnect().catch(fail);
@@ -269,7 +357,7 @@ function Lab({ close }: { close: () => void }) {
       {!!notice && <Caption color={colors.amber}>{notice}</Caption>}
       {connected ? (
         <View style={ui.wrap}>
-          <Button label="Start validation" style={ui.cell} disabled={busy} onPress={start} />
+          <Button label="Start validation" style={ui.cell} disabled={busy} onPress={() => start()} />
           <Button label="Disconnect simulator" style={ui.cell} variant="secondary" onPress={() => void disconnect().catch(fail)} />
         </View>
       ) : (
@@ -281,6 +369,28 @@ function Lab({ close }: { close: () => void }) {
             : 'Sends bytes straight to the parser without testing Android MIDI ports.'}</Caption>
         </View>
       )}
+      {allowStudy && <Button label="Start silent study" variant="secondary" disabled={busy} onPress={() => start(true)} />}
+      {allowStudy && study ? (
+        <View style={ui.group}>
+          <Caption>Ungraded · strict holds · Stardust · medium</Caption>
+          <View style={ui.wrap}>
+            <Button label="Partial chord" style={ui.cell} disabled={busy} onPress={() => playPackets([
+              { packet: note(60, true, channel, velocity), delay: 650 },
+              { packet: note(60, false, channel, 0), delay: 0 },
+            ])} />
+            <Button label="Play C E G" style={ui.cell} disabled={busy} onPress={() => playPackets([
+              { packet: chord(true, channel, velocity), delay: 1700 },
+              { packet: chord(false, channel, 0), delay: 0 },
+            ])} />
+            <Button label="Sustain C4" style={ui.cell} disabled={busy} onPress={() => playPackets([
+              { packet: note(60, true, channel, velocity), delay: 2700 },
+              { packet: note(60, false, channel, 0), delay: 0 },
+            ])} />
+            <Button label="Burst 100" style={ui.cell} disabled={busy} onPress={() => playKey(rapid(channel, velocity))} />
+          </View>
+          {study.map(line => <AppText key={line} variant="mono" accessibilityLabel={line}>{line}</AppText>)}
+        </View>
+      ) : <>
       <View style={ui.group}>
         <SectionHeader title="Validation pads" subtitle="Only received notes advance the target. Nothing is written to Progress." />
         <ValidationPads transport={transport} disabled={disabled} tap={tap} />
@@ -325,6 +435,7 @@ function Lab({ close }: { close: () => void }) {
         </View>
         <Button label="Pitch bend" disabled={disabled} variant="ghost" onPress={() => playKey([224 + channel, 0, 88, 0, 64])} />
       </View>
+      </>}
       <MidiHistory history={history} />
     </ScrollView>
   );
@@ -343,7 +454,8 @@ function Lab({ close }: { close: () => void }) {
           <IconAction label="Close developer tools" icon={<X color={colors.text} />} onPress={exit} />
         </View>
         <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column', gap: 8 }]}>
-          <Field transport={transport} connected={connected} send={playKey} channel={channel} velocity={velocity} />
+          <Field transport={transport} piece={study ? studySong : song}
+            connected={connected && !study} send={playKey} channel={channel} velocity={velocity} />
           <View style={[side ? { width: Math.min(400, Math.max(300, usable * 0.36)) } : { flex: compact ? 0.7 : 1 },
             { backgroundColor: colors.surface }]}>
             <Velocity value={velocity} onChange={setVelocity} />

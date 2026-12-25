@@ -101,9 +101,17 @@ afterEach(() => {
 test('first launch persists demonstrated notes, opens the suggested phrase and returns to Home', async () => {
   const ui = await launch({ preferences: preferencesSchema.parse({ haptics: false }) });
   expect(ui.getPathname()).toBe('/onboarding');
+  const setup = () => ui.getByRole('progressbar', { name: 'Setup' }).props.accessibilityValue.now;
+  expect(setup()).toBe(14);
   await press('Continue');
   await press('Read music');
   await press('Jazz');
+  expect(setup()).toBe(29);
+  await press('Back');
+  expect(setup()).toBe(14);
+  await press('Continue');
+  expect(ui.getByRole('button', { name: 'Read music' })).toBeSelected();
+  expect(ui.getByRole('button', { name: 'Jazz' })).toBeSelected();
   await press('Continue');
   await press('15 min');
   await press('Score');
@@ -111,12 +119,16 @@ test('first launch persists demonstrated notes, opens the suggested phrase and r
   await press('Touch');
   await press('Continue');
   await press('Start quick check');
+  const firstCheck = setup();
   await fireEvent(ui.getByRole('button', { name: 'C4' }), 'pressIn');
   await fireEvent(ui.getByRole('button', { name: 'C4' }), 'pressOut');
   await fireEvent(ui.getByRole('button', { name: 'E4' }), 'pressIn');
   expect(ui.getByText('You got it.')).toBeTruthy();
   await press('Continue');
+  expect(setup()).toBeGreaterThan(firstCheck);
+  expect(setup()).toBeLessThan(100);
   await press('Finish check');
+  expect(setup()).toBe(100);
   await press('Play first phrase');
   expect(repository.savePreferences).toHaveBeenCalledWith(expect.objectContaining({
     onboarded: true, goal: 'Read music', genres: ['Jazz'], dailyMinutes: 15, style: 'score', assessment: ['notes'],
@@ -182,6 +194,7 @@ test('the roadmap keeps status and skill text clear of rounded clipping on every
     preferences: preferencesSchema.parse({ onboarded: true, experience: 'intermediate' }),
     sessions: [completed],
   }, '/learn');
+  expect(ui.queryByText(/^Just unlocked/)).toBeNull();
   const rows = ui.getAllByRole('button', { name: /^Lesson \d+:/ });
   for (const state of ['Complete', 'Available', 'Locked']) {
     expect(rows.some(row => row.props.accessibilityLabel.endsWith(`. ${state}`))).toBe(true);
@@ -192,6 +205,35 @@ test('the roadmap keeps status and skill text clear of rounded clipping on every
       expect(style.borderRadius ?? 0).toBeLessThanOrEqual(style.padding ?? 0);
     }
   }
+});
+
+test('Learn marks an earned unlock on return, not initial placement, a section or repeated visits', async () => {
+  const ui = await launch({}, '/learn');
+  expect(ui.getByText(curriculum[0].metadata.objective!)).toBeVisible();
+  expect(ui.queryByText(/^Just unlocked/)).toBeNull();
+  await tab('Settings');
+  await act(() => studio.preferences({ experience: 'intermediate' }));
+  await tab('Learn');
+  expect(ui.getByRole('button', { name: /^Lesson 2: .*Available/ })).toBeEnabled();
+  expect(ui.queryByText(/^Just unlocked/)).toBeNull();
+  await act(() => studio.preferences({ experience: 'beginner' }));
+
+  const options = { mode: 'wait', countInBeats: 0 } as const;
+  const lesson = createLesson(curriculum[0], options);
+  lesson.start(0);
+  for (const [i, pitch] of [60, 62, 64, 67].entries()) lesson.input(key(pitch, i * 1000));
+  const full = checkpoint(curriculum[0], { id: 'full', options }, lesson.snapshot(), Date.now())!;
+  await act(() => studio.saveSession({ ...full, id: 'section', fullSong: false, updatedAt: full.updatedAt - 1 }));
+  expect(ui.getByRole('button', { name: /^Lesson 2: .*Locked/ })).toBeDisabled();
+  expect(ui.queryByText(/^Just unlocked/)).toBeNull();
+  await tab('Library');
+  await act(() => studio.saveSession(full));
+  await tab('Learn');
+  expect(ui.getByRole('button', { name: /^Lesson 2: .*Available/ })).toBeEnabled();
+  expect(ui.getByText(/^Just unlocked/)).toBeVisible();
+  await tab('Library');
+  await tab('Learn');
+  expect(ui.queryByText(/^Just unlocked/)).toBeNull();
 });
 
 test('repeated navigation from Home through Library and back leaves no practice route or input listener', async () => {
@@ -269,6 +311,99 @@ describe('tablet rotation and split screen', () => {
 
   beforeEach(() => resize(1280, 800));
   afterEach(async () => { await act(() => Dimensions.set(original)); });
+
+  test('live Learn and Concert switches keep an unfinished chord; the last impact outlives saving, not grading', async () => {
+    jest.useFakeTimers();
+    const song = referenceScore();
+    song.tracks[0].notes = song.tracks[0].notes.slice(4).map(n => ({ ...n, measure: 1, startBeat: n.startBeat - 4 }));
+    song.totalMeasures = 1;
+    const preferences = preferencesSchema.parse({ onboarded: true, source: 'midi', sound: 'silent', haptics: false });
+    const connected = { id: 'test', name: 'Test', transport: 'virtual' as const, ports: [{ number: 1, name: 'Test' }] };
+    useDevice.setState({ status: { microphone: false, connected, port: 1 }, devices: [connected] });
+    let now = 1000;
+    jest.spyOn(audio, 'nowMs').mockImplementation(() => now);
+    const detach = jest.fn();
+    jest.mocked(audio.onInput).mockReturnValueOnce(detach);
+    const ui = await launch({ songs: [song], preferences }, `/practice?id=${song.id}`);
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1280, height: 540 });
+    await press('Play');
+    const [receive] = jest.mocked(audio.onInput).mock.calls[0];
+    await act(() => {
+      now += 2000;
+      receive(key(62, now));
+      receive(key(62, now += 10, 'note_off'));
+      receive(key(60, now += 10));
+    });
+    expect(ui.getByText(/1 of 3/)).toBeVisible();
+    await press('Switch to Concert');
+    const runway = () => ui.getByTestId('tile-runway');
+    expect(runway().queryAll(n => n.type === 'SkPicture')).toHaveLength(1);
+    expect(ui.getByText(/1 of 3/)).toBeVisible();
+    await act(() => {
+      receive(key(64, now += 10));
+      receive(key(67, now += 10));
+    });
+    expect(ui.getByLabelText(/Right A4/)).toBeVisible();
+    await press('Switch to Learn');
+    expect(runway().queryAll(n => n.type === 'SkPicture')).toHaveLength(0);
+    await press('Switch to Concert');
+    expect(ui.getByLabelText(/Right A4/)).toBeVisible();
+    expect(audio.onInput).toHaveBeenCalledTimes(1);
+    expect(detach).not.toHaveBeenCalled();
+    expect(repository.saveSession).not.toHaveBeenCalled();
+    await act(() => { receive(key(69, now += 1000)); });
+    expect(detach).toHaveBeenCalledTimes(1);
+    expect(repository.saveSession).toHaveBeenCalledTimes(1);
+    expect(repository.saveSession).toHaveBeenCalledWith(expect.objectContaining({
+      songId: song.id, completed: true, index: 2,
+      metrics: expect.objectContaining({ correct: 4, wrong: 1 }),
+    }));
+    const final = ui.getByTestId('tile-runway', { includeHiddenElements: true });
+    expect(final.queryAll(n => n.type === 'SkPicture')).toHaveLength(1);
+    expect(final.queryAll(n => n.type === 'SkText')).toHaveLength(0);
+    expect(ui.queryByRole('button', { name: 'Play' })).toBeNull();
+    await act(async () => jest.advanceTimersByTimeAsync(1501));
+    expect(ui.queryByTestId('tile-runway', { includeHiddenElements: true })).toBeNull();
+    expect(ui.getByText('Practice complete')).toBeVisible();
+    expect(repository.saveSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('the scratch preview plays once without studio I/O, cancels cleanly, and only Apply saves a look', async () => {
+    jest.useFakeTimers();
+    const song = referenceScore();
+    const ui = await launch({ songs: [song] }, `/practice?id=${song.id}`);
+    await press('Practice controls');
+    await tab('Visualizer');
+    await press('Golden Shatter');
+    const preview = ui.getByRole('button', { name: 'Replay silent Golden Shatter preview' });
+    await fireEvent.layout(preview, { width: 420, height: 132 });
+    const field = preview.queryAll(n => n.props.testID === 'practice-stage')[0];
+    await fireEvent.layout(field, { width: 420, height: 132 });
+    const labels = () => preview.queryAll(n => n.type === 'SkText').map(n => n.props.text).join('');
+    expect(labels()).toBe('C4E4G4');
+    await act(async () => jest.advanceTimersByTimeAsync(560));
+    expect(labels()).toBe('');
+    await act(async () => jest.advanceTimersByTimeAsync(2100));
+    expect(labels()).toBe('C4E4G4');
+    await fireEvent.press(preview);
+    await press('Cancel');
+    await act(async () => jest.advanceTimersByTimeAsync(2500));
+    expect(audio.onInput).not.toHaveBeenCalled();
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(audio.startMicrophone).not.toHaveBeenCalled();
+    expect(repository.saveSession).not.toHaveBeenCalled();
+    expect(repository.savePreferences).not.toHaveBeenCalled();
+    expect(ui.getByRole('button', { name: 'Switch to Concert' })).toBeEnabled();
+    await press('Practice controls');
+    await tab('Visualizer');
+    await press('Crystal');
+    await press('Apply controls');
+    expect(repository.savePreferences).toHaveBeenCalledWith(expect.objectContaining({
+      visualizer: expect.objectContaining({ mode: 'concert', preset: 'crystal' }),
+    }));
+    expect(ui.getByRole('button', { name: 'Switch to Learn' })).toBeEnabled();
+    expect(ui.getByRole('button', { name: 'Play' })).toBeEnabled();
+  });
 
   test('debug USB exercise shows real practice cues without saving a grade on pause or completion', async () => {
     const preferences = preferencesSchema.parse({ onboarded: true, source: 'midi' });
@@ -391,6 +526,8 @@ describe('tablet rotation and split screen', () => {
   test('Progress and Learn, Settings and Devices, and a pending import stay navigable across resizes', async () => {
     const ui = await launch();
     await tab('Progress');
+    expect(ui.getByText('Your first notes start here')).toBeVisible();
+    expect(ui.queryByRole('progressbar')).toBeNull();
     await press('Choose a lesson');
     await resize(800, 1280);
     expect(ui.getByRole('tab', { name: 'Learn' })).toBeSelected();

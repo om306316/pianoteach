@@ -3,14 +3,15 @@ import { EventEmitter } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createAudioPort, type NativeAudio } from '../modules/keyflow-audio/src/bridge';
-import { preferencesSchema, type LessonSnapshot } from '../src/contracts';
+import { preferencesSchema, type LessonSnapshot, type PracticeDecision } from '../src/contracts';
 import { openTestRepository } from '../src/data/testing';
 import { curriculum } from '../src/engine';
 import { parseMusicFile } from '../src/music';
 import { checkpoint, lessonOptions, newRun } from '../src/practice/session';
 import { PracticeTransport } from '../src/practice/transport';
+import { replayPort } from './midi/replay';
 import { midi } from './music-fixtures';
-import { referenceScore } from './reference-score';
+import { key, referenceScore } from './reference-score';
 
 // Supply the native edge queue and a controllable monotonic clock, not a MIDI device.
 function host() {
@@ -158,6 +159,7 @@ test('demo resumes a sustaining voice, skips expired attacks and accents the act
   demo.pulse();
   assert.equal(demo.finished(), true);
   assert.equal(demo.snapshot().metrics.correct, 0);
+  assert.deepEqual(demo.decisionsSince(0), []);
   assert.equal(checkpoint(song, run, demo.lesson.snapshot(), 100), null);
 });
 
@@ -286,6 +288,156 @@ test('presentation follows evaluated edges, not duplicate attacks, releases or t
   assert.deepEqual(audio.attacks, []);
 });
 
+test('native drains preserve ordered decisions and chord velocities through releases and final unmount', () => {
+  const audio = replayPort();
+  const run = new PracticeTransport(referenceScore(), { countInBeats: 0, startIndex: 4 }, audio.port);
+  const edge = (pitch: number, time: number, velocity = 0) => ({
+    ...key(pitch, time, velocity ? 'note_on' : 'note_off'), source: 'midi' as const, velocity,
+  });
+  const live: PracticeDecision[] = [];
+  const stop = run.subscribeDecisions(batch => live.push(...batch));
+  run.subscribe(() => { if (run.finished()) stop(); });
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  audio.send([
+    edge(61, 1, 40), edge(61, 2), edge(67, 10, 1), edge(67, 11, 12), edge(64, 20, 127), edge(60, 30, 64),
+    edge(60, 40), edge(64, 40), edge(67, 40),
+  ]);
+  assert.deepEqual(live.map(d => [d.seq, d.kind]), [[1, 'muted'], [2, 'accepted']]);
+  assert.ok(live[0].kind === 'muted' && live[0].reason === 'wrong' && live[0].actual === 61);
+  const chord = live[1];
+  assert.ok(chord.kind === 'accepted');
+  assert.equal(chord.event, run.lesson.events[4]);
+  assert.deepEqual(chord.hits.map(h => [h.actual, h.velocity]), [[60, 64], [64, 127], [67, 1]]);
+  assert.equal(run.feedback?.accepted, chord.event);
+  assert.deepEqual(run.decisionsSince(1), [chord]);
+  audio.send([edge(69, 1030, 88), edge(69, 1040)]);
+  assert.equal(run.finished(), true);
+  assert.equal(audio.listeners(), 0);
+  assert.equal(run.nowMs(), 1040);
+  assert.equal(live.length, 3, 'completion must not unsubscribe the stage before the final decision');
+  assert.ok(live[2].kind === 'accepted' && live[2].event === run.lesson.events[5]);
+  assert.equal(live[2].clockMs, 1030);
+  run.pause();
+  assert.deepEqual(run.decisionsSince(0), live);
+  assert.deepEqual(run.decisionsSince(2), [live[2]]);
+  assert.deepEqual(run.decisionsSince(3), []);
+});
+
+test('one Continuous pulse publishes each committed proof even with another hold still open', () => {
+  const audio = host();
+  const piece = referenceScore();
+  piece.tracks[0].notes[0].durationBeats = 3;
+  const run = new PracticeTransport(piece, {
+    mode: 'continuous', countInBeats: 0, strictHold: true, toMeasure: 1,
+  }, audio.port);
+  const batches: (readonly PracticeDecision[])[] = [];
+  run.subscribeDecisions(batch => batches.push(batch));
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  for (const [ms, pitch] of [[0, 60], [1000, 62], [2000, 64], [2950, 67]]) audio.note(ms, pitch);
+  audio.at(3000);
+  run.pulse();
+  assert.equal(batches.length, 0);
+  audio.at(3064);
+  run.pulse();
+  assert.equal(batches.length, 1);
+  assert.deepEqual(batches[0].map(d => d.kind === 'accepted' && [d.seq, d.event, d.beat, d.clockMs]), [
+    [1, run.lesson.events[0], 3.064, 3064], [2, run.lesson.events[1], 3.064, 3064],
+    [3, run.lesson.events[2], 3.064, 3064],
+  ]);
+  assert.notEqual(run.snapshot().holdProgress, undefined);
+  assert.equal(run.feedback?.accepted, run.lesson.events[2]);
+  audio.note(3090, 67, false);
+  assert.deepEqual(run.feedback?.error, { pitch: 67 });
+  assert.deepEqual(run.decisionsSince(3).map(d => d.kind), ['muted']);
+  run.pause();
+});
+
+test('proofs reach live listeners on a coalesced end beat without redelivery to a replacement listener', () => {
+  const audio = host();
+  const piece = referenceScore();
+  piece.tracks[0].notes[2].durationBeats = 2;
+  const run = new PracticeTransport(piece, {
+    mode: 'continuous', strictHold: true, countInBeats: 0, startIndex: 2, toMeasure: 1,
+  }, audio.port);
+  const live: PracticeDecision[] = [];
+  const stop = run.subscribeDecisions(batch => {
+    live.push(...batch);
+    stop();
+    run.subscribeDecisions(next => live.push(...next));
+  });
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  audio.note(0, 64);
+  audio.note(1020, 67);
+  audio.at(2020);
+  run.pulse();
+  const pinned = run.snapshot();
+  assert.equal(pinned.holdProgress, 1);
+  audio.at(2064);
+  run.pulse();
+  assert.equal(run.snapshot(), pinned);
+  assert.deepEqual(live.map(d => d.seq), [1]);
+  audio.at(2084);
+  run.pulse();
+  assert.equal(run.finished(), true);
+  assert.deepEqual(live.map(d => d.kind === 'accepted' && d.event), run.lesson.events.slice(2));
+  assert.deepEqual(run.decisionsSince(0), live);
+});
+
+test('a single input can miss one window and accept the next; later misses have a target pitch', () => {
+  const audio = host();
+  const run = new PracticeTransport(referenceScore(), { mode: 'continuous', countInBeats: 0 }, audio.port);
+  const batches: (readonly PracticeDecision[])[] = [];
+  run.subscribeDecisions(batch => batches.push(batch));
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  audio.note(1000, 62);
+  assert.deepEqual(batches.map(batch => batch.map(d => d.kind)), [['missed', 'accepted']]);
+  assert.equal(run.feedback?.accepted, run.lesson.events[1]);
+  audio.at(2250);
+  run.pulse();
+  assert.deepEqual(run.feedback?.error, { pitch: 64 });
+  assert.equal(run.feedback?.accepted, undefined);
+  assert.deepEqual(run.decisionsSince(2), [batches[1][0]]);
+  run.pause();
+});
+
+test('live delivery is lossless across a stalled pulse while completed replay retains only its ordered tail', () => {
+  const audio = host();
+  const piece = referenceScore();
+  const [base] = piece.tracks[0].notes;
+  piece.tracks[0].notes = Array.from({ length: 300 }, (_, i) => ({
+    ...base, id: `step-${i}`, startBeat: i / 100, durationBeats: 0.01,
+  }));
+  const run = new PracticeTransport(piece, { mode: 'continuous', countInBeats: 0, toMeasure: 1 }, audio.port);
+  const live: PracticeDecision[] = [];
+  run.subscribeDecisions(batch => live.push(...batch));
+  run.play({ source: 'touch', sound: 'silent', metronome: false });
+  audio.at(4000);
+  run.pulse();
+  assert.equal(run.finished(), true);
+  assert.equal(live.length, 300);
+  assert.deepEqual(run.decisionsSince(0), live.slice(-256));
+  assert.deepEqual(run.decisionsSince(298).map(d => d.seq), [299, 300]);
+});
+
+test('a broken decision observer cannot hide a native failure or interrupt grading and pause cleanup', t => {
+  const audio = host();
+  const failure = new Error('Output gone');
+  const run = new PracticeTransport(referenceScore(), { countInBeats: 0 }, {
+    ...audio.port, play() { throw failure; },
+  });
+  t.mock.method(console, 'error', () => {});
+  run.subscribeDecisions(() => { throw new Error('Observer failed'); });
+  const live: PracticeDecision[] = [];
+  run.subscribeDecisions(batch => live.push(...batch));
+  run.play({ source: 'midi', sound: 'app', metronome: false });
+  assert.throws(() => audio.note(0, 60), cause => cause === failure);
+  assert.deepEqual(live.map(d => d.kind), ['accepted']);
+  assert.equal(run.snapshot().metrics.correct, 1);
+  assert.equal(run.phase(), 'PAUSED');
+  assert.equal(audio.subscriptions, 0);
+  assert.deepEqual(run.decisionsSince(0), []);
+});
+
 test('partial Continuous credit and a new loop pass cannot light a completed chord', () => {
   const audio = host();
   const settings = preferencesSchema.parse({ source: 'midi', sound: 'silent' });
@@ -299,6 +451,7 @@ test('partial Continuous credit and a new loop pass cannot light a completed cho
   assert.equal(partial.snapshot().metrics.correct, 1);
   assert.equal(partial.snapshot().metrics.chords.correct, 0);
   assert.equal(partial.feedback?.accepted, undefined);
+  assert.deepEqual(partial.feedback?.error, { pitch: 64 });
   partial.pause();
 
   const loop = new PracticeTransport(referenceScore(), { countInBeats: 0, startIndex: 5, loop: true }, audio.port);
@@ -306,6 +459,20 @@ test('partial Continuous credit and a new loop pass cannot light a completed cho
   audio.note(310, 69);
   assert.equal(loop.snapshot().iteration, 2);
   assert.equal(loop.feedback, undefined);
+  audio.note(311, 69, false);
+  audio.note(320, 60);
+  assert.deepEqual(loop.decisionsSince(0).map(d => d.kind === 'accepted' && [d.seq, d.iteration, d.event]), [
+    [1, 1, loop.lesson.events[5]], [2, 2, loop.lesson.events[0]],
+  ]);
+  loop.pause();
+  assert.deepEqual(loop.decisionsSince(0), []);
+  audio.at(10_000);
+  loop.play({ ...settings, source: 'touch' });
+  assert.deepEqual(loop.decisionsSince(0), []);
+  audio.at(11_000);
+  loop.touch(62, true);
+  assert.deepEqual(loop.decisionsSince(0).map(d => d.kind === 'accepted' && [d.seq, d.iteration, d.hits[0].source]),
+    [[3, 2, 'touch']]);
   loop.pause();
 });
 

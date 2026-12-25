@@ -1,14 +1,24 @@
 /// <reference types="jest" />
-import { act, fireEvent, render } from '@testing-library/react-native';
-import { Dimensions, StyleSheet } from 'react-native';
+import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
+import { useSyncExternalStore } from 'react';
+import { Dimensions, StyleSheet, View } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { pcmHops, replayPort } from '../../tests/midi/replay';
 import { key, referenceScore } from '../../tests/reference-score';
 import type { InputEvent, LessonEvent, LessonSnapshot, Song } from '../contracts';
+import { noteStyles, selectLook } from '../contracts/visualizer';
 import { DesignProvider, theme } from '../design';
 import { createLesson } from '../engine';
 import { validationSong } from '../engine/validation';
 import { PracticeTransport } from '../practice/transport';
+import { Keyboard } from './Keyboard';
+import { Tiles } from './Tiles';
 import { PracticeStage, ScoreView } from './index';
+import { pianoGeometry } from './piano';
+import type { Burst, ConcertScene } from './scene';
+import { makeTimeline } from './timeline';
+import { usePlayhead } from './usePlayhead';
 
 // Jest Expo resolves the native initializer even for Reanimated's JS-only test renderer.
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -17,6 +27,7 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true, ...jest.requireActual('react-native-reanimated/mock'),
 }));
 jest.mock('@shopify/react-native-skia', () => jest.requireActual('../../tests/skia'));
+jest.mock('./effects/draw', () => ({ ...jest.requireActual('./effects/draw'), compileMask: () => null }));
 
 const current: LessonEvent = {
   id: 'chord', startBeat: 0, measure: 1, notes: [
@@ -185,6 +196,67 @@ test('all four views keep the real keyboard and a usable target cue', async () =
   }
 });
 
+test('the display clock never grades Wait, repeats a batched tap, or replays it after pause or resize', async () => {
+  const host = replayPort();
+  const piece = validationSong();
+  const run = new PracticeTransport(piece, { countInBeats: 0 }, host.port);
+  const timeline = makeTimeline(piece, run.lesson.events);
+  const geometry = pianoGeometry([36, 96], 1280, 180);
+  const settings = selectLook('stardust');
+  const playback = { source: 'midi', sound: 'silent', metronome: false } as const;
+  const tap = (pitch: number, at: number) => host.send([
+    { ...key(pitch, at), source: 'midi' },
+    { ...key(pitch, at + 1, 'note_off'), source: 'midi' },
+  ]);
+  const control = { isActive: false, callbackId: 1, setActive: jest.fn() };
+  let frame: Parameters<typeof Reanimated.useFrameCallback>[0];
+  const driver = jest.spyOn(Reanimated, 'useFrameCallback').mockImplementation(step => {
+    frame = step;
+    return control;
+  });
+  try {
+    let renders = 0;
+    const { result, rerender, unmount } = await renderHook((height: number) => {
+      renders++;
+      const sample = useSyncExternalStore(run.subscribe, run.snapshot);
+      return usePlayhead(sample, 'full', timeline, geometry, height, settings, run);
+    }, { initialProps: 400 });
+    const draw = (ms: number) => frame({ timestamp: 12345 + ms, timeSinceFirstFrame: ms, timeSincePreviousFrame: 16 });
+    const bursts = () => result.current.scene!.bursts.get();
+    expect(control.setActive).toHaveBeenLastCalledWith(false);
+    await act(() => run.play(playback));
+    expect(control.setActive).toHaveBeenLastCalledWith(true);
+    await act(() => tap(62, 10));
+    draw(0);
+    expect(result.current.playhead.get()).toBe(0);
+    expect(bursts()).toHaveLength(0);
+    await act(() => tap(60, 20));
+    const rendered = renders;
+    for (let i = 1; i <= 20; i++) draw(i * 16);
+    expect(renders).toBe(rendered);
+    expect(bursts()).toHaveLength(1);
+    expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([60]);
+    await rerender(310);
+    draw(336);
+    expect(bursts()).toHaveLength(0);
+    await act(() => tap(62, 620));
+    draw(352);
+    expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([62]);
+    await act(() => run.pause());
+    expect(control.setActive).toHaveBeenLastCalledWith(false);
+    expect(bursts()).toHaveLength(0);
+    await act(() => run.play(playback));
+    draw(368);
+    expect(bursts()).toHaveLength(0);
+    expect(run.snapshot().metrics).toMatchObject({ correct: 2, wrong: 1 });
+    await unmount();
+    expect(control.setActive).toHaveBeenLastCalledWith(false);
+  } finally {
+    run.pause();
+    driver.mockRestore();
+  }
+});
+
 test('plain-edged tiles carry the full pitches of both hands, short chords and upcoming notes even with key labels off', async () => {
   const pitches = [48, 60, 61, 62, 66];
   const piece: Song = {
@@ -229,6 +301,128 @@ test('plain-edged tiles carry the full pitches of both hands, short chords and u
     }
     expect(ui.getByLabelText(/Play Left C3 · Right C4 C sharp 4 D4/)).toBeVisible();
   }
+});
+
+test('Concert changes materials without moving a chord, then removes only its accepted surfaces and labels', async () => {
+  const piece: Song = {
+    ...song, tracks: [{ id: 'keys', name: 'Piano', notes: [
+      { ...current.notes[0], durationBeats: 32, hand: 'left' },
+      { ...current.notes[1], midiNote: 61, durationBeats: 0.5, hand: 'right' },
+      { ...current.notes[0], id: 'repeat', startBeat: 1, durationBeats: 0.25, hand: 'right' },
+    ] }],
+  };
+  const host = replayPort();
+  const run = new PracticeTransport(piece, { mode: 'wait', countInBeats: 0 }, host.port);
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  const stage = (style: typeof noteStyles[number], preset: 'classic' | 'stardust' = 'classic') => (
+    <PracticeStage song={piece} events={run.lesson.events} snapshot={run.snapshot()} feedback={run.feedback}
+      transport={run} view="tiles" range={[36, 96]} labels="off"
+      visualizer={{ ...selectLook(preset), style, left: 'ember', right: 'cyan', trail: 80 }} />
+  );
+  const ui = await render(stage('classic'));
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1280, height: 600 });
+  const runway = () => ui.getByTestId('tile-runway');
+  const bodies = () => runway().queryAll(n => n.type === 'SkRoundedRect');
+  const labels = () => runway().queryAll(n => n.type === 'SkText').map(n => n.props.text).join('');
+  const links = () => runway().queryAll(n => n.type === 'SkRect' &&
+    Math.abs(n.props.x - 14.5 * 1280 / 36) < 0.001 && Math.abs(n.props.width - 0.5 * 1280 / 36) < 0.001);
+  const finishes = new Set<string>();
+  for (const style of noteStyles) {
+    await ui.rerender(stage(style));
+    const [bass, sharp, repeat] = bodies();
+    expect(bass.props).toMatchObject({ y: -800, height: 1198, color: theme.colors.ember });
+    expect(sharp.props).toMatchObject({ y: 373, height: 25, color: theme.colors.cyan });
+    expect(repeat.props).toMatchObject({ y: 335.5, height: 12.5 });
+    expect(sharp.props.x + sharp.props.width / 2).toBeCloseTo(15 * 1280 / 36);
+    expect(labels()).toBe('C4C#4C4');
+    expect(links()).toHaveLength(1);
+    expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.bg && n.props.style !== 'stroke')).toHaveLength(0);
+    finishes.add(sharp.queryAll(n => n.type === 'SkGradient').map(n => n.props.colors).join());
+  }
+  expect(finishes.size).toBe(noteStyles.length);
+  expect(runway().queryAll(n => n.type === 'SkPicture')).toHaveLength(0);
+  await ui.rerender(stage('stardust', 'stardust'));
+  await act(() => host.send([
+    { ...key(60, 10), source: 'midi' }, { ...key(61, 20), source: 'midi' },
+    { ...key(60, 30, 'note_off'), source: 'midi' }, { ...key(61, 40, 'note_off'), source: 'midi' },
+  ]));
+  await ui.rerender(stage('stardust', 'stardust'));
+  expect(run.feedback?.accepted).toBe(run.lesson.events[0]);
+  const [canvas] = runway().queryAll(n => n.type === 'SkCanvas');
+  expect(canvas.children.at(-1)).toMatchObject({ type: 'SkPicture' });
+  expect(bodies()).toHaveLength(1);
+  expect(bodies()[0].props.height).toBe(12.5);
+  expect(labels()).toBe('C4');
+  expect(links()).toHaveLength(0);
+  expect(runway().queryAll(n => n.type === 'SkGradient' && n.props.end.y === 373)).toHaveLength(0);
+  expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.tealSoft)).toHaveLength(0);
+  run.pause();
+});
+
+test('Concert rail and keys share velocity, let bursts expire and sustain only physical holds', async () => {
+  const geometry = pianoGeometry([60, 64], 300, 180);
+  const timeline = makeTimeline(song);
+  const { result } = await renderHook(() => ({
+    playhead: useSharedValue(0), sceneMs: useSharedValue(100), hold: useSharedValue(0.55), impact: useSharedValue(0),
+    bursts: useSharedValue<readonly Burst[]>([{ seq: 2, atMs: 100, tiles: [] }]),
+  }));
+  const { playhead, ...clock } = result.current;
+  const scene: ConcertScene = {
+    ...clock, settings: { ...selectLook('stardust'), background: 'minimal' }, effect: 'none', moving: true,
+    consumed: new Set(['c', 'e']), held: [], attacks: new Map([
+      [60, { seq: 2, velocity: 1 }], [62, { seq: 1, velocity: 90 }], [64, { seq: 2, velocity: 127 }],
+    ]),
+  };
+  const stage = (look: ConcertScene, wrong = false) => {
+    const strike = wrong ? { error: { pitch: 64 }, fade: clock.hold } : undefined;
+    return (
+      <View>
+        <View testID="runway">
+          <Tiles geometry={geometry} timeline={timeline} height={200} startBeat={0} current={null}
+            playhead={playhead} waiting={false} matched={[]} scene={look} strike={strike} />
+        </View>
+        <Keyboard geometry={geometry} targets={[]} waiting={false} labels="all" active={[]} matched={[]}
+          scene={look} strike={strike} wrong={wrong ? [64] : []} />
+      </View>
+    );
+  };
+  const ui = await render(stage(scene));
+  const keys = () => ui.getByTestId('piano-keys');
+  const lights = (id: string) => ui.getByTestId(id).queryAll(n => n.type === 'SkGroup' &&
+    typeof n.props.opacity?.get === 'function' && n.queryAll(child => child.type === 'SkGradient').length > 0)
+    .map(n => n.props.opacity.get());
+  const beams = () => ui.getByTestId('runway').queryAll(n => n.type === 'SkGroup' && n.props.origin?.y === 198);
+  const edge = (center: number) => keys().queryAll(n => n.type === 'SkRoundedRect' &&
+    n.props.x + n.props.width / 2 === center && typeof n.props.height?.get === 'function')[0].props.height.get();
+  const rest = edge(50);
+  const flash = lights('piano-keys');
+  expect(flash[0]).toBeGreaterThan(0);
+  expect(flash[1]).toBe(0);
+  expect(flash[2]).toBeGreaterThan(flash[0]);
+  expect(lights('runway')).toEqual(flash);
+  clock.sceneMs.set(1100);
+  const holding = { ...scene, held: [60, 64] };
+  await ui.rerender(stage(holding));
+  expect(edge(50)).toBeGreaterThan(rest);
+  expect(edge(250)).toBeGreaterThan(edge(50));
+  expect(lights('runway')[2]).toBeGreaterThan(0);
+  expect(lights('runway')[2]).toBeLessThan(flash[2]);
+  expect(beams()).toHaveLength(2);
+  await ui.rerender(stage({ ...holding, settings: { ...scene.settings, lighting: false } }));
+  expect(lights('piano-keys')).toHaveLength(0);
+  expect(lights('runway')).toHaveLength(0);
+  expect(keys().queryAll(n => n.type === 'SkCircle')).toHaveLength(2);
+  expect(ui.getByText('C4', { includeHiddenElements: true })).toBeTruthy();
+  await ui.rerender(stage(scene));
+  expect(beams()).toHaveLength(0);
+  expect(edge(50)).toBe(rest);
+  expect(lights('piano-keys').some(n => n > 0)).toBe(false);
+  clock.sceneMs.set(100);
+  await ui.rerender(stage({ ...scene, settings: { ...scene.settings, quality: 'low' } }, true));
+  expect(lights('piano-keys')).toEqual([flash[0], 0]);
+  expect(lights('runway')).toEqual([flash[0], 0]);
+  expect(keys().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.coral)).toHaveLength(1);
+  expect(ui.getByTestId('runway').queryAll(n => n.type === 'SkRadialGradient')).toHaveLength(0);
 });
 
 test('narrow black keys fit a readable pitch and octave without encroaching on a neighboring key', async () => {

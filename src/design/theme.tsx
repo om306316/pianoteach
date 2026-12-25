@@ -1,14 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import type { Preferences } from '../contracts';
+import { handPalette } from './palette';
 
 const colors = {
-  bg: '#080D18', backdrop: '#0D1422', surface: '#141E30', raised: '#1B2940', elevated: '#22324A',
-  text: '#F4F6FC', secondary: '#A4B0C5', muted: '#99A9C2',
-  divider: '#27344A', outline: '#778BA9',
-  teal: '#58E6C1', tealSoft: '#A0F5DA', tealWash: '#153B3D',
-  violet: '#9587FF', violetText: '#B9AFFF', blue: '#79A9FF',
-  amber: '#FFC879', coral: '#FF858B',
+  bg: '#070B15', backdrop: '#0D1422', surface: '#152239', raised: '#1B2C45', elevated: '#23334C',
+  text: '#F5F7FC', secondary: '#A5B2C9', muted: '#99A9C2',
+  divider: '#29374B', outline: '#778BA9',
+  teal: handPalette.mint, tealSoft: '#A0F5DA', tealWash: '#153B3D',
+  violet: handPalette.violet, violetText: '#B9AFFF', blue: '#79A9FF',
+  amber: handPalette.amber, coral: '#FF858B',
+  cyan: handPalette.cyan, ember: handPalette.ember,
 };
 const contrast = {
   ...colors, bg: '#000000', backdrop: '#000000', text: '#FFFFFF',
@@ -53,10 +56,13 @@ export type DesignProviderProps = Partial<Pick<Preferences, 'theme' | 'motion' |
 export function DesignProvider({
   children, theme: name = 'midnight', motion = 'full', haptics = false,
 }: DesignProviderProps) {
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(useReducedMotion());
   useEffect(() => {
     let listening = true;
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', value => {
+      listening = false;
+      setReduced(value);
+    });
     AccessibilityInfo.isReduceMotionEnabled().then(value => {
       if (listening) setReduced(value);
     });

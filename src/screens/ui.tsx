@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { ArrowLeft, CircleAlert, Minus, Plus } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert, AppState, Pressable, StyleSheet, Switch, TextInput, View, useWindowDimensions,
   type TextInputProps,
 } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Chip, PressTarget, Screen, useTheme } from '@/design';
+import { AppText, Chip, motionTokens, PressTarget, Screen, type ScreenProps, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
 import { activity } from './model';
 
@@ -42,14 +43,15 @@ export function useSplit(tab = false) {
   return width - left - right - (tab && rail ? railWidth : 0) >= 732 && fontScale < 1.5;
 }
 
-export function Page({ children, tab = false, list = false, wide = false }: {
-  children: ReactNode; tab?: boolean; list?: boolean; wide?: boolean;
+export function Page({ children, tab = false, list = false, wide = false, scrollRef }: {
+  children: ReactNode; tab?: boolean; list?: boolean; wide?: boolean; scrollRef?: ScreenProps['scrollRef'];
 }) {
   const rail = useRail();
   return (
     <Screen
       edges={!tab ? undefined : rail ? ['top', 'right', 'bottom'] : ['left', 'right', 'top']}
       scroll={!list}
+      scrollRef={scrollRef}
       style={list && { paddingBottom: 0 }}
     >
       <View style={[
@@ -96,9 +98,9 @@ export function Heading({ title, subtitle, action, onBack }: {
 }) {
   const { colors } = useTheme();
   return (
-    <View style={ui.row}>
+    <View style={ui.wrap}>
       {onBack && <IconAction label="Back" onPress={onBack} icon={<ArrowLeft color={colors.text} />} />}
-      <View style={[ui.grow, ui.label]}>
+      <View style={[ui.cell, ui.label]}>
         <AppText variant={onBack ? 'title' : 'display'} accessibilityRole="header">{title}</AppText>
         {subtitle && <AppText variant="caption" color={colors.secondary}>{subtitle}</AppText>}
       </View>
@@ -110,6 +112,15 @@ export function Heading({ title, subtitle, action, onBack }: {
 export function Caption({ children, color }: { children: ReactNode; color?: string }) {
   const { colors } = useTheme();
   return <AppText variant="caption" color={color ?? colors.secondary}>{children}</AppText>;
+}
+
+export function Section({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[ui.stack, { borderTopColor: colors.divider, borderTopWidth: 1, paddingTop: 16 }]}>
+      {children}
+    </View>
+  );
 }
 
 export function SectionHeader({ title, action, subtitle }: { title: string; action?: ReactNode; subtitle?: string }) {
@@ -206,16 +217,30 @@ export function Stepper({ label, value, onChange, min, max, step = 1, disabled, 
   );
 }
 
-export function Meter({ value, label, color }: { value: number; label: string; color?: string }) {
-  const { colors } = useTheme();
-  const fill = Math.max(0, Math.min(1, value)) * 100;
+function MeterFill({ fraction, color }: { fraction: number; color: string }) {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.set(withTiming(fraction, { duration: motionTokens.expressive }));
+  }, [fraction, progress]);
+  const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.get() }] }));
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color, transformOrigin: 'left' }, fill]} />;
+}
+
+// Only summary and setup meters opt in. Playback position and live input remain immediate.
+export function Meter({ value, label, color, animated = false }: {
+  value: number; label: string; color?: string; animated?: boolean;
+}) {
+  const { colors, motion } = useTheme();
+  const fraction = Math.max(0, Math.min(1, value));
+  const ink = color ?? colors.teal;
   return (
     <View
       accessible accessibilityRole="progressbar" accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(fill) }}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(fraction * 100) }}
       style={[ui.meter, { backgroundColor: colors.divider }]}
     >
-      <View style={{ width: `${fill}%`, height: '100%', backgroundColor: color ?? colors.teal }} />
+      {animated && motion === 'full' ? <MeterFill fraction={fraction} color={ink} />
+        : <View style={{ width: `${fraction * 100}%`, height: '100%', backgroundColor: ink }} />}
     </View>
   );
 }

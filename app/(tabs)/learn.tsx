@@ -1,13 +1,16 @@
-import { Check, ChevronRight, LockKeyhole, Play } from 'lucide-react-native';
+import { useFocusEffect } from 'expo-router';
+import { Check, ChevronRight, LockKeyhole, Play, Route } from 'lucide-react-native';
+import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { type Song } from '@/contracts';
-import { AppText, Button, Card, Phraseprint, PressTarget, ProgressRing, Reveal, useTheme } from '@/design';
+import { AppText, Button, motionTokens, PressTarget, ProgressRing, Reveal, useTheme } from '@/design';
 import { curriculum } from '@/engine';
 import { tempoMap } from '@/engine/timeline';
 import { useStudio } from '@/runtime';
 import { describeSong, levels, timeLabel } from '@/screens/model';
-import { FocusPractice, openSong, practice, usePath } from '@/screens/pieces';
+import { FocusPractice, openSong, PieceHeading, practice, usePath } from '@/screens/pieces';
 import { Caption, Columns, Heading, Page, ui } from '@/screens/ui';
 
 const modules = [
@@ -24,23 +27,43 @@ const stops = curriculum.map((song, index) => ({
   duration: timeLabel(tempoMap(song).millisecondsAt(describeSong(song).end)),
 }));
 
-function Stop({ song, index, duration, locked, done, current }: {
-  song: Song; index: number; duration: string; locked: boolean; done: boolean; current: boolean;
+function useLessonUnlock({ locked, completed }: ReturnType<typeof usePath>) {
+  const ready = useStudio(s => s.ready);
+  const observed = useRef<Set<string> | null>(null);
+  const [unlocked, setUnlocked] = useState<string>();
+  // Compare visible visits, not background checkpoints. Placement can change without earning a lesson.
+  useFocusEffect(useCallback(() => {
+    const before = observed.current;
+    observed.current = ready ? locked : null;
+    const earned = ready && before ? stops.find(({ song, index }) =>
+      index > 0 && before.has(song.id) && !locked.has(song.id) && !completed.has(song.id)
+        && completed.has(curriculum[index - 1].id)) : undefined;
+    setUnlocked(earned?.song.id);
+  }, [completed, locked, ready]));
+  return unlocked;
+}
+
+function Stop({ song, index, duration, locked, done, current, unlocked }: {
+  song: Song; index: number; duration: string; locked: boolean; done: boolean; current: boolean; unlocked: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, motion } = useTheme();
   const accent = current ? colors.teal : done ? colors.tealSoft : colors.secondary;
   const state = locked ? 'Locked' : done ? 'Complete' : 'Available';
+  const status = unlocked ? 'Just unlocked' : current ? done ? 'Review' : 'Next for you' : state;
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <View style={{ alignItems: 'center' }}>
-        <View style={{
-          width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20,
-          backgroundColor: current ? colors.teal : done ? colors.tealWash : colors.surface,
-        }}>
+        <Animated.View key={unlocked ? 'new' : 'known'}
+          entering={unlocked && motion === 'full' ? ZoomIn.duration(motionTokens.expressive) : undefined}
+          style={{
+            minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 40,
+            paddingHorizontal: 8, paddingVertical: 4,
+            backgroundColor: current ? colors.teal : done ? colors.tealWash : colors.surface,
+          }}>
           {locked ? <LockKeyhole size={16} color={accent} />
             : done ? <Check size={20} color={current ? colors.bg : accent} />
               : <AppText variant="label" color={current ? colors.bg : accent}>{index + 1}</AppText>}
-        </View>
+        </Animated.View>
         {index < curriculum.length - 1 && (
           <View style={{ width: 2, flex: 1, backgroundColor: done ? colors.teal : colors.divider }} />
         )}
@@ -50,18 +73,17 @@ function Stop({ song, index, duration, locked, done, current }: {
           accessibilityLabel={`Lesson ${index + 1}: ${song.title}. ${state}`}
           accessibilityHint={locked ? `First, complete ${curriculum[index - 1].title}.` : song.metadata.objective}
           accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => openSong(song.id)}
-          style={[ui.label, { opacity: 1 }, current && { backgroundColor: colors.tealWash, borderRadius: 16, padding: 16 }]}
+          style={[ui.label, { opacity: 1 }]}
         >
-          <AppText variant="meta" color={accent}>
-            {current ? done ? 'Review' : 'Next for you' : state} · {duration} at tempo
+          <AppText variant="meta" color={accent} accessibilityLiveRegion={unlocked ? 'polite' : 'none'}>
+            {status} · {duration} at tempo
           </AppText>
           <View style={ui.row}>
-            <AppText style={ui.grow} color={locked ? colors.secondary : colors.text} variant="heading">{song.title}</AppText>
+            <AppText style={ui.grow} color={current ? colors.tealSoft : locked ? colors.secondary : colors.text}
+              variant="heading">{song.title}</AppText>
             {!locked && <ChevronRight size={18} color={accent} />}
           </View>
-          <Caption color={current ? colors.tealSoft : colors.secondary}>
-            {current || !locked ? song.metadata.objective : song.metadata.skills?.join(' · ')}
-          </Caption>
+          {!current && <Caption>{locked ? song.metadata.skills?.join(' · ') : song.metadata.objective}</Caption>}
         </PressTarget>
       </View>
     </View>
@@ -70,7 +92,9 @@ function Stop({ song, index, duration, locked, done, current }: {
 
 export default function Learn() {
   const { colors } = useTheme();
-  const { latest, completed, locked } = usePath();
+  const path = usePath();
+  const { latest, completed, locked } = path;
+  const unlocked = useLessonUnlock(path);
   const recommended = useStudio(s => s.recommended);
   const count = curriculum.filter(song => completed.has(song.id)).length;
   const current = stops.findIndex(stop => stop.song.id === recommended?.id);
@@ -80,29 +104,23 @@ export default function Learn() {
     <Page tab wide>
       <Heading title="Learning path" subtitle={`${count} of ${curriculum.length} lessons complete`} action={(
         <ProgressRing value={count / curriculum.length} label="Completed lessons" size={56} stroke={5}>
-          <Check size={20} color={count ? colors.teal : colors.muted} />
+          {count ? <Check size={20} color={colors.teal} /> : <Route size={20} color={colors.secondary} />}
         </ProgressRing>
       )} />
       <Columns tab first={(
         <Reveal style={ui.stack}>
           {recommended && (
-            <Card tone="hero">
-              <View style={ui.row}>
-                <View style={[ui.grow, ui.group]}>
-                  <AppText variant="meta" color={colors.tealSoft}>
-                    {recommended.metadata.difficulty && `${levels[recommended.metadata.difficulty]} · `}{moduleTitle}
-                  </AppText>
-                  <AppText variant="title">{recommended.title}</AppText>
-                </View>
-                <Phraseprint song={recommended} size={72} />
-              </View>
+            <>
+              <PieceHeading song={recommended} eyebrow={[
+                recommended.metadata.difficulty && levels[recommended.metadata.difficulty], moduleTitle,
+              ].filter(Boolean).join(' · ')} />
               <AppText color={colors.text}>{recommended.metadata.objective}</AppText>
               <Button
                 icon={<Play size={18} color={colors.bg} fill={colors.bg} />}
                 label={resume ? 'Continue' : completed.has(recommended.id) ? 'Replay' : 'Start lesson'}
                 onPress={() => practice(recommended.id, resume ? { resume: '1' } : { mode: 'wait' })}
               />
-            </Card>
+            </>
           )}
           <Caption>Finish a full lesson with at least 85% accuracy to unlock the next one. Practice sections at your own pace.</Caption>
           <FocusPractice lessonsOnly />
@@ -114,7 +132,7 @@ export default function Learn() {
               {module && <AppText variant="title" style={{ marginBottom: 16, marginTop: index ? 8 : 0 }}>{module}</AppText>}
               <Stop
                 song={song} index={index} duration={duration} done={completed.has(song.id)}
-                locked={locked.has(song.id)} current={index === current}
+                locked={locked.has(song.id)} current={index === current} unlocked={song.id === unlocked}
               />
             </View>
           ))}

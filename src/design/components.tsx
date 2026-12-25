@@ -1,10 +1,10 @@
 import { selectionAsync } from 'expo-haptics';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
-  type PressableProps, type StyleProp, type TextProps, type ViewProps, type ViewStyle,
+  type PressableProps, type ScrollViewInstance, type StyleProp, type TextProps, type ViewProps, type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { StretchInX, useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView, type Edges } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { motionTokens, theme, useTheme } from './theme';
@@ -25,11 +25,12 @@ export function AppText({ variant = 'body', color, style, ...props }: AppTextPro
 export type ScreenProps = {
   children: ReactNode;
   scroll?: boolean;
+  scrollRef?: Ref<ScrollViewInstance>;
   edges?: Edges;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Screen({ children, scroll = true, edges, style }: ScreenProps) {
+export function Screen({ children, scroll = true, scrollRef, edges, style }: ScreenProps) {
   const { colors, space } = useTheme();
   const { width } = useWindowDimensions();
   const content = [
@@ -39,6 +40,7 @@ export function Screen({ children, scroll = true, edges, style }: ScreenProps) {
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -121,7 +123,7 @@ function Action({
   label, onPress, disabled, style, busy, icon, variant = 'primary', selected,
   accessibilityLabel, ...rest
 }: ButtonProps & { selected?: boolean }) {
-  const { colors, radii, name } = useTheme();
+  const { colors, radii, name, motion } = useTheme();
   const chip = selected !== undefined;
   const inactive = disabled || busy;
   const fill = selected ? colors.tealWash : variant === 'primary' ? colors.teal : variant === 'danger' ? colors.coral
@@ -136,13 +138,18 @@ function Action({
       disabled={inactive}
       onPress={onPress}
       style={[
-        styles.action, { backgroundColor: fill, borderRadius: chip ? radii.pill : radii.md },
+        styles.action, { backgroundColor: fill, borderRadius: chip ? radii.lg : radii.md },
         chip && styles.chip, name === 'contrast' && variant !== 'ghost' && { borderWidth: 1, borderColor: colors.outline },
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={ink} size="small" /> : selected ? <Tick color={ink} /> : icon}
+      {busy ? motion === 'full' ? <ActivityIndicator color={ink} size="small" />
+        : <AppText variant="heading" color={ink} accessible={false}>⋯</AppText> : icon}
       <AppText variant="label" color={ink} style={styles.label}>{label}</AppText>
+      {selected && (
+        <Animated.View pointerEvents="none" style={[styles.selection, { backgroundColor: colors.teal }]}
+          entering={motion === 'full' ? StretchInX.duration(motionTokens.fast) : undefined} />
+      )}
     </PressTarget>
   );
 }
@@ -156,9 +163,9 @@ function Tick({ color }: { color: string }) {
 }
 
 export function ChoiceCard({
-  label, description, status, icon, selected, disabled, onPress, accessibilityLabel, style, testID,
-}: ActionProps & { description: string; status?: string; icon: ReactNode; selected?: boolean }) {
-  const { colors, name } = useTheme();
+  label, description, status, icon, selected, trailing, disabled, onPress, accessibilityLabel, style, testID,
+}: ActionProps & { description: string; status?: string; icon: ReactNode; selected?: boolean; trailing?: ReactNode }) {
+  const { colors, motion, name } = useTheme();
   return (
     <PressTarget
       testID={testID} onPress={onPress} disabled={disabled}
@@ -166,19 +173,24 @@ export function ChoiceCard({
       accessibilityState={{ selected, disabled }}
       accessibilityHint={[description, status].filter(Boolean).join('. ')}
       style={[
-        styles.choice, {
-          backgroundColor: selected ? colors.tealWash : colors.surface,
-          borderColor: selected ? colors.teal : name === 'contrast' ? colors.outline : 'transparent',
-        }, style,
+        styles.choice, { borderBottomColor: selected ? colors.teal : name === 'contrast' ? colors.outline : colors.divider }, style,
       ]}
     >
-      <View style={[styles.badge, { backgroundColor: selected ? colors.bg : colors.raised }]}>{icon}</View>
+      <View style={[styles.badge, selected && { backgroundColor: colors.tealWash }]}>{icon}</View>
       <View style={styles.copy}>
         <AppText variant="heading" color={selected ? colors.tealSoft : colors.text}>{label}</AppText>
         <AppText variant="caption" color={colors.secondary}>{description}</AppText>
         {!!status && <AppText variant="meta" color={selected ? colors.tealSoft : colors.text}>{status}</AppText>}
       </View>
-      {selected && <Tick color={colors.teal} />}
+      {selected === undefined ? trailing : (
+        <View style={{ width: 16 }}>
+          {selected && (
+            <Animated.View entering={motion === 'full' ? ZoomIn.duration(motionTokens.fast) : undefined}>
+              <Tick color={colors.teal} />
+            </Animated.View>
+          )}
+        </View>
+      )}
     </PressTarget>
   );
 }
@@ -194,9 +206,10 @@ const styles = StyleSheet.create({
     minHeight: 52, paddingHorizontal: 16, paddingVertical: 10,
     flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
   },
-  chip: { minHeight: 48, paddingHorizontal: 14, gap: 6 },
+  chip: { minHeight: 48, paddingHorizontal: 14, maxWidth: '100%' },
+  selection: { position: 'absolute', left: 14, right: 14, bottom: 5, height: 2, borderRadius: 1 },
   label: { flexShrink: 1, textAlign: 'center' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1, borderRadius: theme.radii.md },
-  badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
+  badge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
   copy: { flex: 1, minWidth: 0, gap: 4 },
 });

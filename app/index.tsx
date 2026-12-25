@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText, Button, LoadingSkeleton, Phraseprint, Reveal, Screen, useTheme } from '@/design';
+import { AppText, Button, LoadingSkeleton, motionTokens, Phraseprint, Reveal, Screen, useTheme } from '@/design';
 import { studio, useStudio } from '@/runtime';
 import { ErrorNotice, useAction } from '@/screens/ui';
 
@@ -16,7 +16,7 @@ export default function Launch() {
     <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
       <Reveal style={{ alignItems: 'center', gap: 16 }}>
         <Phraseprint size={124} />
-        <AppText variant="hero">KeyFlow</AppText>
+        <AppText variant="hero" accessibilityRole="header">KeyFlow</AppText>
       </Reveal>
       {error ? (
         <View style={{ gap: 12 }}>
@@ -25,7 +25,7 @@ export default function Launch() {
           <Button label="Retry" busy={retry.busy} onPress={() => retry.run(() => studio.reload())} />
         </View>
       ) : (
-        <Reveal delay={160} style={{ alignItems: 'center', gap: 8 }}>
+        <Reveal delay={motionTokens.fast} style={{ alignItems: 'center', gap: 8 }}>
           <LoadingSkeleton label="Opening your library" />
           <AppText variant="caption" color={colors.secondary}>Opening your library…</AppText>
         </Reveal>

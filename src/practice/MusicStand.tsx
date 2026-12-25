@@ -1,15 +1,16 @@
 import {
-  ArrowLeft, Gauge, Hand, Metronome, PanelsTopLeft, Pause, Play, Repeat, RotateCcw, SlidersHorizontal,
+  ArrowLeft, BookOpen, Gauge, Hand, Metronome, PanelsTopLeft, Pause, Play, Repeat, RotateCcw, SlidersHorizontal, Sparkles,
 } from 'lucide-react-native';
 import { memo, useEffect } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import type { Song } from '@/contracts';
+import { defaultVisualizer, type Song, type VisualizerPreferences } from '@/contracts';
 import { AppText, PressTarget, motionTokens, useTheme } from '@/design';
 import { measureLabel, views } from '@/screens/model';
 import { DeviceLink } from '@/screens/pieces';
 import { IconAction, Meter, ui } from '@/screens/ui';
 import { OctaveButton, clickRestriction, hands, modes, usePracticeSize, type ControlPage, type Display } from './Controls';
+import { VisualizerModes } from './VisualizerSettings';
 import type { PlayOptions } from './session';
 
 const nextView = { tiles: 'score', score: 'both', both: 'keyboard', keyboard: 'tiles' } as const;
@@ -32,14 +33,16 @@ interface StandProps {
   onPlay: () => void;
   onRestart: () => void;
   onView: (view: Display['view']) => void;
+  onVisualizerModeChange?: (mode: VisualizerPreferences['mode']) => void;
   onMetronome: (enabled: boolean) => void;
   onControls: (page: ControlPage) => void;
 }
 
 export function MusicStand({
-  song, options, display, mic, playLabel, busy, onBack, onPlay, onRestart, onView, onMetronome, onControls,
+  song, options, display, mic, playLabel, busy, onBack, onPlay, onRestart, onView, onVisualizerModeChange,
+  onMetronome, onControls,
 }: StandProps) {
-  const { colors, radii } = useTheme();
+  const { colors, radii, name } = useTheme();
   const { width, height, scale } = usePracticeSize();
   const demo = options.mode === 'demo';
   const wide = width >= 732 && height >= 440 && scale < 1.5;
@@ -48,8 +51,16 @@ export function MusicStand({
   const inline = short || display.layout === 'immersive' || (display.layout === 'auto' && width > height);
   const input = !demo && (!inline || width >= 500 + (scale - 1) * 160);
   const padding = wide ? 12 : 4;
-  // Back, song and input share the first line in immersive mode. Each shortcut costs 48dp + a gap.
-  const heading = inline ? 144 + (input ? (wide ? 248 : 160) * scale : 0) : 0;
+  // Reserve the same width in both modes: a live switch must not resize the field under held fingers.
+  const segmented = wide && (!inline || width >= 1100 * scale);
+  const modeWidth = !onVisualizerModeChange ? 0 : segmented ? 136 * scale
+    : width >= (inline ? 520 : 336) * scale ? 40 + 52 * scale : 48;
+  const visualMode = (display.visualizer ?? defaultVisualizer).mode;
+  const concert = visualMode === 'concert';
+  const destination = concert ? 'Learn' : 'Concert';
+  const ModeIcon = concert ? BookOpen : Sparkles;
+  const modeInk = concert ? colors.tealSoft : colors.violetText;
+  const heading = inline ? Math.max(144, 100 + modeWidth) + (input ? (wide ? 248 : 160) * scale : 0) : 0;
   const room = width - padding * 2 - heading;
   const showPlay = room >= 300 * scale;
   const playWidth = showPlay ? 48 + 54 * scale : 48;
@@ -89,6 +100,26 @@ export function MusicStand({
           )}
         </View>
         {input && <DeviceLink prominent={wide} />}
+        {onVisualizerModeChange && (segmented ? (
+          <View style={{ width: modeWidth, height: 48 }}>
+            <VisualizerModes live mode={visualMode} onChange={onVisualizerModeChange} disabled={busy} />
+          </View>
+        ) : (
+          <PressTarget accessibilityLabel={`Switch to ${destination}`} disabled={busy}
+            onPress={() => onVisualizerModeChange(concert ? 'learn' : 'concert')}
+            style={[styles.tool, {
+              width: modeWidth, height: 48, backgroundColor: colors.raised, borderRadius: radii.pill,
+              borderWidth: 1, borderColor: name === 'contrast' ? colors.outline : colors.divider,
+            }]}>
+            <ModeIcon size={18} color={modeInk} />
+            {modeWidth > 48 && (
+              <View style={styles.destination}>
+                {scale <= 1.25 && <AppText variant="meta" color={colors.secondary}>Switch to</AppText>}
+                <AppText variant="caption" color={modeInk}>{destination}</AppText>
+              </View>
+            )}
+          </PressTarget>
+        ))}
       </View>
       <View style={[styles.row, styles.actions, { backgroundColor: colors.surface, borderRadius: radii.pill }]}>
         <PressTarget
@@ -215,6 +246,7 @@ export const PositionStrip = memo(function PositionStrip({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   toolbar: { gap: 4 },
+  destination: { alignItems: 'center' },
   shrink: { flexShrink: 1 },
   actions: { justifyContent: 'space-between' },
   tool: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 12, gap: 8 },

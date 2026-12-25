@@ -1,13 +1,15 @@
-import { Canvas, Circle, Group, LinearGradient, Path, Rect, RoundedRect } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, LinearGradient, Path, Rect, RoundedRect, select } from '@shopify/react-native-skia';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View,
   useWindowDimensions, type GestureResponderEvent,
 } from 'react-native';
-import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { noteName, type Hand } from '../contracts/music';
 import { AppText, motionTokens, useTheme } from '../design';
+import { pressure, usePitchLights } from './Materials';
 import { hitKey, TouchNotes, type KeyLabels, type OnKey, type PianoGeometry, type PianoKey } from './piano';
+import { concertInk, type ConcertScene } from './scene';
 import { handColor, type Strike } from './useStrike';
 
 interface KeyboardProps {
@@ -19,6 +21,7 @@ interface KeyboardProps {
   wrong: readonly number[];
   waiting: boolean;
   strike?: Strike;
+  scene?: ConcertScene;
   onKey?: OnKey;
 }
 
@@ -129,21 +132,29 @@ function faceBounds({ x, width, height, black }: PianoKey, depth: boolean) {
 
 // Pivot at the rail: only the front edge of the Skia face travels, never the
 // key's bounds, center, label or touch surface.
-const KeySurface = memo(function KeySurface({ pianoKey, down, velocity }: {
-  pianoKey: PianoKey; down: boolean; velocity?: number;
+const KeySurface = memo(function KeySurface({ pianoKey, down, velocity, concert, bevel, tint, pulse, still }: {
+  pianoKey: PianoKey; down: boolean; velocity?: number; concert: boolean; bevel: boolean; tint?: string;
+  pulse: Strike; still: boolean;
 }) {
   const { black, height } = pianoKey;
   const { x, w, r, lip, rest } = faceBounds(pianoKey, true);
   const edge = useSharedValue(rest);
   const pressed = useRef(false);
+  const last = useRef(pulse);
   useLayoutEffect(() => {
-    if (pressed.current === down && !(down && velocity !== undefined)) return;
+    // The transport can publish a complete tap (or clear the last key) in one batch.
+    const tap = !down && !pressed.current && pulse && pulse !== last.current;
+    last.current = pulse;
+    if (!tap && pressed.current === down && !(down && velocity !== undefined)) return;
     pressed.current = down;
-    const force = velocity === undefined ? 0.65 : Math.max(0, Math.min(1, velocity / 127));
-    edge.set(withTiming(down ? rest + lip * (0.4 + 0.45 * force) : rest, {
-      duration: down ? motionTokens.fast * (1 - force * 0.5) : motionTokens.fast,
-    }));
-  }, [down, velocity, edge, rest, lip]);
+    const force = pressure(velocity);
+    const travel = concert ? 0.36 + 0.58 * force : 0.4 + 0.45 * force;
+    const attackMs = concert ? 84 - 48 * force : motionTokens.fast * (1 - force * 0.5);
+    const lowered = rest + lip * travel;
+    if (still) edge.set(down ? lowered : rest);
+    else if (tap) edge.set(withSequence(withTiming(lowered, { duration: attackMs }), withTiming(rest, { duration: motionTokens.fast })));
+    else edge.set(withTiming(down ? lowered : rest, { duration: down ? attackMs : motionTokens.fast }));
+  }, [down, velocity, edge, rest, lip, concert, pulse, still]);
   const shade = Math.min(4, w * 0.18);
   return (
     <Group>
@@ -162,17 +173,33 @@ const KeySurface = memo(function KeySurface({ pianoKey, down, velocity }: {
           colors={black ? ['#060B17', '#1B2537', '#303C52', '#101827'] : ['#ABBCD4', '#D6E0EF', '#FCFDFF', '#E0E7F4']}
           positions={black ? [0, 0.26, 0.94, 1] : [0, 0.15, 0.8, 1]} />
       </RoundedRect>
+      {bevel && rest > 2 * r && (
+        <Rect x={x} y={r} width={w} height={rest - 2 * r}>
+          <LinearGradient start={{ x, y: r }} end={{ x: x + w, y: r }}
+            colors={black
+              ? ['#09101D95', '#B0D5FF48', '#09101D00', '#09101D00', '#FFFFFF25', '#050B17B0']
+              : ['#405C8038', '#FFFFFF9C', '#FFFFFF00', '#FFFFFF00', '#ADC3DF32', '#31487366']}
+            positions={[0, 0.055, 0.19, 0.79, 0.94, 1]} />
+        </Rect>
+      )}
+      {tint && (
+        <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={tint}
+          opacity={(black ? 0.18 : 0.3) + 0.17 * pressure(velocity)} />
+      )}
       <Rect x={x + r} y={edge} width={w - 2 * r} height={0.85} color={black ? '#FFFFFF50' : '#FFFFFFCC'} />
     </Group>
   );
 });
 
 const KeyFaces = memo(function KeyFaces({
-  geometry, labels, targets, active, matched, wrong, waiting, strike,
+  geometry, labels, targets, active, matched, wrong, waiting, strike, scene,
 }: Omit<KeyboardProps, 'onKey'>) {
   const { colors, motion, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   const depth = motion === 'full' && name === 'midnight';
+  const settings = scene?.settings;
+  const detailed = !!settings && settings.quality !== 'low';
+  const { voices, levels } = usePitchLights(scene);
   const keys = [...geometry.whites, ...geometry.blacks];
   function labelFor(key: PianoKey, expected: boolean) {
     if (labels === 'off' || (labels === 'octaves' && key.pitch % 12 !== 0 && !expected)) return;
@@ -192,15 +219,21 @@ const KeyFaces = memo(function KeyFaces({
   });
   function face({ key, expected, label }: (typeof faces)[number]) {
     const { pitch, black, height, center } = key;
-    const down = active.includes(pitch);
+    const held = !!scene?.held.includes(pitch);
+    const down = active.includes(pitch) || held;
     const error = wrong.includes(pitch);
     const partial = matched.includes(pitch);
-    const tint = handColor(colors, expected?.hand);
+    const attack = scene?.attacks.get(pitch);
+    const tint = settings ? concertInk(settings, expected?.hand) : handColor(colors, expected?.hand);
     const marker = partial ? colors.blue : waiting ? colors.amber : tint;
-    const accent = error ? colors.coral : partial ? colors.blue : expected ? tint : colors.teal;
-    const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : undefined;
     const miss = motion === 'full' && strike?.error?.pitch === pitch;
-    const hit = motion === 'full' && strike?.accepted?.notes.some(n => n.midiNote === pitch);
+    const hit = motion === 'full' && !error && !strike?.error && strike?.accepted?.notes.some(n => n.midiNote === pitch);
+    const inkColor = settings ? concertInk(settings, attack?.hand ?? expected?.hand) : expected ? tint : colors.teal;
+    const accent = error || miss ? colors.coral : partial ? colors.blue : inkColor;
+    const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity :
+      error || miss ? undefined : attack?.velocity;
+    const light = voices.length > 0 && (held || !!attack) && !error && !miss &&
+      !(strike?.error && strike.error.pitch === undefined);
     const ink = black ? colors.text : colors.bg;
     const { x, w, r: radius, rest: h } = faceBounds(key, depth);
     const top = black ? 0 : geometry.blacks[0]?.height ?? 0;
@@ -208,12 +241,16 @@ const KeyFaces = memo(function KeyFaces({
     const mark = Math.min(7, w * 0.32, room * 0.35);
     const y = top + room / 2;
     const edge = Math.max(1, mark * 0.34);
+    const reflection = Math.max(1, (label?.top ?? h * 0.92) - 2);
+    const gleam = w * (black ? 0.24 : 0.15);
     const symbol = error || miss
       ? `M${center - mark} ${y - mark}l${2 * mark} ${2 * mark}M${center + mark} ${y - mark}l${-2 * mark} ${2 * mark}`
       : `M${center - mark} ${y}l${mark * 0.7} ${mark * 0.7}l${mark * 1.4} ${-mark * 1.5}`;
     return (
       <Group key={pitch}>
-        {depth ? <KeySurface key={height} pianoKey={key} down={down} velocity={velocity} /> :
+        {depth ? <KeySurface key={height} pianoKey={key} down={down} velocity={velocity}
+          concert={!!scene} bevel={detailed} tint={scene && down ? accent : undefined}
+          pulse={hit ? strike : undefined} still={settings?.intensity === 0} /> :
           <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'} />}
         {expected && (
           <Group>
@@ -226,10 +263,25 @@ const KeyFaces = memo(function KeyFaces({
               color={ink} style="stroke" strokeWidth={Math.min(2, w * 0.16)} />
           </Group>
         )}
-        {down && <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={accent} opacity={black ? 0.43 : 0.56} />}
-        {(miss || hit) && (
+        {down && !scene && <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={accent} opacity={black ? 0.43 : 0.56} />}
+        {light && (
+          <Group opacity={select(levels, String(pitch))}>
+            <Rect x={x} y={0} width={w} height={reflection}>
+              <LinearGradient start={{ x, y: 0 }} end={{ x, y: reflection }}
+                colors={[inkColor, `${inkColor}B8`, `${inkColor}30`, inkColor]}
+                positions={[0, 0.14 + 0.32 * pressure(velocity), 0.73, 1]} />
+            </Rect>
+            {detailed && (
+              <Path path={`M${center - gleam} 0h${gleam * 2}L${center} ${reflection}Z`}>
+                <LinearGradient start={{ x, y: 0 }} end={{ x, y: reflection }}
+                  colors={['#FFFFFF', `${inkColor}70`, `${inkColor}00`]} />
+              </Path>
+            )}
+          </Group>
+        )}
+        {(miss || (hit && !scene)) && (
           <Group opacity={strike?.fade}>
-            <Rect x={x} y={0} width={w} height={h} color={miss ? colors.coral : colors.teal} opacity={0.75} />
+            <Rect x={x} y={0} width={w} height={h} color={miss ? colors.coral : colors.teal} opacity={scene ? 0.42 : 0.75} />
           </Group>
         )}
         {down && <Circle cx={center} cy={y} r={mark} color={ink} />}
@@ -274,7 +326,7 @@ const KeyFaces = memo(function KeyFaces({
   );
 }, (a, b) => (
   a.geometry === b.geometry && a.labels === b.labels && a.waiting === b.waiting && a.strike === b.strike &&
-  a.targets.length === b.targets.length &&
+  a.scene === b.scene && a.targets.length === b.targets.length &&
   a.targets.every((n, i) => n.midiNote === b.targets[i].midiNote && n.hand === b.targets[i].hand) &&
   a.active.join() === b.active.join() && a.matched.join() === b.matched.join() && a.wrong.join() === b.wrong.join()
 ));

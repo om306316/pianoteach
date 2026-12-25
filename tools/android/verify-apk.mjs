@@ -11,7 +11,8 @@ import { apkPath, applicationId, buildTools } from './emulator.mjs';
 const nativeLab = ['FakeMidiTransport', 'VirtualMidiTransport', 'KeyflowMidiService', 'startSimulation', 'sendSimulation', 'stopSimulation'];
 const lab = [...nativeLab, 'KeyFlow MIDI Lab', 'KeyFlow MIDI Validation', 'MidiLab', 'Connect simulator',
   'Start validation', 'Send wrong note', 'Expand event history', 'Tested pitches:', 'Event age: not measured',
-  'KFTAB', 'usb-check-', 'Intervals and harmony', 'usbCheck', 'USB study:'];
+  'KFTAB', 'usb-check-', 'Intervals and harmony', 'usbCheck', 'USB study:',
+  'silent-harmony-study', 'Start silent study', 'Study events ', 'EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY'];
 const bundle = 'assets/index.android.bundle';
 const dex = /^classes\d*\.dex$/;
 

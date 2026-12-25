@@ -4,10 +4,10 @@ import { StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { noteName, type LessonSnapshot, type Mistake, type SkillMetrics, type Song } from '@/contracts';
-import { AppText, Button, Card, motionTokens, Phraseprint, ProgressRing, Reveal, useTheme } from '@/design';
+import { AppText, Button, motionTokens, Phraseprint, ProgressRing, Reveal, useTheme } from '@/design';
 import { attempts, measureLabel, timeLabel } from '@/screens/model';
 import { SkillBar } from '@/screens/pieces';
-import { Caption, Columns, Heading, Page, SectionHeader, ui } from '@/screens/ui';
+import { Caption, Columns, Heading, Page, Section, SectionHeader, ui } from '@/screens/ui';
 import { modes } from './Controls';
 import type { PlayOptions, Run } from './session';
 
@@ -56,11 +56,13 @@ function Score({ accuracy, celebrate }: { accuracy: number; celebrate: boolean }
     <View>
       <ProgressRing size={size} stroke={8} value={accuracy / 100} label={label}>
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center' }}>
-          <Digits
-            editable={false} focusable={false} underlineColorAndroid="transparent" animatedProps={digits}
-            style={[type.hero, ui.numbers, styles.score, { width: size - 20, color: colors.text }]}
-          />
-          <AppText variant="meta" color={colors.tealSoft}>accuracy</AppText>
+          {motion === 'full' ? (
+            <Digits
+              editable={false} focusable={false} underlineColorAndroid="transparent" animatedProps={digits}
+              style={[type.hero, ui.numbers, styles.score, { width: size - 20, color: colors.text }]}
+            />
+          ) : <AppText variant="hero" style={ui.numbers}>{Math.round(accuracy)}%</AppText>}
+          <AppText variant="meta" color={colors.tealSoft}>note accuracy</AppText>
         </View>
       </ProgressRing>
       {celebrate && motion === 'full' && (
@@ -149,12 +151,10 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
     return (
       <Page>
         <Heading title="Demo complete" subtitle={song.title} onBack={onBack} />
-        <Reveal>
-          <Card tone="hero">
-            <Phraseprint song={song} size={96} />
-            <AppText variant="display">Your turn</AppText>
-            <Caption>Listen only · no score or practice time recorded.</Caption>
-          </Card>
+        <Reveal style={ui.stack}>
+          <Phraseprint song={song} size={120} />
+          <AppText variant="display">Your turn</AppText>
+          <Caption>Listen only · no score or practice time recorded.</Caption>
         </Reveal>
         {children}
         <Button label="Practice this part" busy={busy} icon={<Play color={colors.bg} size={18} />}
@@ -173,21 +173,19 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
       <Heading title="Practice complete" subtitle={song.title} onBack={onBack} action={<Phraseprint song={song} size={48} />} />
       <Columns first={(
         <>
-          <Reveal>
-            <Card tone="hero">
-              <View style={[ui.wrap, styles.summary]}>
-                {measured && <Score accuracy={metrics.accuracy} celebrate={success} />}
-                <View style={[ui.cell, ui.group]}>
-                  <Caption color={colors.tealSoft}>{modes[options.mode]} · {timeLabel(elapsedMs)}</Caption>
-                  <AppText variant="title">{headline}</AppText>
-                </View>
+          <Reveal style={ui.stack}>
+            <View style={[ui.wrap, styles.summary]}>
+              {measured && <Score accuracy={metrics.accuracy} celebrate={success} />}
+              <View style={[ui.cell, ui.group]}>
+                <Caption color={colors.tealSoft}>{modes[options.mode]} · {timeLabel(elapsedMs)}</Caption>
+                <AppText variant="display">{headline}</AppText>
               </View>
-              {measured ? (
-                <AppText variant="label" style={[ui.numbers, styles.tally]}>
-                  {metrics.correct} correct · {metrics.wrong} wrong · {metrics.missed} missed · {metrics.extras} extra
-                </AppText>
-              ) : <Caption>Accuracy · Not measured</Caption>}
-            </Card>
+            </View>
+            {measured ? (
+              <AppText variant="label" style={ui.numbers}>
+                {metrics.correct} correct · {metrics.wrong} wrong · {metrics.missed} missed · {metrics.extras} extra
+              </AppText>
+            ) : <Caption>Accuracy · Not measured</Caption>}
           </Reveal>
           <View style={ui.stack}>
             {children}
@@ -195,14 +193,19 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
               onPress={() => onRestart(options)} />
             {issue && (
               <Reveal delay={motionTokens.fast}>
-                <Card>
-                  <AppText variant="heading" color={colors.amber}>
-                    {issue.kind === 'timing' ? 'Timing to revisit' : 'Notes to revisit'}
-                  </AppText>
+                <Section>
+                  <View style={ui.label}>
+                    <AppText variant="heading" color={colors.amber}>
+                      {issue.kind === 'timing' ? 'Timing to revisit' : 'Notes to revisit'}
+                    </AppText>
+                    {issue.kind === 'timing' && metrics.timing.attempts > 0 && (
+                      <Caption>On the beat · {metrics.timing.correct} of {metrics.timing.attempts} {metrics.timing.attempts === 1 ? 'attack' : 'attacks'}</Caption>
+                    )}
+                  </View>
                   <AppText>{guidance(issue)}</AppText>
                   <Button label={`Repeat measure ${measureLabel(song, issue.measure)}`} variant="secondary" disabled={busy}
                     onPress={() => onRestart({ ...options, mode: 'wait', fromMeasure: issue.measure, toMeasure: issue.measure })} />
-                </Card>
+                </Section>
               </Reveal>
             )}
             {!diagnostic && <Button label="View progress" variant="ghost" disabled={busy}
@@ -217,5 +220,4 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
 const styles = StyleSheet.create({
   score: { fontFamily: 'sans-serif', padding: 0, textAlign: 'center' },
   summary: { justifyContent: 'center', gap: 16 },
-  tally: { textAlign: 'center' },
 });

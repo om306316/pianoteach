@@ -23,6 +23,9 @@ jest.mock('expo-router', () => {
 });
 jest.mock('../src/runtime/StudioProvider', () => ({}));
 jest.mock('../src/design', () => ({}));
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, ...jest.requireActual('react-native-reanimated/mock') }));
 jest.mock('lucide-react-native', () => ({}));
 jest.mock('../src/data', () => ({ openRepository: jest.fn(), createCloud: jest.fn(() => null) }));
 jest.mock('../modules/keyflow-audio', () => ({

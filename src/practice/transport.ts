@@ -1,6 +1,6 @@
 import {
-  noteName, type AudioPort, type InputEvent, type Lesson, type LessonEvent, type LessonOptions,
-  type LessonSnapshot, type Preferences, type Song,
+  noteName, type AudioPort, type InputEvent, type Lesson, type LessonDecision, type LessonEvent, type LessonOptions,
+  type LessonSnapshot, type PracticeDecision, type Preferences, type Song,
 } from '../contracts';
 import { createLesson } from '../engine';
 import { clockEpsilonMs, measureGrid, requiresPolyphony, sustainedReleases, upperBound } from '../engine/timeline';
@@ -9,6 +9,10 @@ import { diagnostic } from '../runtime/errors';
 type Playback = Pick<Preferences, 'metronome' | 'sound' | 'source'> & {
   onAudioError?: (cause: unknown) => void;
 };
+
+type PracticeAudio = Pick<AudioPort, 'nowMs' | 'onInput' | 'silence' | 'play' | 'stop' | 'click'>;
+type DecisionListener = (batch: readonly PracticeDecision[]) => void;
+const replayLimit = 256;
 
 export interface PracticeFeedback {
   readonly attack?: { pitch: number; velocity: number };
@@ -26,6 +30,11 @@ export class PracticeTransport {
   private readonly bars: Float64Array;
   private readonly meters;
   private readonly observers = new Set<() => void>();
+  private readonly decisionObservers = new Set<DecisionListener>();
+  private readonly outbox: LessonDecision[] = [];
+  private readonly replay: PracticeDecision[] = [];
+  private replayCursor = 0;
+  private decisionSeq = 0;
   private readonly voices = new Map<number, { onset: number; until: number; velocity: number }>();
   private readonly chordVoices = new Map<number, { pitch: number; velocity: number }>();
   private readonly releases?: Map<string, number>;
@@ -41,8 +50,8 @@ export class PracticeTransport {
   private presentation?: PracticeFeedback;
   microphoneReading?: { pitch: number; confidence: number };
 
-  constructor(song: Song, private readonly options: LessonOptions, private readonly audio: AudioPort) {
-    this.lesson = createLesson(song, options);
+  constructor(song: Song, private readonly options: LessonOptions, private readonly audio: PracticeAudio) {
+    this.lesson = createLesson(song, options, this.outbox);
     this.bars = measureGrid(song);
     this.meters = [
       { ...song.timeSignature, startBeat: 0 }, ...song.timeSignatureChanges ?? [],
@@ -67,6 +76,22 @@ export class PracticeTransport {
     return () => { this.observers.delete(notify); };
   };
 
+  subscribeDecisions = (notify: DecisionListener) => {
+    this.decisionObservers.add(notify);
+    return () => { this.decisionObservers.delete(notify); };
+  };
+
+  // Independent cursors let a new surface catch up without consuming another surface's history.
+  decisionsSince = (seq: number): readonly PracticeDecision[] => {
+    const count = Math.min(this.replay.length, this.decisionSeq - Math.floor(seq));
+    const decisions: PracticeDecision[] = [];
+    for (let i = count; i > 0; i--) {
+      decisions.push(this.replay[(this.replayCursor + replayLimit - i) % replayLimit]);
+    }
+    return decisions;
+  };
+
+  nowMs = () => this.audio.nowMs();
   snapshot = () => this.published;
   phase = () => this.frame.phase;
   running = () => isRunning(this.frame.phase);
@@ -209,27 +234,30 @@ export class PracticeTransport {
     this.publish(next, !!event, event);
   }
 
+  private takeDecisions() {
+    if (!this.outbox.length) return;
+    const batch = this.outbox.map(entry => {
+      const decision = Object.freeze({ ...entry, seq: ++this.decisionSeq });
+      this.replay[this.replayCursor] = decision;
+      this.replayCursor = (this.replayCursor + 1) % replayLimit;
+      return decision;
+    });
+    this.outbox.length = 0;
+    return Object.freeze(batch);
+  }
+
   // Retain the last evaluated edge across a batched note-off, not across a new pass.
-  private feedbackFor(before: LessonSnapshot, next: LessonSnapshot, event?: InputEvent): PracticeFeedback | undefined {
-    if (this.demo || !isRunning(before.phase) || next.phase === 'PAUSED' || next.iteration !== before.iteration) return;
-    const a = before.metrics;
-    const b = next.metrics;
+  private feedbackFor(
+    before: LessonSnapshot, next: LessonSnapshot, decision?: PracticeDecision, event?: InputEvent,
+  ): PracticeFeedback | undefined {
+    if (this.demo || !isRunning(before.phase) || next.phase === 'PAUSED') return;
+    if (next.iteration !== before.iteration && decision?.iteration !== next.iteration) return;
     const attack = event?.eventType === 'note_on' && event.source === 'midi' && event.velocity &&
-      b.observations?.velocityCount !== a.observations?.velocityCount
+      next.metrics.observations?.velocityCount !== before.metrics.observations?.velocityCount
       ? { pitch: event.midiNote, velocity: event.velocity } : undefined;
-    if (b.wrong > a.wrong || b.extras > a.extras || next.wrong.some(pitch => !before.wrong.includes(pitch))) {
-      return { attack, error: { pitch: b.mistakes.at(-1)?.actual } };
-    }
-    if (b.correct > a.correct) {
-      // Continuous can advance before proof, or award individual notes in a failed chord.
-      const target = this.lesson.events[next.index - 1];
-      if (target && next.holdProgress === undefined && b.missed === a.missed &&
-        (target.notes.length === 1 || b.chords.correct > a.chords.correct) &&
-        target.notes.every(n => {
-          const name = noteName(n.midiNote);
-          return (b.notes[name]?.correct ?? 0) > (a.notes[name]?.correct ?? 0);
-        })) return { attack, accepted: target };
-    }
+    if (decision?.kind === 'accepted') return { attack, accepted: decision.event };
+    if (decision?.kind === 'muted') return { attack, error: { pitch: decision.actual } };
+    if (decision?.kind === 'missed') return { attack, error: { pitch: decision.missing[0]?.midiNote } };
     if (attack) return { attack };
     if (next.index === before.index && next.revision === before.revision &&
       next.matched.length <= before.matched.length) return this.presentation;
@@ -245,11 +273,21 @@ export class PracticeTransport {
       if (next.phase === 'COMPLETED') this.voices.clear();
     }
     this.frame = next;
-    if (!input && previous.phase === next.phase && next.beat === previous.beat &&
-        previous.index === next.index && previous.holdProgress === next.holdProgress &&
-        next.iteration === previous.iteration) return;
-    this.presentation = this.feedbackFor(previous, next, event);
-    this.published = next;
-    for (const notify of this.observers) notify();
+    const batch = this.takeDecisions();
+    if (next.phase === 'PAUSED' || previous.phase === 'PAUSED') {
+      this.replay.length = this.replayCursor = 0;
+    }
+    const changed = input || previous.phase !== next.phase || next.beat !== previous.beat ||
+      previous.index !== next.index || previous.holdProgress !== next.holdProgress ||
+      next.iteration !== previous.iteration;
+    if (changed || batch) this.presentation = this.feedbackFor(previous, next, batch?.at(-1), event);
+    if (changed) this.published = next;
+    // Notify the current listeners once, even if the frame coalesces or a surface remounts during delivery.
+    if (batch) {
+      for (const notify of [...this.decisionObservers]) {
+        try { notify(batch); } catch (cause) { diagnostic('Practice decision observer', cause); }
+      }
+    }
+    if (changed) for (const notify of this.observers) notify();
   }
 }
