@@ -53,8 +53,10 @@ uses production migrations with Node's disposable SQLite adapter. Jest Expo
 and React Native Testing Library drive native components, with platform I/O
 and drawing isolated. A host Kotlin jar exercises production parsers and
 sample analysis without requiring Android framework mocks. Audio fixtures
-are PCM, not a list of pitch detections. Android flows run only on a dedicated
-test emulator. Capture images only from the actual running app.
+are PCM, not a list of pitch detections. The combined run targets only a
+dedicated test emulator. A [separate USB command](ANDROID_FLOWS.md#authorized-usb-test-phone)
+requires an explicitly authorized and unlocked test phone. Capture images
+only from the actual running app.
 
 **Reports.** `test-results/summary.json` and `summary.md` must distinguish
 `PASS`, `FAIL`, `SKIP`, `NOT RUN`, and `REQUIRES PHYSICAL HARDWARE`.
@@ -243,7 +245,8 @@ checks executed now, separately retained OMR records and missing device evidence
   `performance/host.json` records individual distributions and resource deltas.
   Deltas include GC and warm-up; they are not leak proofs. Java and Node are
   timed separately; the Node replay clock excludes JVM launch and packet decoding.
-- `screenshots/` is empty until an actual focused KeyFlow emulator run.
+- `screenshots/` holds focused KeyFlow emulator captures; `screenshots/device/`
+  is reserved for separately authorized physical handset captures.
   Never substitute a web page, component snapshot or drawn image for Android.
   The runtime splash, Android Fake MIDI, virtual port and HWUI counters have
   separate result rows. Neither an APK resource nor a JVM test can pass them.

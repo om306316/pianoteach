@@ -2,7 +2,7 @@
 
 These checks interact with the Android development build, not Expo Go. No
 external UI service, test server, image comparison service or hardware is
-required. Use **only** a dedicated disposable `KeyFlow_Test` Android Virtual
+required. By default use a dedicated disposable `KeyFlow_Test` Android Virtual
 Device (AVD), with synthetic data and no personal accounts. The checks
 complete onboarding if needed, select Touch, add a MIDI file and a library
 entry, save a practice session and restart KeyFlow. They do not wipe data,
@@ -34,6 +34,32 @@ uninstall the app, alter OS settings or grant permissions.
    journeys; a simulator failure does not suppress independent import tests.
    To include the results in the combined report, use
    `$env:KEYFLOW_DEPLOY = '1'` and `npm run test:all` **instead**.
+
+## Authorized USB test phone
+
+This is a **separate opt-in**, never a fallback from the emulator command.
+Use a test profile with no personal library or account. The run adds the
+104-byte `validation.mid` to Downloads, imports it into the library, changes
+practice options and saves real Touch progress. It refuses to overwrite
+different bytes. It does not grant microphone permission, change display
+settings, delete app data or test a physical MIDI keyboard.
+
+Start this checkout's Metro and [install and open the debug client](../README.md#install-and-play).
+Keep KeyFlow in front, the owner profile (user 0) awake and unlocked, and
+the device connected by USB. Dismiss any Expo overlay. In a separate shell:
+
+```powershell
+$env:KEYFLOW_USB_SERIAL = 'REPLACE_WITH_AUTHORIZED_SERIAL'
+node .\tools\android\flows.mjs --usb
+```
+
+Only one directly attached USB target is accepted. Its serial must match
+`adb -d get-serialno`; `KEYFLOW_EMULATOR_SERIAL` must be unset. This command
+does not install or unlock anything. UI input is restricted to KeyFlow and
+the Android document picker. If the handset locks, remaining journeys are
+`NOT RUN`. Review `test-results/screenshots/device/` locally before sharing;
+even focused app captures may show a status bar. Keep USB evidence separate
+from emulator evidence.
 
 ## Checks and evidence
 

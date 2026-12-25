@@ -5,10 +5,15 @@ import { join, relative, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { XMLParser } from 'fast-xml-parser';
 import { androidFlows } from '../testing/checks.mjs';
-import { adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator, windowState } from './emulator.mjs';
+import {
+  adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator,
+  UsbPaused, verifyUsb, windowState,
+} from './emulator.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
-const screenshots = join(root, 'test-results', 'screenshots');
+const usb = process.argv.length === 3 && process.argv[2] === '--usb';
+const owner = usb ? ['--user', '0'] : [];
+const screenshots = join(root, 'test-results', 'screenshots', usb ? 'device' : '');
 const picker = /^com\.(android|google\.android)\.documentsui$/;
 const title = 'KeyFlow MIDI Validation';
 const phrase = ['C4', 'D4', 'E4', 'G4'];
@@ -26,14 +31,18 @@ function report(name, input, expected, status, actual, screenshot, error) {
 let serial;
 let screen = [];
 let lastShot;
+let paused;
 
 function verify() {
+  if (paused) throw paused;
+  if (usb) return verifyUsb(serial);
   assert(serial && serial === process.env.KEYFLOW_EMULATOR_SERIAL && findTestEmulator() === serial,
     'Expected the explicitly selected, booted KeyFlow_Test AVD');
 }
 
 function adb(...args) {
-  assert(serial && serial === process.env.KEYFLOW_EMULATOR_SERIAL && /^emulator-\d{4}$/.test(serial));
+  assert(serial && (usb ? serial === process.env.KEYFLOW_USB_SERIAL :
+    serial === process.env.KEYFLOW_EMULATOR_SERIAL && /^emulator-\d{4}$/.test(serial)));
   return execFileSync(adbPath, ['-s', serial, ...args], {
     stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024,
   });
@@ -43,12 +52,17 @@ const shell = (...args) => adb('shell', ...args.map(String)).toString().trim();
 
 function shot(name) {
   const file = join(screenshots, `${name}.png`);
-  captureScreenshot(serial, file);
+  captureScreenshot(serial, file, usb);
   lastShot = relative(root, file).replaceAll('\\', '/');
 }
 
 function failureShot(name) {
-  try { shot(`${name}-failure`); } catch { /* Never capture a non-KeyFlow window. */ }
+  try {
+    shot(`${name}-failure`);
+  } catch (error) {
+    if (error instanceof UsbPaused) paused = error;
+    // Never capture a non-KeyFlow window.
+  }
 }
 
 const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '' });
@@ -74,7 +88,16 @@ export function parseHierarchy(output) {
   return nodes;
 }
 
-function refresh() {
+function usbForeground() {
+  verify();
+  return shell('dumpsys window | grep mCurrentFocus=').match(/ u0 ([\w.]+)\//)?.[1];
+}
+
+function refresh(pkg) {
+  if (usb && !matches(usbForeground(), pkg)) {
+    screen = [];
+    return;
+  }
   // Force a PTY so the dumper can write directly to /dev/tty, not a file on shared storage.
   screen = parseHierarchy(shell('-tt', 'uiautomator', 'dump', '/dev/tty'));
 }
@@ -84,11 +107,15 @@ const find = (selector, pkg = app) => screen.find(node => matches(node.pkg, pkg)
   (typeof selector === 'function' ? selector(node) : node.labels.some(label => matches(label, selector))));
 const label = (node, selector) => node.labels.find(text => matches(text, selector));
 
-function input(...args) {
-  verify();
+function inputFor(pkg, ...args) {
+  if (usb) {
+    assert((pkg === app || picker.test(pkg)) && usbForeground() === pkg,
+      'Refusing input outside the expected window');
+  } else verify();
   shell('input', ...args.map(value => typeof value === 'number' ? Math.round(value) : value));
   screen = [];
 }
+const input = (...args) => inputFor(app, ...args);
 
 function scroll(direction, pkg) {
   const area = find(node => node.scrollable && !node.type.includes('Horizontal'), pkg);
@@ -97,19 +124,19 @@ function scroll(direction, pkg) {
   const inset = (area.bottom - area.top) * 0.22;
   const top = area.top + inset;
   const bottom = area.bottom - inset;
-  input('swipe', x, direction > 0 ? bottom : top, x, direction > 0 ? top : bottom, 430);
+  inputFor(area.pkg, 'swipe', x, direction > 0 ? bottom : top, x, direction > 0 ? top : bottom, 430);
   return true;
 }
 
 async function wait(selector, { direction = 0, pkg = app, tries = direction ? 9 : 5, enabled = false } = {}) {
   for (let attempt = 0; attempt < tries; attempt++) {
-    if (attempt || !screen.length) refresh();
+    if (attempt || !screen.length) refresh(pkg);
     const node = find(selector, pkg);
     if (node && (!enabled || node.enabled)) return node;
     if (!node && direction && attempt + 1 < tries) scroll(direction, pkg);
     await sleep(220);
   }
-  if (process.env.GITHUB_ACTIONS === 'true') {
+  if (!usb && process.env.GITHUB_ACTIONS === 'true') {
     const labels = screen.filter(n => n.pkg === app || picker.test(n.pkg)).flatMap(n => n.labels);
     console.error('Visible test UI:', JSON.stringify(labels).slice(0, 2000));
   }
@@ -118,7 +145,7 @@ async function wait(selector, { direction = 0, pkg = app, tries = direction ? 9 
 
 function tap(node) {
   assert(node.enabled, 'Cannot press a disabled element');
-  input('tap', (node.left + node.right) / 2, (node.top + node.bottom) / 2);
+  inputFor(node.pkg, 'tap', (node.left + node.right) / 2, (node.top + node.bottom) / 2);
 }
 
 async function press(selector, direction = 0, pkg = app) {
@@ -127,7 +154,8 @@ async function press(selector, direction = 0, pkg = app) {
 
 async function launch(first) {
   screen = [];
-  const output = shell('am', 'start', '-S', '-a', 'android.intent.action.VIEW', '-d', `'${devUrl}'`, app);
+  verify();
+  const output = shell('am', 'start', ...owner, '-S', '-a', 'android.intent.action.VIEW', '-d', `'${devUrl}'`, app);
   assert(!/Error:|Exception/.test(output), 'Could not start the KeyFlow development URL');
   let splash = false;
   let focused = false;
@@ -240,6 +268,7 @@ async function openPlayer() {
 }
 
 async function importMidi() {
+  verify();
   const fixture = join(root, 'tests', 'fixtures', 'midi', 'validation.mid');
   const file = '/sdcard/Download/validation.mid';
   const bytes = readFileSync(fixture);
@@ -248,7 +277,7 @@ async function importMidi() {
   } else {
     adb('push', fixture, file);
   }
-  shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', `file://${file}`);
+  shell('am', 'broadcast', ...owner, '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', `file://${file}`);
   await press('Library');
   await press('Import');
   await wait('Import your own song');
@@ -377,7 +406,7 @@ async function persistence() {
   for (let i = 0; i < 10 && windowState(serial).focused; i++) await sleep(300);
   assert(!windowState(serial).focused, 'Did not observe backgrounding');
   verify();
-  const resumed = shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN',
+  const resumed = shell('am', 'start', ...owner, '-W', '-a', 'android.intent.action.MAIN',
     '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/.MainActivity`);
   assert(/^Status:\s*ok\b/im.test(resumed), 'Could not resume KeyFlow');
   await wait('KeyFlow');
@@ -414,9 +443,10 @@ async function main() {
   const args = process.argv.slice(2);
   const deploy = args.length === 1 && args[0] === '--deploy';
   try {
-    if (args.length && !deploy) throw new Error('Usage: node tools/android/flows.mjs [--deploy]');
+    if (args.length && !deploy && !usb) throw new Error('Usage: node tools/android/flows.mjs [--deploy | --usb]');
     // A prerequisite SKIP is a clean exit, not permission to use an old app on an existing AVD.
-    serial = deploy ? await checkEmulator(true) : findTestEmulator();
+    serial = usb ? process.env.KEYFLOW_USB_SERIAL : deploy ? await checkEmulator(true) : findTestEmulator();
+    if (usb) verify();
     if (!serial) reason = deploy ? 'No verified debug installation and launch' : 'No explicitly selected booted KeyFlow_Test AVD';
     else {
       if (deploy) process.env.KEYFLOW_EMULATOR_SERIAL = serial;
@@ -424,7 +454,8 @@ async function main() {
       mkdirSync(screenshots, { recursive: true });
     }
   } catch (error) {
-    if (!deploy && error.code === 'ENOENT') reason = 'ADB not installed';
+    if (error instanceof UsbPaused) paused = error;
+    else if (!deploy && error.code === 'ENOENT') reason = 'ADB not installed';
     else problem = error.message;
   }
   async function run(id, test, blocked) {
@@ -434,12 +465,17 @@ async function main() {
       return status === 'PASS';
     };
     lastShot = undefined;
-    if (problem && id === 'A') return result('FAIL', 'AVD preflight refused', problem);
+    if (paused) return result('NOT RUN', paused.message);
+    if (problem && id === 'A') return result('FAIL', 'Android preflight refused', problem);
     if (reason || blocked) return result('SKIP', reason || blocked);
     try {
       verify();
       return result('PASS', await test());
     } catch (error) {
+      if (error instanceof UsbPaused) {
+        paused = error;
+        return result('NOT RUN', error.message);
+      }
       failureShot(id);
       return result('FAIL', 'Flow stopped at an unmet condition', error.message);
     }
@@ -457,6 +493,7 @@ async function main() {
         if (source !== requested) routes.set(requested, { status: 'SKIP', actual: `Fell back to ${source}` });
         routes.set(source, { status: 'PASS', actual, screenshot: lastShot });
       } catch (error) {
+        if (error instanceof UsbPaused) throw error;
         failureShot(requested === fake ? 'C-fake' : 'C-virtual');
         routes.set(requested, { status: 'FAIL', actual: 'Simulator exercise failed', error: error.message, screenshot: lastShot });
       }
@@ -468,8 +505,8 @@ async function main() {
   }, !ready && 'Startup required');
   for (const route of [virtual, fake]) {
     const row = routes.get(route);
-    report(`${route} route`, title, 'Exercise this specific MIDI route', row?.status ?? 'SKIP',
-      row?.actual ?? reason ?? 'Startup required', row?.screenshot, row?.error);
+    report(`${route} route`, title, 'Exercise this specific MIDI route', row?.status ?? (paused ? 'NOT RUN' : 'SKIP'),
+      row?.actual ?? paused?.message ?? reason ?? 'Startup required', row?.screenshot, row?.error);
   }
   let before;
   const imported = await run('D', async () => {
@@ -480,9 +517,9 @@ async function main() {
   }, !ready && 'Startup required');
   const opened = await run('B', library, !imported && 'Validation import required');
   const played = await run('E', () => practice(before), !opened && 'Library playback required');
-  const frames = ready && diagnostics();
+  const frames = ready && !paused && diagnostics();
   report('HWUI frame diagnostics', app, 'Android gfxinfo counters (not a performance gate)',
-    frames ? 'PASS' : 'SKIP', frames || reason || 'No frame counters available');
+    frames ? 'PASS' : paused ? 'NOT RUN' : 'SKIP', frames || paused?.message || reason || 'No frame counters available');
   await run('F', persistence, !played && 'Saved Touch session required');
 }
 

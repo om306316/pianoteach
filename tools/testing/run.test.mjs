@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
-import { parseWindowState } from '../android/emulator.mjs';
+import { parseWindowState, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
 import { parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -149,9 +149,19 @@ test('foreground focus and visible KeyFlow splash are independent Android observ
   const opening = '  Window #1 Window{b6 u0 Splash Screen app.keyflow.piano}:\n    mHasSurface=true\n    isVisible=true\n';
   assert.deepEqual(parseWindowState(opening), { focused: false, splash: true });
   assert.deepEqual(parseWindowState(focus), { focused: true, splash: false });
+  assert.equal(parseWindowState(focus.replace('u0', 'u10')).focused, false);
   const hidden = opening.replace('isVisible=true', 'isVisible=false');
   const other = opening.replace('app.keyflow.piano', 'another.app');
   assert.deepEqual(parseWindowState(focus + hidden + other), { focused: true, splash: false });
+});
+
+test('physical automation stops on a locked, sleeping, ambiguous or non-owner profile', () => {
+  const ready = '0\r\n  mWakefulness=Awake\r\n  showing=false';
+  requireUnlockedOwner(ready);
+  for (const state of [ready.replace('0', '10'), ready.replace('Awake', 'Asleep'),
+    ready.replace('false', 'true'), `${ready}\n showing=true`, '0\nmWakefulness=Awake']) {
+    assert.throws(() => requireUnlockedOwner(state), UsbPaused);
+  }
 });
 
 test('Android Touch practice uses the announced range and actual accessibility bounds', () => {

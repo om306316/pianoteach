@@ -19,7 +19,8 @@ export const applicationId = android.package;
 export const apkPath = variant => join(root, 'android', 'app', 'build', 'outputs', 'apk', variant, `app-${variant}.apk`);
 const apk = apkPath('debug');
 const metro = 'http://127.0.0.1:8081';
-export const devUrl = `exp+${slug}://?__expo_url=${encodeURIComponent(metro)}&__expo_disable_onboarding=1&__expo_disable_fab=1`;
+export const devUrl = `exp+${slug}://?__expo_url=${encodeURIComponent(metro)}` +
+  '&__expo_disable_onboarding=1&__expo_disable_auto_launch=1&__expo_disable_fab=1';
 
 function report(name, method, input, expected, actual, status, error) {
   console.log('KEYFLOW_RESULT ' + JSON.stringify({
@@ -71,7 +72,7 @@ export function findTestEmulator() {
 
 export function parseWindowState(dump) {
   const focused = dump.split('\n')
-    .some(line => line.includes('mCurrentFocus=') && line.includes(` ${android.package}/`));
+    .some(line => line.includes('mCurrentFocus=') && line.includes(` u0 ${android.package}/`));
   const splash = dump.split(/^\s*Window #\d+ /m).some(block =>
     block.split('\n', 1)[0].includes(` Splash Screen ${android.package}}`) &&
     /\bmHasSurface=true\b/.test(block) && /\bisVisible=true\b/.test(block));
@@ -82,10 +83,31 @@ export function windowState(serial) {
   return parseWindowState(adb(serial, 'shell', 'dumpsys', 'window'));
 }
 
-export function captureScreenshot(serial, path) {
-  if (!serial || serial !== findTestEmulator() || !windowState(serial).focused) {
-    throw new Error('Capture requires the selected booted test AVD with KeyFlow in focus');
+export class UsbPaused extends Error {}
+
+export function requireUnlockedOwner(state) {
+  if (!/^0\r?\n/.test(state) || !/\bmWakefulness=Awake\b/.test(state) ||
+      !/\bshowing=false\b/.test(state) || /\bshowing=true\b/.test(state)) {
+    throw new UsbPaused('Stopped: the USB owner profile must be awake and unlocked');
   }
+}
+
+export function verifyUsb(serial) {
+  if (!serial || serial !== process.env.KEYFLOW_USB_SERIAL || !/^[a-z0-9_-]+$/i.test(serial) ||
+      serial.startsWith('emulator-') || process.env.KEYFLOW_EMULATOR_SERIAL || process.env.ADB_SERVER_SOCKET ||
+      process.env.ANDROID_ADB_SERVER_ADDRESS || run(adbPath, ['-d', 'get-serialno']) !== serial) {
+    throw new Error('Explicit, unambiguous local USB serial required');
+  }
+  requireUnlockedOwner(adb(serial, 'shell',
+    'am get-current-user; dumpsys power | grep mWakefulness=; dumpsys window policy | grep showing='));
+}
+
+export function captureScreenshot(serial, path, usb = false) {
+  if (usb) verifyUsb(serial);
+  else if (!serial || serial !== findTestEmulator()) {
+    throw new Error('Capture requires the selected booted test AVD');
+  }
+  if (!windowState(serial).focused) throw new Error('KeyFlow must be in focus');
   const png = execFileSync(adbPath, ['-s', serial, 'exec-out', 'screencap', '-p'], {
     timeout: 15000, maxBuffer: 32 * 1024 * 1024, windowsHide: true,
   });
@@ -93,6 +115,7 @@ export function captureScreenshot(serial, path) {
       png.subarray(-8).toString('hex') !== '49454e44ae426082') {
     throw new Error('ADB did not return a complete PNG');
   }
+  if (usb && !windowState(serial).focused) throw new Error('KeyFlow lost focus during capture');
   writeFileSync(path, png);
 }
 

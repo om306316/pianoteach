@@ -129,11 +129,14 @@ or, in another SDK shell, explicitly select an authorized **test** phone:
 ```powershell
 adb devices
 $serial = 'REPLACE_WITH_AUTHORIZED_SERIAL'
-adb -s $serial install -r .\android\app\build\outputs\apk\debug\app-debug.apk
-adb -s $serial reverse tcp:8081 tcp:8081
-adb -s $serial shell am start -W -a android.intent.action.VIEW -d 'exp+keyflow://?__expo_url=http%3A%2F%2F127.0.0.1%3A8081' app.keyflow.piano
+adb -s $serial install --user 0 -r .\android\app\build\outputs\apk\debug\app-debug.apk
+adb -s $serial reverse --no-rebind tcp:8081 tcp:8081
+$url = node --input-type=module -e "import {devUrl} from './tools/android/emulator.mjs'; console.log(devUrl)"
+adb -s $serial shell am start --user 0 -W -a android.intent.action.VIEW -d "'$url'" app.keyflow.piano
 ```
 
+To exercise an authorized test phone, use the [explicit USB flow runner](docs/ANDROID_FLOWS.md#authorized-usb-test-phone).
+It saves a library item and Touch progress; do not run it on personal data.
 To check offline cold start, install the matching release-variant APK on
 the test target, disconnect from the network, and launch KeyFlow from its
 icon without Metro. Back up any important local library first.

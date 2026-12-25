@@ -107,16 +107,29 @@ jobs:
           npm start -- --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
           metro_pid=$!
           trap 'kill "$metro_pid" "$avd_pid" 2>/dev/null || true' EXIT
-          curl -fsS --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/status \
-            | grep -qx 'packager-status:running'
+          metro_status=$(curl -fsS --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/status)
+          if [[ "$metro_status" != 'packager-status:running' ]]; then
+            echo "::error::Metro did not report ready; see metro.log"
+            exit 1
+          fi
           device=(adb -s "$KEYFLOW_EMULATOR_SERIAL")
+          echo 'Metro ready; waiting for the test AVD'
           timeout 120 "${device[@]}" wait-for-device
-          [[ "$("${device[@]}" emu avd name | head -n1)" == KeyFlow_Test ]]
+          # The emulator console can return CRLF and a trailing OK line on Linux.
+          name=$("${device[@]}" emu avd name | tr -d '\r' | sed -n '1p')
+          if [[ "$name" != KeyFlow_Test ]]; then
+            echo "::error::Expected KeyFlow_Test, received '$name'"
+            exit 1
+          fi
+          echo "Verified $name; waiting for Android to finish booting"
           for attempt in {1..120}; do
-            if [[ "$("${device[@]}" shell getprop sys.boot_completed)" == 1 ]]; then break; fi
+            if [[ "$("${device[@]}" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
             sleep 2
           done
-          [[ "$("${device[@]}" shell getprop sys.boot_completed)" == 1 ]]
+          if [[ "$("${device[@]}" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+            echo '::error::KeyFlow_Test did not finish booting; see avd.log'
+            exit 1
+          fi
           "${device[@]}" shell svc power stayon true
           "${device[@]}" shell wm dismiss-keyguard
           npm run test:android 2>&1 | tee test-results/logs/android.log
