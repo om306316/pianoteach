@@ -10,7 +10,7 @@ import { parseMusicFile } from '@/music';
 import { hardware, studio } from '@/runtime';
 import { pickDocument, type PickedDocument } from '@/runtime/documents';
 import { diagnostic, displayError } from '@/runtime/errors';
-import { back, Caption, confirm, ErrorNotice, Heading, Page, ui, useAction } from '@/screens/ui';
+import { back, Caption, Columns, confirm, ErrorNotice, Heading, Page, ui, useAction } from '@/screens/ui';
 
 const formats = [
   { kind: 'midi', label: 'MIDI file', icon: Piano, description: 'MID or MIDI · notes, tracks, timing, velocity and sustain. Select hands and tracks before playing.' },
@@ -101,8 +101,15 @@ export default function ImportCenter() {
   }
   if (draft) return <ScoreReview initial={draft} pdf={pdf} onSave={save} discard={discard} saving={saving} />;
   if (pdf) return <PdfSource document={pdf} onReady={setDraft} discard={discard} />;
+  const sources = formats.map(({ kind, label, icon: Icon, description }) => (
+    <Card key={kind}>
+      <Button label={label} icon={<Icon color={colors.teal} size={22} />} variant="secondary"
+        disabled={busy} onPress={() => choose(kind)} />
+      <Caption>{description}</Caption>
+    </Card>
+  ));
   return (
-    <Page>
+    <Page wide>
       <Heading title="Import your own song" onBack={discard} subtitle="Choose music you own or have permission to use." />
       <Caption>Music and audio up to 8 MiB. Files are read locally. Nothing is uploaded unless you approve PDF recognition for selected pages.</Caption>
       <ErrorNotice error={error} />
@@ -113,13 +120,7 @@ export default function ImportCenter() {
           <Button label="Cancel import" variant="secondary" onPress={discard} />
         </View>
       )}
-      {formats.map(({ kind, label, icon: Icon, description }) => (
-        <Card key={kind}>
-          <Button label={label} icon={<Icon color={colors.teal} size={22} />} variant="secondary"
-            disabled={busy} onPress={() => choose(kind)} />
-          <Caption>{description}</Caption>
-        </Card>
-      ))}
+      <Columns first={sources.slice(0, 2)} second={sources.slice(2)} />
     </Page>
   );
 }

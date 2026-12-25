@@ -3,9 +3,12 @@ import { Mic, RefreshCw, Square } from 'lucide-react-native';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, View } from 'react-native';
 
-import { noteName, type InputEvent, type InputSource, type MidiDevice } from '@/contracts';
+import {
+  noteName, type InputEvent, type InputSource, type MicrophoneSignal, type MidiDevice, type PairedBluetoothDevice,
+} from '@/contracts';
 import { AppText, Button, useTheme } from '@/design';
 import { hardware, useDevice, useStudio } from '@/runtime';
+import { diagnostic } from '@/runtime/errors';
 import { Caption, ErrorNotice, messageOf, ui, useAction } from './ui';
 
 // Touch-only checks can run without the native module. Their taps and cues
@@ -44,10 +47,43 @@ export function MidiPorts() {
   const available = useDevice(s => s.available);
   const status = useDevice(s => s.status);
   const devices = useDevice(s => s.devices);
-  const { busy, run, error } = useAction();
-  const [opening, setOpening] = useState<string>();
+  const { busy, run, error, setError } = useAction();
+  const [opening, setOpening] = useState<{ name: string; paired: boolean }>();
+  const [paired, setPaired] = useState<PairedBluetoothDevice[]>();
+  const pending = useRef<{ id: string; port?: number } | null>(null);
   const refresh = useCallback(() => run(() => hardware.refresh()), [run]);
-  useFocusEffect(useCallback(() => { if (available) void refresh(); }, [available, refresh]));
+  const cancel = useCallback(() => {
+    const request = pending.current;
+    if (!request) return;
+    pending.current = null;
+    // The quick check replaces the picker on connection, before inventory refresh can finish.
+    const { connected, port } = useDevice.getState().status;
+    if (request.port === undefined ? connected?.transport === 'bluetooth'
+      : connected?.id === request.id && port === request.port) return;
+    void hardware.disconnect().catch(cause => setError(messageOf(cause)));
+  }, [setError]);
+  useFocusEffect(useCallback(() => {
+    if (!available) return;
+    void refresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'background') setPaired(undefined);
+    });
+    return () => { listener.remove(); cancel(); };
+  }, [available, cancel, refresh]));
+  function connect(name: string, id: string, port?: number) {
+    void run(async () => {
+      pending.current = { id, port };
+      setOpening({ name, paired: port === undefined });
+      try {
+        if (port === undefined) await hardware.connectBluetooth(id);
+        else await hardware.connect(id, port);
+        setPaired(undefined);
+      } finally {
+        pending.current = null;
+        setOpening(undefined);
+      }
+    });
+  }
   if (!available) return <Caption color={colors.amber}>MIDI unavailable. Use the KeyFlow Android development build or choose Touch.</Caption>;
   return (
     <View style={ui.stack}>
@@ -60,10 +96,16 @@ export function MidiPorts() {
         </>
       ) : (
         <AppText variant="label" accessibilityLiveRegion="polite">
-          {opening ? `Opening ${opening}…` : busy ? 'Checking MIDI devices…' : 'No MIDI keyboard connected'}
+          {opening ? `Opening ${opening.name}…` : busy ? 'Checking MIDI devices…' : 'No MIDI keyboard connected'}
         </AppText>
       )}
-      <Caption>USB MIDI: use a data cable and USB host adapter. Bluetooth MIDI: pair and expose the instrument to Android MIDI first. Pairing alone may not open a port.</Caption>
+      {opening && (
+        <View style={ui.group}>
+          {opening.paired && <Caption color={colors.amber}>Play a key within 20 seconds to confirm Bluetooth MIDI input.</Caption>}
+          <Button label="Cancel connection" variant="secondary" onPress={cancel} />
+        </View>
+      )}
+      <Caption>USB MIDI needs a data cable and USB host adapter. MIDI sends notes, not audio. Use app sound or listen to the keyboard.</Caption>
       {devices.map(device => (
         <View key={device.id} style={ui.group}>
           <AppText variant="heading">{device.name}</AppText>
@@ -76,18 +118,71 @@ export function MidiPorts() {
                 key={port.number} label={selected ? `${name} · Connected` : `Connect ${name}`}
                 accessibilityLabel={`${device.name}, ${name}${selected ? ', connected' : ', connect'}`}
                 variant="secondary" disabled={busy || selected}
-                onPress={() => run(async () => {
-                  setOpening(`${device.name} · ${name}`);
-                  try { await hardware.connect(device.id, port.number); } finally { setOpening(undefined); }
-                })}
+                onPress={() => connect(`${device.name} · ${name}`, device.id, port.number)}
               />
             );
           }) : <Caption color={colors.amber}>No output port is exposed by this device.</Caption>}
         </View>
       ))}
       {!devices.length && !busy && <Caption>No MIDI devices found. Connect your keyboard and refresh.</Caption>}
-      <ErrorNotice error={error ?? status.error ?? null} />
       <Button label="Refresh devices" variant="secondary" disabled={busy} icon={<RefreshCw color={colors.text} size={18} />} onPress={refresh} />
+      {!status.connected && (
+        <View style={ui.group}>
+          <AppText variant="heading">Bluetooth MIDI</AppText>
+          <Caption>Pair your keyboard in Android first. If its MIDI port is missing above, check paired low-energy devices. Not every paired device supports MIDI.</Caption>
+          <Button label="Check paired Bluetooth devices" variant="secondary" disabled={busy} onPress={() => run(async () => {
+            setPaired(undefined);
+            setPaired(await hardware.pairedBluetoothDevices());
+          })} />
+          {paired?.length === 0 && <Caption>No other paired low-energy devices found.</Caption>}
+          {paired?.map(item => (
+            <Button key={item.id} label={`Open paired ${item.name}`} disabled={busy} onPress={() => connect(item.name, item.id)} />
+          ))}
+        </View>
+      )}
+      <ErrorNotice error={error ?? status.error ?? null} />
+      {error && <Button label="Android app permissions" variant="ghost" onPress={() => run(() => Linking.openSettings())} />}
+    </View>
+  );
+}
+
+function SignalMonitor({ received }: { received: boolean }) {
+  const [signal, setSignal] = useState<MicrophoneSignal>();
+  const [error, setError] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function read() {
+      try {
+        const sample = await hardware.microphoneSignal();
+        if (!active) return;
+        if (!sample) {
+          setError('No microphone readings available. Stop listening and retry with the latest Android build.');
+          return;
+        }
+        setSignal(sample);
+        timer = setTimeout(read, 400);
+      } catch (reason) {
+        if (!active) return;
+        diagnostic('Checking microphone signal', reason);
+        setError('Cannot read the microphone level. Stop listening and retry.');
+      }
+    }
+    void read();
+    return () => { active = false; clearTimeout(timer); };
+  }, []));
+  if (error) return <ErrorNotice error={error} />;
+  if (!signal || signal.state === 'waiting') return <Caption>Waiting for audio frames…</Caption>;
+  if (signal.state === 'stalled') return <ErrorNotice error="Audio frames stopped. Restart listening." />;
+  const hint = signal.state === 'silent' ? 'No sound in the audio frames. Check Android microphone privacy and the input route.'
+    : signal.state === 'quiet' ? 'Signal too quiet. Move closer and play a clear note.'
+      : !signal.attacks ? 'Sound received, no stable note yet. Hold one note without the pedal.'
+        : !received ? 'Pitch detected, waiting for a note event. Play again or restart listening.'
+          : 'Single notes detected.';
+  return (
+    <View style={ui.label}>
+      <Caption>{hint}</Caption>
+      <Caption>{signal.sampleRate} Hz · Level {signal.levelDb} dBFS · Peak {signal.peakDb} dBFS · {signal.attacks} attacks</Caption>
     </View>
   );
 }
@@ -99,6 +194,11 @@ export function MicrophoneTest() {
   const detail = useDevice(s => s.status.error);
   const { busy, run, error, setError } = useAction();
   const requested = useRef(false);
+  const [received, setReceived] = useState(false);
+  // Attach before opening AudioRecord, including between onboarding checks.
+  useInputListener('microphone', event => {
+    if (requested.current && event.eventType === 'note_on') setReceived(true);
+  }, () => setReceived(false));
   useFocusEffect(useCallback(() => {
     function stop() {
       if (!requested.current) return;
@@ -115,10 +215,12 @@ export function MicrophoneTest() {
         requested.current = false;
         return;
       }
+      setReceived(false);
       requested.current = true;
       try {
         if (!await hardware.startMicrophone()) {
           requested.current = false;
+          setError('Listening was interrupted. Tap Test microphone again to start.');
           return;
         }
         if (!requested.current) await hardware.stopMicrophone();
@@ -133,7 +235,8 @@ export function MicrophoneTest() {
       <AppText color={listening ? colors.teal : colors.text} accessibilityLiveRegion="polite" variant="heading">
         {listening ? 'Listening · Single notes only' : 'Microphone off'}
       </AppText>
-      <Caption>Play one clear note at a time in a quiet room. No chords. Testing uses Android microphone permission. Sound is analyzed on this device, not saved or uploaded.</Caption>
+      <Caption>Play one clear note at a time in a quiet room. Use MIDI for chords. Testing uses Android microphone permission. Sound is analyzed on this device, not saved or uploaded.</Caption>
+      {listening && <SignalMonitor received={received} />}
       {!available ? <Caption color={colors.amber}>Microphone unavailable in this build. Choose Touch.</Caption> : (
         <Button
           label={listening ? 'Stop listening' : 'Test microphone'} onPress={toggle} busy={busy}

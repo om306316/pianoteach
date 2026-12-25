@@ -21,6 +21,40 @@ export function resolveHand(note: SongNote, track: SongTrack): Hand {
   return note.midiNote < 60 ? 'left' : 'right';
 }
 
+// Demo sounds until pedal-up. The written durations used for grading stay intact.
+export function sustainedReleases(song: Song, sectionEnd: number) {
+  type Pedal = NonNullable<SongTrack['pedals']>[number];
+  const pedals = new Map<string, Pedal[]>();
+  const releases = new Map<string, number>();
+  const part = (track: SongTrack, channel?: number) =>
+    `${song.sourceType === 'midi' ? '' : track.id}:${channel ?? track.channel ?? 0}`;
+  for (const track of song.tracks) {
+    for (const edge of track.pedals ?? []) {
+      const key = part(track, edge.channel);
+      if (!pedals.has(key)) pedals.set(key, []);
+      pedals.get(key)!.push(edge);
+    }
+  }
+  if (!pedals.size) return releases;
+  for (const [key, edges] of pedals) {
+    edges.sort((a, b) => a.startBeat - b.startBeat);
+    pedals.set(key, edges.filter((e, i) => !i || e.down !== edges[i - 1].down));
+  }
+  for (const track of song.tracks) {
+    for (const note of track.notes) {
+      const edges = pedals.get(part(track, note.channel));
+      const release = note.startBeat + note.durationBeats;
+      if (!edges || release >= sectionEnd) continue;
+      const next = upperBound(edges, release, p => p.startBeat);
+      const previous = edges[next - 1];
+      if (previous?.down && previous.startBeat < release) {
+        releases.set(note.id, Math.min(sectionEnd, edges[next]?.startBeat ?? sectionEnd));
+      }
+    }
+  }
+  return releases;
+}
+
 export function tempoMap(song: Song, override?: number) {
   const changes = new Map<number, number>([[0, song.tempo]]);
   for (const c of song.tempoChanges ?? []) changes.set(c.startBeat, c.tempo);
@@ -113,12 +147,28 @@ function selectEvents(song: Song, options: LessonOptions, from: number, to: numb
       else prev.notes.push(note);
     }
   }
-  for (const event of events) {
+  for (const [i, event] of events.entries()) {
+    if (hand === 'melody' && i + 1 < events.length) {
+      const gap = events[i + 1].startBeat - event.startBeat;
+      if (event.notes[0].durationBeats > gap) {
+        event.notes[0] = Object.freeze({ ...event.notes[0], durationBeats: gap });
+      }
+    }
     event.id = event.notes[0].id;
     Object.freeze(event.notes);
     Object.freeze(event);
   }
   return Object.freeze(events);
+}
+
+export function requiresPolyphony(events: readonly LessonEvent[], options: LessonOptions, index = 0) {
+  // A loop returns to earlier chords even if the current pass is past them.
+  for (let i = options.loop ? 0 : index; i < events.length; i++) {
+    const event = events[i];
+    if (event.notes.length > 1 || (options.mode === 'continuous' && options.strictHold && i + 1 < events.length &&
+      event.notes[0].durationBeats > events[i + 1].startBeat - event.startBeat + 1e-9)) return true;
+  }
+  return false;
 }
 
 export function compile(song: Song, options: LessonOptions) {
@@ -129,10 +179,12 @@ export function compile(song: Song, options: LessonOptions) {
     throw new RangeError('Choose an ordered measure range within the score.');
   }
   const events = selectEvents(song, options, from, to, bars[to]);
-  const startIndex = options.startIndex ?? 0;
-  if (!Number.isInteger(startIndex) || startIndex < 0 || startIndex > events.length) {
+  const requested = options.startIndex ?? 0;
+  if (!Number.isInteger(requested) || requested < 0 || requested > events.length) {
     throw new RangeError('The saved position is outside this selection.');
   }
+  // A saved loop in its final rest has already graded the last onset.
+  const startIndex = options.loop && requested === events.length ? 0 : requested;
   const map = tempoMap(song, options.tempo);
   const startBeat = bars[from - 1];
   const endBeat = bars[to];

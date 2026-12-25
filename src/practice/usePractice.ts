@@ -8,7 +8,7 @@ import { back, confirm, useAction } from '@/screens/ui';
 import { checkpoint, type Run } from './session';
 import type { PracticeTransport } from './transport';
 
-export function usePractice(song: Song, run: Run, transport: PracticeTransport, source: InputSource) {
+export function usePractice(song: Song, run: Run, transport: PracticeTransport, source: InputSource, record = true) {
   const active = useSyncExternalStore(transport.subscribe, transport.running);
   const finished = useSyncExternalStore(transport.subscribe, transport.finished);
   const { busy, run: attempt, error, setError } = useAction();
@@ -19,6 +19,7 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
   const last = useRef<{ stamp: string; result: Promise<boolean> } | null>(null);
 
   const save = useCallback(() => {
+    if (!record) return Promise.resolve(true);
     const frame = transport.lesson.snapshot();
     const stamp = `${frame.elapsedMs}:${frame.index}:${frame.phase}:${frame.iteration}`;
     if (last.current?.stamp === stamp) return last.current.result;
@@ -36,7 +37,7 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
     });
     last.current = { stamp, result };
     return result;
-  }, [run, song, transport]);
+  }, [record, run, song, transport]);
 
   const releaseMic = useCallback(() => {
     if (!ownsMic.current) return;
@@ -127,6 +128,7 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
         try {
           if (!await hardware.startMicrophone()) {
             ownsMic.current = false;
+            setError('Listening was interrupted. Tap Play or Resume to start the microphone.');
             return;
           }
           if (generation.current !== ticket || AppState.currentState === 'background') {

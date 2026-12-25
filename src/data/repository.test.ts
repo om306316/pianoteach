@@ -73,6 +73,21 @@ test('local song edits preserve review history, favorites and cascade only on lo
   await assert.rejects(repo.saveSession(checkpoint({ id: 'orphan', songId: imported.id })));
 });
 
+test('IDs must round-trip through SQLite without aliasing a different song or run', async t => {
+  const repo = await openTestRepository(database(t));
+  const valid = { ...song(), id: '🎹-\uFFFD' };
+  const broken = '🎹-\uD800';
+  await repo.saveSong(valid);
+  await repo.saveSession(checkpoint({ id: valid.id, songId: valid.id }));
+  const before = await repo.backup();
+  await assert.rejects(repo.saveSong({ ...valid, id: broken }));
+  await assert.rejects(repo.favorite(broken, true));
+  await assert.rejects(repo.deleteSong(broken));
+  await assert.rejects(repo.saveSession(checkpoint({ id: broken, songId: valid.id, updatedAt: 200 })));
+  await assert.rejects(repo.restore(before.replaceAll(JSON.stringify(valid.id), JSON.stringify(broken))), /backup/);
+  assert.equal(await repo.backup(), before);
+});
+
 test('serialized checkpoints reject reassignment and stale writes; a failed skill update rolls back progress', async t => {
   const db = database(t);
   const repo = await openTestRepository(db, ['lesson', 'other']);
@@ -110,10 +125,35 @@ test('restore rejects corrupt, duplicate, orphaned and oversized snapshots witho
     { ...data, sessions: [{ ...record, session: checkpoint({ songId: 'missing' }) }] },
     { ...data, sessions: [{ ...record, session: checkpoint({ progress: 2 }) }] },
     { ...data, favorites: ['missing'] },
+    { ...data, retiredLessons: ['unused'] },
+    { ...data, retiredLessons: ['old', 'old'], favorites: ['old'] },
+    { ...data, retiredLessons: [song().id], favorites: [song().id] },
   ];
   for (const bad of invalid) await assert.rejects(repo.restore(JSON.stringify(bad)));
   await assert.rejects(repo.restore('not JSON'), /backup/);
   await assert.rejects(repo.restore('é'.repeat(MAX_BACKUP_BYTES / 2 + 1)), /16 MiB/);
+  assert.equal(await repo.backup(), before);
+});
+
+test('restore rejects an unreachable local resume before replacing a working library', async t => {
+  const repo = await openTestRepository(database(t));
+  await repo.saveSong(song());
+  await repo.saveSession(checkpoint({ songId: song().id }));
+  const before = await repo.backup();
+  const data: Backup = JSON.parse(before);
+  const [saved] = data.sessions;
+  for (const patch of [
+    { index: 3 },
+    { selection: { trackIds: ['missing'] } },
+    { selection: { fromMeasure: 2, toMeasure: 1 } },
+    { selection: { hand: 'left' } },
+    { completed: true, progress: 0.3 },
+    { updatedAt: Number.MAX_SAFE_INTEGER },
+    { metrics: { ...saved.session.metrics, left: { correct: 9, attempts: 2 } } },
+  ]) {
+    const invalid = { ...saved, session: { ...saved.session, ...patch } };
+    await assert.rejects(repo.restore(JSON.stringify({ ...data, sessions: [invalid] })), /backup/i);
+  }
   assert.equal(await repo.backup(), before);
 });
 

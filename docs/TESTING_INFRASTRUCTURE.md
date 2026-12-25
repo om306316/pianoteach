@@ -48,7 +48,26 @@ and Expo notifications are host doubles, not Android pixels or port traffic.
 The separate SQLite replay saves a completed graded run; the simulator
 screen itself deliberately does not write learner history.
 
-**Test boundaries.** Pure tests use `tsx` and Node's test runner. SQLite
+### External USB exercises
+
+In a development build, choose
+MIDI and connect the intended Android USB input port, with microphone and
+simulation off. In Instruments, select **USB checks > warmup** for the wrong-D4
+and C4-D4-E4-G4 check. Use Back between studies, not a new Android VIEW
+intent: a foreground transition closes MIDI. Other selections are `harmony` (intervals,
+inversions and sevenths), `retry` (incomplete or mistimed chords), `holds`
+(strict duration and pedal), `motion` (arpeggios, repeats and syncopation)
+and `hands` (overlapping bass and harmony). They use the ordinary practice
+transport, silent output and a two-beat count-in. **Not saved** means no
+learner checkpoint or grade. Only the focused exercise records a bounded
+development trace of received MIDI and evaluator transitions (`KFTAB`).
+Keep it private. These scores do not send notes; verify input against the
+sender, not just the port name. A laptop sending to a tablet in peripheral
+mode does not verify a keyboard on a USB host adapter.
+
+### Test boundaries
+
+Pure tests use `tsx` and Node's test runner. SQLite
 uses production migrations with Node's disposable SQLite adapter. Jest Expo
 and React Native Testing Library drive native components, with platform I/O
 and drawing isolated. A host Kotlin jar exercises production parsers and

@@ -42,7 +42,17 @@ export function createSupabaseTransport(
   let client: ReturnType<typeof connect> | undefined;
   const api = () => client ??= connect();
 
+  async function forgetSignIn() {
+    client = undefined;
+    try {
+      await storage.removeItem(storageKey);
+    } catch {
+      throw new Error('Failed to remove the saved sign-in. Unlock the device and retry.');
+    }
+  }
+
   return {
+    forgetSignIn,
     async email() {
       // Display only. Authorization always comes from getUser(), never this
       // cache; even an expired account must not make Settings start a refresh.
@@ -73,12 +83,7 @@ export function createSupabaseTransport(
       } catch {
         // Local credential removal must not depend on a working network.
       }
-      client = undefined;
-      try {
-        await storage.removeItem(storageKey);
-      } catch {
-        throw new Error('Failed to remove the saved sign-in. Unlock the device and retry.');
-      }
+      await forgetSignIn();
       if (!revoked) throw new Error('Signed out on this device. Server revocation could not be confirmed.');
     },
     async authenticatedOwner() {

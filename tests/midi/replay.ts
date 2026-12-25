@@ -45,6 +45,7 @@ export function replayPort() {
       return { remove: () => signals.off(name, listener) };
     },
     devices: async () => [], connect: unsupported, disconnect: unsupported,
+    pairedBluetoothDevices: unsupported, connectBluetooth: unsupported,
     startMicrophone: unsupported, stopMicrophone: unsupported,
     play() {}, silence() {}, stop() {}, click() {},
   });

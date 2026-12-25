@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import grandStaff from '../../tests/fixtures/expected/grand-staff.json';
 import midi from '../../tests/fixtures/expected/midi.json';
+import { createLesson } from '../engine';
 import { parseMusicFile, parseOmrPages } from './index';
 
 const fixture = (...path: string[]) => readFileSync(join(__dirname, '../../tests/fixtures', ...path));
@@ -114,6 +115,21 @@ test('timewise part-local divisions, transposition, tuplet notation, offsets and
   assert.deepEqual(song.tracks[0].notes[0].tuplet, { actual: 3, normal: 2 });
   assert.deepEqual(song.tracks.flatMap(t => t.notes.map(n => [n.midiNote, n.startBeat, n.durationBeats])),
     [[62, 0, 1 / 3], [67, 1, 4], [67, 0, 1], [60, 1, 4]]);
+});
+
+test('triplets and another voice reach a single practice chord without merging a later attack', () => {
+  const song = parse('duet.xml', partwise(`
+    <attributes><divisions>3</divisions></attributes>
+    ${note('D', 1, '<voice>1</voice>').repeat(6)}
+    <direction><sound tempo="96"/></direction>${note('E', 6, '<voice>1</voice>')}
+    <backup><duration>12</duration></backup>
+    ${note('F', 6, '<voice>2</voice>')}
+    <attributes><divisions>480</divisions></attributes>
+    ${note('G', 1, '<voice>2</voice>')}${note('A', 959, '<voice>2</voice>')}`));
+  assert.deepEqual(song.tempoChanges, [{ startBeat: 2, tempo: 96 }]);
+  const lesson = createLesson(song);
+  assert.deepEqual(lesson.events.slice(6).map(e => [e.startBeat, e.notes.map(n => n.midiNote)]),
+    [[2, [64, 67]], [961 / 480, [69]]]);
 });
 
 test('numbered endings expand once with restored tempo and new measure ordinals', () => {

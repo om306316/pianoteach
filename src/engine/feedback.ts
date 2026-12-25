@@ -145,10 +145,10 @@ export class Feedback {
     this.mistake('chord', missing, undefined, undefined, event);
   }
 
-  miss(note: SongNote, count = 1) {
+  miss(note: SongNote, event: LessonEvent, count = 1) {
     this.data.missed += count;
     this.attempt(note, false, count);
-    this.mistake('miss', note);
+    this.mistake('miss', note, undefined, undefined, event);
   }
 
   // Account for a stalled loop without iterating once per skipped pass.
@@ -157,12 +157,14 @@ export class Feedback {
     for (const event of events) {
       if (event.notes.length > 1) this.chord(false, count);
       for (const note of event.notes) {
-        this.miss(note, count);
+        this.miss(note, event, count);
         notes++;
       }
     }
     for (let i = 1; i < Math.min(count, Math.ceil(historyLimit / notes)); i++) {
-      for (const event of events) for (const note of event.notes) this.mistake('miss', note);
+      for (const event of events) {
+        for (const note of event.notes) this.mistake('miss', note, undefined, undefined, event);
+      }
     }
   }
 }

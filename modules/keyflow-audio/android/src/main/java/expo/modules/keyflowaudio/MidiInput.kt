@@ -1,5 +1,6 @@
 package expo.modules.keyflowaudio
 
+import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.midi.MidiDevice
@@ -10,6 +11,7 @@ import android.media.midi.MidiReceiver
 import android.os.Build
 import android.os.Handler
 import expo.modules.keyflowaudio.core.InputBuffer
+import expo.modules.keyflowaudio.core.MidiPorts
 import expo.modules.keyflowaudio.core.MidiStream
 import expo.modules.keyflowaudio.core.MidiTransport
 
@@ -51,15 +53,16 @@ internal open class MidiInput(
     if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MIDI))
       context.getSystemService(MidiManager::class.java) else null
   }
-  private class Opening(val info: MidiDeviceInfo, val port: Int, val complete: (String?) -> Unit)
-  private var opening: Opening? = null
-  protected var current: RealMidiTransport? = null
-    private set
+  private val paired = PairedMidi(context)
+  private val ports = MidiPorts<MidiDeviceInfo, RealMidiTransport>(
+    handler::post, handler::postDelayed, handler::removeCallbacks
+  ) { AudioMetrics.cleanupFailures.incrementAndGet() }
   private var callback: MidiManager.DeviceCallback? = null
   private var watching = false
-  private val timeout = Runnable { finish(null, "Opening MIDI timed out. Check the cable and retry.") }
 
-  protected val selected get() = opening?.info ?: current?.device?.info
+  protected val selected get() = ports.selected
+  protected val current get() = ports.current
+  protected val busy get() = ports.busy
   protected open fun selectable(info: MidiDeviceInfo) = true
   protected open fun transport(device: MidiDevice, port: MidiOutputPort) = RealMidiTransport(device, port, input)
   open val exclusive get() = false
@@ -74,6 +77,9 @@ internal open class MidiInput(
 
   private fun outputs(info: MidiDeviceInfo) =
     info.ports.filter { it.type == MidiDeviceInfo.PortInfo.TYPE_OUTPUT }
+
+  private fun available(info: MidiDeviceInfo) =
+    selectable(info) && !(ports.verifyingBluetooth && ports.matches(info))
 
   private fun describe(info: MidiDeviceInfo): Map<String, Any> {
     val properties = info.properties
@@ -97,9 +103,21 @@ internal open class MidiInput(
   fun devices(): List<Map<String, Any>> {
     val service = manager ?: return emptyList()
     return inventory(service)
-      .filter(::selectable)
+      .filter(::available)
       .sortedWith(compareBy<MidiDeviceInfo> { it.type != MidiDeviceInfo.TYPE_USB }.thenBy { it.id })
       .map(::describe)
+  }
+
+  fun pairedBluetoothDevices(): List<Map<String, Any>> =
+    paired.list(inventory(service()).mapNotNull { it.bluetoothDevice() }.toSet())
+
+  fun connectBluetooth(id: String, complete: (String?) -> Unit) {
+    check(!exclusive) { "Stop the current input session before connecting a MIDI device." }
+    val service = service()
+    val remote = paired.select(id)
+    if (current?.device?.info?.bluetoothDevice() == remote) return complete(null)
+    register(service)
+    start(service, null, null, remote, complete)
   }
 
   open fun addStatus(status: MutableMap<String, Any>) {
@@ -120,11 +138,8 @@ internal open class MidiInput(
 
       override fun onDeviceRemoved(device: MidiDeviceInfo) {
         if (callback !== this) return
-        if (selected?.id == device.id) {
-          val reason = "MIDI device disconnected. Reconnect and select its output again."
-          disconnect(reason)
-          changed(reason)
-        } else changed(null)
+        ports.removed(device, changed)
+        unregisterIfIdle()
       }
     }
     if (Build.VERSION.SDK_INT >= 33) {
@@ -136,7 +151,7 @@ internal open class MidiInput(
   }
 
   private fun unregisterIfIdle() {
-    if (watching || opening != null || current != null) return
+    if (watching || busy) return
     val listener = callback ?: return
     callback = null
     cleanup { manager?.unregisterDeviceCallback(listener) }
@@ -144,7 +159,10 @@ internal open class MidiInput(
 
   fun watch(enabled: Boolean) {
     watching = enabled
-    if (!enabled) return unregisterIfIdle()
+    if (!enabled) {
+      paired.clear()
+      return unregisterIfIdle()
+    }
     manager?.let { service ->
       if (callback == null) {
         register(service)
@@ -157,7 +175,7 @@ internal open class MidiInput(
   fun connect(id: String, port: Int, complete: (String?) -> Unit) {
     check(!exclusive) { "Stop the current input session before connecting a MIDI device." }
     open(port, complete) { devices ->
-      checkNotNull(devices.find { it.id.toString() == id && selectable(it) }) {
+      checkNotNull(devices.find { it.id.toString() == id && available(it) }) {
         "MIDI device is no longer available. Refresh and select it again."
       }
     }
@@ -182,65 +200,47 @@ internal open class MidiInput(
       complete(null)
       return
     }
-    if (opening != null || current != null) {
-      closeSession("Another MIDI port was selected.")
+    start(service, info, port, null, complete)
+  }
+
+  private fun start(
+    service: MidiManager,
+    info: MidiDeviceInfo?,
+    port: Int?,
+    remote: BluetoothDevice?,
+    complete: (String?) -> Unit
+  ) {
+    if (busy) {
+      ports.disconnect("Another MIDI port was selected.")
       changed(null)
+      register(service)
     }
-    val request = Opening(info, port, complete)
-    opening = request
-    handler.postDelayed(timeout, 5000)
-    try {
-      // Dispatch explicitly so a late open after the handler quits still closes the device.
-      service.openDevice(info, { device ->
-        if (!handler.post { opened(request, device) }) cleanup { device?.close() }
-      }, null)
-    } catch (_: Exception) {
-      finish(null, "Cannot open MIDI device. Check its connection.")
-    }
-  }
-
-  private fun opened(request: Opening, device: MidiDevice?) {
-    if (opening !== request) {
-      cleanup { device?.close() }
-      return
-    }
-    if (device == null) return finish(null, "MIDI device failed to open. Reconnect and retry.")
-    var port: MidiOutputPort? = null
-    val connection = try {
-      check(device.info.id == request.info.id)
-      port = checkNotNull(device.openOutputPort(request.port))
-      transport(device, port).also { it.connect() }
-    } catch (_: Exception) {
-      cleanup { port?.close() }
-      cleanup { device.close() }
-      return finish(null, "MIDI connection failed. Check the selected ports and retry.")
-    }
-    finish(connection, null)
-  }
-
-  private fun finish(connection: RealMidiTransport?, error: String?) {
-    val request = opening ?: return
-    handler.removeCallbacks(timeout)
-    opening = null
-    current = connection
-    request.complete(error)
-    unregisterIfIdle()
-  }
-
-  private fun closeSession(reason: String) {
-    val pending = opening
-    opening = null
-    handler.removeCallbacks(timeout)
-    pending?.complete(reason)
-    val connection = current ?: return
-    current = null
-    connection.disconnect()
-    cleanup { connection.port.close() }
-    cleanup { connection.device.close() }
+    ports.open<MidiDevice, MidiOutputPort>(
+      known = info,
+      paired = if (remote == null) null else { candidate -> candidate.bluetoothDevice() == remote },
+      start = { opened ->
+        val listener = MidiManager.OnDeviceOpenedListener { opened(it) }
+        if (remote != null) service.openBluetoothDevice(remote, listener, null)
+        else service.openDevice(checkNotNull(info), listener, null)
+      },
+      info = { it.info },
+      openPort = { device ->
+        if (remote != null && Build.VERSION.SDK_INT >= 33) {
+          check(device.info.defaultProtocol == MidiDeviceInfo.PROTOCOL_UNKNOWN)
+        }
+        val number = port ?: outputs(device.info).firstOrNull()?.portNumber
+        number?.let { device.openOutputPort(it) }
+      },
+      transport = ::transport,
+      complete = { reason ->
+        unregisterIfIdle()
+        complete(reason)
+      }
+    )
   }
 
   open fun disconnect(reason: String = "MIDI connection cancelled.") {
-    closeSession(reason)
+    ports.disconnect(reason)
     unregisterIfIdle()
   }
 }

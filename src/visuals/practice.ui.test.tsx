@@ -109,6 +109,45 @@ test('all four views keep the real keyboard and a usable target cue', async () =
   }
 });
 
+test('a small external-piano phrase fits all 61 keys and retains its lanes through tablet resizes', async () => {
+  const notes = [60, 61, 64].map(midiNote => ({ ...current.notes[0], midiNote, id: String(midiNote) }));
+  const event = { ...current, notes };
+  const piece = { ...song, tracks: [{ ...song.tracks[0], notes }] };
+  const ui = await render(
+    <DesignProvider motion="low">
+      <PracticeStage song={piece} events={[event]} snapshot={{ ...snapshot, current: event }} view="tiles" />
+    </DesignProvider>,
+  );
+  for (const [width, height] of [[1280, 600], [800, 1040], [960, 384], [420, 544], [2560, 1380], [1280, 600]]) {
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width, height });
+    const runway = ui.getByTestId('tile-runway');
+    const piano = ui.getByTestId('piano-keys');
+    const faces = piano.queryAll(n => n.type === 'SkRoundedRect');
+    const tiles = runway.queryAll(n => n.type === 'SkRoundedRect');
+    const center = (rect: (typeof faces)[number]): number => rect.props.x + rect.props.width / 2;
+    const centers = faces.map(center);
+    expect(tiles).toHaveLength(3);
+    for (const tile of tiles) {
+      expect(centers.some(key => Math.abs(key - center(tile)) < 0.001)).toBe(true);
+    }
+    if (width === 420) {
+      expect(faces.length).toBeLessThan(61);
+    } else {
+      expect(ui.getByLabelText(/Keyboard C2–C7/)).toBeVisible();
+      expect(faces).toHaveLength(61);
+      // From C2, C4 and E4 are white keys 15 and 17. C#4 straddles keys 15 and 16.
+      for (const [i, column] of [14.5, 15, 16.5].entries()) {
+        expect(center(tiles[i])).toBeCloseTo(width * column / 36);
+      }
+    }
+    const panel = ui.getByTestId('keyboard-panel');
+    const [base] = piano.queryAll(n => n.type === 'SkRect');
+    const top = height - base.props.height;
+    expect(panel).toHaveStyle({ left: 0, top, width, height: base.props.height });
+    expect(runway).toHaveStyle({ left: 0, top: 0, width, height: top });
+  }
+});
+
 test('multi-touch survives a new snapshot and callback; rotation releases owned pitches', async () => {
   const send = jest.fn();
   const stage = (state: LessonSnapshot) => (

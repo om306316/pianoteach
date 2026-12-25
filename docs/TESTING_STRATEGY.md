@@ -157,12 +157,15 @@ mid-range phone and a second supported Android version where available.
 - [ ] USB OTG, 61-key keyboard: open the correct MIDI output port, verify low,
       middle and high keys, note-on/off including zero velocity, simultaneous
       keys and sustain. Unplug while held; verify pause, silence and reconnect.
-- [ ] Bluetooth MIDI: confirm actual registered port and connection, test
-      permission denial where applicable, radio loss and reconnect. Touch must
-      remain an explicit choice, never a simulated hardware connection.
+- [ ] Bluetooth MIDI: confirm a registered port, then separately try a
+      bonded BLE keyboard not already exposed to Android MIDI. Deny Nearby
+      devices, retry, cancel a pending open, allow the 20-second timeout,
+      then play a key to confirm input. Check radio loss and reconnect.
+      Pairing alone must not report a connected keyboard.
 - [ ] Microphone: no prompt before action; grant, deny, revoke and retry.
       Test isolated pitches, repeated notes, quiet and noisy rooms, headphones
-      and speaker feedback. Check Android's mic indicator after stop, focus
+      and speaker feedback. Compare level, session peak, attack count and
+      delivered note events. Check Android's mic indicator after stop, focus
       loss, background and exit. Do not infer chord support.
 - [ ] Rotate during practice and import, lock/unlock, interrupt audio, use
       Android Back, kill/relaunch after checkpoint and upgrade with data.

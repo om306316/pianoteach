@@ -1,6 +1,9 @@
 # KeyFlow
 
-An Android piano teacher for personal use with a 61-key keyboard and phone.
+An Android piano teacher for personal use with a 61-key keyboard and a
+landscape tablet on a music stand. Portrait phones and resizable windows
+must remain usable. Show connection state and controls outside the tiles,
+keep the player awake and align notes to keys after every resize.
 The first useful outcome is learning a phrase from the student's music, not
 viewing a catalog. Every exercise must be playable offline without an account.
 

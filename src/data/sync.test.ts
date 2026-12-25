@@ -19,6 +19,7 @@ class FakeCloud implements CloudTransport {
   async signIn() { this.current = account(); }
   async signUp() { this.current = account(); }
   async signOut() { this.current = null; }
+  async forgetSignIn() { this.current = null; }
 
   async authenticatedOwner() {
     if (!this.current) throw new Error('Sign in first');
@@ -85,6 +86,45 @@ test('sync is explicit, projects only full curriculum summaries and handles a sm
   assert.deepEqual(downloaded.songs, []);
   await secondCloud.sync();
   assert.equal(remote.rows.size, 2);
+});
+
+test('retired lesson history survives a library upgrade and portable restore without joining the sync allowlist', async t => {
+  const db = database(t);
+  const previous = await openTestRepository(db, ['lesson']);
+  await previous.saveSong(song());
+  await previous.favorite('lesson', true);
+  await previous.saveSession(checkpoint());
+  const remote = new FakeCloud();
+  await createCloudPort(previous, async () => remote).sync();
+  const expected = await previous.load();
+  const reopened = database(t);
+  reopened.deserialize(db.serialize());
+  const next = await openTestRepository(reopened, ['current']);
+  const backup = await next.backup();
+
+  const target = await openTestRepository(database(t), ['current']);
+  await target.restore(backup);
+  assert.deepEqual(await target.load(), expected);
+  assert.equal(await target.backup(), backup);
+  const uploaded: string[] = [];
+  const push = remote.push.bind(remote);
+  remote.push = async rows => {
+    uploaded.push(...rows.map(row => row.lesson_id));
+    await push(rows);
+  };
+  const cloud = createCloudPort(target, async () => remote);
+  await target.saveSession(checkpoint({ id: 'fresh', songId: 'current' }));
+  await cloud.sync();
+  assert.deepEqual(uploaded, ['current']);
+  assert.equal((await target.load()).sessions.length, 2);
+  const historical = [...remote.rows.values()].find(row => row.lesson_id === 'lesson')!;
+  const unknown = randomUUID();
+  remote.rows.set(unknown, { ...historical, run_key: unknown });
+  await assert.rejects(cloud.sync(), /unknown lesson/);
+  assert.equal((await target.load()).sessions.length, 2);
+  await target.clear();
+  await assert.rejects(target.favorite('lesson', true));
+  await target.favorite('current', true);
 });
 
 test('retry after a lost response is idempotent; server ties and newer summaries retain rich local details', async t => {
@@ -182,6 +222,8 @@ test('malformed, foreign, out-of-order and unknown lesson rows never partially a
   const last = { ...row, run_key: '20000000-0000-4000-8000-000000000002' };
   for (const invalid of [
     { ...last, progress: 2 }, { ...last, user_id: randomUUID() }, first, { ...last, lesson_id: 'private' },
+    { ...last, left_correct: 2, left_attempts: 1 }, { ...last, completed: true },
+    { ...last, event_index: Number.MAX_SAFE_INTEGER }, { ...last, updated_at: Number.MAX_SAFE_INTEGER },
   ]) {
     remote.page = async () => [first, invalid];
     await assert.rejects(cloud.sync(), /cloud/i);

@@ -22,17 +22,24 @@ share one serialized connection so foreign keys apply in every transaction.
 | `progress` | View: latest checkpoint per song by `updated_at DESC, id DESC`, backed by an index beginning with `song_id`. |
 | `cloud_binding` | Optional singleton containing the paired Supabase project and user UUID, never credentials. |
 
-Seed only trusted curriculum IDs. `load()` returns local songs only, favorites
-for either kind, preferences and newest-first sessions joined to skills.
-Validate with `src/contracts` on write and read. Saving a local song preserves
+Only the curriculum IDs passed by the application are active. Earlier bundled
+IDs may remain as history-only stubs after a catalog change. `load()` returns
+local songs only, favorites for either kind, preferences and newest-first
+sessions joined to skills. Validate with `src/contracts` on write and read.
+Reject malformed Unicode keys before binding them: UTF-8 replacement could
+otherwise alias a different song or session. Saving a local song preserves
 corrections if omitted, replaces them if supplied and cannot overwrite a
 bundled ID. Store up to 10,000 correction strings of 2,048 characters each.
 Deleting a local song cascades to favorites, sessions and skills.
 One new session ID per actual run; checkpoints update the session and replace
 its skills atomically, never increment totals twice. Only a strictly newer
 timestamp replaces a local checkpoint. Reusing a run ID for another song
-fails. `Repository.clear()` resets local data and pairing, not the remote
-account. Runtime handles sign-out separately.
+fails. `Repository.clear()` resets local data, retired IDs and pairing, then
+reseeds the current curriculum. It never deletes the remote account. Before
+reset, runtime removes the saved sign-in directly from SecureStore. No
+network call, server revocation or valid cached session is required. Failure
+to remove credentials stops the reset before account pairing is erased.
+The separate Sign out button also requests server-side revocation.
 
 ## Backup and restore
 
@@ -40,13 +47,22 @@ The export and restore limit is **16 MiB of UTF-8 JSON** (`MAX_BACKUP_BYTES`
 from `src/data`). Runtime owns the picker, size preflight and replacement
 confirmation. The [version 1 format](../src/data/backup.ts) includes
 `format: "keyflow"`, preferences, local songs with corrections and save times,
-favorites, sessions with skills and run keys, and any owner binding. No
-passwords, tokens or media. This is a **private, unencrypted** document.
+favorites, sessions with skills and run keys, and any owner binding. When
+previously bundled lessons are no longer available, an optional
+`retiredLessons` list preserves only their referenced IDs. An older reader
+that rejects unknown fields needs an app update to restore such a backup.
+This does not change SQLite version 2 or the Supabase schema. No passwords,
+tokens or media. This is a **private, unencrypted** document.
 
 Validate size, format/version, schemas, bounds, unique IDs and run keys,
 reserved IDs, references and owner compatibility before replacing data in
 one transaction. Referenced lessons must exist in the current curriculum or
-backup. Malformed input or a failed write leaves the previous library intact.
+backup. Checkpoint validation rejects unrepresentable dates, impossible
+progress or skill counts and positions beyond the score contract's limits.
+For each local song with a resumable latest run, compile its saved filters and
+next event with the same timeline as the player. Bundled IDs alone do not
+provide the score, so exact event selection there is checked by the player.
+Malformed input or a failed write leaves the previous library intact.
 Restoring a paired backup retains its owner. Restoring an unpaired backup
 cannot remove a current pairing. Restore never signs in or starts sync.
 If a library record cannot be read, a valid backup can replace it without
@@ -80,7 +96,9 @@ secret key. Without both values, `createCloud(repo)` returns `null`.
   `user_id`; check new rows on INSERT and both old and new on UPDATE.
 - Project only allowlisted curriculum runs with `fullSong !== false` into
   those columns. A run key comes from Expo Crypto, not a device identifier,
-  filename or user-provided session ID. Never send
+  filename or user-provided session ID. Retired stubs never expand the
+  allowlist. Ignore a previously uploaded retired lesson only when both its
+  local run key and lesson match; refuse new unknown lessons. Never send
   local session IDs, imports, drills, scores, corrections, filenames, audio,
   selections, observations, note/mistake details, favorites or preferences.
   New downloads have empty note and mistake collections. A newer summary
@@ -91,7 +109,8 @@ secret key. Without both values, `createCloud(repo)` returns `null`.
   writer on ties and rejects lesson reassignment. Check that uploads became
   visible. No SQLite transaction spans network I/O; checkpoints can still be
   saved. Account changes and local reset/restore wait for sync. Some pages
-  may have committed before a failure; retrying the full merge is safe.
+  may have committed before a failure; the UI reloads them even on failure,
+  reports the error and allows retrying the full merge safely.
 - `CloudPort.clear()` deletes only that owner's remote progress and checks
   for remaining rows. A later manual sync from **any** device can republish
   local history. Neither clear operation deletes the Supabase account.

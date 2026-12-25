@@ -84,10 +84,59 @@ test('strict A4 needs two full beats from its own attack; sustain keeps a lifted
   lesson.input({ id: 'pedal', source: 'midi', channel: 2, eventType: 'pedal', down: true, timestampMs: 4000 });
   assert.deepEqual(lesson.input(key(69, 4100, 'note_off')).held, [69]);
   assert.equal(lesson.tick(5499).index, 5);
-  const end = lesson.tick(5500);
+  const end = lesson.input({ id: 'lift', source: 'midi', channel: 2, eventType: 'pedal', down: false, timestampMs: 5500 });
   assert.equal(end.phase, 'COMPLETED');
   assert.equal(end.metrics.correct, 1);
   assert.equal(end.metrics.earlyReleases, 1);
+});
+
+test('negative calibration admits the compensated Continuous entry without shifting the count-in or Wait gate', () => {
+  for (const startIndex of [0, 1]) {
+    const options = { tempo: 120, latencyMs: -150, countInBeats: 2, startIndex };
+    const pitch = startIndex ? 62 : 60;
+    const continuous = study({ ...options, mode: 'continuous' });
+    continuous.start(0);
+    continuous.input(key(pitch, 600));
+    continuous.input(key(pitch, 700, 'note_off'));
+    const compensated = continuous.input(key(pitch, 850));
+    assert.equal(compensated.phase, 'COUNTDOWN');
+    assert.equal(compensated.metrics.correct, 1);
+    assert.equal(compensated.metrics.observations?.timingSumMs, 0);
+    assert.equal(continuous.tick(1000).beat, startIndex);
+    assert.equal(continuous.tick(1010).metrics.missed, 0);
+    const wait = study(options);
+    wait.start(0);
+    wait.input(key(pitch, 850));
+    assert.equal(wait.tick(1000).index, startIndex);
+    assert.equal(wait.input(key(pitch, 1001)).metrics.correct, 0);
+  }
+});
+
+test('an immediate Continuous start allows the first playable instant and calibrates subsequent attacks', () => {
+  const lesson = study({ mode: 'continuous', tempo: 120, latencyMs: -150 });
+  assert.equal(lesson.start(2000).metrics.missed, 0);
+  assert.equal(lesson.input(key(60, 2000)).metrics.correct, 1);
+  const next = lesson.input(key(62, 2350));
+  assert.equal(next.metrics.correct, 2);
+  assert.deepEqual(next.metrics.timing, { attempts: 2, correct: 2 });
+  assert.equal(next.metrics.observations?.timingSumMs, 0);
+});
+
+test('a paused compensated hold retries at Resume and does not shift the following timing window', () => {
+  const lesson = study({
+    mode: 'continuous', tempo: 120, latencyMs: -150, countInBeats: 2, strictHold: true,
+  });
+  lesson.start(0);
+  lesson.input(key(60, 850));
+  assert.equal(lesson.pause(900).index, 0);
+  assert.equal(lesson.resume(10_000).beat, 0);
+  lesson.input(key(60, 10_000));
+  lesson.input(key(62, 10_350));
+  lesson.input(key(60, 10_500, 'note_off'));
+  const next = lesson.input(key(62, 10_850, 'note_off'));
+  assert.equal(next.metrics.missed, 0);
+  assert.equal(next.metrics.correct, 2);
+  assert.deepEqual(next.metrics.timing, { attempts: 2, correct: 2 });
 });
 
 test('a section checkpoint resumes the filtered event, then loops back to its chord', () => {

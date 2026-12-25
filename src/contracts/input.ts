@@ -30,18 +30,29 @@ export interface MidiDevice {
   transport: 'usb' | 'bluetooth' | 'virtual' | 'other';
   ports: { number: number; name: string }[];
 }
+export type PairedBluetoothDevice = Pick<MidiDevice, 'id' | 'name'>;
+export interface MicrophoneSignal {
+  sampleRate: number;
+  attacks: number;
+  state: 'waiting' | 'stalled' | 'silent' | 'quiet' | 'signal';
+  levelDb?: number;
+  peakDb?: number;
+}
 export interface DeviceStatus {
   connected?: MidiDevice;
   simulation?: 'fake' | 'virtual';
   port?: number;
   microphone: boolean;
+  microphoneSignal?: MicrophoneSignal;
   error?: string;
 }
 export interface AudioPort {
   // All timestamps, including touch and transport ticks, use this native monotonic clock.
   nowMs(): number;
   devices(): Promise<MidiDevice[]>;
+  pairedBluetoothDevices(): Promise<PairedBluetoothDevice[]>;
   connect(id: string, port: number): Promise<void>;
+  connectBluetooth(id: string): Promise<void>;
   disconnect(): Promise<void>;
   status(): Promise<DeviceStatus>;
   startMicrophone(): Promise<void>;

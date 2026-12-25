@@ -1,7 +1,7 @@
 /// <reference types="jest" />
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { requireOptionalNativeModule } from 'expo';
-import { AppState } from 'react-native';
+import { AppState, Dimensions } from 'react-native';
 import { audio } from '../../modules/keyflow-audio';
 import { parsePackets, replayPort, type Command } from '../../tests/midi/replay';
 import { DesignProvider } from '../design';
@@ -93,6 +93,32 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   expect(screen.getByText(/1\/4 · PAUSED/)).toBeTruthy();
   await ui.unmount();
   for (const off of jest.mocked(audio.onInput).mock.results) expect(off.value).toHaveBeenCalledTimes(1);
+});
+
+test('Velocity stays outside the scrolling commands and changes the MIDI bytes across a resize', async () => {
+  const previous = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  const ui = await render(<DeveloperTools />);
+  try {
+    await press('Developer tools');
+    await press('Fake MIDI');
+    await press('Connect simulator');
+    for (const [width, height, direction] of [[436, 966, 'column'], [1280, 800, 'row'], [800, 1280, 'row'],
+      [960, 600, 'row'], [420, 800, 'column']] as const) {
+      await act(() => Dimensions.set({ window: { width, height, scale: 2, fontScale: 1 } }));
+      expect(ui.getByTestId('lab-layout')).toHaveStyle({ flexDirection: direction });
+      expect(within(ui.getByTestId('lab-commands')).queryByTestId('lab-velocity')).toBeNull();
+      const controls = within(ui.getByTestId('lab-velocity'));
+      await fireEvent.press(controls.getByRole('button', { name: 'Increase Velocity' }));
+      await press('Send note-on');
+      expect(lab.sendSimulation).toHaveBeenLastCalledWith([144, 60, 101]);
+      await press('Send note-off');
+      await fireEvent.press(controls.getByRole('button', { name: 'Decrease Velocity' }));
+      expect(controls.getByText('100')).toBeVisible();
+    }
+  } finally {
+    await ui.unmount();
+    Dimensions.set(previous);
+  }
 });
 
 test('backgrounding cancels a pending sequence and closes the simulated route', async () => {

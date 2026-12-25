@@ -14,7 +14,7 @@ const catalog = curriculum.map(song => {
 const position = new Map(catalog.map(({ song }, i) => [song.id, i]));
 const assessment = new Set(['notes', 'rhythm', 'right', 'left', 'chords', 'reading']);
 
-function passed(s: PracticeSession) {
+export function passed(s: PracticeSession) {
   return s.completed && s.fullSong !== false && s.metrics.correct > 0 && s.metrics.accuracy >= 85;
 }
 
@@ -29,7 +29,11 @@ function review(prefs: Preferences, history: PracticeSession[], allowed: (i: num
     add('octaves', m.wrongOctaves);
     add('thirds', m.chords.attempts - m.chords.correct);
     add('rhythm', m.mistakes.filter(e => e.kind === 'hold').length);
-    if (session.selection?.mode === 'continuous') add('rhythm', m.timing.attempts - m.timing.correct + m.missed);
+    if (session.selection?.mode === 'continuous') {
+      // Missing one member of a chord is not a second, independent missed beat.
+      const chordMisses = m.mistakes.filter(e => e.kind === 'miss' && e.expected.length > 1).length;
+      add('rhythm', m.timing.attempts - m.timing.correct + m.missed - chordMisses);
+    }
     for (const hand of ['left', 'right'] as const) {
       const h = m[hand];
       if (h.attempts >= 3 && h.correct / h.attempts < 0.7) add(hand, h.attempts - h.correct);
@@ -51,6 +55,8 @@ function review(prefs: Preferences, history: PracticeSession[], allowed: (i: num
 export function recommend(preferences: Preferences, sessions: readonly PracticeSession[]): Song {
   const allowed = (i: number) => preferences.source !== 'microphone' || catalog[i].single;
   const history = sessions
+    // Imported music and generated drills have their own Focus practice, not a curriculum position.
+    .filter(s => position.has(s.songId))
     .filter(s => s.index > 0 || s.metrics.correct + s.metrics.wrong + s.metrics.missed > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const latest = history[0];

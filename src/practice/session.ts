@@ -3,6 +3,7 @@ import {
   selectionSchema, type LessonOptions, type LessonSnapshot, type PracticeSession,
   type Preferences, type Selection, type Song,
 } from '../contracts';
+import { measureGrid } from '../engine/timeline';
 
 const query = z.object({
   mode: z.enum(['wait', 'continuous', 'demo']).optional(),
@@ -64,9 +65,18 @@ export function checkpoint(
   song: Song, run: Run, snapshot: LessonSnapshot, updatedAt: number,
 ): PracticeSession | null {
   const { mode, ...options } = run.options;
+  const { correct, wrong, extras, missed } = snapshot.metrics;
   if (mode === 'demo' || snapshot.phase === 'IDLE' ||
-    (mode === 'continuous' && snapshot.holdProgress !== undefined) ||
-    (snapshot.elapsedMs <= 0 && snapshot.phase !== 'COMPLETED')) return null;
+    (mode === 'continuous' && snapshot.holdProgress !== undefined)) return null;
+  if (correct + wrong + extras + missed === 0 && !run.checkpoint) {
+    if (snapshot.elapsedMs <= 0 || snapshot.phase === 'COUNTDOWN') return null;
+    // Pausing hides the countdown phase, but not its position before the selected entry.
+    if (snapshot.elapsedMs <= options.countInBeats * 60_000 / snapshot.tempo) {
+      const entry = options.startIndex && snapshot.current
+        ? snapshot.current.startBeat : measureGrid(song)[(options.fromMeasure ?? 1) - 1];
+      if (snapshot.beat <= entry) return null;
+    }
+  }
   const selection = selectionSchema.parse({ ...options, mode });
   const { hand, trackIds, fromMeasure, toMeasure, loop } = selection;
   const completeSelection = !loop && (!hand || hand === 'both') &&

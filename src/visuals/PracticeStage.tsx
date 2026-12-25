@@ -75,12 +75,13 @@ export function PracticeStage({
   const cue = prompt(snapshot, targets, low, high);
   const spokenCue = cue.replace(/\bL /g, 'Left ').replace(/\bR /g, 'Right ').replaceAll('#', ' sharp ');
   const rangeLabel = `${noteName(low)}–${noteName(high)}`;
+  const wide = field.width >= 720 && fontScale < 1.5;
   const hasSpace = field.width > 0 && field.height > 0;
   return (
     <View style={[styles.stage, { backgroundColor: colors.bg }]}>
-      <View style={[styles.cue, { backgroundColor: colors.raised, minHeight: 12 + 40 * fontScale }]}>
+      <View style={[styles.cue, { backgroundColor: colors.raised, minHeight: 12 + (wide ? 56 : 40) * fontScale }]}>
         <AppText
-          variant="label"
+          variant={wide ? 'title' : 'label'}
           accessibilityLiveRegion="polite"
           accessibilityLabel={`Measure ${snapshot.measure}. ${spokenCue}. Keyboard ${rangeLabel}`}
           numberOfLines={2}
@@ -89,7 +90,11 @@ export function PracticeStage({
         >
           {cue}
         </AppText>
-        {field.width >= 300 && <AppText variant="caption" color={colors.secondary}>{rangeLabel}</AppText>}
+        {field.width >= 300 && (
+          <AppText variant={wide ? 'heading' : 'caption'} color={colors.secondary}>
+            {rangeLabel}{wide && ` · ${high - low + 1} keys`}
+          </AppText>
+        )}
         {!stopped && phase !== 'CORRECT' && holdProgress !== undefined && matched.length > 0 && (
           <View
             testID="hold-progress"
@@ -127,7 +132,7 @@ export function PracticeStage({
           </View>
         )}
         {hasSpace && (
-          <View style={[styles.panel, keyboard]}>
+          <View testID="keyboard-panel" style={[styles.panel, keyboard]}>
             <Keyboard
               key={`${song.id}:${view}`}
               geometry={geometry} labels={labels} targets={targets} waiting={waiting}

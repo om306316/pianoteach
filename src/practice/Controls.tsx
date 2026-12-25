@@ -3,7 +3,7 @@ import { Modal, View } from 'react-native';
 import { noteName, type Preferences, type Song } from '@/contracts';
 import { AppText, Button, Chip, useTheme } from '@/design';
 import { describeSong, views } from '@/screens/model';
-import { Caption, Choices, ErrorNotice, Heading, Page, Stepper, Toggle, ui, useAction } from '@/screens/ui';
+import { Caption, Choices, Columns, ErrorNotice, Heading, Page, Stepper, Toggle, ui, useAction } from '@/screens/ui';
 import type { KeyLabels, PianoRange } from '@/visuals';
 import type { PlayOptions } from './session';
 
@@ -48,10 +48,8 @@ export function Controls({ song, initial, display, mic, onClose, onApply }: Prop
   const ids = options.trackIds ?? song.tracks.filter(t => t.notes.length).map(t => t.id);
   const changed = JSON.stringify(initial) !== JSON.stringify(options);
   const listening = mic && options.mode !== 'demo';
-  return (
-    <Modal visible onRequestClose={onClose} animationType={motion === 'full' ? 'slide' : 'none'}>
-      <Page>
-        <Heading title="Practice controls" onBack={onClose} subtitle={song.title} />
+  const viewAndSound = (
+      <>
         <Choices label="View" options={views} value={settings.view} onChange={view => setSettings({ ...settings, view })} />
         <Choices label="Key labels" options={labels} value={settings.labels} onChange={labels => setSettings({ ...settings, labels })} />
         <Choices label="Keyboard range" options={ranges} value={settings.range} onChange={range => setSettings({ ...settings, range })} />
@@ -65,8 +63,12 @@ export function Controls({ song, initial, display, mic, onClose, onApply }: Prop
         <Choices label="Sound" options={sounds} value={settings.sound} onChange={sound => setSettings({ ...settings, sound })} />
         <Toggle label="Metronome" value={settings.metronome} disabled={listening || settings.sound === 'silent'}
           onChange={metronome => setSettings({ ...settings, metronome })} />
-        <Caption>{listening ? 'Single notes only. App sounds and clicks stay off while listening.'
-          : 'Keyboard sound uses your instrument’s own speakers. To hear a demo on the phone, select App piano.'}</Caption>
+        <Caption>{listening ? 'Single notes only. App sounds and clicks stay off while listening. Use MIDI for chords.'
+          : 'Keyboard sound uses your instrument’s own speakers. To hear a demo on this device, select App piano.'}</Caption>
+      </>
+  );
+  const selection = (
+      <>
         <AppText variant="title">New run</AppText>
         <Caption>Changes below start the selection again. Your previous attempt stays in Progress.</Caption>
         <Choices label="Mode" options={modes} value={options.mode} onChange={mode => setOptions({ ...options, mode })} />
@@ -103,6 +105,13 @@ export function Controls({ song, initial, display, mic, onClose, onApply }: Prop
           </>
         )}
         {!ids.length && <Caption color={colors.coral}>Select a track to practice.</Caption>}
+      </>
+  );
+  return (
+    <Modal visible onRequestClose={onClose} animationType={motion === 'full' ? 'slide' : 'none'}>
+      <Page wide>
+        <Heading title="Practice controls" onBack={onClose} subtitle={song.title} />
+        <Columns first={viewAndSound} second={selection} />
         <ErrorNotice error={error} />
         <Button label={changed ? 'Apply and restart' : 'Apply controls'} busy={busy} disabled={!ids.length}
           onPress={() => run(() => onApply(settings, changed ? options : undefined))} />

@@ -73,8 +73,8 @@ function Sync({ cloud, disabled, setWorking }: {
       if (operation === 'erase') {
         await cloud.clear();
       } else {
-        await cloud.sync();
-        await studio.reload();
+        // Each downloaded page commits separately, including before a failed retry.
+        try { await cloud.sync(); } finally { await studio.reload(); }
       }
     },
   });
@@ -173,7 +173,7 @@ export function Privacy() {
   function erase() {
     confirm(
       'Erase local data?',
-      'This signs you out and removes all local songs, progress, settings and account pairing. External backups, originals and cloud progress stay intact. This cannot be undone.',
+      'This removes your saved sign-in on this device, local songs, progress, settings and account pairing. External backups, originals and cloud progress stay intact. This cannot be undone.',
       'Erase local data', () => run(async () => {
         setMessage('');
         await studio.clear();
@@ -185,7 +185,7 @@ export function Privacy() {
     <>
       <Card>
         <AppText variant="title">Privacy & backup</AppText>
-        <Caption>Lessons work offline. Your library stays on this phone. Score recognition, microphone tests and progress sync require separate choices.</Caption>
+        <Caption>Lessons work offline. Your library stays on this device. Score recognition, microphone tests and progress sync require separate choices.</Caption>
         <AppText variant="label" color={colors.amber}>Backups are not encrypted.</AppText>
         <Caption>Choose a private folder in the Android folder picker. The JSON backup (16 MiB limit) includes music, settings, account pairing and progress, but no passwords, original media or microphone samples.</Caption>
         <Button label="Create backup" variant="secondary" icon={<FolderOutput size={19} color={colors.text} />} disabled={disabled} onPress={backup} />

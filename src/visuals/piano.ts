@@ -35,6 +35,8 @@ export function fitRange(
     high = Math.max(high, midiNote);
   }
   const [first, last] = whiteBounds(low, high);
+  // A 61-key instrument has 36 white keys. Touch needs more space than a guide for an external piano.
+  if (first >= 36 && last <= 96 && width >= 36 * (touch ? 28 : 20)) return [36, 96];
   const start = naturals.indexOf(first);
   const end = naturals.indexOf(last);
   const min = naturals.indexOf(Math.min(first, 36));

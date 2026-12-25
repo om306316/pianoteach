@@ -93,8 +93,9 @@ Recreating at the event count means there are no attacks left to play.
   floating-point rounding at exact boundaries on fractional native clocks.
 - `IDLE` → `start` → `COUNTDOWN` (default two beats, zero skips it) →
   `APPROACHING` through any gap. Inputs before the first practice gate
-  cannot queue credit. A zero-gap attack is due immediately. `elapsedMs`
-  counts active transport time including waiting, excluding pause.
+  cannot queue credit. Wait uses the written entry; Continuous can use a
+  negatively calibrated entry during the count-in. `elapsedMs` counts
+  active transport time including waiting, excluding pause.
 - **Wait for Me (default):** clamp precisely at the next onset and enter
   `WAITING_FOR_INPUT`. Keep its original due time for feedback. Neither a
   long stall, an early held key nor a wrong attack unlocks it. Require a fresh
@@ -111,6 +112,15 @@ Recreating at the event count means there are no attacks left to play.
   across a stalled tick. An immediately late attempt at a missed pitch adds
   timing evidence without reopening it or also charging an extra. Wait uses
   timing tolerance for feedback only once the note reaches the line.
+  At launch, a negative offset can move the first legal attack, **not**
+  the displayed count-in. For example, at 120 BPM with two beats of count-in
+  and −150 ms calibration, an attack at 850 ms is on time for the 1,000 ms
+  downbeat, including when restarting at a saved target. A beginner's late
+  edge is 970 ms; 1,000 ms is genuinely late under that calibration. When
+  the calibrated center would precede Play, a loop restart or an interrupted
+  hold's retry, clamp that center to the first playable instant. Use this
+  same offset for grading and deadlines; later notes retain their normal
+  compensation.
 - **Demo:** follow the mapped score through the final release/rest, ignoring
   student input and producing no grades, mistakes or saved practice. Runtime
   plays the selected score, not simulated correct input. `index` advances at
@@ -131,6 +141,9 @@ Recreating at the event count means there are no attacks left to play.
 
 ## Matching and duration
 
+- Microphone practice checks the remaining selection for chords and, in
+  strict Continuous, overlapping holds. A non-looping run can switch to the
+  microphone after its last chord. A loop checks the entire selected pass.
 - Deduplicate by event ID **before** advancing or scoring, remembering the last
   1,024 IDs. Each input edge needs a unique ID. Track physical presses by
   source, channel (default zero) and MIDI pitch.
@@ -162,6 +175,18 @@ Recreating at the event count means there are no attacks left to play.
   and retries it. Credit successful hold time toward the following gap, capped
   at the next strike, so it is neither played twice nor allowed to skip a note.
   A tick can verify a still-sounding **matched** hold, never invent an attack.
+  Touch is synchronous. MIDI and microphone releases may arrive after a
+  render tick with earlier timestamps. An ordered edge from the same source
+  proves elapsed sound through its timestamp, even when the render clock
+  is ahead. This includes a new attack on the next beat and a pedal lift.
+  Without such an edge, only strict hold confirmation reserves time for
+  in-flight releases: 64 ms for MIDI (two 32 ms practice pulses), 112 ms
+  for microphone (32 ms half-window, four 12 ms dropout hops and one pulse).
+  The progress indicator can reach 100% before confirmation. These bounds
+  are scheduling allowances, not measured hardware latency or added note
+  length. A successful hold still counts exactly the written duration.
+  A release delayed beyond confirmation cannot undo an already committed
+  grade. No delay is added to travel, touch, non-strict attacks or Demo.
   In continuous mode monitor holds independently of later onsets; score short
   releases once without rewinding. For a bass note that spans later melody
   attacks, use Continuous to grade simultaneous independent durations; strict
@@ -221,6 +246,14 @@ completed run with correct pitches and at least 85% accuracy advances the
 path only if `fullSong !== false`. Neither time alone nor a selected loop is
 mastery. Microphone recommendations exclude overlapping notes and chords.
 
+Progress uses the recommended study's difficulty for the current lesson
+level, not a proficiency certificate. Songs learned counts each available
+piece or study with a passing full run once, excluding generated drills.
+The per-pitch practice milestone is at least five target attempts and at
+least 90% correct across local runs. The Library filters by latest run
+instead: a finished section is still in progress for the full piece;
+Recently played lists attempted pieces newest first.
+
 ## Verification
 
 ### MIDI validation and interruption results
@@ -263,6 +296,13 @@ These host checks do not establish Android unplug notification timing,
 physical MIDI behavior, acoustic detection, audio output, frame rate or latency.
 
 ### Additional host traces
+
+- On both native sources, a 2,000 ms attack, 3,008 ms tick and subsequently
+  delivered 2,960 ms release must record 960 ms and a 40 ms shortfall, just
+  as without the tick. Test Wait retry and Continuous completion, delayed
+  pedal lift, immediate touch proof, timestamped next attack and automatic
+  confirmation when there is no release. At 120 BPM, check −150 ms entry
+  in a new run, at a saved index, without count-in and after interruption.
 
 - At 60 BPM, two count-in beats, C4–D4–E4–G4 at beats 0–3: start at 0 ms,
   C4 due at 2,000. A tick at 3,500 still shows beat 0/index 0. F4 at 3,600

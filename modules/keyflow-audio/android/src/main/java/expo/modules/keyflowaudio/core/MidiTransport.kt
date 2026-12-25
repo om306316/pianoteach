@@ -7,10 +7,16 @@ internal abstract class MidiTransport(
   var active = false
     private set
 
-  fun connect() {
+  fun connect(firstInput: (() -> Unit)? = null) {
     if (active) disconnect()
     try {
-      subscribe(MidiStream(repairedTimestamp, input.attach()))
+      val emit = input.attach()
+      var confirm = firstInput
+      subscribe(MidiStream(repairedTimestamp) { event ->
+        confirm?.invoke()
+        confirm = null
+        emit(event)
+      })
       active = true
     } catch (failure: Exception) {
       detach()

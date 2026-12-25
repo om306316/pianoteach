@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
 import { act, cleanup, renderHook } from '@testing-library/react-native';
 import type { EffectCallback } from 'react';
-import { AppState, PermissionsAndroid } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { audio } from '../modules/keyflow-audio';
 import { preferencesSchema, type DeviceStatus, type InputSource, type MidiDevice } from '../src/contracts';
 import { createCloud, openRepository } from '../src/data';
@@ -29,7 +29,8 @@ jest.mock('../modules/keyflow-audio', () => ({
   audioAvailable: true,
   audio: {
     nowMs: jest.fn(), devices: jest.fn(), status: jest.fn(), onInput: jest.fn(), onStatus: jest.fn(),
-    connect: jest.fn(), disconnect: jest.fn(), startMicrophone: jest.fn(), stopMicrophone: jest.fn(),
+    connect: jest.fn(), disconnect: jest.fn(), pairedBluetoothDevices: jest.fn(), connectBluetooth: jest.fn(),
+    startMicrophone: jest.fn(), stopMicrophone: jest.fn(),
     silence: jest.fn(), play: jest.fn(), stop: jest.fn(), click: jest.fn(),
   },
 }));
@@ -127,6 +128,24 @@ test('studio serializes rapid edits and can recover a failed boot without wiping
   expect(PermissionsAndroid.request).not.toHaveBeenCalled();
 });
 
+test('an offline reset forgets the sign-in before erasing local data and never contacts the server', async () => {
+  const cloud = {
+    email: jest.fn(), signIn: jest.fn(), signUp: jest.fn(), signOut: jest.fn(), sync: jest.fn(), clear: jest.fn(),
+    forgetSignIn: jest.fn().mockRejectedValueOnce(new Error('Unlock the device')).mockResolvedValue(undefined),
+  };
+  jest.spyOn(studio, 'cloud').mockReturnValue(cloud);
+  await studio.preferences({ onboarded: true });
+  await expect(studio.clear()).rejects.toThrow('Unlock the device');
+  await studio.reload();
+  expect(useStudio.getState().preferences.onboarded).toBe(true);
+  await studio.clear();
+  expect(useStudio.getState().preferences.onboarded).toBe(false);
+  expect(cloud.forgetSignIn).toHaveBeenCalledTimes(2);
+  expect(cloud.email).not.toHaveBeenCalled();
+  expect(cloud.signOut).not.toHaveBeenCalled();
+  expect(cloud.clear).not.toHaveBeenCalled();
+});
+
 test('a failed SQLite skill write rolls back, shows a retry and does not leak diagnostics or duplicate a run', async () => {
   const log = jest.spyOn(console, 'error').mockImplementation(() => {});
   const { result, transport } = await practice('touch');
@@ -186,6 +205,30 @@ test('loss of MIDI pauses and clears a strict hold; foregrounding never reconnec
   await act(() => result.current.play('app', true));
   expect(result.current.error).toMatch(/connect/i);
   expect(PermissionsAndroid.check).not.toHaveBeenCalled();
+});
+
+test('Bluetooth pairing lookup is explicit, handles Nearby devices denial and cannot race disconnect', async () => {
+  jest.spyOn(Platform, 'Version', 'get').mockReturnValue(36);
+  stopWatch = watchHardware();
+  await hardware.refresh();
+  expect(PermissionsAndroid.check).not.toHaveBeenCalled();
+  expect(port.pairedBluetoothDevices).not.toHaveBeenCalled();
+  jest.mocked(PermissionsAndroid.check).mockResolvedValueOnce(false);
+  await expect(hardware.pairedBluetoothDevices()).rejects.toThrow(/denied/);
+  expect(PermissionsAndroid.request).toHaveBeenCalledWith(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT, expect.any(Object));
+  expect(port.pairedBluetoothDevices).not.toHaveBeenCalled();
+  const candidate = { id: 'paired:1', name: 'Keyboard' };
+  port.pairedBluetoothDevices.mockResolvedValue([candidate]);
+  expect(await hardware.pairedBluetoothDevices()).toEqual([candidate]);
+  expect(useDevice.getState().status.connected).toBeUndefined();
+  const stopping = Promise.withResolvers<void>();
+  port.stopMicrophone.mockReturnValueOnce(stopping.promise);
+  const opening = hardware.connectBluetooth(candidate.id);
+  await hardware.disconnect();
+  stopping.resolve();
+  await opening;
+  expect(port.connectBluetooth).not.toHaveBeenCalled();
+  expect(useDevice.getState().status.connected).toBeUndefined();
 });
 
 test('an interrupted first click releases MIDI and a retry has exactly one listener', async () => {
@@ -263,6 +306,28 @@ test('microphone denial and capture failure can be retried; app background stops
   expect(port.play).not.toHaveBeenCalled();
   expect(port.click).not.toHaveBeenCalled();
   expect(useStudio.getState().sessions[0].metrics.correct).toBe(1);
+});
+
+test('returning from an Android permission activity explains how to start listening without auto-resuming', async () => {
+  stopWatch = watchHardware();
+  const { result, transport } = await practice('microphone');
+  jest.mocked(PermissionsAndroid.check).mockResolvedValueOnce(false);
+  jest.mocked(PermissionsAndroid.request).mockImplementationOnce(async () => {
+    signals.emit('change', 'background');
+    signals.emit('change', 'active');
+    return PermissionsAndroid.RESULTS.GRANTED;
+  });
+  await act(() => result.current.play('app', false));
+  expect(port.startMicrophone).not.toHaveBeenCalled();
+  expect(result.current.error).toMatch(/tap play/i);
+  await act(() => result.current.play('app', false));
+  expect(PermissionsAndroid.request).toHaveBeenCalledTimes(1);
+  expect(port.startMicrophone).toHaveBeenCalledTimes(1);
+  expect(result.current.error).toBeNull();
+  await act(() => {
+    signals.emit('input', { ...key(60, audio.nowMs()), source: 'microphone' });
+  });
+  expect(transport.snapshot().index).toBe(1);
 });
 
 test('a permission grant delivered after practice unmount must not start capture', async () => {

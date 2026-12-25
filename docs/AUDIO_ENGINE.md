@@ -45,16 +45,26 @@ Host checks below do not establish device compatibility or latency.
 2. Enumerate, register one foreground `DeviceCallback`, then reconcile to
    cover hotplug races. Return device ID as a string, name, actual transport
    and `TYPE_OUTPUT` ports by **port number**, not array position. Prefer USB.
-   Bluetooth means already exposed by Android MIDI, not merely paired:
-   another client may need to hold `openBluetoothDevice` open. No BLE scanning,
-   pairing, raw BLE packets or implied connection from a name or port count.
+   Exposed Bluetooth MIDI ports work through the same inventory as USB.
+   **Check paired Bluetooth devices** is a separate, explicit action. On
+   Android 12+ it requests `BLUETOOTH_CONNECT` (Nearby devices); older versions
+   use `BLUETOOTH` through API 30. It lists only bonded LE/dual-mode devices
+   not already exposed, using temporary opaque IDs, not hardware addresses.
+   No scanning, pairing, raw BLE packets, network or persisted device list.
 3. Revalidate ID and port, asynchronously `openDevice`, then
    [openOutputPort](https://developer.android.com/reference/android/media/midi/MidiDevice)
    and connect a [MidiReceiver](https://developer.android.com/reference/android/media/midi/MidiReceiver).
    Only then publish `connected` and `port`. One session generation owns each
-   open. A five-second timeout, null device/port, replacement, removal or
-   cancellation settles the pending call once. Late handles and stale events
-   are discarded.
+   open. Opening an existing port times out after five seconds. A user-selected
+   paired candidate instead uses `MidiManager.openBluetoothDevice` and the
+   first byte-stream output. Android may create a proxy for a non-instrument:
+   the candidate remains unconfirmed until a decoded note or pedal arrives
+   within 20 seconds. The user can cancel. A timeout, null device/port,
+   replacement, removal or cancellation settles the pending call once.
+   Leaving the port picker cancels an unconfirmed open, not a confirmed
+   connection whose device list is still refreshing during onboarding.
+   Late handles and stale events are discarded. Host lifecycle tests use
+   local handles and do not establish that a physical keyboard works.
 4. Disconnect the receiver, close port then device and reset parser/held state
    on teardown. Disconnect is idempotent. On unplug, report loss and keep
    watching while subscribed in foreground. Reconnect explicitly from a fresh
@@ -101,14 +111,54 @@ the sample offset instead of Android. There is no fixture input in the app.
 The search band is 55–2200 Hz, not the entire 88-key range. Map to the
 nearest semitone at A4 = 440 Hz. Use bounded periodicity confidence
 (not an accuracy probability) and level-derived velocity (not key pressure).
-An attack requires three stable frames at confidence 0.82 or higher. Lower
-energy/confidence thresholds while holding and a 45 ms dropout tolerance
-limit retriggers. A stable change emits `note_off` before the next onset.
+An attack requires three consecutive frames of the same rounded pitch.
+A periodic room tone can score highly in YIN even when nobody is playing,
+so the detector also checks the change in DC-removed RMS (PCM16 units):
+
+- At 512 RMS (about -36 dBFS) and above, confidence must reach 0.82.
+  No level jump is required, allowing strong legato pitch changes.
+- Below 512, require confidence 0.90, at least 65 RMS, and at least 2.2
+  times the estimated room floor. A doubling relative to six hops earlier
+  (about 72 ms) at or above 65 RMS opens an eight-hop window for the pitch
+  to settle. Each qualifying rise renews that window.
+- The detector retains six level values and one floor estimate per stream.
+  It initializes from the first full window, capped at 192 RMS (zero for
+  a strong start). It moves 16% toward the capped level per idle hop and
+  35% toward lower levels. A rise, held note or strong input cannot raise
+  the floor. An existing soft tone at startup or a soft legato change
+  without a distinct rise may go undetected.
+
+Holding requires confidence 0.65 and at least the larger of 32 RMS and
+1.5 times the room floor. A 45 ms dropout tolerance limits retriggers.
+An expired dropout is released before evaluating even a return of the
+same pitch. A stable change emits `note_off` before the next onset.
 `durationMs` estimates audible sustain, **not** physical key length. Harmonics,
 overlaps, quiet decays, room noise and speaker bleed can cause mistakes.
-Avoid speaker monitoring during capture; prefer headphones for clicks.
+Use MIDI for chords. App playback and clicks are muted during microphone
+practice. If Android backgrounds KeyFlow for the permission dialog, tap
+**Test microphone** or **Play** again on return. Granting permission alone
+does not restart an interrupted recording.
 Permission failures, Android silencing (API 29+) and read errors surface to
 the caller. No PCM goes to JS, files, logs, sync or uploads.
+
+**Diagnosing zero notes.** In **Instruments → Microphone → Test microphone**,
+the test listener attaches before capture. Only while the focused test is
+listening, the UI reads the native detector's snapshot every 400 ms. It
+distinguishes initial wait, stalled frames (over 1.5 s), digital silence,
+signal below the minimum attack level, sound without a stable note, detected
+attacks without a received event and delivered notes. The level and session
+peak are DC-removed RMS in dBFS (display floor -96), not acoustic SPL. The
+peak and detector counters reset with each recorder. They do not grade
+notes. Check level before concluding that a missing pitch is a detector
+error; a permission grant or an active recorder does not prove audibility.
+
+`node tools/testing/native.mjs all` includes a deterministic 16 kHz
+regression with one minute of drifting hum, octave changes, slow swells
+and noise bursts (peak window RMS -39 dBFS). It requires no idle attacks,
+then seven balanced single notes over the continuing hum, including two
+quiet attacks and a repeat. Separate tests cover quiet strikes from MIDI
+34 to 96 at 16, 44.1 and 48 kHz. These are generated signals, not captured
+room audio or a measurement of recognition accuracy on a device.
 
 ## Playback and cleanup
 

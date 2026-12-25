@@ -5,9 +5,9 @@ import { View } from 'react-native';
 
 import { type Selection, type Song } from '@/contracts';
 import { AppText, Button, Card, Chip, useTheme } from '@/design';
-import { createLesson } from '@/engine';
+import { compile, requiresPolyphony } from '@/engine/timeline';
 import { studio, useStudio } from '@/runtime';
-import { describeSong, levels, measureLabel, timeLabel } from '@/screens/model';
+import { describeSong, levels, measureLabel, recognition, timeLabel } from '@/screens/model';
 import { DeviceLink, Favorite, isLesson, practice, sourceLabel, usePath } from '@/screens/pieces';
 import {
   back, Caption, Choices, Columns, confirm, ErrorNotice, Heading, messageOf, Page, Stepper, ui, useAction,
@@ -16,11 +16,11 @@ import { ScoreView } from '@/visuals';
 
 const parts = { both: 'All notes', right: 'Right', left: 'Left', melody: 'Melody' };
 const modes = { wait: 'Wait for Me', continuous: 'Continuous' };
-const recognition = { parsed: 'Parsed', review: 'Needs review', reviewed: 'Reviewed' };
 
 function Details({ song }: { song: Song }) {
   const { colors } = useTheme();
   const source = useStudio(s => s.preferences.source);
+  const strictHold = useStudio(s => s.preferences.strictHold);
   const { latest, locked } = usePath();
   const session = latest.get(song.id);
   const needsReview = song.metadata.recognition === 'review';
@@ -35,16 +35,18 @@ function Details({ song }: { song: Song }) {
   const [to, setTo] = useState(info.measures);
   const selection = useMemo(() => {
     try {
-      const lesson = createLesson(song, { hand, trackIds: tracks, fromMeasure: from, toMeasure: to });
+      const lesson = compile(song, {
+        hand, trackIds: tracks, fromMeasure: from, toMeasure: to, tempo: tempo === song.tempo ? undefined : tempo,
+      });
       return {
-        chords: lesson.events.some(e => e.notes.length > 1),
-        duration: timeLabel(lesson.millisecondsAt(info.end)), error: null,
+        polyphonic: requiresPolyphony(lesson.events, { mode, strictHold }),
+        duration: timeLabel(lesson.endMs - lesson.startMs), error: null,
       };
     } catch (reason) {
-      return { chords: false, duration: null, error: messageOf(reason) };
+      return { polyphonic: false, duration: null, error: messageOf(reason) };
     }
-  }, [song, hand, tracks, from, to, info.end]);
-  const polyphonicMic = source === 'microphone' && selection.chords;
+  }, [song, hand, tracks, from, to, tempo, mode, strictHold]);
+  const polyphonicMic = source === 'microphone' && selection.polyphonic;
   const metadata = song.metadata;
   const time = song.timeSignature;
   function start(demo = false) {
@@ -82,8 +84,8 @@ function Details({ song }: { song: Song }) {
               <ScoreView song={song} beat={info.first} />
             </View>
             <AppText variant="label" style={ui.numbers}>
-              {info.measures} {info.measures === 1 ? 'measure' : 'measures'} · {song.tempo} BPM
-              {selection.duration && ` · ${selection.duration} at tempo`}
+              {info.measures} {info.measures === 1 ? 'measure' : 'measures'} · {tempo} BPM
+              {selection.duration && ` · ${selection.duration} selected`}
             </AppText>
             <Caption>
               {time.numerator}/{time.denominator}{song.keySignature && ` · ${song.keySignature}`} · {info.range}

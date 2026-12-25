@@ -9,7 +9,8 @@ import { unzipSync } from 'fflate';
 import { apkPath, applicationId, buildTools } from './emulator.mjs';
 
 const nativeLab = ['FakeMidiTransport', 'VirtualMidiTransport', 'KeyflowMidiService', 'startSimulation', 'sendSimulation', 'stopSimulation'];
-const lab = [...nativeLab, 'KeyFlow MIDI Lab', 'KeyFlow MIDI Validation', 'MidiLab', 'Connect simulator', 'Start validation', 'Send wrong note'];
+const lab = [...nativeLab, 'KeyFlow MIDI Lab', 'KeyFlow MIDI Validation', 'MidiLab', 'Connect simulator',
+  'Start validation', 'Send wrong note', 'KFTAB', 'usb-check-', 'Intervals and harmony', 'usbCheck', 'USB study:'];
 const bundle = 'assets/index.android.bundle';
 const dex = /^classes\d*\.dex$/;
 
@@ -64,7 +65,10 @@ function verify(file, debug) {
   assert(info.includes(`launchable-activity: name='${applicationId}.MainActivity'`), 'Missing MainActivity launcher');
   assert.equal(/^application-debuggable\b/m.test(info), debug, 'Wrong debuggability');
   assert(info.includes("uses-permission: name='android.permission.ACCESS_LOCAL_NETWORK'"), 'Missing Android 17 LAN permission for private recognition');
-  for (const feature of ['android.software.midi', 'android.hardware.usb.host', 'android.hardware.microphone']) {
+  assert(info.includes("uses-permission: name='android.permission.BLUETOOTH_CONNECT'"), 'Missing paired Bluetooth permission');
+  assert(!info.includes('android.permission.BLUETOOTH_SCAN'), 'Unexpected Bluetooth discovery permission');
+  for (const feature of ['android.software.midi', 'android.hardware.usb.host', 'android.hardware.microphone',
+    'android.hardware.bluetooth', 'android.hardware.bluetooth_le']) {
     assert(info.includes(`uses-feature-not-required: name='${feature}'`), `${feature} must be optional`);
   }
   const abis = info.match(/^native-code: (.+)$/m)?.[1];

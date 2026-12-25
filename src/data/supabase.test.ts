@@ -51,6 +51,12 @@ test('Supabase SDK uses injected secure storage and explicit, owner-scoped REST 
   assert.equal(await cloud.email(), user.email);
   assert.ok(![...storage.values.values()].some(value => value.includes(password)));
   assert.ok(calls.every(call => call.url.pathname.startsWith('/auth/')));
+  const beforeReset = calls.length;
+  await cloud.forgetSignIn();
+  assert.equal(await cloud.email(), null);
+  assert.equal(storage.values.size, 0);
+  assert.equal(calls.length, beforeReset);
+  await cloud.signIn(user.email, password);
   await cloud.sync();
   await assert.rejects(cloud.clear(), /confirm cloud deletion/);
   ignoreDelete = false;
@@ -79,4 +85,7 @@ test('requires a public HTTPS configuration and never falls back on inaccessible
   const transport = createSupabaseTransport('https://example.invalid', 'sb_publishable_test', storage);
   await assert.rejects(transport.email(), error =>
     error instanceof Error && /saved sign-in/.test(error.message) && !error.message.includes('private'));
+  storage.removeItem = async () => { throw new Error('private storage detail'); };
+  await assert.rejects(transport.forgetSignIn(), error =>
+    error instanceof Error && /remove the saved sign-in/.test(error.message) && !error.message.includes('private'));
 });

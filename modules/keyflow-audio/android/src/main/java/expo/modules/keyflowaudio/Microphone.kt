@@ -25,6 +25,7 @@ internal class Microphone(
 ) {
   private class MicrophoneAudioSource(val recorder: AudioRecord) : AudioFrameSource {
     @Volatile var cancelled = false
+    lateinit var detector: PitchStream
     var worker: Thread? = null
     var observer: AudioManager.AudioRecordingCallback? = null
     override val sampleRate get() = recorder.sampleRate
@@ -56,6 +57,7 @@ internal class Microphone(
 
   private var capture: MicrophoneAudioSource? = null
   val active get() = capture != null
+  fun signal() = capture?.detector?.signal(System.nanoTime())
 
   private fun createRecorder(): AudioRecord {
     check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -112,18 +114,18 @@ internal class Microphone(
           "Microphone is silenced by Android. Check privacy settings or other audio apps."
         }
       }
-      val detector = PitchStream(session.sampleRate, input.attach())
-      session.worker = Thread({ record(session, detector) }, "KeyFlow-pitch").apply { start() }
+      session.detector = PitchStream(session.sampleRate, input.attach())
+      session.worker = Thread({ record(session) }, "KeyFlow-pitch").apply { start() }
     } catch (error: Exception) {
       stop()
       throw error
     }
   }
 
-  private fun record(session: MicrophoneAudioSource, detector: PitchStream) {
+  private fun record(session: MicrophoneAudioSource) {
     try {
       Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
-      session.forEachHop(detector.hopFrames, detector::accept)
+      session.forEachHop(session.detector.hopFrames, session.detector::accept)
     } catch (_: Exception) {
       if (!session.cancelled) handler.post { fail(session, "Microphone input stopped. Check access and restart listening.") }
     }

@@ -59,6 +59,7 @@ function verifyTarget(serial) {
   if (adb(serial, 'emu', 'avd', 'name').split(/\r?\n/)[0] !== avd) {
     throw new Error(`Refusing to use any AVD except ${avd}`);
   }
+  return avd;
 }
 
 export function findTestEmulator() {
@@ -70,17 +71,25 @@ export function findTestEmulator() {
   return adb(serial, 'shell', 'getprop', 'sys.boot_completed') === '1' ? serial : null;
 }
 
-export function parseWindowState(dump) {
-  const focused = dump.split('\n')
-    .some(line => line.includes('mCurrentFocus=') && line.includes(` u0 ${android.package}/`));
+export function parseWindowState(dump, verifiedAvd) {
+  const lines = dump.split(/\r?\n/).map(line => line.trim());
+  const windows = lines.filter(line => line.startsWith('mCurrentFocus='));
+  const apps = lines.filter(line => line.startsWith('mFocusedApp='));
+  const current = windows.length === 1 ? windows[0] : '';
+  // API 37 can temporarily leave the window null during the Expo activity handoff.
+  // Never infer foreground from an activity on USB or over another window.
+  const focused = /^mCurrentFocus=Window\{\S+ u0 ([\w.]+)\/[\w.$]+\}$/.exec(current)?.[1] === applicationId ||
+    (verifiedAvd === avd && current === 'mCurrentFocus=null' && apps.length === 1 &&
+      /^mFocusedApp=ActivityRecord\{\S+ u0 ([\w.]+)\/[\w.$]+ t\d+\}$/.exec(apps[0])?.[1] === applicationId);
   const splash = dump.split(/^\s*Window #\d+ /m).some(block =>
-    block.split('\n', 1)[0].includes(` Splash Screen ${android.package}}`) &&
+    block.split('\n', 1)[0].includes(` u0 Splash Screen ${android.package}}`) &&
     /\bmHasSurface=true\b/.test(block) && /\bisVisible=true\b/.test(block));
   return { focused, splash };
 }
 
 export function windowState(serial) {
-  return parseWindowState(adb(serial, 'shell', 'dumpsys', 'window'));
+  const verifiedAvd = serial.startsWith('emulator-') ? verifyTarget(serial) : undefined;
+  return parseWindowState(adb(serial, 'shell', 'dumpsys', 'window'), verifiedAvd);
 }
 
 export class UsbPaused extends Error {}
@@ -277,7 +286,11 @@ async function launch(serial) {
   const output = adb(serial, 'shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
     '-d', `'${devUrl}'`, android.package);
   if (!/^Status:\s*ok\b/im.test(output)) throw new Error(`Development URL launch failed: ${output}`);
-  await waitFor(() => windowState(serial).focused, 30, `${android.package} foreground window`);
+  let consecutive = 0;
+  await waitFor(() => {
+    consecutive = windowState(serial).focused ? consecutive + 1 : 0;
+    return consecutive >= 2;
+  }, 30, `${android.package} stable foreground activity`);
   report('Dev client launch', 'ADB reverse, am start -W, dumpsys window', devUrl,
     'KeyFlow foreground activity', `${android.package} in focus; UI readiness tested separately`, 'PASS');
   return serial;

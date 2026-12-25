@@ -3,10 +3,19 @@ import { createLesson } from '../engine';
 import { measureGrid, upperBound } from '../engine/timeline';
 
 export type NoteValues = Pick<SongNote, 'midiNote' | 'startBeat' | 'durationBeats' | 'hand'>;
+interface TimingEdit {
+  measure: number;
+  startBeat: number;
+  importedBeats: number;
+  expectedBeats: number;
+  undo?: boolean;
+}
+
 export interface Edit {
-  track: string;
+  track?: string;
   before?: SongNote;
   after?: SongNote;
+  timing?: TimingEdit;
 }
 
 export function correctNote(song: Song, original: SongNote, values: NoteValues, addedId?: string): SongNote {
@@ -38,7 +47,60 @@ export function correctNote(song: Song, original: SongNote, values: NoteValues, 
   return result.data;
 }
 
+export function measureEdit(song: Song, measure: number): Edit {
+  const bar = song.measures?.[measure - 1];
+  const mismatch = bar?.meterMismatch;
+  if (!bar || bar.measure !== measure || !mismatch || bar.durationBeats <= mismatch.expectedBeats + 1e-7) {
+    throw new Error('Select a measure longer than its meter.');
+  }
+  return { timing: { measure, startBeat: bar.startBeat, ...mismatch } };
+}
+
+export function inverseEdit(edit: Edit): Edit {
+  if (edit.timing) return { timing: { ...edit.timing, undo: !edit.timing.undo } };
+  return { track: edit.track, before: edit.after, after: edit.before };
+}
+
+function fitMeasure(song: Song, edit: TimingEdit): Song {
+  const { measure, startBeat, importedBeats, expectedBeats, undo } = edit;
+  const before = undo ? expectedBeats : importedBeats;
+  const after = undo ? importedBeats : expectedBeats;
+  const bar = song.measures?.[measure - 1];
+  if (!bar || bar.measure !== measure || bar.startBeat !== startBeat || bar.durationBeats !== before
+      || (undo ? bar.meterMismatch : bar.meterMismatch?.expectedBeats !== after)) {
+    throw new Error('The measure changed. Select it again.');
+  }
+  const oldEnd = startBeat + before;
+  const newEnd = startBeat + after;
+  // Move the following music intact. Never compress the voice that overran
+  // the bar, cut a hold or guess what to do with a marking inside the gap.
+  function shift<T extends { startBeat: number; durationBeats?: number }>(event: T): T {
+    if (event.startBeat >= oldEnd) return { ...event, startBeat: newEnd + (event.startBeat - oldEnd) };
+    if (!undo && (event.startBeat >= newEnd || event.startBeat + (event.durationBeats ?? 0) > newEnd + 1e-7)) {
+      throw new Error('Correct notes past the new barline first. For overlapping ties, rests or markings, edit the MusicXML.');
+    }
+    return event;
+  }
+  return {
+    ...song,
+    measures: song.measures!.map(m => m === bar ? {
+      ...m, durationBeats: after, meterMismatch: undo ? { importedBeats, expectedBeats } : undefined,
+    } : m.measure > measure ? shift(m) : m),
+    tracks: song.tracks.map(track => ({
+      ...track, notes: track.notes.map(shift),
+      ...(track.rests && { rests: track.rests.map(shift) }),
+      ...(track.clefs && { clefs: track.clefs.map(shift) }),
+      ...(track.pedals && { pedals: track.pedals.map(shift) }),
+      ...(track.programChanges && { programChanges: track.programChanges.map(shift) }),
+    })),
+    ...(song.tempoChanges && { tempoChanges: song.tempoChanges.map(shift) }),
+    ...(song.timeSignatureChanges && { timeSignatureChanges: song.timeSignatureChanges.map(shift) }),
+    ...(song.keyChanges && { keyChanges: song.keyChanges.map(shift) }),
+  };
+}
+
 export function editScore(song: Song, change: Edit): Song {
+  if (change.timing) return fitMeasure(song, change.timing);
   const { before, after } = change;
   const track = song.tracks.find(t => t.id === change.track);
   if (!track || (!before && !after) || (before && !track.notes.some(n => n.id === before.id))) {
@@ -74,5 +136,7 @@ export function editHistory(edits: readonly Edit[]) {
     const { id, midiNote, startBeat, durationBeats, hand, measure } = note;
     return { id, midiNote, startBeat, durationBeats, hand, measure };
   }
-  return edits.map(edit => JSON.stringify({ track: edit.track, before: values(edit.before), after: values(edit.after) }));
+  return edits.map(edit => JSON.stringify(edit.timing
+    ? { timing: edit.timing }
+    : { track: edit.track, before: values(edit.before), after: values(edit.after) }));
 }

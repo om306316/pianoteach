@@ -110,6 +110,21 @@ test('only real full-song success advances placement; recent unfinished practice
   assert.ok(recommend(prefs, [weak]).metadata.skills?.includes('octaves'));
 });
 
+test('imports and generated drills neither place the learner nor displace curriculum review', () => {
+  const prefs = preferencesSchema.parse({});
+  const first = curriculum[0];
+  const lesson = createLesson(first, { countInBeats: 0 });
+  lesson.start(0);
+  for (const [i, pitch] of [61, 62, 63].entries()) lesson.input(press(pitch, i));
+  const failed = save(first, lesson, 100);
+  const imported = { ...failed, songId: 'my-midi', fullSong: false, updatedAt: 200 };
+  assert.equal(recommend(prefs, [imported]).id, first.id);
+  assert.equal(recommend(prefs, [failed]).id, 'keyflow-right');
+  perform(first, lesson);
+  const drill = { ...save(first, lesson, 300), songId: 'drill:one' };
+  assert.equal(recommend(prefs, [imported, drill, failed]).id, 'keyflow-right');
+});
+
 test('drills isolate an observed hand and rebase its lead-in, meter, tempo and key without mutating the source', () => {
   const score: Song = {
     id: 'my score: #1 / ♯', title: 'Pickup', tempo: 60, metadata: {}, sourceType: 'musicxml',
@@ -163,5 +178,23 @@ test('an actual missed chord yields a two-hand drill; no evidence yields no exer
   assert.ok(drill);
   assert.equal(drill.totalMeasures, 1);
   assert.deepEqual(createLesson(drill).events[0].notes.map(n => n.midiNote), [48, 64]);
+});
+
+test('a missing bass in Continuous keeps the other hand in the drill and repeated chord failures guide review', () => {
+  const score = curriculum.find(s => s.id === 'keyflow-close-changes')!;
+  const lesson = createLesson(score, { mode: 'continuous', tempo: 60, countInBeats: 0, toMeasure: 2 });
+  lesson.start(0);
+  for (const pitch of [60, 64, 67]) lesson.input(press(pitch, 0));
+  const drill = makeDrill(score, lesson.tick(300).metrics);
+  assert.ok(drill);
+  assert.deepEqual(createLesson(drill).events[0].notes.map(n => n.midiNote), [48, 60, 64, 67]);
+  for (const pitch of [60, 64, 67]) lesson.input(press(pitch, 4000, true));
+  for (const pitch of [60, 65, 69]) lesson.input(press(pitch, 4000));
+  const end = lesson.tick(8000);
+  assert.deepEqual(end.metrics.chords, { attempts: 2, correct: 0 });
+  assert.equal(end.metrics.missed, 2);
+  const history = { ...save(score, lesson, 100), fullSong: false, selection: { mode: 'continuous' as const } };
+  const review = recommend(preferencesSchema.parse({ experience: 'intermediate' }), [history]);
+  assert.ok(review.metadata.skills?.includes('chords'), `recommended ${review.id} after two incomplete chords`);
   assert.match(drill.metadata.explanation!, /chord/);
 });

@@ -1,8 +1,11 @@
 import { noteName, type Hand, type PracticeSession, type SkillMetrics, type Song } from '../contracts';
+import type { DrillMetrics } from '../engine/drill';
+import { passed } from '../engine/recommend';
 
 export const sources = {
   midi: 'MIDI', musicxml: 'MusicXML', pdf: 'PDF', audio: 'Recording', manual: 'Exercise',
 };
+export const recognition = { parsed: 'Parsed', review: 'Needs review', reviewed: 'Reviewed' };
 export const levels = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 export const inputs = { midi: 'MIDI', microphone: 'Microphone', touch: 'Touch' };
 export const views = { tiles: 'Falling notes', score: 'Score', both: 'Both', keyboard: 'Keyboard' };
@@ -58,17 +61,21 @@ export function attempts(metrics: SkillMetrics) {
 
 export function latestRuns(sessions: readonly PracticeSession[]) {
   const latest = new Map<string, PracticeSession>();
+  const empty = new Map<string, PracticeSession>();
   for (const session of [...sessions].sort((a, b) => b.updatedAt - a.updatedAt || b.id.localeCompare(a.id))) {
-    if (!latest.has(session.songId)) latest.set(session.songId, session);
+    if (latest.has(session.songId)) continue;
+    if (session.completed || session.index || session.progress || attempts(session.metrics)) {
+      latest.set(session.songId, session);
+    } else if (!empty.has(session.songId)) empty.set(session.songId, session);
   }
+  // Older saves could consist entirely of count-in time. Keep them as a fallback only.
+  for (const [id, session] of empty) if (!latest.has(id)) latest.set(id, session);
   return latest;
 }
 
 export function pathState(curriculum: readonly Song[], recommended: Song | null, sessions: readonly PracticeSession[]) {
   const latest = latestRuns(sessions);
-  const completed = new Set(sessions.filter(s =>
-    s.completed && s.fullSong !== false && s.metrics.correct > 0 && s.metrics.accuracy >= 85,
-  ).map(s => s.songId));
+  const completed = new Set(sessions.filter(passed).map(s => s.songId));
   let through = 0;
   curriculum.forEach(({ id }, i) => {
     if (id === recommended?.id || latest.has(id)) through = i;
@@ -147,12 +154,13 @@ export function activity(sessions: readonly PracticeSession[], today: Date) {
   const pitches = [...notes.entries()].sort(([, a], [, b]) =>
     (b.attempts - b.correct) - (a.attempts - a.correct) || b.attempts - a.attempts,
   );
-  return { week, weekMs, previousMs, todayMs, streak, duration, total, timing, waitTiming, chords, left, right, pitches };
+  const mastered = pitches.filter(([, h]) => h.attempts >= 5 && h.correct / h.attempts >= 0.9).map(([pitch]) => pitch);
+  return { week, weekMs, previousMs, todayMs, streak, duration, total, timing, waitTiming, chords, left, right, pitches, mastered };
 }
 
 export function weakPassages(songs: readonly Song[], sessions: readonly PracticeSession[], limit = 3) {
   const library = new Map(songs.map(song => [song.id, song]));
-  const results: { song: Song; measure: number; metrics: SkillMetrics }[] = [];
+  const results: { song: Song; measure: number; metrics: DrillMetrics }[] = [];
   for (const run of latestRuns(sessions).values()) {
     const song = library.get(run.songId);
     if (!song || !run.metrics.mistakes.length || song.metadata.recognition === 'review') continue;
@@ -163,7 +171,10 @@ export function weakPassages(songs: readonly Song[], sessions: readonly Practice
     const [measure] = [...counts].sort(([, a], [, b]) => b - a)[0];
     results.push({
       song, measure,
-      metrics: { ...run.metrics, mistakes: run.metrics.mistakes.filter(m => m.measure === measure) },
+      metrics: {
+        ...run.metrics, selection: run.selection,
+        mistakes: run.metrics.mistakes.filter(m => m.measure === measure),
+      },
     });
     if (results.length >= limit) break;
   }

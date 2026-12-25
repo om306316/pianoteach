@@ -12,6 +12,8 @@ function harness() {
   const native: NativeAudio = {
     nowMs: () => 100.125,
     devices: async () => [],
+    pairedBluetoothDevices: async () => [{ id: 'paired:7', name: 'Keyboard' }],
+    connectBluetooth: async () => { throw new Error('No Bluetooth MIDI input'); },
     status: async () => ({ microphone: false }),
     connect: async () => { throw new Error('Output removed'); },
     disconnect: async () => {},
@@ -34,6 +36,7 @@ test('importing without Android does not invent a clock, device list or working 
   assert.equal(audioAvailable, false);
   assert.throws(audio.nowMs, /unavailable/);
   await assert.rejects(audio.devices(), /unavailable/);
+  await assert.rejects(audio.pairedBluetoothDevices(), /unavailable/);
   await assert.rejects(audio.startMicrophone(), /unavailable/);
   await audio.disconnect();
   audio.silence();
@@ -74,6 +77,9 @@ test('native failure is observable, status is removable and note-off never mutes
   const statuses: DeviceStatus[] = [];
   const remove = port.onStatus(state => statuses.push(state));
   await assert.rejects(port.connect('3', 7), /Output removed/);
+  const [candidate] = await port.pairedBluetoothDevices();
+  await assert.rejects(port.connectBluetooth(candidate.id), /No Bluetooth MIDI input/);
+  assert.equal((await port.status()).connected, undefined);
   await assert.rejects(port.startMicrophone(), /Permission denied/);
   signals.emit('onStatus', { microphone: false, error: 'Input lost' });
   remove();

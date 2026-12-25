@@ -192,6 +192,23 @@ test('a late G4 starts a new attempt; simultaneous fresh C4/E4/G4 attacks finish
   assert.equal(chord.metrics.correct, 3);
 });
 
+test('a delayed MIDI batch must still fit the chord window, even when the last packet is out of order', () => {
+  for (const times of [[0, 100, 201], [300, 310, 100]]) {
+    const lesson = createLesson(triad, { countInBeats: 0, chordWindowMs: 200 });
+    lesson.start(0);
+    lesson.tick(500);
+    lesson.input(on(60, times[0]));
+    lesson.input(on(64, times[1]));
+    const chord = lesson.input(on(67, times[2]));
+    assert.equal(chord.index, 0);
+    assert.equal(chord.metrics.correct, 0);
+    for (const pitch of [60, 64, 67]) lesson.input(off(pitch, 510));
+    lesson.input(on(60, 600));
+    lesson.input(on(64, 620));
+    assert.equal(lesson.input(on(67, 640)).metrics.correct, 3);
+  }
+});
+
 test('an octave is a specific error unless tolerated; ignored extras never complete the chord', () => {
   const a = createLesson(phrase, { countInBeats: 0 });
   a.start(0);
@@ -301,11 +318,76 @@ test('strict chord releases are measured independently across a tempo change', (
   a.input(on(64, 20));
   assert.equal(a.input(off(64, 1020)).index, 0);
   assert.equal(a.tick(1499).metrics.correct, 0);
-  const next = a.tick(1500);
+  const next = a.input(off(60, 1500));
   assert.equal(next.index, 1);
   assert.equal(next.metrics.correct, 2);
   assert.equal(next.metrics.chords.correct, 1);
   assert.equal(next.metrics.observations?.holdMs, 2500);
+});
+
+test('a render tick is not a native release watermark, even at the final strict hold', () => {
+  const score = song([note(60, 0)]);
+  for (const mode of ['wait', 'continuous'] as const) {
+    for (const source of ['midi', 'microphone'] as const) {
+      const lesson = createLesson(score, { strictHold: true, countInBeats: 0, mode });
+      lesson.start(2000);
+      lesson.input({ ...on(60, 2000), source });
+      const due = lesson.tick(3008);
+      assert.equal(due.holdProgress, 1);
+      assert.equal(due.metrics.correct, 0);
+      assert.notEqual(due.phase, 'COMPLETED');
+      const release = { ...off(60, 2960), source };
+      const short = lesson.input(release);
+      assert.equal(short.clockMs, 3008);
+      assert.equal(short.metrics.correct, 0);
+      assert.equal(short.metrics.wrong, 1);
+      assert.equal(short.metrics.observations?.holdMs, 960);
+      assert.equal(short.metrics.observations?.shortfallMs, 40);
+      assert.equal(short.phase, mode === 'wait' ? 'RETRY' : 'COMPLETED');
+      assert.deepEqual(lesson.input(release), short);
+    }
+  }
+});
+
+test('strict holds settle immediately on touch time or timestamped proof, and automatically without a release', () => {
+  const score = song([note(60, 0)]);
+  for (const source of ['touch', 'midi', 'microphone'] as const) {
+    const lesson = createLesson(score, { strictHold: true, countInBeats: 0 });
+    lesson.start(0);
+    lesson.input({ ...on(60, 0), source });
+    const done = lesson.tick(source === 'touch' ? 1000 : 1200);
+    assert.equal(done.phase, 'COMPLETED');
+    assert.equal(done.elapsedMs, 1000);
+    assert.equal(done.metrics.observations?.holdMs, 1000);
+    assert.equal(done.metrics.correct, 1);
+  }
+  const lesson = createLesson(phrase, { strictHold: true, countInBeats: 0 });
+  lesson.start(0);
+  lesson.input(on(60, 0));
+  lesson.tick(1008);
+  const joined = lesson.input(on(62, 1000));
+  assert.equal(joined.index, 1);
+  assert.deepEqual(joined.matched, [62]);
+  assert.equal(joined.metrics.correct, 1);
+  assert.equal(joined.metrics.wrong, 0);
+});
+
+test('a backdated MIDI pedal lift or batched release can still invalidate a strict hold', () => {
+  const lesson = createLesson(phrase, { strictHold: true, countInBeats: 0 });
+  lesson.start(0);
+  lesson.input(on(60, 0));
+  lesson.input(pedal(true, 30));
+  lesson.input(off(60, 800));
+  lesson.tick(1010);
+  const short = lesson.input(pedal(false, 970));
+  assert.equal(short.phase, 'RETRY');
+  assert.equal(short.metrics.observations?.holdMs, 970);
+  lesson.tick(5000);
+  lesson.input(on(60, 2000));
+  const again = lesson.input(off(60, 2960));
+  assert.equal(again.index, 0);
+  assert.equal(again.metrics.earlyReleases, 2);
+  assert.equal(again.metrics.correct, 0);
 });
 
 test('pause invalidates partial and held attacks, freezes travel, and rejects stale events', () => {
@@ -446,7 +528,7 @@ test('Continuous grades a sustained bass independently of later melody notes', (
   lesson.input(on(64, 1000));
   lesson.input(off(48, 1500));
   lesson.input(on(65, 2000));
-  const end = lesson.tick(3000);
+  const end = lesson.input(off(65, 3000));
   assert.deepEqual(end.metrics.left, { correct: 0, attempts: 1 });
   assert.deepEqual(end.metrics.right, { correct: 2, attempts: 2 });
   assert.equal(end.metrics.earlyReleases, 1);
@@ -485,7 +567,7 @@ test('strict Continuous: pausing the final hold restores the last attack on live
   assert.deepEqual(lesson.input(on(67, 9999)), live);
   lesson.input(on(67, 10_000));
   assert.equal(lesson.tick(10_599).metrics.correct, 3);
-  const done = lesson.tick(10_600);
+  const done = lesson.input(off(67, 10_600));
   assert.equal(done.phase, 'COMPLETED');
   assert.equal(done.metrics.correct, 4);
   assert.equal(done.elapsedMs, 2800);
@@ -521,7 +603,7 @@ test('strict Continuous retries from the earliest interrupted hold without doubl
   replay.input(on(60, 5000));
   replay.input(on(62, 6000));
   replay.input(on(64, 7000));
-  const done = replay.tick(8000);
+  const done = replay.tick(8200);
   assert.equal(done.phase, 'COMPLETED');
   assert.equal(done.metrics.correct, 4);
   assert.deepEqual(done.metrics.chords, { attempts: 1, correct: 1 });

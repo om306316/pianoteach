@@ -10,7 +10,7 @@ import { describeSong, measureLabel } from '../screens/model';
 import { Caption, Choices, Columns, ErrorNotice, Field, Heading, Page, Stepper, Toggle, ui, useAction } from '../screens/ui';
 import { ScoreView } from '../visuals';
 import { PdfPreview } from './PdfPreview';
-import { correctNote, editHistory, editScore, finalizeScore, type Edit, type NoteValues } from './review';
+import { correctNote, editHistory, editScore, finalizeScore, inverseEdit, measureEdit, type Edit, type NoteValues } from './review';
 
 const hands = { left: 'Left', right: 'Right' };
 const format = (n: number) => String(Number(n.toFixed(6)));
@@ -100,7 +100,7 @@ export function ScoreReview({ initial, pdf, onSave, discard, saving }: {
     setEdits(undo ? edits.slice(0, -1) : [...edits, edit]);
     setSong(next);
     setConfirmed(false);
-    select(edit.after?.id ?? notes[index + 1]?.note.id ?? notes[index - 1]?.note.id);
+    select(edit.timing ? note.id : edit.after?.id ?? notes[index + 1]?.note.id ?? notes[index - 1]?.note.id);
   }
   const score = (
     <Card>
@@ -148,25 +148,21 @@ export function ScoreReview({ initial, pdf, onSave, discard, saving }: {
               })} />
           </View>
           <Button label="Edit note" variant="secondary" disabled={busy} onPress={() => setEditing(true)} />
-          {edits.length > 0 && <Button label="Undo correction" variant="ghost" disabled={busy} onPress={() => run(async () => {
-            const last = edits[edits.length - 1];
-            change({ track: last.track, before: last.after, after: last.before }, true);
-          })} />}
+          {timing && timing.importedBeats > timing.expectedBeats && (
+            <>
+              <Caption>Correct any notes crossing the barline first. Fitting removes the extra time and moves the following music earlier.</Caption>
+              <Button label="Fit measure to meter" variant="secondary" disabled={busy}
+                onPress={() => run(async () => change(measureEdit(song, note.measure)))} />
+            </>
+          )}
+          {edits.length > 0 && <Button label="Undo correction" variant="ghost" disabled={busy}
+            onPress={() => run(async () => change(inverseEdit(edits[edits.length - 1]), true))} />}
         </>
       )}
     </Card>
   );
-  return (
-    <Page wide>
-      <Heading title={scoreTitle} onBack={discard} subtitle={song.metadata.sourceFileName} />
-      <Caption>{info.measures} measures · {song.tracks.length} tracks · {notes.length} notes · {info.range}</Caption>
-      {pdf && page && (
-        <Toggle label="Compare original page" value={showSource} onChange={setShowSource}
-          hint={note.region ? 'The recognized region is enlarged.' : 'No exact note location was reported. Inspect the original manually.'} />
-      )}
-      {pdf && page && showSource
-        ? <Columns first={<PdfPreview key={page} document={pdf} page={page} region={note.region} />} second={score} />
-        : score}
+  const details = (
+    <View style={ui.stack}>
       {info.inferred && <Caption>Unmarked hands are estimated by pitch. Select a note to correct the hand.</Caption>}
       {info.outside && <Caption color={colors.amber}>Some pitches are outside C2 to C7. They have not been shifted.</Caption>}
       {song.metadata.warnings?.map((warning, i) => <Caption key={i} color={colors.amber}>{warning}</Caption>)}
@@ -183,6 +179,22 @@ export function ScoreReview({ initial, pdf, onSave, discard, saving }: {
           await onSave(finalizeScore(song, title, tempo, confirmed), history);
         })} />
       <Button label="Discard import" variant="ghost" disabled={busy} onPress={discard} />
+    </View>
+  );
+  return (
+    <Page wide>
+      <Heading title={scoreTitle} onBack={discard} subtitle={song.metadata.sourceFileName} />
+      <Caption>{info.measures} measures · {song.tracks.length} tracks · {notes.length} notes · {info.range}</Caption>
+      {pdf && page && (
+        <Toggle label="Compare original page" value={showSource} onChange={setShowSource} disabled={editing || busy}
+          hint={note.region ? 'The recognized region is enlarged.' : 'No exact note location was reported. Inspect the original manually.'} />
+      )}
+      {pdf && page && showSource ? (
+        <>
+          <Columns first={<PdfPreview key={page} document={pdf} page={page} region={note.region} />} second={score} />
+          {details}
+        </>
+      ) : <Columns first={score} second={details} />}
     </Page>
   );
 }

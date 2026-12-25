@@ -3,7 +3,7 @@ import {
   type LessonSnapshot, type Preferences, type Song,
 } from '../contracts';
 import { createLesson } from '../engine';
-import { measureGrid, upperBound } from '../engine/timeline';
+import { clockEpsilonMs, measureGrid, requiresPolyphony, sustainedReleases, upperBound } from '../engine/timeline';
 import { diagnostic } from '../runtime/errors';
 
 type Playback = Pick<Preferences, 'metronome' | 'sound' | 'source'> & {
@@ -17,12 +17,14 @@ export function isRunning(phase: LessonSnapshot['phase']) {
 // Native and touch attacks enter synchronously. UI frames merely sample this transport.
 export class PracticeTransport {
   readonly lesson: Lesson;
-  readonly polyphonic: boolean;
   private readonly bars: Float64Array;
   private readonly meters;
   private readonly observers = new Set<() => void>();
-  private readonly voices = new Map<number, { until: number; velocity: number }>();
+  private readonly voices = new Map<number, { onset: number; until: number; velocity: number }>();
+  private readonly chordVoices = new Map<number, { pitch: number; velocity: number }>();
+  private readonly releases?: Map<string, number>;
   private readonly demo: boolean;
+  private readonly finishesOnAttack: boolean;
   private playback?: Playback;
   private detach?: () => void;
   private nextVoice: number;
@@ -32,16 +34,21 @@ export class PracticeTransport {
   private published: LessonSnapshot;
   microphoneReading?: { pitch: number; confidence: number };
 
-  constructor(song: Song, options: LessonOptions, private readonly audio: AudioPort) {
+  constructor(song: Song, private readonly options: LessonOptions, private readonly audio: AudioPort) {
     this.lesson = createLesson(song, options);
-    this.polyphonic = this.lesson.events.some(e => e.notes.length > 1);
     this.bars = measureGrid(song);
     this.meters = [
       { ...song.timeSignature, startBeat: 0 }, ...song.timeSignatureChanges ?? [],
     ].sort((a, b) => a.startBeat - b.startBeat);
     this.demo = options.mode === 'demo';
+    this.finishesOnAttack = (options.mode ?? 'wait') === 'wait' && !options.strictHold;
+    if (this.demo) this.releases = sustainedReleases(song, this.bars[options.toMeasure ?? this.bars.length - 1]);
     this.frame = this.published = this.lesson.snapshot();
     this.nextVoice = this.frame.index;
+  }
+
+  get polyphonic() {
+    return requiresPolyphony(this.lesson.events, this.options, this.frame.index);
   }
 
   subscribe = (notify: () => void) => {
@@ -115,17 +122,22 @@ export class PracticeTransport {
       this.audio.silence();
     }
     for (const [pitch, voice] of this.voices) {
-      if (voice.until <= now) this.voices.delete(pitch);
-      else if (resume && this.playback?.sound === 'app') this.audio.play(pitch, voice.velocity, voice.until - now);
+      if (voice.until <= now + clockEpsilonMs) this.voices.delete(pitch);
     }
-    // Never replay a backlog of expired attacks after a stalled JS tick.
-    for (let i = Math.max(this.nextVoice, next.index - 128); i < next.index; i++) {
+    // Retain long voices across a stall, but issue at most one attack per sounding pitch.
+    for (let i = this.nextVoice; i < next.index; i++) {
       for (const note of this.lesson.events[i].notes) {
-        const until = this.lesson.millisecondsAt(note.startBeat + note.durationBeats);
-        if (until <= now) continue;
-        const velocity = note.velocity ?? 80;
-        this.voices.set(note.midiNote, { until, velocity });
-        if (this.playback?.sound === 'app') this.audio.play(note.midiNote, velocity, until - now);
+        const until = this.lesson.millisecondsAt(this.releases?.get(note.id) ?? note.startBeat + note.durationBeats);
+        if (until <= now + clockEpsilonMs) continue;
+        const prior = this.voices.get(note.midiNote);
+        this.voices.set(note.midiNote, {
+          onset: i, velocity: note.velocity ?? 80, until: Math.max(until, prior?.until ?? 0),
+        });
+      }
+    }
+    if (this.playback?.sound === 'app') {
+      for (const [pitch, voice] of this.voices) {
+        if (resume || voice.onset >= this.nextVoice) this.audio.play(pitch, voice.velocity, voice.until - now);
       }
     }
     this.nextVoice = next.index;
@@ -138,16 +150,29 @@ export class PracticeTransport {
     if (!isRunning(next.phase)) {
       this.audio.silence();
       // A final accepted attack clears held keys immediately. Let its sound finish.
-      if (echo && event?.eventType === 'note_on' && next.metrics.correct > this.frame.metrics.correct) {
-        for (const pitch of [...this.frame.matched, event.midiNote]) this.audio.play(pitch, event.velocity, 260);
+      if (echo && this.finishesOnAttack && event?.eventType === 'note_on' && event.velocity &&
+        next.metrics.correct > this.frame.metrics.correct) {
+        for (const voice of this.chordVoices.values()) this.audio.play(voice.pitch, voice.velocity, 260);
+        this.audio.play(event.midiNote, event.velocity, 260);
       }
     } else if (settings) {
       if (this.demo) next = this.demoVoices(next, resume);
       else if (echo && event) {
-        if (event.eventType === 'note_on' && event.velocity && next.held.includes(event.midiNote)) {
+        // MIDI velocity observations distinguish a real pedal re-strike from a duplicate down.
+        if (event.eventType === 'note_on' && event.velocity && next.held.includes(event.midiNote) &&
+          (!this.frame.held.includes(event.midiNote) ||
+            next.metrics.observations?.velocityCount !== this.frame.metrics.observations?.velocityCount)) {
           this.audio.play(event.midiNote, event.velocity, 0);
         }
         for (const pitch of this.frame.held) if (!next.held.includes(pitch)) this.audio.stop(pitch);
+      }
+      if (echo && this.finishesOnAttack) {
+        if (next.revision !== this.frame.revision) this.chordVoices.clear();
+        for (const pitch of this.chordVoices.keys()) if (!next.matched.includes(pitch)) this.chordVoices.delete(pitch);
+        if (event?.eventType === 'note_on' && event.velocity) {
+          const target = next.matched.find(pitch => !this.chordVoices.has(pitch));
+          if (target !== undefined) this.chordVoices.set(target, { pitch: event.midiNote, velocity: event.velocity });
+        }
       }
       const beat = this.beatInBar(next);
       const key = `${next.iteration}:${next.measure}:${beat}`;
@@ -178,6 +203,7 @@ export class PracticeTransport {
     if (!isRunning(next.phase)) {
       this.detach?.();
       this.detach = undefined;
+      this.chordVoices.clear();
       if (next.phase === 'COMPLETED') this.voices.clear();
     }
     this.frame = next;

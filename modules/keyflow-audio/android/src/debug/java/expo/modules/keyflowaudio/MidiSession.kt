@@ -59,7 +59,7 @@ internal class MidiSession(
   }
 
   fun start(route: String, complete: (String?) -> Unit) {
-    check(selected == null && !fake.active) { "Disconnect the current MIDI input first." }
+    check(!busy && !fake.active) { "Disconnect the current MIDI input first." }
     when (route) {
       "fake" -> {
         fake.connect()

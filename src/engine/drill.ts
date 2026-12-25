@@ -1,7 +1,29 @@
 import {
-  noteName, songSchema, type Hand, type Mistake, type SkillMetrics, type Song, type SongNote, type SongTrack,
+  noteName, songSchema, type Hand, type Mistake, type Selection, type SkillMetrics, type Song, type SongNote, type SongTrack,
 } from '../contracts';
-import { measureGrid, resolveHand, tempoMap } from './timeline';
+import { compile, measureGrid, resolveHand, tempoMap } from './timeline';
+
+export type DrillMetrics = SkillMetrics & {
+  selection?: Pick<Selection, 'hand' | 'trackIds' | 'fromMeasure' | 'toMeasure'>;
+};
+
+function selectedScore(song: Song, selection: DrillMetrics['selection']): Song | null {
+  const { hand, trackIds, fromMeasure, toMeasure } = selection ?? {};
+  if ((!hand || hand === 'both') && !trackIds && !fromMeasure && !toMeasure) return song;
+  // Use the same unison, melody and duration rules as the original practice run.
+  const selected = new Map<string, SongNote>();
+  try {
+    const { events } = compile(song, { hand, trackIds, fromMeasure, toMeasure });
+    for (const event of events) for (const note of event.notes) selected.set(note.id, note);
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+  const tracks = song.tracks.map(track => ({
+    ...track, notes: track.notes.flatMap(n => selected.get(n.id) ?? []),
+  })).filter(track => track.notes.length);
+  return { ...song, tracks };
+}
 
 function focus(song: Song, mistakes: Mistake[]) {
   const measures = new Set(mistakes.map(m => m.measure));
@@ -41,7 +63,9 @@ function instruction(m: Mistake): string {
       const hint = m.deviationMs === undefined ? '' : m.deviationMs < 0 ? 'You arrived early. ' : 'You arrived late. ';
       return `${hint}Count eighths aloud, then place ${pitches} with the click in Continuous Play.`;
     }
-    case 'miss': return `Locate ${pitches} before the pulse reaches it. Rehearse in Wait for Me, then try Continuous Play.`;
+    case 'miss': return m.expected.length > 1
+      ? `Prepare ${m.hand ? `your ${m.hand} hand` : 'the missing notes'} first. Play the whole ${pitches} chord together in Wait for Me, then on the click in Continuous Play.`
+      : `Locate ${pitches} before the pulse reaches it. Rehearse in Wait for Me, then try Continuous Play.`;
     case 'extra': return `Prepare ${pitches} with the other fingers resting lightly. Listen for any unintended neighbor.`;
     case 'hold': return `Keep ${pitches} sounding to the end of its written value. Try Strict hold with the pedal up.`;
     case 'chord': return `Prepare ${pitches} silently, then land the whole chord in one motion, without rolling it.`;
@@ -85,19 +109,23 @@ function cropTrack(track: SongTrack, hand: Hand | undefined, from: number, to: n
   };
 }
 
-export function makeDrill(song: Song, metrics: SkillMetrics): Song | null {
+export function makeDrill(song: Song, metrics: DrillMetrics): Song | null {
   if (!metrics.mistakes.length) return null;
-  const m = focus(song, metrics.mistakes);
+  const score = selectedScore(song, metrics.selection);
+  if (!score) return null;
+  const m = focus(score, metrics.mistakes);
   if (!m) return null;
-  const hand = m.kind === 'chord' || m.expected.length > 1 ? undefined : m.hand;
+  const part = metrics.selection?.hand;
+  const hand = part === 'left' || part === 'right' ? part
+    : part === 'melody' || m.kind === 'chord' || m.expected.length > 1 ? undefined : m.hand;
   const to = m.measure;
-  const hasLead = song.tracks.some(t =>
+  const hasLead = score.tracks.some(t =>
     t.notes.some(n => n.measure === to - 1 && (!hand || resolveHand(n, t) === hand)));
   const from = hasLead ? to - 1 : to;
   const bars = measureGrid(song);
   const start = bars[from - 1];
   const end = bars[to];
-  const tracks = song.tracks.map(t => cropTrack(t, hand, from, to, start, end)).filter(t => t !== null);
+  const tracks = score.tracks.map(t => cropTrack(t, hand, from, to, start, end)).filter(t => t !== null);
   const changes = <T extends { startBeat: number }>(items: T[] = []) => items
     .filter(c => c.startBeat > start && c.startBeat < end)
     .sort((a, b) => a.startBeat - b.startBeat)

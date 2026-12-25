@@ -1,4 +1,4 @@
-import { AppState, PermissionsAndroid } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { create } from 'zustand';
 import type { DeviceStatus, MidiDevice } from '@/contracts';
 import { audio, audioAvailable } from '../../modules/keyflow-audio';
@@ -19,6 +19,7 @@ export const useDevice = create<DeviceState>(() => ({
 
 let generation = 0;
 let captureRequest = 0;
+let midiRequest = 0;
 
 function reportFailure(cause: unknown) {
   diagnostic('Input status', cause);
@@ -63,6 +64,7 @@ export function watchHardware() {
     if (state === 'active') {
       void refresh().catch(reportFailure);
     } else {
+      midiRequest++;
       captureRequest++;
       audio.silence();
       void audio.stopMicrophone().catch(reportFailure);
@@ -70,6 +72,7 @@ export function watchHardware() {
   });
   return () => {
     generation++;
+    midiRequest++;
     captureRequest++;
     unsubscribe();
     lifecycle.remove();
@@ -79,15 +82,42 @@ export function watchHardware() {
   };
 }
 
+async function openMidi(open: () => Promise<void>) {
+  const ticket = ++midiRequest;
+  captureRequest++;
+  await audio.stopMicrophone();
+  if (ticket !== midiRequest) return;
+  await open();
+  if (ticket === midiRequest) await refresh();
+}
+
 export const hardware = {
   refresh: () => refresh(),
-  async connect(id: string, port: number) {
-    captureRequest++;
-    await audio.stopMicrophone();
-    await audio.connect(id, port);
-    await refresh();
+  async microphoneSignal() {
+    return (await audio.status()).microphoneSignal;
   },
+  async pairedBluetoothDevices() {
+    const permission = PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT;
+    if (Number(Platform.Version) >= 31 && !await PermissionsAndroid.check(permission)) {
+      const result = await PermissionsAndroid.request(permission, {
+        title: 'Use a paired keyboard',
+        message: 'KeyFlow checks paired Bluetooth devices on this device only. It does not scan or pair new devices.',
+        buttonPositive: 'Continue',
+        buttonNegative: 'Not now',
+      });
+      if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+        throw new Error(result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN
+          ? 'Allow Nearby devices in Android app settings to use paired Bluetooth MIDI.'
+          : 'Nearby devices access was denied. USB MIDI and Touch are still available.');
+      }
+    }
+    if (AppState.currentState === 'background') throw new Error('Return to KeyFlow and check paired devices again.');
+    return audio.pairedBluetoothDevices();
+  },
+  connect: (id: string, port: number) => openMidi(() => audio.connect(id, port)),
+  connectBluetooth: (id: string) => openMidi(() => audio.connectBluetooth(id)),
   async disconnect() {
+    midiRequest++;
     await audio.disconnect();
     await refresh();
   },
@@ -99,11 +129,10 @@ export const hardware = {
       if (request !== captureRequest) return false;
       const result = await PermissionsAndroid.request(permission, {
         title: 'Listen for piano notes',
-        message: 'KeyFlow detects one note at a time on this phone. No recording is saved or uploaded.',
+        message: 'KeyFlow detects one note at a time on this device. No recording is saved or uploaded.',
         buttonPositive: 'Continue',
         buttonNegative: 'Not now',
       });
-      if (request !== captureRequest) return false;
       if (result !== PermissionsAndroid.RESULTS.GRANTED) {
         throw new Error(result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN
           ? 'Enable microphone access in Android app settings or choose another input.'

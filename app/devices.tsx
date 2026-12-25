@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { noteName, type InputEvent, type InputSource } from '@/contracts';
 import { AppText, Button, Card, useTheme } from '@/design';
+import { usbTools } from '@/dev/diagnostics';
 import { hardware, studio, useDevice, useStudio } from '@/runtime';
 import { checkTime, MicrophoneTest, MidiPorts, NotePads, useInputListener } from '@/screens/input';
 import { delaySummary, emptyTrace, estimateOffset, observe } from '@/screens/inputModel';
@@ -10,6 +11,8 @@ import { inputs } from '@/screens/model';
 import { back, Caption, Choices, Columns, ErrorNotice, Heading, messageOf, Page, Stepper, ui, useAction } from '@/screens/ui';
 import { Keyboard } from '@/visuals/Keyboard';
 import { pianoGeometry } from '@/visuals/piano';
+
+const UsbChecks = usbTools?.UsbChecks;
 
 function readTrace(trace: ReturnType<typeof emptyTrace>) {
   return {
@@ -202,6 +205,9 @@ export default function Devices() {
             })}
           />
           <ErrorNotice error={error} />
+          {UsbChecks && source === 'midi' && status.connected?.transport === 'usb' && !status.microphone && !status.simulation && (
+            <UsbChecks />
+          )}
           {source === 'midi' ? <MidiPorts /> : source === 'microphone' ? <MicrophoneTest />
             : <Caption>Play the on-screen keys. Touch does not connect a physical keyboard.</Caption>}
           {source !== 'midi' && status.connected && (

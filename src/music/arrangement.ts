@@ -100,7 +100,7 @@ export function arrange(bars: WrittenBar[], tracks: SongTrack[], warnings: Set<s
     const meterMismatch = !bar.implicit && !pickup && (short || bar.span > nominal + 1e-7)
       ? { importedBeats: bar.span, expectedBeats: nominal } : undefined;
     if (meterMismatch) {
-      warnings.add('Some measures do not match the meter. Compare their rhythms to the original.');
+      warnings.add('Some measures did not match the meter at import. Compare their rhythms to the original.');
     }
     const duration = bar.span && (bar.implicit || pickup) ? bar.span : Math.max(nominal, bar.span);
     const state = { meter, tempo, key, duration, pickup, meterMismatch };

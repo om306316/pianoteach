@@ -1,10 +1,147 @@
 # KeyFlow engineering status
 
-This is an evidence log, not a claim of release readiness. **Physical MIDI,
-recording quality, Android installation and sustained frame rate need a device.**
-Phases 0-8 record what was known at the time. See the
-[integration handoff](#9---integration-and-engineering-handoff) for the
-current build, corrections, test evidence and remaining work.
+This is an evidence log, not a claim of release readiness. The user’s primary
+setup is an Android tablet in landscape with a piano. The functional pass takes
+precedence over a visual redesign. Phases 0-9 below are dated development
+history, including failures and checks that were unavailable at the time.
+
+## Functional acceptance checklist
+
+The two briefs are tracked together. A software result is not an instrument
+test. See [build and run](README.md#build-android), the [test lab](docs/TESTING_INFRASTRUCTURE.md)
+and the [hardware checklist](docs/TESTING_STRATEGY.md#physical-android-checklist).
+
+| Capability | Evidence available | Remaining gate |
+| --- | --- | --- |
+| Android application and navigation | ARM64 builds, onboarding and five destinations on Android 16; vivo standalone launch and Moto Pad landscape practice | Current standalone tablet build and hosted Android run |
+| USB and Bluetooth MIDI | Real laptop USB messages to the tablet; separate Android Virtual and Fake MIDI on vivo; native port lifecycle and explicit bonded BLE open with first-event confirmation | Physical USB-host piano and paired BLE instrument, including cable loss and reconnect |
+| Practice and playback | Wait for Me on the tablet; Continuous, demo, strict holds, tempo changes, hand/track selections, loops and resume on the host. Resize checks preserve the playhead and input | Timed hardware passages, input-to-light latency and sustained frame rate |
+| Library and import | Android MIDI picker; MIDI, MusicXML/MXL and bounded mono PCM WAV import, review, recent/active/finished filters, resized Library and review workflows tested | Additional Android document providers and real recordings |
+| PDF to lesson | Private opt-in Audiveris or local paired exports; 62/62 controlled notes at two resolutions. Reversible edits and explicit bar fitting exercised through practice on two historical exports | Both unedited scans still misread notes or timing. No general recognition guarantee or on-device OMR |
+| Acoustic input | Explicit Android permission, live capture, diagnostic signal/attack counts and tablet lesson input. New attack gate tested separately on host audio | Earlier live run produced false attacks. Validate revised detector with an acoustic instrument. Use MIDI for chords |
+| Teaching and progress | 25 studies, placement, skill-based recommendations, assigned-part drills, level, songs learned and note mastery. No credit for full songs from loops or partial studies | Longitudinal learner outcomes not evaluated |
+| Offline and optional cloud | Android retained progress; host SQLite reopen, malformed backup rollback, retired lessons, credential cleanup, partial-sync recovery, opt-in progress projection and RLS migration | Live two-account Supabase isolation not run; no credentials or live data in CI |
+| Regression and performance | Kotlin, TypeScript, mounted UI, stress replays and Android A-F automation; independent learner probe passed after fixes | Hosted captures and instrument timing. No physical latency or sustained 60 fps claim |
+
+### Landscape tablet and USB MIDI - 2026-12-25
+
+**Moto Pad 60 Pro, Android 16, owner profile, landscape 2944 x 1840.**
+No display overrides, data wipe or physical device logs in the repository.
+On the full C2-C7 range the lanes and keyboard shared both horizontal edges
+and met at y=1383. Back, input, Play, Restart, view and controls were enabled
+above the lane. Home, practice, controls and Progress were captured locally.
+
+- **Microphone, earlier build:** after the user granted permission, the
+  16 kHz input meter and pitch events responded. With laptop speaker tones
+  (D4, then C4 D4 E4 G4) the four gates completed, **but** the run recorded
+  4 correct, 22 wrong, 10 extra and 3 early releases. This is a failed
+  accuracy check, not proof the intended tones caused each advance. Capture
+  was stopped. The run persisted as 14 seconds / 36 attempts. No raw audio
+  was retained. A later detector adds a quiet-note onset and room-floor
+  check; see [audio limits](docs/AUDIO_ENGINE.md#microphone-single-notes-only).
+- **USB peripheral mode:** Windows MIDI output matched the connected
+  tablet's USB composite parent. KeyFlow opened Android USB Peripheral
+  Port 0 with microphone and simulation off. The debug-only [external
+  exercises](docs/TESTING_INFRASTRUCTURE.md#external-usb-exercises) use the real
+  practice transport without recording learner progress. In Wait for Me,
+  a real D4 was marked wrong and C4 stayed at 0%. C4, D4, E4, G4 advanced
+  once each; 10/10 submitted attacks and releases reached KeyFlow. Three
+  short releases were advisory in this attack-only run.
+- **Intervals and harmony:** C4+E4, C4+C5, C major, C minor, F-sharp
+  major, first-inversion C minor, G7 and Cmaj7. All eight partial groups
+  held their gate and each completion advanced exactly once. 48/48 messages,
+  24 correct, 8/8 chords, no wrong, missed, extra or early events, no held
+  keys. Pauses between exercises were intentional; this was not timed play.
+- **Chord retries:** missing G4 and B-flat instead of A4 were rejected;
+  the complete C major and D minor retries advanced once each. 22/22
+  messages matched, with no held keys. A slow host safety check aborted
+  the next batch before sending any duplicated pitch. The Wait sender now
+  anchors relative times after verification, tested with a 1.5 s delay.
+  Timed playback retains fixed deadlines and stops on a missed send.
+- **Previous attempts:** a stalled Windows output and one reopen with four
+  submissions but no Android events did not pass. A fresh USB connection
+  restored delivery. A visible port or successful Windows call alone is
+  never counted. None of these checks tests a piano attached via OTG.
+- Local evidence under `test-results/screenshots/tablet/`: `practice-open.png`,
+  `practice-controls.png`, `mic-sent-G4.png`, `progress-mic.png`,
+  `usb-warmup-held-D4.png`, `usb-warmup-67.png`, `usb-harmony-1.png` through
+  `usb-harmony-8.png`, `usb-retry-missing.png` and `usb-retry-fixed2.png`.
+  Matched message and gate records stay in `test-results/logs/tablet/`.
+
+### Physical phone baseline - 2026-12-25
+
+- On a **vivo T4 5G, Android 16 / API 36**, owner profile only, the development
+  APK with this checkout’s Metro passed A, C, D and B. Both Android Virtual MIDI
+  and Fake MIDI held C4 for a wrong D4, then advanced C4, D4, E4 and G4 to
+  4/4 without changing learner history. This exercised the Android virtual
+  service, **not** a USB or Bluetooth piano. The MIDI picker imported
+  `validation.mid`; Library search and the resulting Wait for Me player opened.
+- The first E attempt could not find Falling notes. Android recorded a
+  `LOW_MEMORY` process exit; F did not run. A stopped Metro also prevented
+  a later development launch. With Metro restarted, the same control worked.
+  `node tools/android/flows.mjs --usb --resume-ef` passed E and F: Touch
+  4 correct in 39 s, 100%; warm resume and cold relaunch retained 2 min 2 s
+  and 8/8 attempts. This was **not** an uninterrupted six-flow pass.
+- The user granted Android microphone permission. A second Test microphone
+  tap entered listening; Stop returned to off. Two host tones (A4 and C4)
+  produced **zero notes**. Neither arrival at the microphone nor nonzero
+  PCM was measured. The cause and real-piano pitch accuracy remain unverified.
+- The matching template-signed, non-debuggable ARM64 release installed in
+  place and cold launched in 1,202 ms to the activity with Metro reverse
+  removed. Home, five tabs and saved Progress were observed. Not airplane
+  mode, a store release or an updated tablet build. No data was cleared.
+- Practice `dumpsys gfxinfo` at G4: 1,518 frames, 159 janky (10.47%),
+  p50/p90/p95/p99 8/23/36/89 ms. These are cumulative debug HWUI counters,
+  not a sustained Skia or input latency benchmark. Splash visibility was
+  not established by the handset poll.
+- Local only: `test-results/logs/device/{flows-1,flows-ef-2,mic-live,standalone}.log`,
+  `ef-practice-gfxinfo.log` and `test-results/screenshots/device/` including
+  `C-after-G4.png`, `C-fake-after-G4.png`, `D-import.png`, `B-practice.png`,
+  `E-progress.png`, `F-reopened.png`, `mic-listening.png` and `release-home.png`.
+  `C-wrong-still-C4.png` showed the original velocity-control overlap.
+
+### Functional follow-up
+
+- The latest ARM64 debug and standalone release builds finished in 5m20s
+  and 9m37s respectively. `npm run test:apk` verified signatures, optional
+  peripherals, splash linkage and the debug-only service. The template-signed
+  release contains 7,877,492 bytes of embedded Hermes code and no simulator,
+  USB study or trace markers. It is a local verification build, not a store APK.
+- Independent learner QA reproduced a confirmed MIDI port being closed on
+  picker unmount and a monophonic tail incorrectly blocked by an earlier
+  chord. Keep confirmed connections while inventory refreshes; only inspect
+  the remaining score for mic eligibility unless looping. All nine original
+  acceptance checks passed after the fixes, plus interrupted corrected-score
+  practice, SQLite reopen, microphone resume and Progress on the host.
+- Overlong bars can be fitted to meter after correcting protruding events;
+  following music moves intact and undo restores it. [Historical correction
+  checks](docs/MUSIC_IMPORT_AND_OMR.md#offline-correction-check-on-the-historical-exports)
+  passed for selected passages without changing the raw recognition results.
+  The mounted review, resize, save, reopen and lesson suite passed 6/6.
+- [Hosted run 51799994952](https://github.com/om306316/pianoteach/actions/runs/51799994952)
+  on `b24eca8`: ARM64/host 199 pass; x86_64 15 pass, 1 fail, 9 skip,
+  4 not run and 4 hardware gates. Flow A stopped during the API 37 window
+  handoff (`mCurrentFocus=null`, KeyFlow focused activity). The retry allows
+  that single verified activity only on the disposable KeyFlow_Test AVD,
+  never over another window or on USB. Local evidence: `test-results/ci/51799994952/`.
+- [Hosted run 51796403362](https://github.com/om306316/pianoteach/actions/runs/51796403362)
+  on `1545039`: ARM64 and host job passed (199 pass); x86_64 debug and
+  release inspection, KVM, API 37 boot and debug install passed. Foreground
+  launch timed out before an observed Metro request (13 pass, 1 fail,
+  9 skip, 4 not run, 4 hardware gates). No A-F pass or screenshots. Expo's
+  Android 17 debug redirect waits for `ACCESS_LOCAL_NETWORK`; the initial
+  run did not record the focused window. The retry grants this permission
+  only on the verified disposable hosted AVD and records launch diagnostics
+  on failure. Local evidence: `test-results/ci/51796403362/`.
+- Reproduced a repeated C4 being merged across seven silent hops (~84 ms)
+  and a silent retry after an Android permission activity. `PitchStream.kt`
+  now checks the 45 ms dropout **before** accepting a returning pitch.
+  Practice and Devices guide the user to restart after an interruption;
+  no background auto-start. `npm run test:audio` passed 22 JVM and three
+  WAV import cases including repeated attacks at 16/44.1/48 kHz; all 13
+  `tests/runtime.ui.test.tsx` cases passed. `repeat-before.log` and
+  `repeat-after.log` retain the regression evidence. Overlapping C4+G4
+  still produced C3 and is explicitly excluded from pitch accuracy.
 
 ## 0 - Repository and environment (2026-12-25)
 
@@ -177,14 +314,15 @@ current build, corrections, test evidence and remaining work.
 
 ## 9 - Integration and engineering handoff
 
-**Both ARM64 APKs built. Android launch and hardware acceptance remain open.**
+**Historical local baseline, before hosted runs and phone access.**
+Both ARM64 APKs built. Android launch and hardware acceptance were then open.
 The 2026-12-25 [combined run](#verification-results) exited 1: two historical
 scores still transcribed incorrectly, and the report retains three earlier
 failures. No other check failed. No hosted build, deployment or store release.
 
 One Expo SDK 59 Android app (`app.keyflow.piano`, 0.1.0, min API 24, target 37)
 and one host test lab share the [production contracts](docs/ARCHITECTURE.md).
-The work is local to this checkout, based on `c9e8db4`.
+The original checkout was based on `c9e8db4`.
 
 ### What works and where it was exercised
 

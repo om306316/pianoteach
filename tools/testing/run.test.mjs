@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { parseWindowState, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { parseHierarchy, touchPoint } from '../android/flows.mjs';
+import { checkStageBounds, parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
 import reporter from './node-reporter.mjs';
@@ -148,11 +148,41 @@ test('foreground focus and visible KeyFlow splash are independent Android observ
   const focus = 'mCurrentFocus=Window{a1 u0 app.keyflow.piano/.MainActivity}\n';
   const opening = '  Window #1 Window{b6 u0 Splash Screen app.keyflow.piano}:\n    mHasSurface=true\n    isVisible=true\n';
   assert.deepEqual(parseWindowState(opening), { focused: false, splash: true });
+  assert.deepEqual(parseWindowState(opening.replace('u0', 'u10')), { focused: false, splash: false });
   assert.deepEqual(parseWindowState(focus), { focused: true, splash: false });
   assert.equal(parseWindowState(focus.replace('u0', 'u10')).focused, false);
+  assert.equal(parseWindowState(focus.replace('piano/', 'piano.beta/')).focused, false);
+  assert.equal(parseWindowState(focus.replace('mCurrentFocus', 'old_mCurrentFocus')).focused, false);
   const hidden = opening.replace('isVisible=true', 'isVisible=false');
   const other = opening.replace('app.keyflow.piano', 'another.app');
   assert.deepEqual(parseWindowState(focus + hidden + other), { focused: true, splash: false });
+});
+
+test('API 37 null-window handoff permits the focused KeyFlow activity only on KeyFlow_Test', () => {
+  const handoff = `  mCurrentFocus=null
+  mFocusedApp=ActivityRecord{220067691 u0 app.keyflow.piano/.MainActivity t9}
+    isKeyguardShowing=false`;
+  assert.deepEqual(parseWindowState(handoff, 'KeyFlow_Test'), { focused: true, splash: false });
+  for (const target of [undefined, 'Another_AVD', 'emulator-5554']) {
+    assert.equal(parseWindowState(handoff, target).focused, false);
+  }
+  const splash = 'Window #1 Window{b6 u0 Splash Screen app.keyflow.piano}:\n  mHasSurface=true\n  isVisible=true';
+  assert.deepEqual(parseWindowState(`${handoff}\n${splash}`, 'KeyFlow_Test'), { focused: true, splash: true });
+  assert.deepEqual(parseWindowState(`${handoff}\n${splash}`), { focused: false, splash: true });
+});
+
+test('AVD activity fallback rejects other windows, stale records, ambiguous displays and owner/package mismatches', () => {
+  const activity = 'mFocusedApp=ActivityRecord{220067691 u0 app.keyflow.piano/.MainActivity t9}';
+  const other = 'mCurrentFocus=Window{cd u0 com.android.settings/.Settings}';
+  const handoff = `mCurrentFocus=null\n${activity}`;
+  for (const dump of [
+    `${other}\n${activity}`, `${handoff}\n${other}`, `${handoff}\nmFocusedApp=null`,
+    activity, handoff.replace('mFocusedApp', 'mLastFocusedApp'), handoff.replace('t9}', 't9 f}'),
+    handoff.replace('u0', 'u10'), handoff.replace('piano/', 'piano.beta/'),
+    handoff.replace('app.keyflow.piano', 'other.app'), handoff.replace('null', 'Window{cd u0 Permission dialog}'),
+  ]) {
+    assert.equal(parseWindowState(dump, 'KeyFlow_Test').focused, false, dump);
+  }
 });
 
 test('physical automation stops on a locked, sleeping, ambiguous or non-owner profile', () => {
@@ -174,6 +204,45 @@ test('Android Touch practice uses the announced range and actual accessibility b
   assert.deepEqual(touchPoint(stage, 'G4'), [666, 688]);
   assert.throws(() => touchPoint(stage, 'C5'), /outside announced keyboard/);
   assert.throws(() => touchPoint({ keys, target: 'Play C4' }, 'C4'), /No keyboard range/);
+});
+
+function stageHierarchy(display, tiles, keyboard, controls) {
+  const node = (name, bounds, clickable = false) =>
+    `<node package="app.keyflow.piano" content-desc="${name}" clickable="${clickable}" bounds="${bounds}"/>`;
+  return `<hierarchy><node package="app.keyflow.piano" bounds="${display}">
+    ${node('Falling notes', tiles)}${node('Piano keyboard', keyboard)}
+    ${controls.map(([name, box]) => node(name, box, true)).join('')}
+  </node></hierarchy>`;
+}
+
+test('Android lab Velocity buttons stay below the phone keyboard and beside the tablet keyboard', () => {
+  const phone = stageHierarchy('[0,0][1080,2400]', '[0,420][1080,880]', '[0,880][1080,1160]', [
+    ['Decrease Velocity', '[770,1180][896,1306]'], ['Increase Velocity', '[916,1180][1042,1306]'],
+  ]);
+  const tablet = stageHierarchy('[0,24][1280,752]', '[0,176][872,544]', '[0,544][872,752]', [
+    ['Decrease Velocity', '[1164,88][1212,136]'], ['Increase Velocity', '[1220,88][1268,136]'],
+  ]);
+  checkStageBounds(parseHierarchy(phone), 'phone-lab');
+  checkStageBounds(parseHierarchy(tablet), 'tablet-lab');
+  assert.throws(() => checkStageBounds(parseHierarchy(phone.replace('1180', '1140')), 'phone-lab'), /encroaches/);
+  assert.throws(() => checkStageBounds(parseHierarchy(tablet.replace('1164', '860')), 'tablet-lab'), /encroaches/);
+  assert.throws(() => checkStageBounds(parseHierarchy(tablet.replace('1220', '1200')), 'tablet-lab'), /overlaps/);
+  assert.throws(() => checkStageBounds(parseHierarchy(phone), 'tablet-lab'), /landscape/);
+});
+
+test('Android tablet practice rejects clipped or inert controls, overlap and displaced tiles', () => {
+  const xml = stageHierarchy('[0,0][1280,800]', '[0,194][1280,555]', '[0,555][1280,745]', [
+    ['Back', '[12,36][60,84]'], ['Touch. Input settings', '[676,36][804,84]'],
+    ['Play', '[812,32][940,88]'], ['Restart', '[948,36][996,84]'],
+    ['Switch to Score', '[1004,36][1052,84]'], ['Practice controls', '[1060,34][1268,86]'],
+  ]);
+  const check = fixture => checkStageBounds(parseHierarchy(fixture), 'tablet-practice');
+  check(xml);
+  assert.throws(() => check(xml.replace('1268', '1300')), /clipped/);
+  assert.throws(() => check(xml.replace('812', '792')), /overlaps/);
+  assert.throws(() => check(xml.replace('clickable="true"', 'clickable="false"')), /actionable/);
+  assert.throws(() => check(xml.replace('1280,555', '1250,555')), /align/);
+  assert.throws(() => check(xml.replace('0,555', '0,525')), /align/);
 });
 
 test('live verification is opt-in, runs both paper qualities and preserves failures independently of host replay', () => {
@@ -237,6 +306,13 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   const success = assemble(read(rows), [], files);
   assert.equal(success.exitCode, 0);
   assert.match(success.results.find(row => row.name === virtual.name).environment, /GitHub Actions 1234.*KeyFlow_Test.*emulator-5554/);
+  const hosted = androidRun(apk.stdout, evidence(...rows, ui('Tablet landscape', 'T-practice')).stdout, success.startedAt,
+    { GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', GITHUB_RUN_ID: '1234', GITHUB_SHA: 'abc' });
+  for (const panel of ['home', 'library', 'practice']) files.add(`test-results/screenshots/T-${panel}.png`);
+  assert.match(assemble(hosted, [], files).violations.join(), /T-midi-lab\.png/);
+  files.add('test-results/screenshots/T-midi-lab.png');
+  assert.equal(assemble(hosted, [], files).exitCode, 0);
+  assert.match(assemble({ ...hosted, results: hosted.results.slice(0, -1) }, [], files).violations.join(), /Tablet landscape/);
   const fallback = read([...rows.slice(0, -1), { ...virtual, status: 'SKIP' }]);
   const imported = externalRecords('external-android.json', JSON.stringify([virtual]));
   assert.match(assemble(fallback, imported, files).violations.join(), /Android Virtual MIDI route/);

@@ -11,8 +11,11 @@ import {
 } from './emulator.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
+const deploy = process.argv.length === 3 && process.argv[2] === '--deploy';
 const resumePractice = process.argv.length === 4 && process.argv[2] === '--usb' && process.argv[3] === '--resume-ef';
 const usb = resumePractice || (process.argv.length === 3 && process.argv[2] === '--usb');
+const hostedDeploy = deploy && !usb && process.env.GITHUB_ACTIONS === 'true' &&
+  process.env.RUNNER_ENVIRONMENT === 'github-hosted';
 const owner = usb ? ['--user', '0'] : [];
 const screenshots = join(root, 'test-results', 'screenshots', usb ? 'device' : '');
 const picker = /^com\.(android|google\.android)\.documentsui$/;
@@ -79,7 +82,7 @@ export function parseHierarchy(output) {
       const [, left, top, right, bottom] = bounds.map(Number);
       const labels = [node['content-desc'], node.text].filter(Boolean);
       if (right > left && bottom > top) {
-        nodes.push({ labels, left, top, right, bottom, pkg: node.package, type: node.class,
+        nodes.push({ labels, left, top, right, bottom, pkg: node.package, type: node.class, clickable: node.clickable === 'true',
           enabled: node.enabled !== 'false', scrollable: node.scrollable === 'true' });
       }
     }
@@ -220,6 +223,55 @@ async function gate(index) {
   else await wait(/Measure 1\. Complete\. Keyboard /);
 }
 
+const velocityControls = ['Decrease Velocity', 'Increase Velocity'];
+const practiceControls = ['Back', 'Touch. Input settings', 'Play', 'Restart', 'Switch to Score', 'Practice controls'];
+
+export function checkStageBounds(nodes, layout) {
+  const visible = nodes.filter(node => node.pkg === app);
+  const window = visible[0];
+  assert(window, 'No KeyFlow window');
+  if (layout === 'phone-lab') {
+    assert(window.bottom - window.top > window.right - window.left, 'Expected the initial portrait phone');
+  } else {
+    assert(window.right - window.left === 1280 && window.bottom <= 800 && window.bottom - window.top >= 700,
+      'Expected a 1280×800 landscape window allowing for system bars');
+  }
+  function element(name) {
+    const box = visible.find(node => node.labels.includes(name));
+    assert(box?.enabled, `Missing or disabled ${name}`);
+    assert(box.left >= window.left && box.right <= window.right && box.top >= window.top && box.bottom <= window.bottom &&
+      box.right - box.left >= 48 && box.bottom - box.top >= 48, `${name} clipped or too small`);
+    return box;
+  }
+  const keys = element('Piano keyboard');
+  const tiles = element('Falling notes');
+  assert(Math.abs(tiles.bottom - keys.top) <= 1 && Math.abs(tiles.left - keys.left) <= 1 &&
+    Math.abs(tiles.right - keys.right) <= 1, 'Falling notes must meet and align with the keyboard');
+  const names = layout === 'tablet-practice' ? practiceControls : velocityControls;
+  let previous;
+  for (const name of names) {
+    const control = element(name);
+    assert(control.clickable, `${name} is not actionable`);
+    assert(!previous || previous.right <= control.left, `${name} overlaps or precedes the prior control`);
+    const separate = layout === 'tablet-practice' ? control.bottom <= tiles.top :
+      layout === 'tablet-lab' ? control.left >= keys.right : control.top >= keys.bottom;
+    assert(separate, `${name} encroaches on the playing area`);
+    previous = control;
+  }
+  return `${layout} keyboard ${keys.right - keys.left}×${keys.bottom - keys.top}`;
+}
+
+async function checkVelocity(layout) {
+  await wait('Velocity');
+  await wait('100');
+  const evidence = checkStageBounds(screen, layout);
+  await press('Increase Velocity');
+  await wait('101');
+  await press('Decrease Velocity');
+  await wait('100');
+  return `${evidence}, Velocity 100 → 101 → 100`;
+}
+
 async function simulator(requested) {
   await press('Progress');
   const before = await progress();
@@ -235,6 +287,7 @@ async function simulator(requested) {
   const capture = name => shot(`C-${source === fake ? 'fake-' : ''}${name}`);
   await press('Start validation', -1);
   await gate(0);
+  const phone = hostedDeploy ? `; ${await checkVelocity('phone-lab')}` : '';
   capture('first-target');
   await press('Send wrong note', 1);
   await gate(0);
@@ -253,7 +306,7 @@ async function simulator(requested) {
   await press('Close developer tools');
   await press('Progress');
   assert.deepEqual(await progress(), before, 'Developer simulation changed learner progress');
-  return { source, actual: `${source}; D4 on/off confirmed at 0/4, C4 → D4 → E4 → G4 → 4/4 complete, Progress unchanged` };
+  return { source, actual: `${source}; D4 on/off confirmed at 0/4, C4 → D4 → E4 → G4 → 4/4 complete, Progress unchanged${phone}` };
 }
 
 async function openPlayer() {
@@ -365,18 +418,22 @@ async function verifyProgress() {
   return { ...total, score };
 }
 
+async function configureTiles(capture) {
+  await press('Practice controls');
+  await wait('View');
+  await press('Falling notes');
+  await press('All notes');
+  if (capture) shot('E-controls');
+  await press('Apply controls', 1);
+}
+
 async function practice(before) {
   await press(/\. Input settings$/);
   await press('Touch');
   await wait(/^Play the on-screen keys\./);
   await press('Back');
   await wait('Touch. Input settings');
-  await press('Practice controls');
-  await wait('View');
-  await press('Falling notes');
-  await press('All notes');
-  shot('E-controls');
-  await press('Apply controls', 1);
+  await configureTiles(true);
   await press('Play');
   await stage('C4');
   await press('Pause');
@@ -428,6 +485,94 @@ async function persistence() {
   return `Warm resume and cold reopen without setup, ${title} Finished; ${saved.text}; ${saved.score}`;
 }
 
+async function tabletScreens() {
+  await launch(false);
+  await wait(node => node.left === 0 && node.top === 0 && node.right === 1280 && node.bottom === 800);
+  assert(find('Home').bottom <= find('Settings').top, 'Expected the tablet navigation rail');
+  shot('T-home');
+  const row = await search();
+  shot('T-library');
+  tap(row);
+  await openPlayer();
+  await configureTiles(false);
+  await stage('C4');
+  const player = checkStageBounds(screen, 'tablet-practice');
+  shot('T-practice');
+  const screenshot = lastShot;
+  // Inspect the idle player, but exercise actual touch input only in the ungraded lab.
+  await press('Back');
+  await wait('Piece details', { direction: -1 });
+  await press('Back');
+  await press('Settings');
+  await press('Developer tools');
+  await press(fake);
+  await press('Connect simulator');
+  await press('Start validation');
+  await gate(0);
+  await wait(fake);
+  const lab = await checkVelocity('tablet-lab');
+  shot('T-midi-lab');
+  const point = touchPoint(await stage('C4'), 'C4');
+  input('swipe', ...point, ...point, 200);
+  await gate(1);
+  await press('Disconnect simulator');
+  await wait('Disconnected');
+  await press('Close developer tools');
+  await press('Progress');
+  assert.deepEqual(await verifyProgress(), saved, 'Tablet inspection changed learner Progress');
+  return { screenshot, actual: `1280×800 dp; ${player}; ${lab}; C4 touch advanced to D4, Progress unchanged` };
+}
+
+function wm(key, ...args) {
+  assert(hostedDeploy && !usb, 'Display overrides require a GitHub-hosted emulator deployment');
+  verify();
+  return shell('wm', key, ...args);
+}
+
+function displaySetting(key) {
+  const output = wm(key);
+  const physical = new RegExp(`^Physical ${key}: (\\S+)`, 'm').exec(output)?.[1];
+  assert(physical, `Cannot read Android display ${key}`);
+  return { physical, override: new RegExp(`^Override ${key}: (\\S+)`, 'm').exec(output)?.[1] };
+}
+
+async function tabletLandscape() {
+  const changes = [];
+  const errors = [];
+  let result;
+  lastShot = undefined;
+  try {
+    for (const [key, value] of [['density', '160'], ['size', '1280x800']]) {
+      const { physical, override } = displaySetting(key);
+      if ((override ?? physical) === value) continue;
+      assert(!override, `Refusing to replace an existing ${key} override`);
+      changes.push([key, value]);
+      wm(key, value);
+      assert.equal(displaySetting(key).override, value, `Android did not apply ${key}`);
+    }
+    result = await tabletScreens();
+  } catch (error) {
+    errors.push(error.message);
+    failureShot('T');
+  } finally {
+    for (const [key, value] of changes.reverse()) {
+      try {
+        const { override } = displaySetting(key);
+        if (!override) continue;
+        assert.equal(override, value, `Refusing to reset another ${key} override`);
+        wm(key, 'reset');
+        assert(!displaySetting(key).override, `Could not reset ${key}`);
+      } catch (error) {
+        errors.push(error.message);
+      }
+    }
+  }
+  report('Tablet landscape', 'KeyFlow_Test · 1280×800 at 160 dpi · saved MIDI validation piece',
+    'Login-free Home, Library, separate practice controls, aligned tiles and keys, working lab Velocity and C4',
+    errors.length ? 'FAIL' : 'PASS', result?.actual ?? 'Tablet check stopped', result?.screenshot ?? lastShot,
+    errors.join('; ') || undefined);
+}
+
 function diagnostics() {
   try {
     verify();
@@ -445,7 +590,6 @@ async function main() {
   let reason;
   let problem;
   const args = process.argv.slice(2);
-  const deploy = args.length === 1 && args[0] === '--deploy';
   try {
     if (args.length && !deploy && !usb) throw new Error('Usage: node tools/android/flows.mjs [--deploy | --usb [--resume-ef]]');
     // A prerequisite SKIP is a clean exit, not permission to use an old app on an existing AVD.
@@ -537,7 +681,8 @@ async function main() {
   const frames = ready && !paused && diagnostics();
   report('HWUI frame diagnostics', app, 'Android gfxinfo counters (not a performance gate)',
     frames ? 'PASS' : paused ? 'NOT RUN' : 'SKIP', frames || paused?.message || reason || 'No frame counters available');
-  await run('F', persistence, !played && 'Saved Touch session required');
+  const persisted = await run('F', persistence, !played && 'Saved Touch session required');
+  if (hostedDeploy && ready && lab && imported && opened && played && persisted) await tabletLandscape();
 }
 
 if (import.meta.main) await main();

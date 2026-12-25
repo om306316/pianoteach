@@ -70,17 +70,25 @@ class KeyflowAudioModule : Module() {
     AsyncFunction("devices") { promise: Promise ->
       submit(promise, "E_MIDI") { promise.resolve(midi.devices()) }
     }
+    AsyncFunction("pairedBluetoothDevices") { promise: Promise ->
+      submit(promise, "E_MIDI") {
+        requireForeground()
+        promise.resolve(midi.pairedBluetoothDevices())
+      }
+    }
     AsyncFunction("status") { promise: Promise ->
       submit(promise, "E_AUDIO") { promise.resolve(status()) }
     }
     AsyncFunction("connect") { id: String, port: Int, promise: Promise ->
       submit(promise, "E_MIDI") {
         requireForeground()
-        midi.connect(id, port) { failure ->
-          val reason = failure ?: if (foreground) null else "MIDI session ended."
-          if (reason == null) promise.resolve() else promise.reject("E_MIDI_OPEN", reason, null)
-          publish(reason)
-        }
+        midi.connect(id, port, connectionResult(promise))
+      }
+    }
+    AsyncFunction("connectBluetooth") { id: String, promise: Promise ->
+      submit(promise, "E_MIDI") {
+        requireForeground()
+        midi.connectBluetooth(id, connectionResult(promise))
       }
     }
     AsyncFunction("disconnect") { promise: Promise ->
@@ -121,6 +129,12 @@ class KeyflowAudioModule : Module() {
     check(foreground && !destroyed) { "Return to KeyFlow before starting audio." }
   }
 
+  private fun connectionResult(promise: Promise): (String?) -> Unit = { failure ->
+    val reason = failure ?: if (foreground && !destroyed) null else "MIDI session ended."
+    if (reason == null) promise.resolve() else promise.reject("E_MIDI_OPEN", reason, null)
+    publish(reason)
+  }
+
   private fun readInput(): List<Map<String, Any>> {
     if (!foreground) return emptyList()
     val notes = midiEvents.drain()
@@ -153,6 +167,7 @@ class KeyflowAudioModule : Module() {
 
   private fun status() = buildMap<String, Any> {
     put("microphone", microphone.active)
+    microphone.signal()?.let { put("microphoneSignal", it) }
     midi.addStatus(this)
     lastError?.let { put("error", it) }
   }

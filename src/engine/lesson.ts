@@ -8,7 +8,7 @@ import { clockEpsilonMs, compile, upperBound } from './timeline';
 interface Key {
   pitch: number;
   channel: number;
-  midi: boolean;
+  source: InputEvent['source'];
   down: boolean;
   wrong: boolean;
   time: number;
@@ -24,6 +24,11 @@ interface Proof {
 
 type Status = 'IDLE' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 
+// Allow a native drain across two practice pulses. Microphone releases are
+// backdated by half a 64 ms analysis window plus four 12 ms dropout hops.
+const pulseMs = 32;
+const releaseLookbackMs = { touch: 0, midi: 2 * pulseMs, microphone: 32 + 4 * 12 + pulseMs };
+
 export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
   const score = compile(song, options);
   const { events, map, windows, startIndex, startMs, endMs, startBeat, endBeat } = score;
@@ -37,12 +42,15 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
   const chordWindow = options.chordWindowMs ?? 200;
   const countIn = options.countInBeats ?? 2;
   const entry = startIndex === 0 ? startBeat : events[startIndex]?.startBeat ?? endBeat;
+  const entryMs = map.millisecondsAt(entry);
+  const leadInMs = wait || demo ? 0 : Math.min(0, (windows[startIndex]?.at ?? entryMs) - entryMs + latency);
   const entryTempo = map.bpmAt(entry);
   const countMs = countIn * 60_000 / entryTempo;
   if (countIn < 0 || chordWindow < 0 || !Number.isFinite(latency + chordWindow + countMs)) {
     throw new RangeError('Check count-in, latency and chord window.');
   }
-  const lastDeadline = windows[windows.length - 1].late + latency;
+  const last = windows[windows.length - 1];
+  const lastDeadline = last.late + Math.max(latency, startMs - last.at);
   const normalEnd = demo ? endMs : Math.max(endMs, lastDeadline);
   const previous = demo ? undefined : options.previous;
   const priorElapsed = previous?.elapsedMs ?? 0;
@@ -66,9 +74,24 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
   let acceptFrom = 0;
   let countUntil = 0;
   let origin = 0; // Native timestamp at mapped beat zero, re-anchored only at transport changes.
+  let playableFromMs = entryMs - countMs;
   let passEnd = normalEnd;
   let iteration = 1;
   let revision = 0;
+
+  function offset(i: number) {
+    // Negative calibration can use the count-in, but not time before Play.
+    return wait ? latency : Math.max(latency, playableFromMs - windows[i].at);
+  }
+
+  function deadline(i: number) {
+    return windows[i].late + offset(i);
+  }
+
+  function resetPass(firstPlayableMs: number) {
+    playableFromMs = firstPlayableMs;
+    passEnd = demo ? endMs : Math.max(endMs, deadline(windows.length - 1));
+  }
 
   function snapshot(): LessonSnapshot {
     const current = events[index] ?? null;
@@ -140,7 +163,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     index = 0;
     acceptFrom = when;
     origin = when - startMs;
-    passEnd = normalEnd;
+    resetPass(startMs);
     cue = undefined;
     for (const key of keys.values()) {
       key.strike = undefined;
@@ -213,13 +236,18 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     }
   }
 
-  function verifyHolds() {
+  function verifyHolds(input?: InputEvent) {
     for (const [s, group] of proofs) {
-      if (clock + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
+      const key = keys.get(s.key);
+      if (!key || (input && input.source !== key.source)) continue;
+      // An ordered source edge proves the stream has reached its timestamp.
+      // A render sample alone may be ahead of releases still in flight.
+      const through = input?.timestampMs ?? clock - releaseLookbackMs[key.source];
+      if (through + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
     }
   }
 
-  function closeAttack(event: LessonEvent, complete: boolean) {
+  function closeAttack(event: LessonEvent, complete: boolean, input?: InputEvent) {
     const requiresProof = strict && matched.size > 0;
     if (requiresProof) {
       const proof: Proof = { index, remaining: matched.size, failed: !complete, earned: [] };
@@ -243,47 +271,51 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
         if (!requiresProof) cue = 'CORRECT';
       }
     }
-    if (requiresProof) verifyHolds();
+    if (requiresProof) verifyHolds(input);
   }
 
-  function expirePartial() {
+  function expirePartial(now = clock) {
     const event = events[index];
     if (!event || !matched.size || matched.size === event.notes.length) return;
     let first = Infinity;
     for (const hit of matched.values()) first = Math.min(first, hit.time);
     const expires = first + chordWindow;
-    if (clock <= expires + clockEpsilonMs || (!wait && expires >= origin + windows[index].late + latency)) return;
+    if (now <= expires + clockEpsilonMs || (!wait && expires >= origin + deadline(index))) return;
     feedback.timeout(event, event.notes.find(n => !matched.has(n.midiNote))!);
     retry();
   }
 
-  function advanceTimed() {
+  function advanceTimed(input?: InputEvent) {
     if (demo) {
       index = Math.max(index, upperBound(windows, clock + clockEpsilonMs, w => origin + w.at));
       return;
     }
-    while (index < events.length && clock > origin + windows[index].late + latency + clockEpsilonMs) {
+    while (index < events.length && clock > origin + deadline(index) + clockEpsilonMs) {
       const event = events[index];
       missed.clear();
       for (const n of event.notes) {
         if (!matched.has(n.midiNote)) {
-          feedback.miss(n);
+          feedback.miss(n, event);
           missed.set(n.midiNote, n);
         }
       }
-      closeAttack(event, false);
+      closeAttack(event, false, input);
     }
   }
 
-  function advance(now: number) {
+  function advance(now: number, input?: InputEvent) {
     if (status !== 'ACTIVE' || !Number.isFinite(now) || now < clock) return;
     if (now > clock) cue = undefined;
     clock = now;
-    if (clock < countUntil) return;
-    verifyHolds();
-    expirePartial();
+    if (clock + clockEpsilonMs < countUntil + leadInMs) return;
+    verifyHolds(input);
+    expirePartial(input?.timestampMs);
     if (wait) return;
-    advanceTimed();
+    advanceTimed(input);
+    finishPass(input);
+  }
+
+  function finishPass(input?: InputEvent) {
     const end = origin + passEnd;
     if (index < events.length || proofs.size || clock + clockEpsilonMs < end) return;
     if (!loop) {
@@ -295,7 +327,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     if (!demo && skipped && normalEnd === lastDeadline && clock <= end + skipped * period + clockEpsilonMs) skipped--;
     if (!demo && skipped) feedback.missedPasses(events, skipped);
     repeat(end + skipped * period, skipped + 1);
-    advanceTimed();
+    advanceTimed(input);
   }
 
   function lift(id: string, key: Key, when: number) {
@@ -316,18 +348,18 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
   }
 
   function attack(id: string, key: Key, input: PianoNoteEvent) {
-    if (key.time < countUntil) return;
-    if (key.midi) feedback.velocity(input.velocity);
+    if (key.time + clockEpsilonMs < countUntil + leadInMs) return;
+    if (key.source === 'midi') feedback.velocity(input.velocity);
     const event = events[index];
     const window = windows[index];
-    const early = event && key.time + clockEpsilonMs < origin + (wait ? window.at : window.early + latency);
+    const early = event && key.time + clockEpsilonMs < origin + (wait ? window.at : window.early + offset(index));
     const late = missed.get(key.pitch);
     if (late && (early || !event)) {
       // The missed target is already charged. Preserve the timing evidence
       // without reopening it or also charging an extra key for the same miss.
       const previous = windows[index - 1];
-      if (key.time > origin + previous.late + latency) {
-        feedback.late(late, key.pitch, key.time - (origin + previous.at) - latency);
+      if (key.time > origin + deadline(index - 1)) {
+        feedback.late(late, key.pitch, key.time - (origin + previous.at) - offset(index - 1));
         missed.delete(key.pitch);
         key.wrong = true;
         cue = 'WRONG_INPUT';
@@ -339,7 +371,11 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       return;
     }
     if (input.source === 'microphone' && event.notes.length > 1) return;
-    const deviation = key.time - (origin + window.at) - latency;
+    // A backdated member cannot complete a newer partial outside its window.
+    for (const hit of matched.values()) {
+      if (hit.time > key.time + chordWindow + clockEpsilonMs) return;
+    }
+    const deviation = key.time - (origin + window.at) - offset(index);
     const remaining = event.notes.filter(n => !matched.has(n.midiNote));
     const distance = (n: SongNote) => Math.abs(n.midiNote - key.pitch);
     const nearest = (notes: SongNote[]) => notes.reduce((a, b) => distance(a) <= distance(b) ? a : b);
@@ -364,7 +400,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
     };
     key.strike = strike;
     matched.set(target.midiNote, strike);
-    if (matched.size === event.notes.length) closeAttack(event, true);
+    if (matched.size === event.notes.length) closeAttack(event, true, input);
   }
 
   function input(e: InputEvent) {
@@ -377,14 +413,14 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
         !Number.isInteger(e.velocity) || e.velocity < 0 || e.velocity > 127)) return snapshot();
     if (seen.size === 1024) seen.delete(seen.values().next().value!);
     seen.add(e.id);
-    advance(e.timestampMs);
+    advance(Math.max(clock, e.timestampMs), e);
     if (status !== 'ACTIVE' || e.timestampMs < acceptFrom) return snapshot();
     if (e.eventType === 'pedal') {
       if (e.down) pedals.add(channel);
       else {
         pedals.delete(channel);
         for (const [id, key] of keys) {
-          if (key.midi && key.channel === channel && !key.down && e.timestampMs >= key.time) {
+          if (key.source === 'midi' && key.channel === channel && !key.down && e.timestampMs >= key.time) {
             lift(id, key, e.timestampMs);
           }
         }
@@ -395,7 +431,7 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       if (e.eventType === 'note_off' || !e.velocity) {
         if (old?.down && e.timestampMs >= old.time) {
           old.down = false;
-          if (!old.midi || !pedals.has(channel)) lift(id, old, e.timestampMs);
+          if (old.source !== 'midi' || !pedals.has(channel)) lift(id, old, e.timestampMs);
         }
       } else if (!old?.down && (!old || e.timestampMs >= old.time)) {
         if (wait && old?.strike && proofs.has(old.strike)) {
@@ -408,13 +444,14 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
         }
         if (old) lift(id, old, e.timestampMs);
         const key: Key = {
-          pitch: e.midiNote, channel, midi: e.source === 'midi', down: true,
+          pitch: e.midiNote, channel, source: e.source, down: true,
           wrong: false, time: e.timestampMs,
         };
         keys.set(id, key);
         attack(id, key, e);
       }
     }
+    if (!wait && index === events.length) finishPass(e);
     return snapshot();
   }
 
@@ -430,9 +467,9 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
       index = startIndex;
       iteration = 1;
       revision++;
-      passEnd = normalEnd;
+      resetPass(entryMs - countMs);
       countUntil = now + countMs;
-      origin = countUntil - map.millisecondsAt(entry);
+      origin = countUntil - entryMs;
       if (index === events.length) finish(now);
       else advance(now);
       return snapshot();
@@ -447,8 +484,9 @@ export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
         const interrupted = pendingGrades.values().next().value;
         if (interrupted) {
           index = interrupted.index;
+          countUntil = clock;
           origin = clock - windows[index].at;
-          passEnd = normalEnd;
+          resetPass(windows[index].at);
         }
         status = 'PAUSED';
         clearInput();

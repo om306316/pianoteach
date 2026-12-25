@@ -88,11 +88,12 @@ const beatUnits: Record<string, number> = {
 };
 
 function direction(
-  el: XmlElement, cursor: number, state: PartState, bar: WrittenBar, part: PartBar, warnings: Set<string>,
+  el: XmlElement, cursorTicks: number, state: PartState, bar: WrittenBar, part: PartBar, warnings: Set<string>,
 ) {
   const sound = el.tag === 'sound' ? el : el.get('sound');
   const directions = el.all('direction-type').flatMap(d => d.children);
-  const startBeat = cursor + number(sound?.text('offset') ?? el.text('offset') ?? '0', 'direction offset') / state.divisions;
+  const offset = number(sound?.text('offset') ?? el.text('offset') ?? '0', 'direction offset');
+  const startBeat = (cursorTicks + offset) / state.divisions;
   check(startBeat >= 0, 'A MusicXML direction starts before its measure.');
   const metronome = directions.find(d => d.tag === 'metronome');
   let tempo: number | undefined;
@@ -189,21 +190,26 @@ export function readPartBar(
   measure: XmlElement, bar: WrittenBar, state: PartState, page: number | undefined, warnings: Set<string>,
 ) {
   const part: PartBar = { notes: [], rests: [], clefs: [], pedals: [], programs: [] };
-  let cursor = 0;
+  // Keep the cursor in source divisions. Accumulating 1/3 beat six times
+  // otherwise splits a simultaneous attack at beat 2 into two practice gates.
+  let cursorTicks = 0;
   let previous: number | undefined;
   for (const el of measure.children) {
     if (el.tag === 'attributes') {
-      attributes(el, cursor, state, bar, part);
+      const divisions = state.divisions;
+      const startBeat = cursorTicks / divisions;
+      attributes(el, startBeat, state, bar, part);
+      if (state.divisions !== divisions) cursorTicks = startBeat * state.divisions;
     } else if (el.tag === 'direction' || el.tag === 'sound') {
-      direction(el, cursor, state, bar, part, warnings);
+      direction(el, cursorTicks, state, bar, part, warnings);
     } else if (el.tag === 'backup' || el.tag === 'forward') {
-      const length = number(el.text('duration'), 'cursor duration') / state.divisions;
+      const length = number(el.text('duration'), 'cursor duration');
       check(length > 0, 'MusicXML cursor duration must be positive.');
-      cursor += el.tag === 'backup' ? -length : length;
-      check(cursor >= -1e-7, 'MusicXML backup crosses a barline.');
-      cursor = Math.max(0, cursor);
+      cursorTicks += el.tag === 'backup' ? -length : length;
+      check(cursorTicks / state.divisions >= -1e-7, 'MusicXML backup crosses a barline.');
+      cursorTicks = Math.max(0, cursorTicks);
       previous = undefined;
-      bar.span = Math.max(bar.span, cursor);
+      bar.span = Math.max(bar.span, cursorTicks / state.divisions);
     } else if (el.tag === 'note') {
       if (el.get('grace')) {
         warnings.add('Grace notes are not timed practice events.');
@@ -212,9 +218,10 @@ export function readPartBar(
       const rest = el.get('rest');
       const chord = el.get('chord');
       check(!chord || (previous !== undefined && !rest), 'MusicXML chord has no preceding note.');
-      const startBeat: number = chord ? previous! : cursor;
-      const durationBeats = !el.get('duration') && rest?.attr.measure === 'yes' ? measureLength(state.meter)
-        : number(el.text('duration'), 'note duration') / state.divisions;
+      const startBeat: number = chord ? previous! : cursorTicks / state.divisions;
+      const ticks = !el.get('duration') && rest?.attr.measure === 'yes' ? measureLength(state.meter) * state.divisions
+        : number(el.text('duration'), 'note duration');
+      const durationBeats = ticks / state.divisions;
       check(durationBeats > 0 && durationBeats <= 1_000_000, 'Invalid MusicXML note duration.');
       const staff = integer(el.text('staff') ?? '1', 'staff', 1, 128);
       const voice = el.text('voice') || '1';
@@ -234,8 +241,8 @@ export function readPartBar(
         part.notes.push({ ...position, ...pitched(el, pitch, state, page), hand, sourcePage: page });
       }
       previous = rest ? undefined : startBeat;
-      if (!chord) cursor += durationBeats;
-      bar.span = Math.max(bar.span, startBeat + durationBeats);
+      if (!chord) cursorTicks += ticks;
+      bar.span = Math.max(bar.span, chord ? startBeat + durationBeats : cursorTicks / state.divisions);
     }
   }
   part.notes.sort(byBeat);

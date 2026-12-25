@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { PracticeSession, Song } from '../contracts';
+import { createLesson, makeDrill } from '../engine';
 import { activity, describeSong, latestRuns, pathState, weakPassages } from './model';
 
 function piece(id: string): Song {
@@ -67,6 +68,30 @@ test('practice days cross midnight locally, ignore empty checkpoints, and separa
   assert.equal(activity(history, new Date(2025, 2, 11)).streak, 0);
 });
 
+test('legacy empty attempts remain accessible without masking a previous saved position', () => {
+  const prior = session('a', new Date(2025, 2, 8), { completed: false, progress: 0.5 });
+  const empty = session('a', new Date(2025, 2, 9), {
+    completed: false, progress: 0, index: 0, elapsedMs: 300, selection: undefined,
+    metrics: createLesson(piece('a')).snapshot().metrics,
+  });
+  assert.equal(latestRuns([empty, prior]).get('a'), prior);
+  assert.equal(latestRuns([empty]).get('a'), empty);
+  const retry = { ...empty, metrics: { ...empty.metrics, wrong: 1 } };
+  assert.equal(latestRuns([prior, retry]).get('a'), retry);
+});
+
+test('pitch mastery aggregates local attempts without rounding up or crediting sparse or missing history', () => {
+  const first = session('a', new Date(2025, 2, 1));
+  const second = session('b', new Date(2025, 2, 2));
+  first.metrics.notes = {
+    '60': { correct: 4, attempts: 5 }, D4: { correct: 4, attempts: 4 }, E4: { correct: 8, attempts: 9 },
+  };
+  second.metrics.notes = { C4: { correct: 5, attempts: 5 } };
+  assert.deepEqual(activity([first, second], new Date(2025, 2, 3)).mastered, ['C4']);
+  second.metrics.notes = {};
+  assert.deepEqual(activity([first, second], new Date(2025, 2, 3)).mastered, []);
+});
+
 test('focus practice uses observed mistakes at the weakest measure and retires resolved suggestions', () => {
   const song = piece('study');
   const missed = session('study', new Date(2025, 0, 1));
@@ -77,6 +102,36 @@ test('focus practice uses observed mistakes at the weakest measure and retires r
   assert.equal(missed.metrics.mistakes.length, 3);
   assert.deepEqual(weakPassages([song], [missed, session('study', new Date(2025, 0, 5))]), []);
   assert.deepEqual(weakPassages([], [missed]), []);
+});
+
+test('focus drills preserve the selected bars, tracks, hand and exact melody from the practice run', () => {
+  const song = piece('duet');
+  const part = song.tracks[0];
+  const note = part.notes[0];
+  part.notes.push(
+    { ...note, id: 'bass', midiNote: 48, measure: 2, startBeat: 4 },
+    { ...note, id: 'low', midiNote: 65, measure: 2, startBeat: 4 },
+    { ...note, id: 'high', midiNote: 67, measure: 2, startBeat: 4, durationBeats: 2 },
+    { ...note, id: 'answer', midiNote: 50, measure: 2, startBeat: 5 },
+  );
+  song.tracks.push({ ...part, id: 'other', notes: [{ ...note, id: 'outside', midiNote: 72, measure: 2, startBeat: 4 }] });
+  const original = structuredClone(song);
+  for (const hand of ['right', 'melody'] as const) {
+    const selection = { hand, trackIds: ['part'], fromMeasure: 2, toMeasure: 2, mode: 'continuous' as const };
+    const lesson = createLesson(song, { ...selection, countInBeats: 0 });
+    lesson.start(0);
+    const { metrics } = lesson.tick(300);
+    const run = session(song.id, new Date(2025, 2, 8), { selection, metrics });
+    const [passage] = weakPassages([song], [run]);
+    const drill = makeDrill(song, passage.metrics);
+    assert.ok(drill);
+    assert.equal(drill.totalMeasures, 1);
+    assert.deepEqual(drill.tracks.map(t => t.id), ['part']);
+    assert.deepEqual(drill.tracks[0].notes.map(n => [n.midiNote, n.startBeat, n.durationBeats]),
+      hand === 'right' ? [[65, 0, 1], [67, 0, 2]] : [[67, 0, 1], [50, 1, 1]]);
+    assert.equal(makeDrill({ ...song, tracks: song.tracks.slice(1) }, passage.metrics), null);
+  }
+  assert.deepEqual(song, original);
 });
 
 test('song summaries honor per-note hand then track hand and identify out-of-range, unmarked notes', () => {

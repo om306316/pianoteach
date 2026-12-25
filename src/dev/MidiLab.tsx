@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Modal, ScrollView, View } from 'react-native';
+import { AppState, Modal, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audio } from '../../modules/keyflow-audio';
 import { noteName, type DeviceStatus, type InputEvent } from '../contracts';
@@ -9,7 +9,7 @@ import { validationSong } from '../engine/validation';
 import { PracticeTransport } from '../practice/transport';
 import { hardware, useDevice } from '../runtime';
 import { diagnostic } from '../runtime/errors';
-import { Caption, Choices, ErrorNotice, Stepper, ui, useAction } from '../screens/ui';
+import { Caption, Choices, ErrorNotice, Stepper, ui, useAction, useSplit } from '../screens/ui';
 import { PracticeStage } from '../visuals';
 import { chord, note, rapid, sequence, type DebugMidi, type Packet, type Source } from './packets';
 
@@ -43,7 +43,7 @@ function Field({ transport, send, connected, channel, velocity }: {
 }) {
   const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
   return (
-    <View style={{ flex: 1, minHeight: 136 }}>
+    <View style={ui.grow}>
       <Caption>{song.title} · {song.tempo} BPM · {frame.index}/4 · {frame.phase}</Caption>
       <PracticeStage song={song} events={transport.lesson.events} snapshot={frame} view="tiles" labels="all"
         onKey={connected ? (pitch, down) => send(note(pitch, down, channel, velocity)) : undefined} />
@@ -53,6 +53,8 @@ function Field({ transport, send, connected, channel, velocity }: {
 
 function Lab({ close }: { close: () => void }) {
   const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const side = useSplit() || (width >= 600 && height < 440);
   const status = useDevice(s => s.status);
   const [route, setRoute] = useState<Source>('virtual');
   const [transport, setTransport] = useState(validation);
@@ -204,19 +206,8 @@ function Lab({ close }: { close: () => void }) {
   }
   const disabled = !connected || busy;
   const exit = () => void disconnect().then(close, fail);
-  return (
-    <Modal visible onRequestClose={exit}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={[ui.row, { paddingHorizontal: 10 }]}>
-          <View style={ui.grow}>
-            <AppText variant="caption" color={colors.amber}>DEVELOPER TOOLS · NOT GRADED</AppText>
-            <AppText variant="heading" color={sourceColor}
-              accessibilityLiveRegion="polite">{sourceName(status)}</AppText>
-          </View>
-          <Button label="Close" accessibilityLabel="Close developer tools" variant="ghost" onPress={exit} />
-        </View>
-        <Field transport={transport} connected={connected} send={playKey} channel={channel} velocity={velocity} />
-        <ScrollView style={{ flex: 1.45 }} contentContainerStyle={{ gap: 12, padding: 12 }}>
+  const commands = (
+        <ScrollView testID="lab-commands" style={ui.grow} contentContainerStyle={{ gap: 12, padding: 12 }}>
           <ErrorNotice error={error} />
           {!!notice && <Caption color={colors.amber}>{notice}</Caption>}
           {connected ? (
@@ -245,7 +236,6 @@ function Lab({ close }: { close: () => void }) {
           <Stepper label="Sequence spacing" suffix=" ms" step={50} min={50} max={3000} value={gap} onChange={setGap} />
           <Stepper label={`Pitch · ${noteName(pitch)}`} min={0} max={127} value={pitch} onChange={setPitch} />
           <Stepper label="Channel" min={1} max={16} value={channel + 1} onChange={n => setChannel(n - 1)} />
-          <Stepper label="Velocity" min={1} max={127} value={velocity} onChange={setVelocity} />
           <View style={ui.wrap}>
             <Button label="Send note-on" disabled={disabled} onPress={() => playKey(note(pitch, true, channel, velocity))} />
             <Button label="Send note-off" disabled={disabled} variant="secondary" onPress={() => playKey(note(pitch, false, channel, 0))} />
@@ -262,6 +252,28 @@ function Lab({ close }: { close: () => void }) {
           }} />
           {log.map((line, i) => <AppText key={i} variant="caption" style={ui.numbers}>{line}</AppText>)}
         </ScrollView>
+  );
+  return (
+    <Modal visible onRequestClose={exit}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={[ui.row, { paddingHorizontal: 10 }]}>
+          <View style={ui.grow}>
+            <AppText variant="caption" color={colors.amber}>DEVELOPER TOOLS · NOT GRADED</AppText>
+            <AppText variant="heading" color={sourceColor}
+              accessibilityLiveRegion="polite">{sourceName(status)}</AppText>
+          </View>
+          <Button label="Close" accessibilityLabel="Close developer tools" variant="ghost" onPress={exit} />
+        </View>
+        <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column', gap: 8 }]}>
+          <Field transport={transport} connected={connected} send={playKey} channel={channel} velocity={velocity} />
+          <View style={[side ? { width: Math.min(400, Math.max(288, width * 0.34)) } : ui.grow,
+            { overflow: 'hidden', backgroundColor: colors.surface }]}>
+            <View testID="lab-velocity" style={{ paddingHorizontal: 12, paddingVertical: 4, backgroundColor: colors.raised }}>
+              <Stepper label="Velocity" min={1} max={127} value={velocity} onChange={setVelocity} />
+            </View>
+            {commands}
+          </View>
+        </View>
       </SafeAreaView>
     </Modal>
   );

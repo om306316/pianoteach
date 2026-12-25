@@ -139,7 +139,7 @@ jobs:
               >test-results/logs/launch.log || true
             exit 1
           fi
-      - name: Require emulator, both MIDI routes and screenshots for all six journeys
+      - name: Require both MIDI routes, six journeys and tablet landscape captures
         if: ${{ !cancelled() && matrix.abi == 'x86_64' && steps.android.outcome == 'success' }}
         run: node tools/testing/run.mjs --android-report
       - uses: actions/upload-artifact@v7

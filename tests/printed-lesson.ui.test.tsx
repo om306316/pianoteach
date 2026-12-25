@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react-native';
 import { getDocumentAsync } from 'expo-document-picker';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, Alert, AppState, PermissionsAndroid, Platform } from 'react-native';
+import { AccessibilityInfo, Alert, AppState, Dimensions, PermissionsAndroid, Platform } from 'react-native';
 import ImportCenter from '../app/import';
 import Practice from '../app/practice';
 import SongDetails from '../app/song';
@@ -15,7 +15,7 @@ import { createCloud, openRepository } from '../src/data';
 import { openTestRepository } from '../src/data/testing';
 import { curriculum } from '../src/engine';
 import { studio, useStudio } from '../src/runtime';
-import { page, pdf } from './music-fixtures';
+import { overfullPage, page, pdf } from './music-fixtures';
 
 // Keep the actual picker adapter, page jobs, review, router, runtime and SQL. Only replace platform I/O.
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
@@ -52,6 +52,7 @@ const ids = curriculum.map(song => song.id);
 const bridge = jest.mocked(scoreBridge!);
 const pick = jest.mocked(getDocumentAsync);
 const signals = new EventEmitter();
+const originalDimensions = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
 const origin = 'https://recognition.example.invalid';
 const marker = 'synthetic-consent-marker-not-a-credential';
 const routes = {
@@ -120,6 +121,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await cleanup();
+  Dimensions.set(originalDimensions);
   await studio.reload();
   signals.removeAllListeners();
   jest.restoreAllMocks();
@@ -225,6 +227,56 @@ test('a failed second selected page exposes no private diagnostic and saves no p
   expect(screen.getByLabelText('Host token').props.value).toBe('');
   expect(screen.queryByText('Review printed score')).toBeNull();
   expect(db.prepare("SELECT count(*) n FROM songs WHERE kind = 'local'").get()!.n).toBe(0);
+});
+
+test('repairing an overfull printed measure survives tablet resize, undo, SQLite and Wait practice', async () => {
+  Dimensions.set({ window: { width: 1280, height: 800, scale: 2, fontScale: 1 } });
+  const ui = await selectPages();
+  await press('Remove page 4');
+  choose('overfull.musicxml');
+  mockFiles.set('file:///private/export', overfullPage);
+  try {
+    await press('Pair page exports');
+  } finally {
+    mockFiles.set('file:///private/export', page.bytes);
+  }
+  expect(screen.getByText(/this measure had 5 quarter beats/)).toBeVisible();
+  await press('Fit measure to meter');
+  expect(screen.getByText(/Correct notes past the new barline first/)).toBeVisible();
+  await press('Edit note');
+  await fireEvent.changeText(screen.getByLabelText('Duration in beats'), '4');
+  await act(() => Dimensions.set({ window: { width: 800, height: 1280, scale: 2, fontScale: 1 } }));
+  expect(screen.getByLabelText('Duration in beats')).toHaveDisplayValue('4');
+  await press('Apply correction');
+  const confirm = () => fireEvent.press(screen.getByRole('switch', { name: 'I reviewed the notes and timing' }));
+  await confirm();
+  await press('Fit measure to meter');
+  expect(screen.getByRole('button', { name: 'Generate lesson' })).toBeDisabled();
+  await press('Next note');
+  expect(screen.getByText(/Starts at beat 4 /)).toBeVisible();
+  await press('Undo correction');
+  expect(screen.getByText(/Starts at beat 5 /)).toBeVisible();
+  await press('Next timing warning');
+  await press('Fit measure to meter');
+  await confirm();
+  await press('Generate lesson');
+  expect(ui.getPathname()).toBe('/song');
+  await act(() => studio.reload());
+  const song = useStudio.getState().songs.find(s => s.id === pdf.id)!;
+  expect(song.measures?.map(m => m.startBeat)).toEqual([0, 4]);
+  expect(song.tracks[0].notes.map(n => [n.startBeat, n.sourcePage])).toEqual([[0, 2], [4, 2]]);
+  const corrections = db.prepare('SELECT corrections FROM songs WHERE id = ?').get(pdf.id)!.corrections;
+  expect(JSON.parse(String(corrections))).toHaveLength(2);
+  await press('Start practice');
+  await fireEvent(screen.getByTestId('practice-stage'), 'layout', { nativeEvent: { layout: { width: 760, height: 800 } } });
+  await press('Play');
+  await act(() => { jest.advanceTimersByTime(2080); });
+  await press('Play C4');
+  await press('Release C4');
+  await act(() => { jest.advanceTimersByTime(4100); });
+  expect(screen.getByLabelText(/Measure 2\. Play Right G4/)).toBeVisible();
+  await press('Play G4');
+  expect(screen.getByText('Practice complete')).toBeVisible();
 });
 
 test('local export cancellation, corrected score, accessible Wait, checkpoint and completion work offline', async () => {

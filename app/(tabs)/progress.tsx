@@ -4,8 +4,8 @@ import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-nati
 
 import { AppText, Button, Card, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
-import { percent, timeLabel } from '@/screens/model';
-import { FocusPractice, SkillBar } from '@/screens/pieces';
+import { levels, percent, timeLabel } from '@/screens/model';
+import { FocusPractice, SkillBar, usePath } from '@/screens/pieces';
 import { Caption, Choices, Columns, Heading, Page, ui, useActivity } from '@/screens/ui';
 
 type Activity = ReturnType<typeof useActivity>;
@@ -95,6 +95,23 @@ function Evidence({ stats }: { stats: Activity }) {
   );
 }
 
+function Milestones({ stats }: { stats: Activity }) {
+  const { completed } = usePath();
+  const songs = useStudio(s => s.songs);
+  const level = useStudio(s => s.recommended?.metadata.difficulty);
+  const learned = songs.filter(song => completed.has(song.id) && !song.metadata.skills?.includes('drill'));
+  return (
+    <Card>
+      {level && <AppText variant="heading">Current lesson level · {levels[level]}</AppText>}
+      <AppText variant="label">Songs learned · {learned.length}</AppText>
+      <Caption>Lessons and pieces played in full with at least 85% accuracy. Sections and drills don’t count.</Caption>
+      <AppText variant="label">Notes mastered · {stats.mastered.length}</AppText>
+      <Caption>At least 90% correct over five or more attempts per note on this device.</Caption>
+      {!!stats.mastered.length && <AppText>{stats.mastered.join(' · ')}</AppText>}
+    </Card>
+  );
+}
+
 export default function Progress() {
   const stats = useActivity();
   const runs = useStudio(s => s.sessions.length);
@@ -102,7 +119,7 @@ export default function Progress() {
     <Page tab wide>
       <Heading title="Progress" subtitle={runs ? `${timeLabel(stats.duration)} practiced · ${stats.total.attempts} attempts · ${stats.streak}-day streak` : undefined} />
       {stats.duration || stats.total.attempts ? (
-        <Columns tab first={<><Week stats={stats} /><FocusPractice /></>} second={<Evidence stats={stats} />} />
+        <Columns tab first={<><Week stats={stats} /><Milestones stats={stats} /><FocusPractice /></>} second={<Evidence stats={stats} />} />
       ) : (
         <Card>
           <AppText variant="title">Your first notes start here</AppText>

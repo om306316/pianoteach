@@ -1,8 +1,9 @@
 /// <reference types="jest" />
-import { fireEvent, screen } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter, testRouter } from 'expo-router/testing-library';
-import { Alert, PermissionsAndroid } from 'react-native';
+import { Alert, Dimensions, PermissionsAndroid } from 'react-native';
 
 import StudentTabs from '../../app/(tabs)/_layout';
 import Home from '../../app/(tabs)/home';
@@ -23,6 +24,7 @@ import { openRepository } from '../data';
 import { createLesson, curriculum } from '../engine';
 import { checkpoint } from '../practice/session';
 import { studio, useDevice, useStudio } from '../runtime';
+import * as documents from '../runtime/documents';
 
 // Exercise the student version of Settings, without loading the debug-only native laboratory.
 jest.mock('../../app/(tabs)/settings', () => {
@@ -49,6 +51,7 @@ jest.mock('../../modules/keyflow-audio', () => ({
   audioAvailable: true,
   audio: {
     nowMs: () => 1000, status: jest.fn(), devices: jest.fn(), connect: jest.fn(), disconnect: jest.fn(),
+    pairedBluetoothDevices: jest.fn(), connectBluetooth: jest.fn(),
     onInput: jest.fn(), play: jest.fn(), stop: jest.fn(), silence: jest.fn(),
     startMicrophone: jest.fn(), stopMicrophone: jest.fn(),
   },
@@ -130,6 +133,25 @@ test('first launch persists demonstrated notes, opens the suggested phrase and r
   expect(ui.getByRole('button', { name: 'Start first lesson' })).toBeEnabled();
 });
 
+test('a first-use MIDI quick check retains its port when discovery finishes after the picker closes', async () => {
+  const device = { id: '7', name: 'Keys', transport: 'usb' as const, ports: [{ number: 1, name: 'Notes' }] };
+  const inventory = Promise.withResolvers<typeof device[]>();
+  jest.mocked(audio.devices).mockResolvedValue([device]);
+  const detach = jest.fn();
+  jest.mocked(audio.onInput).mockReturnValueOnce(detach);
+  const ui = await launch({ preferences: preferencesSchema.parse({ source: 'midi', haptics: false }) });
+  for (const label of ['Continue', 'Continue', 'Continue', 'Continue', 'Start quick check']) await press(label);
+  jest.mocked(audio.status).mockResolvedValue({ microphone: false, connected: device, port: 1 });
+  jest.mocked(audio.devices).mockReturnValueOnce(inventory.promise);
+  await press('Keys, Port 1 · Notes, connect');
+  await act(async () => inventory.resolve([device]));
+  expect(audio.disconnect).not.toHaveBeenCalled();
+  const [receive] = jest.mocked(audio.onInput).mock.calls[0];
+  await act(() => { receive(key(60, 1200)); receive(key(60, 1220, 'note_off')); receive(key(64, 1250)); });
+  expect(ui.getByText('You got it.')).toBeVisible();
+  expect(detach).not.toHaveBeenCalled();
+});
+
 test('learner tabs, the path and import buttons navigate to real routes', async () => {
   const ui = await launch();
   expect(ui.getPathname()).toBe('/home');
@@ -195,6 +217,215 @@ test('Library search filters existing songs, saves a favorite and starts the sel
   expect(ui.getByLabelText(/Measure 1\. Play Right C4\./)).toBeTruthy();
 });
 
+describe('tablet rotation and split screen', () => {
+  const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+
+  async function resize(width: number, height: number) {
+    await act(() => Dimensions.set({ window: { width, height, scale: 2, fontScale: 1 } }));
+  }
+
+  beforeEach(() => resize(1280, 800));
+  afterEach(async () => { await act(() => Dimensions.set(original)); });
+
+  test('debug USB exercise shows real practice cues without saving a grade on pause or completion', async () => {
+    const preferences = preferencesSchema.parse({ onboarded: true, source: 'midi' });
+    const connected = { id: 'keys', name: 'Piano', transport: 'usb' as const, ports: [{ number: 0, name: 'Keys' }] };
+    useDevice.setState({ status: { microphone: false, connected, port: 0 } });
+    jest.mocked(audio.status).mockResolvedValue({ microphone: false, connected, port: 0 });
+    let now = 1000;
+    jest.spyOn(audio, 'nowMs').mockImplementation(() => now);
+    jest.spyOn(console, 'info').mockImplementation(() => {});
+    const listeners = new Set<Parameters<typeof audio.onInput>[0]>();
+    jest.mocked(audio.onInput).mockImplementation(receive => {
+      listeners.add(receive);
+      return () => { listeners.delete(receive); };
+    });
+    const ui = await launch({ preferences }, '/devices');
+    await fireEvent.press(await ui.findByRole('button', { name: 'USB study: warmup' }));
+    expect(ui.getPathname()).toBe('/practice');
+    expect(ui.getByText(/USB check .*Not saved/)).toBeVisible();
+    await press('Play');
+    now += 2000;
+    const send = (pitch: number, down: boolean) => act(() => {
+      const event = key(pitch, now, down ? 'note_on' : 'note_off');
+      for (const receive of listeners) receive(event);
+    });
+    await send(62, true);
+    expect(ui.getByLabelText(/Played D4 .*try Right C4/)).toBeVisible();
+    await send(62, false);
+    await press('Pause');
+    await press('Resume');
+    for (const pitch of [60, 62, 64, 67]) {
+      now += 1000;
+      await send(pitch, true);
+      await send(pitch, false);
+    }
+    expect(ui.getByText('Practice complete')).toBeVisible();
+    expect(ui.getByText(/4 correct .*1 wrong/)).toBeVisible();
+    expect(repository.saveSession).not.toHaveBeenCalled();
+    expect(audio.startMicrophone).not.toHaveBeenCalled();
+  });
+
+  test('Library keeps the query, active filter and selected piece when changing navigation layout', async () => {
+    const song = referenceScore();
+    const copy = { ...song, id: 'midi-copy', title: 'Two bars MIDI', sourceType: 'midi' as const };
+    const ui = await launch({ songs: [song, copy] });
+    expect(ui.getByRole('tab', { name: 'Home' })).toBeSelected();
+    await tab('Library');
+    await fireEvent.changeText(ui.getByLabelText('Search'), 'two bars');
+    expect(ui.getByText(copy.title)).toBeVisible();
+    await press('Filters');
+    await press('Exercise');
+    for (const [width, height] of [[800, 1280], [420, 800]]) {
+      await resize(width, height);
+      expect(ui.getByRole('tab', { name: 'Library' })).toBeSelected();
+      expect(ui.getByLabelText('Search')).toHaveDisplayValue('two bars');
+      expect(ui.getByRole('button', { name: 'Exercise' })).toBeSelected();
+      expect(ui.getByText(/1 piece · Saved/)).toBeVisible();
+      expect(ui.queryByText(copy.title)).toBeNull();
+    }
+    await fireEvent.press(ui.getByText(song.title));
+    expect(ui.getPathname()).toBe('/song');
+    await press('Right');
+    await resize(960, 600);
+    expect(ui.getByRole('button', { name: 'Right' })).toBeSelected();
+    await press('Start practice');
+    expect(ui.getPathname()).toBe('/practice');
+    expect(ui.getSearchParams()).toMatchObject({ id: song.id, hand: 'right' });
+  });
+
+  test('active MIDI practice survives rotation and a narrow split; view controls pause without restarting', async () => {
+    const song = referenceScore();
+    const preferences = preferencesSchema.parse({ onboarded: true, source: 'midi', haptics: false });
+    const connected = { id: 'keys', name: 'Piano', transport: 'usb' as const, ports: [{ number: 1, name: 'Keys' }] };
+    useDevice.setState({ status: { microphone: false, connected, port: 1 }, devices: [connected] });
+    let now = 1000;
+    jest.spyOn(audio, 'nowMs').mockImplementation(() => now);
+    const detach = jest.fn();
+    jest.mocked(audio.onInput).mockReturnValueOnce(detach);
+    const ui = await launch({ songs: [song], preferences }, `/song?id=${song.id}`);
+    await press('Start practice');
+    expect(ui.getByText('USB MIDI connected')).toBeVisible();
+    expect(ui.getByText('Controls')).toBeVisible();
+    await press('Practice controls');
+    await press('Cancel');
+    await press('Play');
+    expect(audio.onInput).toHaveBeenCalledTimes(1);
+    const [receive] = jest.mocked(audio.onInput).mock.calls[0];
+    await act(() => {
+      now += 2000; // Two count-in beats at 60 BPM.
+      receive(key(60, now));
+      now += 50;
+      receive(key(60, now, 'note_off'));
+    });
+    expect(ui.getByLabelText(/Measure 1\..*Right D4\./)).toBeVisible();
+    await resize(800, 1280);
+    expect(ui.getByRole('button', { name: 'USB MIDI connected. Input settings' })).toBeEnabled();
+    expect(ui.getByText('Controls')).toBeVisible();
+    await resize(420, 800);
+    expect(ui.getByRole('button', { name: /MIDI connected\. Input settings/ })).toBeEnabled();
+    expect(ui.getByRole('button', { name: 'Pause' })).toBeEnabled();
+    expect(ui.getByLabelText(/Measure 1\..*Right D4\./)).toBeVisible();
+    expect(audio.onInput).toHaveBeenCalledTimes(1);
+    expect(detach).not.toHaveBeenCalled();
+    await press('Practice controls');
+    expect(detach).toHaveBeenCalledTimes(1);
+    expect(repository.saveSession).toHaveBeenCalledWith(expect.objectContaining({ songId: song.id, index: 1 }));
+    await press('Score');
+    await resize(960, 600);
+    await press('Apply controls');
+    expect(ui.getByRole('button', { name: 'Switch to Both' })).toBeEnabled();
+    await press('Resume');
+    expect(audio.onInput).toHaveBeenCalledTimes(2);
+    await act(() => {
+      now = 4000;
+      jest.mocked(audio.onInput).mock.calls[1][0](key(62, now));
+    });
+    await press('Pause');
+    expect(ui.getByLabelText(/Paused · Right E4\./)).toBeVisible();
+  });
+
+  test('Progress and Learn, Settings and Devices, and a pending import stay navigable across resizes', async () => {
+    const ui = await launch();
+    await tab('Progress');
+    await press('Choose a lesson');
+    await resize(800, 1280);
+    expect(ui.getByRole('tab', { name: 'Learn' })).toBeSelected();
+    expect(ui.getByRole('button', { name: 'Start lesson' })).toBeEnabled();
+    await tab('Settings');
+    await press('Input · Touch');
+    await resize(420, 800);
+    expect(ui.getPathname()).toBe('/devices');
+    await press('MIDI');
+    expect(ui.getByRole('button', { name: 'Refresh devices' })).toBeEnabled();
+    await press('Back');
+    expect(ui.getByRole('button', { name: 'Input · MIDI' })).toBeEnabled();
+    await tab('Home');
+    await resize(1280, 800);
+    await press('Import your music');
+    let cancel!: () => void;
+    const picker = jest.spyOn(documents, 'pickDocument').mockImplementationOnce(() => new Promise(resolve => {
+      cancel = () => resolve(null);
+    }));
+    await press('MusicXML score');
+    await resize(800, 1280);
+    expect(ui.getByRole('button', { name: 'MusicXML score' })).toBeDisabled();
+    await resize(420, 800);
+    expect(picker).toHaveBeenCalledTimes(1);
+    expect(picker).toHaveBeenCalledWith('musicxml');
+    await act(cancel);
+    expect(ui.getByRole('button', { name: 'MusicXML score' })).toBeEnabled();
+    expect(repository.saveSong).not.toHaveBeenCalled();
+    await press('Back');
+    expect(ui.getPathname()).toBe('/home');
+  });
+});
+
+test('Library separates full and section runs, while Progress counts a learned piece only once', async () => {
+  const song = { ...referenceScore(), sourceType: 'midi' as const, metadata: { recognition: 'parsed' as const } };
+  const section = { ...song, id: 'part', title: 'One hand only' };
+  const options = { mode: 'wait', countInBeats: 0 } as const;
+  const lesson = createLesson(curriculum[0], options);
+  lesson.start(0);
+  for (const [i, pitch] of [60, 62, 64, 67].entries()) lesson.input(key(pitch, i * 1000));
+  const full = checkpoint(curriculum[0], { id: 'one', options }, lesson.snapshot(), Date.now())!;
+  const recent = { ...full, id: 'two', songId: section.id, fullSong: false, updatedAt: full.updatedAt + 1 };
+  const ui = await launch({ songs: [song, section], sessions: [
+    recent, full, { ...full, id: 'earlier', updatedAt: full.updatedAt - 1 },
+  ] });
+  await tab('Library');
+  await press('Filters');
+  await press('In progress');
+  expect(ui.getByText('One hand only')).toBeVisible();
+  expect(ui.getByText('MIDI · Parsed')).toBeVisible();
+  expect(ui.queryByText(curriculum[0].title)).toBeNull();
+  await press('Finished');
+  expect(ui.getByText(curriculum[0].title)).toBeVisible();
+  expect(ui.queryByText('One hand only')).toBeNull();
+  await press('Recently played');
+  expect(ui.getByText(/2 pieces · Saved/)).toBeVisible();
+  expect(ui.queryByText(song.title)).toBeNull();
+  await tab('Progress');
+  expect(ui.getByText('Songs learned · 1')).toBeVisible();
+  expect(ui.getByText('Current lesson level · Beginner')).toBeVisible();
+  expect(ui.getByText('Notes mastered · 0')).toBeVisible();
+});
+
+test('the section preview and microphone gate reflect the selected bars, mode and overlapping holds', async () => {
+  const song = referenceScore();
+  song.tracks[0].notes[0].durationBeats = 2;
+  const preferences = preferencesSchema.parse({ onboarded: true, source: 'microphone', strictHold: true });
+  const ui = await launch({ songs: [song], preferences }, `/song?id=${song.id}`);
+  expect(ui.getByRole('button', { name: 'Start practice' })).toBeDisabled();
+  await press('Decrease Through measure');
+  expect(ui.getByText(/4 sec selected/)).toBeVisible();
+  expect(ui.getByRole('button', { name: 'Start practice' })).toBeEnabled();
+  await press('Continuous');
+  expect(ui.getByRole('button', { name: 'Start practice' })).toBeDisabled();
+  await press('Melody');
+  expect(ui.getByRole('button', { name: 'Start practice' })).toBeEnabled();
+});
+
 test('a paused lesson shows actual time, attempts and accuracy in Progress and can resume', async () => {
   const song = referenceScore();
   const options = { mode: 'wait', countInBeats: 0 } as const;
@@ -238,6 +469,65 @@ test('microphone access requires a deliberate action and denial leaves Touch ava
   expect(repository.savePreferences).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'touch' }));
 });
 
+test('a paired BLE name stays disconnected until the Android input port is confirmed', async () => {
+  jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
+  const candidate = { id: 'paired:9', name: 'Test keys' };
+  const port = { id: '44', name: 'Test keys', transport: 'bluetooth' as const, ports: [{ name: 'Keys', number: 0 }] };
+  const opened = Promise.withResolvers<void>();
+  jest.mocked(audio.pairedBluetoothDevices).mockResolvedValueOnce([candidate]);
+  jest.mocked(audio.connectBluetooth).mockReturnValueOnce(opened.promise);
+  const ui = await launch({ preferences: preferencesSchema.parse({ onboarded: true, source: 'midi' }) }, '/devices');
+  expect(audio.pairedBluetoothDevices).not.toHaveBeenCalled();
+  await press('Check paired Bluetooth devices');
+  expect(ui.getByText('No MIDI keyboard connected')).toBeVisible();
+  await press('Open paired Test keys');
+  expect(audio.connectBluetooth).toHaveBeenCalledWith(candidate.id);
+  expect(ui.getByText(/Play a key within 20 seconds/)).toBeVisible();
+  expect(ui.queryByText(/^Connected ·/)).toBeNull();
+  expect(ui.getByRole('button', { name: 'Cancel connection' })).toBeEnabled();
+  jest.mocked(audio.status).mockResolvedValue({ microphone: false, connected: port, port: 0 });
+  await act(async () => opened.resolve());
+  expect(ui.getByText('Connected · Test keys · Port 0')).toBeVisible();
+  expect(ui.queryByText(/Open paired/)).toBeNull();
+  jest.mocked(audio.status).mockResolvedValue({ microphone: false });
+  await press('Disconnect');
+  expect(ui.getByText('No MIDI keyboard connected')).toBeVisible();
+});
+
+test('microphone diagnostics distinguish silent frames, noise and received notes and stop polling on exit', async () => {
+  jest.useFakeTimers();
+  jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(true);
+  const detach = jest.fn();
+  jest.mocked(audio.onInput).mockReturnValue(detach);
+  const ui = await launch({ preferences: preferencesSchema.parse({ onboarded: true, source: 'microphone' }) }, '/devices');
+  const reading = { sampleRate: 16000, levelDb: -96, peakDb: -96, attacks: 0 };
+  jest.mocked(audio.status).mockResolvedValue({ microphone: true, microphoneSignal: { ...reading, state: 'silent' } });
+  await press('Test microphone');
+  const input = jest.mocked(audio.onInput).mock;
+  expect(input.invocationCallOrder[0]).toBeLessThan(jest.mocked(audio.startMicrophone).mock.invocationCallOrder[0]);
+  expect(ui.getByText(/No sound in the audio frames/)).toBeVisible();
+  const signal = { ...reading, state: 'signal' as const, peakDb: -26 };
+  jest.mocked(audio.status).mockResolvedValue({ microphone: true, microphoneSignal: signal });
+  await act(async () => jest.advanceTimersByTimeAsync(400));
+  expect(ui.getByText(/Sound received, no stable note/)).toBeVisible();
+  jest.mocked(audio.status).mockResolvedValue({ microphone: true, microphoneSignal: { ...signal, attacks: 1 } });
+  await act(async () => jest.advanceTimersByTimeAsync(400));
+  expect(ui.getByText(/waiting for a note event/)).toBeVisible();
+  await act(() => {
+    for (const [receive] of input.calls) receive({ ...key(60, 1000), source: 'microphone' });
+  });
+  expect(ui.getByText('Single notes detected.')).toBeVisible();
+  expect(ui.getByText(/C4 · Pressed/)).toBeVisible();
+  jest.mocked(audio.status).mockResolvedValue({ microphone: false });
+  await press('Stop listening');
+  const reads = jest.mocked(audio.status).mock.calls.length;
+  await act(async () => jest.advanceTimersByTimeAsync(1250));
+  expect(audio.status).toHaveBeenCalledTimes(reads);
+  expect(ui.queryByText(/dBFS/)).toBeNull();
+  await press('Touch');
+  expect(detach).toHaveBeenCalledTimes(2);
+});
+
 test('opening the destructive local erase confirmation does not erase any data', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await launch();
@@ -248,4 +538,33 @@ test('opening the destructive local erase confirmation does not erase any data',
     expect.objectContaining({ style: 'destructive', onPress: expect.any(Function) }),
   ]);
   expect(repository.clear).not.toHaveBeenCalled();
+});
+
+test('manual sync refreshes pages already saved before a transfer failure without claiming success', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const cloud = {
+    email: jest.fn().mockResolvedValue('learner@example.invalid'), signIn: jest.fn(), signUp: jest.fn(),
+    signOut: jest.fn(), forgetSignIn: jest.fn(), clear: jest.fn(),
+    sync: jest.fn().mockRejectedValue(new Error('Connection lost after page one. Retry Sync.')),
+  };
+  jest.spyOn(studio, 'cloud').mockReturnValue(cloud);
+  const client = new QueryClient();
+  repository.load.mockResolvedValue(library());
+  jest.mocked(openRepository).mockResolvedValue(repository);
+  await studio.boot();
+  await renderRouter({
+    ...routes, '(tabs)/settings': () => <QueryClientProvider client={client}><Settings /></QueryClientProvider>,
+  }, { initialUrl: '/settings' });
+  await press('Check cloud account');
+  await press('Sync progress');
+  expect(cloud.sync).not.toHaveBeenCalled();
+  const confirm = alert.mock.calls.at(-1)?.[2]?.[1].onPress;
+  expect(confirm).toBeDefined();
+  repository.load.mockClear();
+  await act(async () => { await confirm?.(); });
+  expect(cloud.sync).toHaveBeenCalledTimes(1);
+  expect(repository.load).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/Connection lost after page one/)).toBeVisible();
+  expect(screen.queryByText('Progress synced.')).toBeNull();
+  client.clear();
 });

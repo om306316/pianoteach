@@ -29,6 +29,7 @@ function host() {
       return { remove: () => signals.off(name, listener) };
     },
     devices: async () => [], status: async () => ({ microphone: false }),
+    pairedBluetoothDevices: async () => [], connectBluetooth: async () => {},
     connect: async () => {}, disconnect: async () => {},
     startMicrophone: async () => {}, stopMicrophone: async () => {},
     play: (pitch, _, duration) => attacks.push([pitch, duration]),
@@ -182,6 +183,22 @@ test('mic practice rejects chords and never scores touch/MIDI, echoes input or p
   assert.equal(audio.subscriptions, 0);
 });
 
+test('microphone handoff skips answered chords unless the selection loops back to them', () => {
+  const song = referenceScore();
+  const audio = host();
+  const mic = preferencesSchema.parse({ source: 'microphone' });
+  const player = new PracticeTransport(song, { startIndex: 4, countInBeats: 0 }, audio.port);
+  assert.throws(() => player.play(mic), /one note/i);
+  player.play({ ...mic, source: 'midi' });
+  for (const pitch of [60, 64, 67]) audio.note(0, pitch);
+  player.pause();
+  player.play(mic);
+  audio.note(1000, 69, true, 'microphone');
+  assert.equal(player.finished(), true);
+  const loop = new PracticeTransport(song, { startIndex: 5, loop: true }, audio.port);
+  assert.throws(() => loop.play(mic), /one note/i);
+});
+
 test('pausing an unproven final Continuous hold cannot checkpoint a finished performance', () => {
   const song = curriculum[0];
   const settings = preferencesSchema.parse({ source: 'midi', strictHold: true });
@@ -206,6 +223,170 @@ test('pausing an unproven final Continuous hold cannot checkpoint a finished per
   audio.note(22000, 67);
   audio.at(23000);
   retry.pulse();
+  assert.equal(retry.finished(), false, 'a tick cannot rule out an in-flight early release');
+  audio.note(23000, 67, false);
   assert.equal(retry.finished(), true);
   assert.equal(retry.snapshot().metrics.correct, 4);
+});
+
+test('held and early MIDI downs do not retrigger the app piano, and a hold deadline never echoes another key', () => {
+  const audio = host();
+  const settings = preferencesSchema.parse({ source: 'midi', sound: 'app' });
+  const wait = new PracticeTransport(referenceScore(), { countInBeats: 0 }, audio.port);
+  wait.play(settings);
+  audio.note(0, 60);
+  audio.note(300, 62);
+  audio.note(1000, 62);
+  assert.equal(wait.snapshot().index, 1);
+  assert.deepEqual(audio.attacks, [[60, 0], [62, 0]]);
+  audio.note(1020, 62, false);
+  audio.note(1030, 62);
+  assert.equal(wait.snapshot().index, 2);
+  assert.deepEqual(audio.attacks, [[60, 0], [62, 0], [62, 0]]);
+  wait.pause();
+
+  const hold = new PracticeTransport(referenceScore(), {
+    countInBeats: 0, strictHold: true, startIndex: 5,
+  }, audio.port);
+  hold.play(settings);
+  audio.note(1100, 69);
+  audio.note(3100, 61);
+  assert.equal(hold.finished(), true);
+  assert.deepEqual(audio.attacks.slice(3), [[69, 0]]);
+});
+
+test('pausing on the first timestamp retains real grades, not an untouched count-in', () => {
+  const song = referenceScore();
+  const settings = preferencesSchema.parse({ source: 'midi' });
+  const run = newRun('early', {}, settings);
+  run.options.countInBeats = 0;
+  const audio = host();
+  const lesson = new PracticeTransport(song, lessonOptions(run, 0), audio.port);
+  lesson.play(settings);
+  assert.equal(checkpoint(song, run, lesson.snapshot(), 1), null);
+  audio.note(0, 61);
+  audio.note(0, 60);
+  lesson.pause();
+  const saved = checkpoint(song, run, lesson.snapshot(), 2);
+  assert.ok(saved);
+  const restored = newRun('unused', { resume: '1' }, settings, saved);
+  const next = new PracticeTransport(song, lessonOptions(restored, 0), audio.port);
+  next.play(settings);
+  assert.equal(next.snapshot().current?.notes[0].midiNote, 62);
+  assert.equal(next.snapshot().metrics.accuracy, 50);
+  assert.equal(next.snapshot().elapsedMs, 0);
+  next.pause();
+});
+
+test('reopening a Continuous loop during the last rest starts the next filtered pass, not completion', () => {
+  const song = referenceScore();
+  const settings = preferencesSchema.parse({ source: 'midi' });
+  const run = newRun('loop', {
+    mode: 'continuous', fromMeasure: '2', toMeasure: '2', tracks: '["keys"]', hand: 'right',
+  }, settings);
+  run.options.countInBeats = 0;
+  run.options.loop = true;
+  const audio = host();
+  const first = new PracticeTransport(song, lessonOptions(run, 0), audio.port);
+  first.play(settings);
+  for (const pitch of [60, 64, 67]) audio.note(0, pitch);
+  audio.note(1000, 69);
+  audio.at(3200);
+  first.pause();
+  const saved = checkpoint(song, run, first.snapshot(), 1);
+  assert.ok(saved && !saved.completed && !saved.fullSong);
+  const resume = newRun('unused', { resume: '1' }, settings, saved);
+  const next = new PracticeTransport(song, lessonOptions(resume, 0), audio.port);
+  audio.at(10_000);
+  next.play(settings);
+  assert.equal(next.finished(), false);
+  assert.equal(next.snapshot().measure, 2);
+  assert.equal(next.snapshot().index, 0);
+  assert.equal(next.snapshot().metrics.correct, 4);
+  for (const pitch of [60, 64, 67]) audio.note(10_000, pitch);
+  audio.note(11_000, 69);
+  assert.equal(next.snapshot().metrics.correct, 8);
+  assert.equal(next.snapshot().elapsedMs, 4200);
+  next.pause();
+});
+
+test('Demo honors channel sustain across a tempo change, resumes remaining sound and clips to the section', () => {
+  const song = referenceScore();
+  song.tempoChanges = [{ startBeat: 1, tempo: 120 }];
+  const keys = song.tracks[0];
+  keys.notes[1].channel = 1;
+  keys.pedals = [
+    { startBeat: 0.5, channel: 0, down: true }, { startBeat: 3, channel: 0, down: false },
+    { startBeat: 3.5, channel: 0, down: true }, { startBeat: 5, channel: 0, down: false },
+  ];
+  const audio = host();
+  const demo = new PracticeTransport(song, { mode: 'demo', countInBeats: 0, toMeasure: 1 }, audio.port);
+  const settings = preferencesSchema.parse({ sound: 'app' });
+  demo.play(settings);
+  assert.deepEqual(audio.attacks, [[60, 2000]]);
+  audio.at(1000);
+  demo.pulse();
+  assert.deepEqual(audio.attacks.at(-1), [62, 500]);
+  audio.at(1250);
+  demo.pause();
+  audio.at(5250);
+  demo.play(settings);
+  assert.deepEqual(audio.attacks.slice(-2), [[60, 750], [62, 250]]);
+  audio.at(6000);
+  demo.pulse();
+  assert.deepEqual(demo.snapshot().held, [67]);
+  assert.deepEqual(audio.attacks.at(-1), [67, 500]);
+  audio.at(6500);
+  demo.pulse();
+  assert.equal(demo.finished(), true);
+});
+
+test('a stalled Demo retains a long bass behind more than 128 expired attacks without replaying the burst', () => {
+  const song = referenceScore();
+  const keys = song.tracks[0];
+  const bass = { ...keys.notes[0], startBeat: 0.25, durationBeats: 2.75, midiNote: 48 };
+  keys.notes = [bass, ...Array.from({ length: 130 }, (_, i) => ({
+    ...keys.notes[1], id: `short-${i}`, startBeat: 0.5 + i / 100, durationBeats: 0.01,
+  }))];
+  const audio = host();
+  const demo = new PracticeTransport(song, { mode: 'demo', countInBeats: 0 }, audio.port);
+  demo.play(preferencesSchema.parse({ sound: 'app' }));
+  audio.at(2000);
+  demo.pulse();
+  assert.deepEqual(audio.attacks, [[48, 1000]]);
+  assert.deepEqual(demo.snapshot().held, [48]);
+  demo.pause();
+});
+
+test('a tolerated final chord echoes the played octave rather than inventing its expected pitch', () => {
+  const song = referenceScore();
+  song.tracks[0].notes = song.tracks[0].notes.filter(n => n.startBeat === 4);
+  const audio = host();
+  const lesson = new PracticeTransport(song, {
+    countInBeats: 0, fromMeasure: 2, tolerateOctave: true,
+  }, audio.port);
+  lesson.play(preferencesSchema.parse({ source: 'midi' }));
+  audio.note(0, 60);
+  for (const pitch of [72, 64, 67]) audio.note(201, pitch);
+  assert.equal(lesson.finished(), true);
+  assert.deepEqual(audio.attacks.slice(-3), [[72, 260], [64, 260], [67, 260]]);
+});
+
+test('staggered overlapping holds require polyphony in strict Continuous but Melody remains playable', () => {
+  const song = referenceScore();
+  song.tracks[0].notes[0].durationBeats = 2;
+  const audio = host();
+  const settings = preferencesSchema.parse({ source: 'microphone' });
+  const options = { mode: 'continuous' as const, countInBeats: 0, strictHold: true, toMeasure: 1 };
+  const both = new PracticeTransport(song, options, audio.port);
+  assert.throws(() => both.play(settings), /one note/i);
+  const melody = new PracticeTransport(song, { ...options, hand: 'melody' }, audio.port);
+  melody.play(settings);
+  for (const [i, pitch] of [60, 62, 64, 67].entries()) {
+    audio.note(i * 1000, pitch, true, 'microphone');
+    audio.note((i + 1) * 1000, pitch, false, 'microphone');
+  }
+  assert.equal(melody.finished(), true);
+  assert.equal(melody.snapshot().metrics.correct, 4);
+  assert.equal(song.tracks[0].notes[0].durationBeats, 2);
 });

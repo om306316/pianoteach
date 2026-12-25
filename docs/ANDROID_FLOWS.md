@@ -83,6 +83,18 @@ hidden database edits or bundled validation entry are needed.
 | E · Touch practice | Choose Touch in Instruments and falling notes with all labels in Practice controls. Play, pause, resume and hold the four white keys at positions derived from the announced range and keyboard bounds. Check completion, elapsed time, four correct notes, 100% session accuracy and exactly four more attempts in Progress. The aggregate accuracy may differ for returning learners. |
 | F · Persistence | Navigate Home, background with Android Home and confirm focus loss. Resume within the same process, verify Progress, then cold-reopen KeyFlow. Verify no onboarding, the saved piece's `Finished` status, and unchanged aggregate time, attempts and accuracy. |
 
+**Hosted landscape gate.** The disposable GitHub-hosted AVD also verifies
+that Velocity is below the portrait lab keyboard and can be changed both
+ways. After A–F, the `--deploy` path on that guest alone switches to
+1280×800 at 160 dpi. It checks the navigation rail, the saved piece, visible
+practice controls outside the runway, the matching keyboard bounds and the
+side-by-side lab. It taps the lab keyboard and verifies that Progress did
+not change. Display overrides made by the test are reset on exit. The job
+requires `T-home.png`, `T-library.png`, `T-practice.png` and `T-midi-lab.png`
+along with the separate **Tablet landscape** pass. These are resized
+emulator views, not physical tablet or real keyboard evidence. USB and
+local emulator invocations never set display size or density.
+
 Each `KEYFLOW_RESULT ` line contains a JSON result. Android Virtual MIDI
 and Fake MIDI have separate records: fallback can exercise the parser and
 stage, but **cannot** pass Android MIDI port coverage. A fallback counts only

@@ -55,3 +55,7 @@ export const page = { page: 5, bytes: partwise(`
   <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration></note>
   <note><rest/><duration>2</duration></note>
   <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration></note>`) };
+
+export const overfullPage = partwise(`
+  <note><pitch><step>C</step><octave>4</octave></pitch><duration>10</duration></note>`, `
+  <note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration></note>`);

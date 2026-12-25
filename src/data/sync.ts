@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { metricsSchema, sessionSchema, type CloudPort } from '../contracts';
-import { ownerSchema, runKeySchema, type Owner, type SavedSession } from './backup';
+import { ownerSchema, runKeySchema, savedSessionSchema, type Owner, type SavedSession } from './backup';
 import type { LocalRepository } from './repository';
 
 const pageSize = 200;
+const invalidProgress = 'Invalid cloud progress. Check the server migration and retry.';
 const count = z.int().nonnegative();
 const rowSchema = z.strictObject({
   user_id: ownerSchema.shape.userId,
@@ -23,7 +24,7 @@ const rowSchema = z.strictObject({
 const progressFields = rowSchema.keyof().options;
 export type ProgressRow = z.infer<typeof rowSchema>;
 
-export interface CloudTransport extends Pick<CloudPort, 'email' | 'signIn' | 'signUp' | 'signOut'> {
+export interface CloudTransport extends Pick<CloudPort, 'email' | 'signIn' | 'signUp' | 'signOut' | 'forgetSignIn'> {
   authenticatedOwner(): Promise<Owner>;
   push(rows: ProgressRow[]): Promise<void>;
   page(userId: string, after: string | null, limit: number): Promise<unknown[]>;
@@ -67,7 +68,8 @@ function summary(row: ProgressRow): SavedSession {
 
 async function sync(repo: LocalRepository, remote: CloudTransport) {
   const owner = ownerSchema.parse(await remote.authenticatedOwner());
-  const local = (await repo.prepareSync(owner)).map(saved => project(owner.userId, saved));
+  const { active, retired } = await repo.prepareSync(owner);
+  const local = active.map(saved => project(owner.userId, saved));
   const pending = new Map(local.map(row => [row.run_key, row]));
   for (let i = 0; i < local.length; i += pageSize) {
     await remote.push(local.slice(i, i + pageSize));
@@ -78,7 +80,7 @@ async function sync(repo: LocalRepository, remote: CloudTransport) {
   let after: string | null = null;
   for (;;) {
     const result = rowSchema.array().max(pageSize).safeParse(await remote.page(owner.userId, after, pageSize));
-    if (!result.success) throw new Error('Invalid cloud progress. Check the server migration and retry.');
+    if (!result.success) throw new Error(invalidProgress);
     if (!result.data.length) break;
     const changes: SavedSession[] = [];
     for (const row of result.data) {
@@ -86,13 +88,18 @@ async function sync(repo: LocalRepository, remote: CloudTransport) {
         throw new Error('Cloud progress did not match this account or page. Sync stopped.');
       }
       after = row.run_key;
+      // Ignore only an exact historical pair already on this device. Never
+      // import an unknown lesson or let an archived ID authorize an upload.
+      if (retired.get(row.run_key) === row.lesson_id) continue;
       const sent = pending.get(row.run_key);
       if (sent && row.updated_at < sent.updated_at) {
         throw new Error('The server did not save the latest checkpoint. Retry Sync.');
       }
       pending.delete(row.run_key);
       if (!sent || progressFields.some(key => row[key] !== sent[key])) {
-        changes.push(summary(row));
+        const saved = savedSessionSchema.safeParse(summary(row));
+        if (!saved.success) throw new Error(invalidProgress);
+        changes.push(saved.data);
       }
     }
     if (changes.length) await repo.mergeSync(owner, changes);
@@ -113,6 +120,7 @@ export function createCloudPort(repo: LocalRepository, connect: () => Promise<Cl
     signIn: (email, password) => run(remote => remote.signIn(email, password)),
     signUp: (email, password) => run(remote => remote.signUp(email, password)),
     signOut: () => run(remote => remote.signOut()),
+    forgetSignIn: () => run(remote => remote.forgetSignIn()),
     sync: () => run(remote => sync(repo, remote)),
     clear: () => run(async remote => {
       const owner = ownerSchema.parse(await remote.authenticatedOwner());

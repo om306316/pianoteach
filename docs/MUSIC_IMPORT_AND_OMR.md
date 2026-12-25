@@ -39,6 +39,11 @@ lesson. Measure and event offsets are concatenated; gaps reset ties and repeat
 context, not reconstructed missing bars. Verify page-boundary meter, key,
 tempo, repeats and holds. A merged tie retains the attack's `sourcePage`.
 
+For MusicXML the measure cursor accumulates source divisions before conversion
+to quarter beats. This keeps six triplet subdivisions and a simultaneous
+half-note voice aligned at beat 2, without rounding a genuinely later attack
+onto the same practice gate. MIDI performance timing is not quantized.
+
 PDF and recording drafts have `metadata.recognition = 'review'`. Direct XML
 exports identifying Audiveris, homr or Andromr are also flagged for review
 but have no inferred PDF page. Ordinary exports do not include source
@@ -86,6 +91,18 @@ acknowledgment. An edited note loses its grade; an inserted one has no crop.
 Only **Generate lesson** after checking the score saves the corrected song
 and its edit history; the private staged source is then removed. Discarding
 the import leaves the student's original untouched.
+
+**Fitting an overfull measure.** Correct the offending onsets and durations
+against the print first. Individual note edits do not move the next barline.
+In the flagged measure choose **Fit measure to meter** to remove only the
+unused excess time. The correction in `src/import/review.ts` shifts all
+following bars, notes, rests, clefs, pedals, programs and tempo/key/meter
+changes together. It never scales a voice to fit or chooses new pitches.
+If a held note, rest or marking still occupies the removed interval, the
+operation fails without changing the draft. Use a desktop editor for
+ambiguous ties, marks or rests. Pickups and already padded short bars are
+not eligible. **Undo correction** reverses the last edit; the original
+and corrected lengths are recorded in the correction history.
 
 **Optional private host.** `modules/keyflow-score` stages PDF locally (up to
 32 MiB and 256 pages), renders previews and can send one selected page as
@@ -246,12 +263,38 @@ opening bars are scored. This small sample is not an overall accuracy estimate.
   exported MXL files also reproduced the historical comparison rows; these
   are not additional pages or successful worker runs.
 
+### Offline correction check on the historical exports
+
+Inspection of the unedited MusicXML confirmed errors upstream of the parser.
+Duff used eight divisions per quarter and encoded its pickup as two durations
+of two divisions each. The last attack in the third bar also had two divisions
+instead of one. Alouette used twelve divisions per quarter: the second attack
+of the upper part had twelve divisions in bar one and twelve in bar two,
+where the corresponding second part encoded six and three. Copying one
+voice onto another would be unsafe; the importer preserves those differences.
+
+In a separate in-memory check, manual note edits **followed by** explicit
+measure fitting were exercised through `finalizeScore` and a Wait lesson:
+
+| Original MXL | Manual interventions | Bar lengths before → after | Following bar start | Selected practice gates |
+| --- | --- | --- | --- | --- |
+| Duff | One duration edit and fit bar 3 (counting pickup) | 1.625 → 1.5 | 3.625 → 3.5 | 3 → 3 |
+| Alouette | Eight upper-part onset/duration edits and fit bars 1–2 | 4.5, 5.5 → 4, 4 | 10 → 8 | 16 → 11 |
+
+Both selected passages reached `COMPLETED` with simulated input. The
+corrected Alouette voices shared gates where their onsets coincided.
+All 570 Duff and 362 Alouette note IDs and pitches were preserved, and undo
+restored both complete drafts. This verifies editing and playback, **not**
+better recognition. No recognition rerun, automatic reference-based repair,
+full-page validation or new accuracy claim is implied. In particular, Duff's
+missing and wrong pitches still require separate correction.
+
 ## Reproduction
 
 From the repository root with the project Node dependencies available:
 
 ```powershell
-node --import tsx --test src\music\import.test.ts src\music\wave.test.ts
+node --import tsx --test src\music\import.test.ts src\music\wave.test.ts src\import\review.test.ts tests\source-to-lesson.test.ts
 python -m unittest discover -s tools\omr -p 'test_*.py'
 python tools\omr\make_fixtures.py
 ```

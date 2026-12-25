@@ -9,6 +9,7 @@ import expo.modules.keyflowaudio.core.Pitch
 import expo.modules.keyflowaudio.core.PitchStream
 import expo.modules.keyflowaudio.core.Synth
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
@@ -177,9 +178,15 @@ private fun pitch(): String {
         detector.accept(block, frames * 1_000_000_000 / rate)
       }
     }
+    fun signal() = detector.signal(frames * 1_000_000_000 / rate)
+    check(signal()["state"] == "waiting" && "levelDb" !in signal())
     feed(12) { 0 }
+    check(signal()["state"] == "silent" && signal()["attacks"] == 0)
+    feed(8) { (25 * sin(it.toDouble())).toInt().toShort() }
+    check(signal()["state"] == "quiet")
     feed(12) { noise.nextInt(-2500, 2500).toShort() }
     check(notes.isEmpty())
+    check(signal()["state"] == "signal" && signal()["attacks"] == 0)
     val targets = listOf(36, 60, 69, 84, 96)
     for (target in targets) {
       val step = 2 * PI * 440 * 2.0.pow((target - 69) / 12.0) / rate
@@ -189,6 +196,9 @@ private fun pitch(): String {
     check(notes.map { it.note } == targets.flatMap { listOf(it, it) }) {
       "Unexpected pitches at $rate: ${notes.map { it.note }}"
     }
+    check(signal()["attacks"] == targets.size && signal()["sampleRate"] == rate)
+    check((signal()["peakDb"] as Int) in -17..-12 && signal()["levelDb"] == -96)
+    check(detector.signal(frames * 1_000_000_000 / rate + 2_000_000_000)["state"] == "stalled")
     for ((on, off) in notes.chunked(2)) {
       check(on.on && on.confidence in 0.82..1.0 && on.channel == null)
       check(!off.on && off.durationNs == off.timeNs - on.timeNs)
@@ -204,8 +214,76 @@ private fun pitch(): String {
     }
     feed(12) { 0 }
     check(notes.map { it.on } == listOf(true, false)) { "A quiet sustain must not retrigger at $rate Hz." }
+
+    notes.clear()
+    val c4 = 2 * PI * 440 * 2.0.pow(-9.0 / 12) / rate
+    repeat(2) {
+      feed(20) { (8000 * sin(it * c4)).toInt().toShort() }
+      feed(7) { 0 }
+    }
+    feed(8) { 0 }
+    check(notes.map { it.note to it.on } == listOf(60 to true, 60 to false, 60 to true, 60 to false)) {
+      "Two C4 strikes separated by seven hops at $rate Hz: ${notes.map { it.note to it.on }}"
+    }
+    notes.clear()
+    val soft = listOf(34, 60, 60, 96)
+    for (target in soft) {
+      val radians = 2 * PI * 440 * 2.0.pow((target - 69) / 12.0) / rate
+      feed(24) { (116 * sin(it * radians)).toInt().toShort() }
+      feed(7) { 0 }
+    }
+    feed(8) { 0 }
+    check(notes.map { it.note to it.on } == soft.flatMap { listOf(it to true, it to false) }) {
+      "Quiet isolated tones and repeat at $rate Hz: ${notes.map { it.note to it.on }}"
+    }
   }
-  return "$pairs correct pitch/release pairs across ${rates.size} rates; no noise attacks or sustain retriggers"
+  return "$pairs pitch/release pairs plus 12 soft strikes across ${rates.size} rates; no noise attacks or sustain retriggers"
+}
+
+private fun tonalRoom(): String {
+  val rate = 16000
+  val notes = mutableListOf<Input.Note>()
+  val detector = PitchStream(rate) { notes += it as Input.Note }
+  val block = ShortArray(detector.hopFrames)
+  val random = Random(91)
+  var frame = 0L
+  var phase = 0.0
+  fun feed(hops: Int, note: Int? = null, gain: Int = 0) {
+    val step = note?.let { 2 * PI * 440 * 2.0.pow((it - 69) / 12.0) / rate } ?: 0.0
+    val start = frame
+    repeat(hops) {
+      for (i in block.indices) {
+        val t = frame.toDouble() / rate
+        val hz = 97 + 10 * sin(2 * PI * 0.29 * t) + 2 * sin(2 * PI * 1.1 * t)
+        phase += 2 * PI * hz / rate
+        // A wandering fundamental or its octave, occasional slow swells and short broadband bursts.
+        val carrier = if ((t / 3).toInt() % 4 == 1) sin(2 * phase) else sin(phase)
+        val swell = if (t < 60 && t % 11 < 1.5) 145 * (1 - cos(2 * PI * (t % 11) / 1.5)) else 0.0
+        val hum = 1.414 * (67 + 15 * cos(2 * PI * 0.64 * t) + swell) * carrier
+        val noise = if (t < 60 && t % 5 in 2.0..2.05) random.nextInt(-500, 501) else random.nextInt(-14, 15)
+        val age = frame - start
+        val envelope = minOf(1.0, age / 128.0, (hops * block.size - age) / 192.0)
+        val tone = gain * envelope * (sin(step * age) + 0.22 * sin(2 * step * age))
+        block[i] = (hum + noise + tone).toInt().toShort()
+        frame++
+      }
+      detector.accept(block, frame * 1_000_000_000 / rate)
+    }
+  }
+  feed(5000)
+  val peak = detector.signal(frame * 1_000_000_000 / rate)["peakDb"] as Int
+  val before = notes.size
+  val falseAttacks = notes.count { it.on }
+  val targets = listOf(43, 59, 62, 64, 67, 67, 93)
+  for ((index, note) in targets.withIndex()) {
+    feed(32, note, if (index < 2) 420 else 4200)
+    feed(16)
+  }
+  val played = notes.drop(before)
+  val result = "$falseAttacks attacks in 60 s of hum (peak $peak dBFS); overlay=${played.filter { it.on }.map { it.note }}"
+  check(peak in -41..-38 && falseAttacks == 0) { result }
+  check(played.map { it.note to it.on } == targets.flatMap { listOf(it to true, it to false) }) { result }
+  return result
 }
 
 private fun tracking(): String {
@@ -217,18 +295,24 @@ private fun tracking(): String {
     time += 12_000_000
   }
   repeat(4) { frame(60.0, 0.7) }
+  repeat(4) { frame(60.0, 0.84) }
   repeat(5) { frame(60.0, level = 44.0) }
   check(notes.isEmpty())
   repeat(3) { frame(60.1) }
-  repeat(2) { frame(null) }
+  repeat(3) { frame(null) }
   repeat(9) { frame(60.0, level = 44.0) }
   repeat(5) { frame(60.6, 0.7) }
   check(notes.size == 1)
   repeat(3) { frame(64.0) }
   check(notes.map { it.on } == listOf(true, false, true))
   check(notes[1].timeNs == notes[2].timeNs && notes[2].note == 64)
+  val gapStart = time
+  repeat(4) { frame(null) }
+  repeat(3) { frame(64.0) }
+  check(notes.map { it.on } == listOf(true, false, true, false, true))
+  check(notes[3].timeNs == gapStart && notes[4].timeNs == gapStart + 48_000_000)
   repeat(6) { frame(null) }
-  check(notes.size == 4 && !notes.last().on && notes.last().note == 64)
+  check(notes.size == 6 && !notes.last().on && notes.last().note == 64)
   return notes.joinToString { "${it.note} ${if (it.on) "on" else "off"} at ${it.timeNs / 1_000_000} ms" }
 }
 
@@ -290,12 +374,16 @@ fun main(args: Array<String>) {
   checks.run("MIDI transport lifecycle", "MIDI", "JVM MidiTransport with retained receiver callbacks",
     "Open failure, partial message, repeated disconnect, reconnect, late packets",
     "Discard pending input after failure; no stale delivery to the new connection", ::midiConnections)
+  checks.run("MIDI ports", "MIDI", "JVM MidiPorts", "USB/BLE lifecycle",
+    "Close late handles, recover from removal and confirm BLE from input, not a proxy", ::midiLifecycle)
   checks.run("Bounded input buffer", "Audio", "JVM InputBuffer", "Replace session, send 300 queued attacks, recover",
     "One wake per batch; no stale events; overflow invalidates only that session", ::buffering)
-  checks.run("Synthetic pitch and sustain", "Audio", "JVM PitchStream", "Noise and five tones at 16/44.1/48 kHz",
-    "15 matched pairs, 300-430 ms durations; quiet sustains stay active", ::pitch)
-  checks.run("Pitch hysteresis", "Audio", "JVM NoteTracker", "Low confidence, energy dips, C4 to E4, dropout",
-    "One attack per note; release before change; no stuck note", ::tracking)
+  checks.run("Synthetic pitch and sustain", "Audio", "JVM PitchStream", "Noise, five tones and repeated C4 at 16/44.1/48 kHz",
+    "15 matched pairs, 12 soft strikes; quiet sustains stay active; separate repeated C4s", ::pitch)
+  checks.run("Tonal room noise and piano", "Audio", "JVM PitchStream", "16 kHz synthetic varying hum, swells, noise and single notes",
+    "No attacks in one minute of room tone; two quiet and five deliberate strikes with matched releases", ::tonalRoom)
+  checks.run("Pitch hysteresis", "Audio", "JVM NoteTracker", "Energy dips, C4 to E4, 36 and 48 ms gaps",
+    "Preserve brief dropout; separate repeated notes after timeout; no stuck note", ::tracking)
   checks.run("Synth and independent click", "Audio", "JVM Synth", "Held, stopped, click, 128 timed requests and silence",
     "Nonzero hold, gradual release, click unaffected by note-off, final zero block", ::playback)
   wavFixtureChecks(checks)

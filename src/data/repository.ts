@@ -1,10 +1,7 @@
+import { preferencesSchema, type Library, type PracticeSession, type Preferences, type Repository, type Song } from '../contracts';
 import {
-  preferencesSchema, sessionSchema, songSchema,
-  type Library, type PracticeSession, type Preferences, type Repository, type Song,
-} from '../contracts';
-import {
-  checkBackupSize, correctionsSchema, decodeBackup, encodeBackup, ownerSchema, runKeySchema,
-  savedSessionSchema, savedSongSchema, type Backup, type Owner, type SavedSession,
+  checkBackupSize, correctionsSchema, decodeBackup, encodeBackup, ownerSchema, recordIdSchema, runKeySchema,
+  savedSessionSchema, savedSongSchema, storedSessionSchema, storedSongSchema, type Backup, type Owner, type SavedSession,
 } from './backup';
 import { initialize, serialQueue, transaction, type SqlDatabase } from './sqlite';
 
@@ -64,7 +61,7 @@ export class LocalRepository implements Repository {
   ) {}
 
   static async open(db: SqlDatabase, bundledIds: readonly string[], randomUUID: () => string) {
-    const bundled = new Set(sessionSchema.shape.songId.array().parse(bundledIds));
+    const bundled = new Set(recordIdSchema.array().parse(bundledIds));
     await initialize(db, bundled);
     return new LocalRepository(db, bundled, randomUUID);
   }
@@ -90,7 +87,7 @@ export class LocalRepository implements Repository {
           if (saved.song.id !== row.id) throw new Error('Mismatched song ID');
           return saved;
         }),
-        favorites: favorites.map(row => sessionSchema.shape.songId.parse(row.song_id)),
+        favorites: favorites.map(row => recordIdSchema.parse(row.song_id)),
         sessions: sessions.map(readSession),
       };
     } catch {
@@ -131,12 +128,13 @@ export class LocalRepository implements Repository {
   }
 
   async saveSong(song: Song, corrections?: string[]) {
-    const valid = songSchema.parse(song);
+    const valid = storedSongSchema.parse(song);
     const edits = correctionsSchema.optional().parse(corrections);
     return this.atomic(() => this.putSong(valid, Date.now(), edits));
   }
 
   async deleteSong(id: string) {
+    recordIdSchema.parse(id);
     if (this.bundled.has(id)) throw new Error('A bundled lesson cannot be deleted.');
     return this.atomic(async () => {
       await this.db.runAsync("DELETE FROM songs WHERE id = ? AND kind = 'local'", id);
@@ -147,7 +145,8 @@ export class LocalRepository implements Repository {
     await this.db.runAsync('INSERT INTO favorites(song_id) VALUES (?) ON CONFLICT DO NOTHING', id);
   }
 
-  favorite(songId: string, enabled: boolean) {
+  async favorite(songId: string, enabled: boolean) {
+    recordIdSchema.parse(songId);
     return this.atomic(async () => {
       if (enabled) await this.putFavorite(songId);
       else await this.db.runAsync('DELETE FROM favorites WHERE song_id = ?', songId);
@@ -174,7 +173,7 @@ export class LocalRepository implements Repository {
   }
 
   async saveSession(value: PracticeSession) {
-    const session = sessionSchema.parse(value);
+    const session = storedSessionSchema.parse(value);
     return this.atomic(async () => {
       const row = await this.db.getFirstAsync<Pick<SessionRow, 'song_id' | 'run_key' | 'updated_at'>>(
         'SELECT song_id, run_key, updated_at FROM sessions WHERE id = ?', session.id,
@@ -185,12 +184,16 @@ export class LocalRepository implements Repository {
     });
   }
 
-  private async wipe() {
+  private async wipe(retired: readonly string[] = []) {
     await this.db.execAsync(`DELETE FROM preferences;
       DELETE FROM favorites;
+      DELETE FROM skills;
       DELETE FROM sessions;
-      DELETE FROM songs WHERE kind = 'local';
+      DELETE FROM songs;
       DELETE FROM cloud_binding;`);
+    for (const id of new Set([...this.bundled, ...retired])) {
+      await this.db.runAsync("INSERT INTO songs(id, kind) VALUES (?, 'bundled')", id);
+    }
   }
 
   clear() {
@@ -205,8 +208,13 @@ export class LocalRepository implements Repository {
         + (SELECT total(length(CAST(metrics AS BLOB))) FROM skills)
         + (SELECT total(length(CAST(selection AS BLOB))) FROM sessions) AS bytes`);
       checkBackupSize(sizes?.bytes ?? 0);
+      const referenced = await this.db.getAllAsync<{ id: string }>(`SELECT id FROM songs
+        WHERE kind = 'bundled' AND (EXISTS (SELECT 1 FROM favorites WHERE song_id = songs.id)
+          OR EXISTS (SELECT 1 FROM sessions WHERE song_id = songs.id)) ORDER BY id`);
+      const retiredLessons = referenced.map(row => row.id).filter(id => !this.bundled.has(id));
       const data: Backup = {
         format: 'keyflow', version: 1, ...await this.snapshot(), owner: await this.owner(),
+        ...(retiredLessons.length ? { retiredLessons } : {}),
       };
       return encodeBackup(data, this.bundled);
     }, false);
@@ -217,7 +225,7 @@ export class LocalRepository implements Repository {
     return this.accountOperation(() => this.atomic(async () => {
       const paired = await this.owner();
       if (data.owner) requireSameOwner(paired, data.owner);
-      await this.wipe();
+      await this.wipe(data.retiredLessons);
       const owner = paired ?? data.owner;
       if (owner) await this.pair(owner);
       await this.putPreferences(data.preferences);
@@ -250,7 +258,13 @@ export class LocalRepository implements Repository {
       const rows = await this.db.getAllAsync<SessionRow>(`${sessionsSql}
         JOIN songs l ON l.id = s.song_id
         WHERE l.kind = 'bundled' AND s.full_song IS NOT 0 ORDER BY s.run_key`);
-      return rows.filter(row => this.bundled.has(row.song_id)).map(readSession);
+      const active: SavedSession[] = [];
+      const retired = new Map<string, string>();
+      for (const row of rows) {
+        if (this.bundled.has(row.song_id)) active.push(readSession(row));
+        else retired.set(row.run_key, row.song_id);
+      }
+      return { active, retired };
     });
   }
 

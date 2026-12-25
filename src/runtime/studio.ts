@@ -93,8 +93,7 @@ export const studio = {
     return cloud;
   },
   clear: () => transaction(async db => {
-    const sync = studio.cloud();
-    if (sync && await sync.email()) await sync.signOut();
+    await studio.cloud()?.forgetSignIn();
     await db.clear();
     await load(db);
   }),

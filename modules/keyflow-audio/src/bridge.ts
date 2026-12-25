@@ -46,6 +46,11 @@ export function createAudioPort(native: NativeAudio | null): AudioPort {
   return {
     nowMs: () => linked().nowMs(),
     async devices() { return linked().devices(); },
+    async pairedBluetoothDevices() { return linked().pairedBluetoothDevices(); },
+    async connectBluetooth(id) {
+      if (!id) throw new RangeError('Select a paired Bluetooth device.');
+      await linked().connectBluetooth(id);
+    },
     async connect(id, port) {
       if (!id || !Number.isInteger(port) || port < 0) throw new RangeError('Select a MIDI output port.');
       await linked().connect(id, port);

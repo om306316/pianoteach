@@ -188,11 +188,14 @@ const KeyFaces = memo(function KeyFaces({
         if (labels === 'octaves' && key.pitch % 12 !== 0) return null;
         const label = noteName(key.pitch);
         if (key.width < (label.length * 7 + 2) * fontScale || key.height < (key.black ? 52 : 88) * fontScale) return null;
+        const large = geometry.width >= 720 && key.width >= (label.length * 9 + 3) * fontScale &&
+          key.height >= (key.black ? 68 : 116) * fontScale;
         return (
           <Text
             key={key.pitch}
-            style={[styles.keyLabel, {
-              left: key.x, width: key.width, top: key.height - 11 - 14 * fontScale,
+            numberOfLines={1}
+            style={[styles.keyLabel, large && { fontSize: 14, lineHeight: 18 }, {
+              left: key.x, width: key.width, top: key.height - 11 - (large ? 18 : 14) * fontScale,
               color: key.black ? colors.text : colors.bg,
             }]}
           >

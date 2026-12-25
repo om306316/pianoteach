@@ -12,13 +12,17 @@ history. Import your own MIDI, MusicXML/MXL or short PCM melody WAV from
 Library. Printed PDFs need [recognition and human review](docs/MUSIC_IMPORT_AND_OMR.md);
 the app does not treat a successful conversion as evidence of accuracy.
 
-Both ARM64 APKs built locally. The [verification report](DEVELOPMENT_STATUS.md#verification-results)
-is not green: two historical scans still have pitch or timing errors, and
-this Windows ARM64 machine has no supported Android emulator or attached target.
-See the [engineering handoff](DEVELOPMENT_STATUS.md#9---integration-and-engineering-handoff)
-for the remaining release gates.
-An APK or host test is **not** confirmation of Android startup, instrument
-compatibility, room acoustics or input-to-screen latency.
+For a tablet on a music stand, use landscape, **Practice controls → 61 keys**
+and a MIDI connection for chords and sustained parts. Keep the microphone
+for one note at a time. The player stays awake while in focus and follows
+window resizing without locking orientation.
+
+The [acceptance checklist](DEVELOPMENT_STATUS.md#functional-acceptance-checklist)
+separates Android phone, tablet, emulator and host results. Laptop-to-tablet
+USB MIDI worked in peripheral mode; this is **not** a physical piano on
+an OTG adapter. Room microphone errors and two inaccurate historical scans
+remain limitations. Use MIDI for reliable grading and review recognized
+music before practicing.
 
 ## Run without a phone
 
@@ -147,12 +151,16 @@ icon without Metro. Back up any important local library first.
   a fallback to Fake MIDI does not verify Android port delivery.
 - **MIDI:** connect a USB host/OTG keyboard, select MIDI and its actual
   output port in Instruments. Verify Input test, simultaneous notes, pedal,
-  loss and reconnect before grading a piece. Bluetooth requires an existing
-  Android MIDI port; this app does not pair devices. Use
+  loss and reconnect before grading a piece. For Bluetooth, pair the keyboard
+  in Android first. Select an exposed MIDI port or tap **Check paired Bluetooth
+  devices**, allow Nearby devices on Android 12+, select the keyboard and
+  play a key within 20 seconds. A paired name alone does not confirm MIDI.
+  KeyFlow does not scan or pair devices. Use
   [wireless debugging](https://developer.android.com/tools/adb#wireless)
   if USB host mode occupies the connector.
 - **Microphone:** grant recording access only when choosing to listen.
-  Detection is monophonic and on-device. Use headphones. Touch and MIDI
+  Detection is monophonic and on-device. In Instruments, check the input level
+  and play one clear note; use MIDI for chords. Touch and MIDI
   need no microphone permission. Import uses the system document picker.
 - **Privacy:** SQLite holds student data locally. Network use for private
   page recognition and [Supabase progress sync](docs/DATABASE_SCHEMA.md)

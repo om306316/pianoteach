@@ -20,6 +20,7 @@ function boundary(row) {
   if (row.source !== 'flows' && !(external && /(?:android|emulator|flow)/i.test(`${row.source} ${row.category}`))) return;
   if (row.name === 'Native splash window') return 'android-splash';
   if (row.name === 'HWUI frame diagnostics') return 'android-frames';
+  if (row.name === 'Tablet landscape') return 'android-tablet';
   if (row.name === 'Fake MIDI route') return 'android-fake';
   if (/virtual MIDI|MIDI.*virtual/i.test(row.name)) return 'virtual-midi';
   const match = /^(?:.*?\bflow\s+)?([A-F])\b/i.exec(row.name);
@@ -47,6 +48,9 @@ function missingBoundaries(rows, run) {
     'Debug app start', 'Visible KeyFlow splash surface', 'NOT RUN', reason, 'KeyFlow_Test emulator');
   add('android-frames', 'HWUI frame diagnostics', 'Android UI', 'ADB dumpsys gfxinfo',
     'Running KeyFlow process', 'Measured frame counters', 'NOT RUN', reason, 'KeyFlow_Test emulator');
+  add('android-tablet', 'Tablet landscape', 'Android UI', 'UI Automator and screenshots',
+    '1280x800 dp on a disposable hosted guest', 'Reachable controls, aligned lanes and working Velocity buttons',
+    'NOT RUN', run.requireTablet ? reason : 'Requires the dedicated GitHub-hosted Android flow.', 'KeyFlow_Test emulator');
   add('android-fake', 'Fake MIDI route', 'Android MIDI', 'Developer tools on Android, no MIDI port',
     'Validation lesson MIDI packets', 'Native fake ingress advances the on-device lesson', 'NOT RUN', reason, 'KeyFlow_Test emulator');
   add('virtual-midi', 'Android Virtual MIDI route', 'Android MIDI', 'Send through MidiDeviceService and the Android port',
@@ -137,8 +141,16 @@ export function assemble(run, external = [], files = new Set()) {
     for (const name of ['VM acceleration', 'Guest ABI', 'android.software.midi']) requirePass('deploy', name);
     for (const [id, [title]] of Object.entries(androidFlows)) requirePass('flows', `Flow ${id}: ${title}`);
     for (const name of ['Fake MIDI route', 'Android Virtual MIDI route']) requirePass('flows', name);
+    if (run.requireTablet) {
+      requirePass('flows', 'Tablet landscape');
+      for (const name of ['home', 'library', 'practice', 'midi-lab']) {
+        if (!files.has(`test-results/screenshots/T-${name}.png`)) {
+          violations.push(`Tablet landscape: missing T-${name}.png screenshot.`);
+        }
+      }
+    }
   }
-  const artifacts = [...files].filter(path => /^test-results\/(?:screenshots\/[A-F]-[\w.-]+\.png|performance\/[\w ./-]+|coverage\/(?:lcov-report\/index\.html|coverage-summary\.json|lcov\.info))$/.test(path));
+  const artifacts = [...files].filter(path => /^test-results\/(?:screenshots\/[A-FT]-[\w.-]+\.png|performance\/[\w ./-]+|coverage\/(?:lcov-report\/index\.html|coverage-summary\.json|lcov\.info))$/.test(path));
   return {
     startedAt: run.startedAt, finishedAt: run.finishedAt, generatedAt: new Date().toISOString(),
     environment: { host, versions: Object.fromEntries(Object.entries(run.versions).map(([k, v]) => [clean(k), clean(v)])) },

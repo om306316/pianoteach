@@ -8,7 +8,7 @@ import { type Mistake, type PracticeSession, type Song, type SkillMetrics } from
 import { AppText, Button, Card, useTheme } from '@/design';
 import { curriculum, makeDrill } from '@/engine';
 import { studio, useDevice, useStudio } from '@/runtime';
-import { describeSong, levels, measureLabel, pathState, percent, sources, weakPassages } from './model';
+import { describeSong, levels, measureLabel, pathState, percent, recognition, sources, weakPassages } from './model';
 import { Caption, ErrorNotice, IconAction, Meter, ui, useAction } from './ui';
 
 const bundled = new Set(curriculum.map(song => song.id));
@@ -35,15 +35,18 @@ export function practice(id: string, params: Record<string, string> = {}) {
   router.push({ pathname: '/practice', params: { ...params, id } });
 }
 
-export function DeviceLink() {
+export function DeviceLink({ prominent = false }: { prominent?: boolean }) {
   const source = useStudio(s => s.preferences.source);
   const status = useDevice(s => s.status);
   const { colors } = useTheme();
   const Icon: LucideIcon = source === 'touch' ? Touchpad : source === 'midi' ? Piano : Mic;
+  const transport = status.connected?.transport;
+  const midi = !prominent ? 'MIDI' : transport === 'usb' ? 'USB MIDI' : transport === 'bluetooth' ? 'Bluetooth MIDI' : 'MIDI';
   const label = source === 'touch' ? 'Touch' : source === 'midi'
-    ? status.connected ? 'MIDI connected' : 'Connect MIDI'
-    : status.microphone ? 'Listening' : 'Mic off';
-  const color = source === 'midi' && !status.connected ? colors.amber : colors.teal;
+    ? status.connected ? `${midi} connected` : 'Connect MIDI'
+    : status.microphone ? 'Mic listening' : 'Mic off';
+  const ready = source === 'touch' || (source === 'midi' ? !!status.connected : status.microphone);
+  const color = ready ? colors.teal : colors.amber;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={`${label}. Input settings`} onPress={() => router.push('/devices')}
@@ -52,8 +55,8 @@ export function DeviceLink() {
           borderWidth: 1, borderColor: colors.outline, backgroundColor: pressed ? colors.raised : colors.surface },
       ]}
     >
-      <Icon size={19} color={color} />
-      <AppText variant="caption" color={color} style={{ flexShrink: 1 }}>{label}</AppText>
+      <Icon size={prominent ? 22 : 19} color={color} />
+      <AppText variant={prominent ? 'label' : 'caption'} color={color} style={{ flexShrink: 1 }}>{label}</AppText>
     </Pressable>
   );
 }
@@ -89,7 +92,8 @@ export function SongRow({ song, session, locked }: { song: Song; session?: Pract
         style={({ pressed }) => [ui.grow, ui.label, { paddingVertical: 16, opacity: pressed ? 0.7 : 1 }]}
       >
         <Caption color={colors.violetText}>
-          {sourceLabel(song)}{song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
+          {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
+          {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
         </Caption>
         <AppText variant="heading">{song.title}</AppText>
         {!!song.composer && <Caption>{song.composer}</Caption>}

@@ -121,6 +121,7 @@ export function androidRun(apkLog, deviceLog, startedAt, env = process.env) {
   return {
     host: origin + host, versions, startedAt, finishedAt: new Date().toISOString(),
     deployRequested: true, deployed: !!serial, requireAndroid: true,
+    requireTablet: env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted',
     results: [
       ...resultLines(apkLog).map(row => ({ ...row, source: 'apk', log: 'logs/apk.log' })),
       ...rows.map(row => ({ ...row, source: row.category === 'Android UI' ? 'flows' : 'deploy',
