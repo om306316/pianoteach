@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
-import { parseWindowState, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
+import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
 import { checkStageBounds, parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -194,6 +195,31 @@ test('physical automation stops on a locked, sleeping, ambiguous or non-owner pr
   }
 });
 
+const releaseJob = {
+  GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', GITHUB_REPOSITORY: 'om306316/pianoteach',
+  GITHUB_REF: 'refs/heads/om306316-keyflow-android-engineering', RUNNER_OS: 'Linux', RUNNER_TEMP: 'job-temp',
+  ANDROID_AVD_HOME: join('job-temp', 'avd'), KEYFLOW_EMULATOR_SERIAL: 'emulator-5554',
+};
+
+test('offline changes require the hosted development AVD with no other device or ADB override', () => {
+  requireReleaseContext(releaseJob);
+  for (const change of [
+    { GITHUB_REF: 'refs/heads/main' }, { GITHUB_ACTIONS: undefined }, { GITHUB_REPOSITORY: 'other/fork' },
+    { RUNNER_ENVIRONMENT: 'self-hosted' }, { RUNNER_OS: 'Windows' }, { ANDROID_AVD_HOME: 'existing' },
+    { KEYFLOW_EMULATOR_SERIAL: 'emulator-5556' }, { KEYFLOW_USB_SERIAL: 'device' }, { ANDROID_SERIAL: 'device' },
+    { ADB_SERVER_SOCKET: 'tcp:5037' }, { ANDROID_ADB_SERVER_ADDRESS: 'localhost' }, { ANDROID_ADB_SERVER_PORT: '5038' },
+  ]) assert.throws(() => requireReleaseContext({ ...releaseJob, ...change }), /disposable/);
+});
+
+test('airplane mode is not offline evidence with Wi-Fi, an ambiguous default network or a reverse mapping', () => {
+  const absent = { airplane: '1', wifi: 'Wifi is disabled', defaults: ['none'], reverse: '' };
+  assert(guestOffline(absent));
+  for (const change of [
+    { airplane: '0' }, { wifi: 'Wifi is enabled' }, { defaults: ['100'] }, { defaults: [] },
+    { defaults: ['none', '101'] }, { reverse: 'emulator-5554 tcp:8081 tcp:8081' },
+  ]) assert(!guestOffline({ ...absent, ...change }));
+});
+
 test('Android Touch practice uses the announced range and actual accessibility bounds', () => {
   const [keys, cue] = parseHierarchy(`UI hierarchy:
     <hierarchy><node package="app.keyflow.piano" content-desc="Piano keyboard" bounds="[36,560][1016,720]"/>
@@ -313,6 +339,16 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   files.add('test-results/screenshots/T-midi-lab.png');
   assert.equal(assemble(hosted, [], files).exitCode, 0);
   assert.match(assemble({ ...hosted, results: hosted.results.slice(0, -1) }, [], files).violations.join(), /Tablet landscape/);
+  const offline = androidRun(apk.stdout, evidence(...rows, ui('Tablet landscape', 'T-practice'),
+    ui('Offline release', 'R-updated'), ui('Offline PDF correction', 'P-complete')).stdout, success.startedAt, releaseJob);
+  assert.match(assemble(offline, [], files).violations.join(), /R-resume\.png.*P-corrected\.png/);
+  for (const shot of ['R-progress', 'R-saved', 'R-resume', 'R-complete', 'R-updated',
+    'P-preview', 'P-draft', 'P-corrected', 'P-wrong', 'P-advanced', 'P-complete']) {
+    files.add(`test-results/screenshots/${shot}.png`);
+  }
+  assert.equal(assemble(offline, [], files).exitCode, 0);
+  assert.match(assemble({ ...offline, results: offline.results.slice(0, -1) }, [], files).violations.join(),
+    /Offline PDF correction: missing required Android pass/);
   const fallback = read([...rows.slice(0, -1), { ...virtual, status: 'SKIP' }]);
   const imported = externalRecords('external-android.json', JSON.stringify([virtual]));
   assert.match(assemble(fallback, imported, files).violations.join(), /Android Virtual MIDI route/);

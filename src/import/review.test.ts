@@ -4,11 +4,25 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import piano from '../../tests/fixtures/expected/grand-staff.json';
 import midi from '../../tests/fixtures/expected/midi.json';
-import { page, pdf, xml } from '../../tests/music-fixtures';
+import { page1 } from '../../tests/fixtures/expected/pdf.json';
+import { page, pdf, printDraft, xml } from '../../tests/music-fixtures';
 import { key } from '../../tests/reference-score';
 import { createLesson } from '../engine';
 import { parseMusicFile, parseOmrPages } from '../music';
 import { correctNote, editHistory, editScore, finalizeScore, inverseEdit, measureEdit } from './review';
+
+test('the offline Android page export matches the printed notes and timing after the opening correction', () => {
+  const song = parseOmrPages({ id: 'clean', name: 'clean.pdf' }, [{ page: 1, bytes: printDraft }]);
+  const track = song.tracks[0];
+  const before = track.notes[0];
+  assert.equal(before.midiNote, 66);
+  const after = correctNote(song, before, { ...before, midiNote: 67, hand: 'right' });
+  const draft = editScore(song, { track: track.id, before, after });
+  const lesson = createLesson(finalizeScore(draft, song.title, song.tempo, true));
+  assert.deepEqual(lesson.events.flatMap(event => event.notes.map(n => [
+    n.measure, n.sourcePage, n.startBeat, n.durationBeats, n.midiNote,
+  ])), page1.notes.map(([bar, , beat, length, pitch]) => [bar, 1, (bar - 1) * 4 + beat, length, pitch]));
+});
 
 test('PDF corrections replace the lesson target, keep page provenance and require explicit review', () => {
   const song = parseOmrPages(pdf, [page]);

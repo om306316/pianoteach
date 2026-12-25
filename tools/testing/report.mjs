@@ -149,8 +149,18 @@ export function assemble(run, external = [], files = new Set()) {
         }
       }
     }
+    if (run.requireOffline) {
+      requirePass('flows', 'Offline release');
+      requirePass('flows', 'Offline PDF correction');
+      for (const name of ['R-progress', 'R-saved', 'R-resume', 'R-complete', 'R-updated',
+        'P-preview', 'P-draft', 'P-corrected', 'P-wrong', 'P-advanced', 'P-complete']) {
+        if (!files.has(`test-results/screenshots/${name}.png`)) {
+          violations.push(`Offline release: missing ${name}.png screenshot.`);
+        }
+      }
+    }
   }
-  const artifacts = [...files].filter(path => /^test-results\/(?:screenshots\/[A-FT]-[\w.-]+\.png|performance\/[\w ./-]+|coverage\/(?:lcov-report\/index\.html|coverage-summary\.json|lcov\.info))$/.test(path));
+  const artifacts = [...files].filter(path => /^test-results\/(?:screenshots\/[A-FPRT]-[\w.-]+\.png|performance\/[\w ./-]+|coverage\/(?:lcov-report\/index\.html|coverage-summary\.json|lcov\.info))$/.test(path));
   return {
     startedAt: run.startedAt, finishedAt: run.finishedAt, generatedAt: new Date().toISOString(),
     environment: { host, versions: Object.fromEntries(Object.entries(run.versions).map(([k, v]) => [clean(k), clean(v)])) },

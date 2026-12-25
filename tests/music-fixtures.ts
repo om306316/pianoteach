@@ -56,6 +56,19 @@ export const page = { page: 5, bytes: partwise(`
   <note><rest/><duration>2</duration></note>
   <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration></note>`) };
 
+// The first page of clean.pdf with one deliberate export error: F#4 instead of G4.
+function bar(...notes: [step: string, octave: number, beats?: number, alter?: number][]) {
+  return notes.map(([step, octave, beats = 1, alter = 0]) =>
+    `<note><pitch><step>${step}</step><alter>${alter}</alter><octave>${octave}</octave></pitch>` +
+    `<duration>${beats * 2}</duration></note>`).join('');
+}
+export const printDraft = partwise(
+  bar(['F', 4, 1, 1], ['A', 4], ['C', 5], ['B', 4]),
+  bar(['D', 5, 2], ['C', 5], ['A', 4]),
+  bar(['F', 4], ['G', 4], ['B', 4], ['D', 5]),
+  bar(['C', 5, 2], ['G', 4, 2]),
+);
+
 export const overfullPage = partwise(`
   <note><pitch><step>C</step><octave>4</octave></pitch><duration>10</duration></note>`, `
   <note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration></note>`);

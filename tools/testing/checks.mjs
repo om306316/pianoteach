@@ -5,6 +5,11 @@ import { stripVTControlCharacters } from 'node:util';
 export const prefix = 'KEYFLOW_RESULT ';
 export const statuses = ['PASS', 'FAIL', 'SKIP', 'NOT RUN', 'REQUIRES PHYSICAL HARDWARE'];
 
+export function hostedReleaseJob(env) {
+  return env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted' &&
+    env.GITHUB_REF === 'refs/heads/om306316-keyflow-android-engineering';
+}
+
 export const androidFlows = {
   A: ['Startup', 'Cold launch after debug deployment', 'Onboarding or Home; dashboard and all five tabs'],
   B: ['Library', 'Search for Validation', 'Matching MIDI row, details, 100 BPM, Wait for Me player'],

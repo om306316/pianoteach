@@ -80,7 +80,7 @@ jobs:
         run: |
           mkdir -p test-results/logs
           npm run test:apk | tee test-results/logs/apk.log
-      - name: Run Android A-F, Fake MIDI and Android Virtual MIDI
+      - name: Run Android A-F, both MIDI routes and the offline release
         if: matrix.abi == 'x86_64'
         timeout-minutes: 25
         shell: bash
@@ -104,7 +104,8 @@ jobs:
             -no-boot-anim -no-audio -gpu swiftshader -cores 2 -memory 3072 \
             >test-results/logs/avd.log 2>&1 &
           avd_pid=$!
-          npm start -- --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
+          # Track the actual Metro process, not an npm wrapper that can leave it running.
+          node node_modules/expo/bin/cli start --dev-client --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
           metro_pid=$!
           trap 'kill "$metro_pid" "$avd_pid" 2>/dev/null || true' EXIT
           metro_status=$(curl -fsS --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/status)
@@ -132,14 +133,26 @@ jobs:
           fi
           "${device[@]}" shell svc power stayon true
           "${device[@]}" shell wm dismiss-keyguard
-          if ! npm run test:android 2>&1 | tee test-results/logs/android.log; then
+          launch_diagnostics() {
             "${device[@]}" shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=|isKeyguardShowing=' \
               >test-results/logs/window.log || true
             "${device[@]}" logcat -d -t 2500 AndroidRuntime:E ReactNativeJS:E ActivityTaskManager:I '*:S' \
               >test-results/logs/launch.log || true
+          }
+          if ! npm run test:android 2>&1 | tee test-results/logs/android.log; then
+            launch_diagnostics
             exit 1
           fi
-      - name: Require both MIDI routes, six journeys and tablet landscape captures
+          if [[ "$GITHUB_REF" == refs/heads/om306316-keyflow-android-engineering ]]; then
+            kill -TERM "$metro_pid"
+            wait "$metro_pid" || [[ $? == 143 ]]
+            trap 'kill "$avd_pid" 2>/dev/null || true' EXIT
+            if ! node --import tsx tools/android/flows.mjs --offline-release 2>&1 | tee -a test-results/logs/android.log; then
+              launch_diagnostics
+              exit 1
+            fi
+          fi
+      - name: Require Android journey, landscape and offline release evidence
         if: ${{ !cancelled() && matrix.abi == 'x86_64' && steps.android.outcome == 'success' }}
         run: node tools/testing/run.mjs --android-report
       - uses: actions/upload-artifact@v7

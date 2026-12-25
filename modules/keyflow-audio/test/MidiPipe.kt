@@ -23,10 +23,12 @@ private fun json(event: Input) = event.payload().entries.joinToString(",", "{", 
   val encoded = when (value) {
     is String -> "\"$value\""
     is Number, is Boolean -> value.toString()
-    else -> error("Unsupported MIDI payload field: $key")
+    else -> error("Unsupported input payload field: $key")
   }
   "\"$key\":$encoded"
 }
+
+internal fun InputBuffer.drainJson() = drain().joinToString(",", "[", "]", transform = ::json)
 
 fun main() {
   lateinit var midi: FakeMidiTransport
@@ -40,6 +42,6 @@ fun main() {
       "connect" -> midi.connect()
       else -> sendLine(command, midi)
     }
-    println(input.drain().joinToString(",", "[", "]", transform = ::json))
+    println(input.drainJson())
   }
 }

@@ -1,9 +1,12 @@
 /// <reference types="jest" />
 import { fireEvent, render } from '@testing-library/react-native';
+import { pcmHops, replayPort } from '../../tests/midi/replay';
 import { key } from '../../tests/reference-score';
-import type { LessonEvent, LessonSnapshot, Song } from '../contracts';
+import type { InputEvent, LessonEvent, LessonSnapshot, Song } from '../contracts';
 import { DesignProvider, theme } from '../design';
 import { createLesson } from '../engine';
+import { validationSong } from '../engine/validation';
+import { PracticeTransport } from '../practice/transport';
 import { PracticeStage, ScoreView } from './index';
 
 // Jest Expo resolves the native initializer even for Reanimated's JS-only test renderer.
@@ -39,6 +42,81 @@ const snapshot: LessonSnapshot = {
   },
 };
 const common = { song, events: [current], snapshot, range: [60, 64] as const };
+
+const withJvm = process.env.KEYFLOW_JVM_READY === '1' ? test : test.skip;
+const sources = process.env.KEYFLOW_STEINWAY === '1' ? ['fixtures', 'steinway'] as const : ['fixtures'] as const;
+withJvm.each(sources)('PCM %s through Kotlin and the microphone bridge drive only the correct Wait tiles', async source => {
+  const host = replayPort('microphone');
+  const piece = validationSong();
+  const run = new PracticeTransport(piece, { mode: 'wait', countInBeats: 0 }, host.port);
+  const received: InputEvent[] = [];
+  // Keep observing the native release after the lesson detaches on its final attack.
+  const off = host.port.onInput(event => received.push(event));
+  run.play({ source: 'microphone', sound: 'silent', metronome: false });
+  const stage = () => (
+    <DesignProvider motion="low">
+      <PracticeStage song={piece} events={run.lesson.events} snapshot={run.snapshot()} view="tiles" range={[48, 72]} />
+    </DesignProvider>
+  );
+  const ui = await render(stage());
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1200, height: 600 });
+  const targets = ['C4', 'D4', 'E4', 'G4'];
+  const attacks = ['D4', 'C4', 'C4', 'D4', 'E4', 'G4'];
+  function locked(index: number) {
+    expect(run.snapshot()).toMatchObject({ index, beat: index, moving: false });
+    const runway = ui.getByTestId('tile-runway');
+    const tiles = runway.queryAll(n => n.type === 'SkRoundedRect');
+    const [strike] = runway.queryAll(n => n.type === 'SkRect' && n.props.height === 2);
+    expect(tiles).toHaveLength(targets.length - index);
+    const { x, y, width, height } = tiles[0].props;
+    expect(x + width / 2).toBeCloseTo([600, 680, 760, 920][index]);
+    expect(y + height).toBeCloseTo(strike.props.y);
+  }
+
+  let correct = 0;
+  let onset = 0;
+  const hops = pcmHops(source);
+  for (const [endMs, batch] of hops) {
+    host.at(endMs);
+    run.pulse();
+    expect(run.snapshot().index).toBe(correct);
+    if (!batch.length) continue;
+    expect(endMs).toBeGreaterThan(source === 'fixtures' ? 1680 : 480);
+    expect(batch).toHaveLength(1);
+    const edge = received.length;
+    const pitch = attacks[Math.floor(edge / 2)];
+    const down = edge % 2 === 0;
+    if (down) {
+      await ui.rerender(stage());
+      locked(correct);
+      expect(ui.getByText(`Play R ${targets[correct]}`)).toBeVisible();
+    }
+    host.send(batch);
+    await ui.rerender(stage());
+    const note = received[edge];
+    expect(note).toMatchObject({ source: 'microphone', noteName: pitch, eventType: down ? 'note_on' : 'note_off' });
+    expect(note.timestampMs).toBeLessThan(endMs);
+    if (down) {
+      onset = note.timestampMs;
+      expect(run.microphoneReading).toEqual({ pitch: batch[0].midiNote, confidence: batch[0].confidence });
+      if (pitch === targets[correct]) correct++;
+      else {
+        locked(correct);
+        expect(ui.getByText(`Played ${pitch} · try R ${targets[correct]}`)).toBeVisible();
+      }
+    } else {
+      expect(batch[0].durationMs).toBeCloseTo(note.timestampMs - onset);
+    }
+    const held = down && correct < 4 ? [batch[0].midiNote] : [];
+    expect(ui.getByTestId('piano-keys').queryAll(n => n.type === 'SkCircle')).toHaveLength(held.length);
+    expect(run.snapshot()).toMatchObject({ held, index: correct, progress: correct / 4, metrics: { correct } });
+  }
+  expect(received).toHaveLength(12);
+  expect(run.snapshot()).toMatchObject({ phase: 'COMPLETED', metrics: { correct: 4, wrong: 2, missed: 0, extras: 0 } });
+  expect(ui.queryByTestId('tile-runway')).toBeNull();
+  off();
+  expect(host.listeners()).toBe(0);
+});
 
 test('Wait aligns actual tile drawing, labels and active lights across octaves, hands and black keys', async () => {
   // 15 white keys, wide enough for sharp labels at the preset's 2x text scale.

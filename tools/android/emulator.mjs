@@ -1,9 +1,12 @@
+import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir, machine } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { hostedReleaseJob } from '../testing/checks.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const { android, slug } = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo;
@@ -261,6 +264,77 @@ function install(serial, abi) {
     report('Hosted development server permission', 'pm grant --user 0', permission,
       'Allow the dev launcher to contact Metro', `Granted on disposable ${avd} only`, 'PASS');
   }
+}
+
+export function requireReleaseContext(env) {
+  assert(hostedReleaseJob(env) && env.GITHUB_REPOSITORY === 'om306316/pianoteach' &&
+    env.RUNNER_OS === 'Linux' && env.RUNNER_TEMP &&
+    env.ANDROID_AVD_HOME === join(env.RUNNER_TEMP, 'avd') && env.KEYFLOW_EMULATOR_SERIAL === 'emulator-5554' &&
+    !env.KEYFLOW_USB_SERIAL && !env.ANDROID_SERIAL && !env.ADB_SERVER_SOCKET &&
+    !env.ANDROID_ADB_SERVER_ADDRESS && !env.ANDROID_ADB_SERVER_PORT,
+  'Offline deployment requires the disposable development-branch GitHub-hosted AVD');
+}
+
+function releaseTarget(serial) {
+  requireReleaseContext(process.env);
+  assert(process.platform === 'linux' && serial === 'emulator-5554' && findTestEmulator() === serial,
+    'Expected the explicitly selected, booted KeyFlow_Test AVD');
+  assert.equal(adb(serial, 'shell', 'getprop', 'ro.product.cpu.abi'), 'x86_64');
+  assert.equal(adb(serial, 'shell', 'am', 'get-current-user'), '0');
+}
+
+function networkState(serial) {
+  const dump = adb(serial, 'shell', 'dumpsys', 'connectivity');
+  return {
+    airplane: adb(serial, 'shell', 'settings', 'get', 'global', 'airplane_mode_on'),
+    wifi: adb(serial, 'shell', 'cmd', 'wifi', 'status').split(/\r?\n/)[0],
+    defaults: [...dump.matchAll(/^\s*Active default network:\s*(\S+)\s*$/gm)].map(match => match[1]),
+    reverse: adb(serial, 'reverse', '--list'),
+  };
+}
+
+export function guestOffline(state) {
+  return state.airplane === '1' && /^wi-?fi is disabled$/i.test(state.wifi) &&
+    state.defaults.length === 1 && state.defaults[0] === 'none' && state.reverse === '';
+}
+
+export async function verifyOffline(serial) {
+  releaseTarget(serial);
+  await assert.rejects(fetch(`${metro}/status`, { signal: AbortSignal.timeout(3000), redirect: 'error' }),
+    error => error.cause?.code === 'ECONNREFUSED', 'Metro port must refuse connections');
+  const state = networkState(serial);
+  assert(guestOffline(state), `Offline state not confirmed: ${JSON.stringify(state)}`);
+  console.log('KeyFlow_Test offline:', JSON.stringify(state), 'Metro port refused');
+}
+
+export async function installOfflineRelease(serial) {
+  releaseTarget(serial);
+  const file = apkPath('release');
+  const badging = run(buildTools().aapt, ['dump', 'badging', file]);
+  assert(badging.includes(`package: name='${applicationId}'`) && !/^application-debuggable\b/m.test(badging) &&
+    /^native-code:.*'x86_64'/m.test(badging), 'Expected the verified x86_64 KeyFlow release');
+  assert.match(adb(serial, 'shell', 'dumpsys', 'package', applicationId), /\bDEBUGGABLE\b/);
+  adb(serial, 'shell', 'am', 'force-stop', '--user', '0', applicationId);
+  adb(serial, 'reverse', '--remove', 'tcp:8081');
+  adb(serial, 'shell', 'svc', 'wifi', 'disable');
+  adb(serial, 'shell', 'svc', 'data', 'disable');
+  adb(serial, 'shell', 'cmd', 'connectivity', 'airplane-mode', 'enable');
+  await waitFor(() => {
+    const state = networkState(serial);
+    if (guestOffline(state)) return true;
+    console.log('Waiting for KeyFlow_Test offline:', JSON.stringify(state));
+    return false;
+  }, 20, 'guest airplane mode, Wi-Fi off, no default network or reverse');
+  await verifyOffline(serial);
+  const output = run(adbPath, ['-s', serial, 'install', '--user', '0', '-r', file], 180000);
+  assert.match(output, /^Success\s*$/m, 'Release must replace debug in place, without clearing saved lessons');
+  const path = /^package:(\/data\/app\/[\w/=.~+-]+\/base\.apk)$/.exec(
+    adb(serial, 'shell', 'pm', 'path', '--user', '0', applicationId))?.[1];
+  assert(path, 'Could not identify the installed KeyFlow base APK');
+  const digest = createHash('sha256').update(readFileSync(file)).digest('hex');
+  assert.equal(adb(serial, 'shell', 'sha256sum', path).split(/\s+/)[0], digest, 'Installed APK differs from release');
+  assert.doesNotMatch(adb(serial, 'shell', 'dumpsys', 'package', applicationId), /\bDEBUGGABLE\b/);
+  console.log('Installed release SHA-256:', digest);
 }
 
 async function launch(serial) {

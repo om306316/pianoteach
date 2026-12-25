@@ -38,15 +38,15 @@ export function hostClass(name, input = '') {
 }
 
 function main(action) {
-  if (action === 'midi') {
-    process.stdout.write(hostClass('MidiPipe', readFileSync(0, 'utf8')));
+  if (action === 'midi' || action === 'pcm') {
+    process.stdout.write(hostClass(action === 'midi' ? 'MidiPipe' : 'PcmPipe', readFileSync(0, 'utf8')));
     return;
   }
   if (action === 'acoustic') {
     process.stdout.write(run(['-cp', jar, 'expo.modules.keyflowaudio.test.AcousticPianoTest']));
     return;
   }
-  if (!['build', 'all'].includes(action)) throw new Error('Usage: node tools/testing/native.mjs [build|all|midi|acoustic]');
+  if (!['build', 'all'].includes(action)) throw new Error('Usage: node tools/testing/native.mjs [build|all|midi|pcm|acoustic]');
   if (!java || !kotlin) {
     console.log('KEYFLOW_RESULT ' + JSON.stringify({
       name: 'Kotlin host tests', category: 'Native host', status: 'SKIP',

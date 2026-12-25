@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join, relative, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { XMLParser } from 'fast-xml-parser';
-import { androidFlows } from '../testing/checks.mjs';
+import { androidFlows, resultLines } from '../testing/checks.mjs';
 import {
   adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator,
-  UsbPaused, verifyUsb, windowState,
+  installOfflineRelease, requireReleaseContext, UsbPaused, verifyOffline, verifyUsb, windowState,
 } from './emulator.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
@@ -24,10 +24,10 @@ const phrase = ['C4', 'D4', 'E4', 'G4'];
 const virtual = 'Android Virtual MIDI';
 const fake = 'Fake MIDI';
 
-function report(name, input, expected, status, actual, screenshot, error) {
+function report(name, input, expected, status, actual, screenshot, error, baseline) {
   console.log('KEYFLOW_RESULT ' + JSON.stringify({
     name, category: 'Android UI', method: 'ADB / UI Automator / screencap', input, expected,
-    actual, status, screenshot, error,
+    actual, status, screenshot, error, baseline,
   }));
   if (status === 'FAIL') process.exitCode = 1;
 }
@@ -206,8 +206,8 @@ async function progress() {
   return { text, attempts: text ? Number(heading.exec(text)[1]) : 0 };
 }
 
-async function stage(pitch) {
-  const cue = new RegExp(`^Measure 1\\. Play (?:Right )?${pitch}\\. Keyboard `);
+async function stage(pitch, measure = 1) {
+  const cue = new RegExp(`^Measure ${measure}\\. Play (?:Right )?${pitch}\\. Keyboard `);
   const target = label(await wait(cue), cue);
   const keys = await wait('Piano keyboard');
   const tiles = await wait('Falling notes');
@@ -321,22 +321,22 @@ async function openPlayer() {
   }
 }
 
-async function importMidi() {
+function stageDownload(fixture) {
   verify();
-  const fixture = join(root, 'tests', 'fixtures', 'midi', 'validation.mid');
-  const file = '/sdcard/Download/validation.mid';
+  const name = basename(fixture);
+  assert(name === 'validation.mid' || (!usb && ['clean.pdf', 'clean-draft.xml'].includes(name)));
+  const file = `/sdcard/Download/${name}`;
   const bytes = readFileSync(fixture);
   if (shell(`if [ -e ${file} ]; then echo exists; fi`) === 'exists') {
-    assert(adb('exec-out', 'cat', file).equals(bytes), 'Refusing to replace a different Download/validation.mid');
+    assert(adb('exec-out', 'cat', file).equals(bytes), `Refusing to replace a different Download/${name}`);
   } else {
     adb('push', fixture, file);
   }
   shell('am', 'broadcast', ...owner, '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', `file://${file}`);
-  await press('Library');
-  await press('Import');
-  await wait('Import your own song');
-  await press(/^(Import MIDI|MIDI file)$/, 1);
-  const filename = /^validation\.mid(?:,|$)/i;
+  return bytes.length;
+}
+
+async function pickDownload(filename) {
   await wait(() => true, { pkg: picker });
   if (!find(filename, picker)) {
     const drawer = /^(Show roots|Show navigation drawer|Open navigation drawer)$/i;
@@ -344,6 +344,15 @@ async function importMidi() {
     await press(/^Downloads?$/i, 0, picker);
   }
   await press(filename, 1, picker);
+}
+
+async function importMidi() {
+  const size = stageDownload(join(root, 'tests', 'fixtures', 'midi', 'validation.mid'));
+  await press('Library');
+  await press('Import');
+  await wait('Import your own song');
+  await press(/^(Import MIDI|MIDI file)$/, 1);
+  await pickDownload(/^validation\.mid(?:,|$)/i);
   await wait('Review import');
   await wait(/4 notes · C4–G4/);
   for (const [index, pitch] of phrase.entries()) {
@@ -362,7 +371,7 @@ async function importMidi() {
     input('keyevent', 'KEYCODE_BACK');
   }
   await wait('Library');
-  return `${bytes.length} bytes selected via Android picker, C4 D4 E4 G4 on beats 0–3; ${title} saved, 100 BPM, player opened`;
+  return `${size} bytes selected via Android picker, C4 D4 E4 G4 on beats 0–3; ${title} saved, 100 BPM, player opened`;
 }
 
 async function search() {
@@ -483,6 +492,162 @@ async function persistence() {
   assert.deepEqual(await verifyProgress(), saved, 'Progress changed after reopening');
   shot('F-reopened');
   return `Warm resume and cold reopen without setup, ${title} Finished; ${saved.text}; ${saved.score}`;
+}
+
+async function coldRelease() {
+  await verifyOffline(serial);
+  screen = [];
+  shell('am', 'force-stop', '--user', '0', app);
+  assert.equal(shell(`pidof -s ${app} || true`), '', 'KeyFlow still running before cold launch');
+  const launch = shell('am', 'start', '--user', '0', '-W', '-a', 'android.intent.action.MAIN',
+    '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/.MainActivity`);
+  assert.match(launch, /^Status:\s*ok\b/im);
+  assert.match(launch, /^LaunchState:\s*COLD\b/im);
+  await wait('Home', { tries: 18 });
+  assert(windowState(serial).focused, 'The release never took focus');
+  assert.match(shell('pidof', '-s', app), /^\d+$/);
+  console.log('Cold release launcher:', launch);
+}
+
+async function playKey(pitch, measure = 1) {
+  const point = touchPoint(await stage(pitch, measure), pitch);
+  input('swipe', ...point, ...point, 720);
+}
+
+async function offlineLesson() {
+  const rows = resultLines(readFileSync(join(root, 'test-results', 'logs', 'android.log'), 'utf8'));
+  const before = rows.find(row => row.name === 'Flow F: Persistence' && row.status === 'PASS')?.baseline;
+  assert(before?.attempts === 4 && before.score && before.text, 'Missing the same-job debug Progress baseline');
+  await installOfflineRelease(serial);
+  await coldRelease();
+  await press('Progress');
+  assert.deepEqual(await verifyProgress(), before, 'Progress changed during the offline upgrade');
+  shot('R-progress');
+  const row = await search();
+  await wait(/\bFinished\b/, { direction: 1 });
+  tap(row);
+  await openPlayer();
+  await wait('Touch. Input settings');
+  await press('Play');
+  await wait('Pause');
+  await playKey('C4');
+  await stage('D4');
+  await wait('25% through · 100% accurate');
+  shot('R-saved');
+  await press('Back');
+  await wait('Piece details', { direction: -1 });
+  await wait('Resume', { direction: 1 });
+
+  await coldRelease();
+  tap(await search());
+  await wait('Piece details');
+  await wait('Measure 1 · 25%', { direction: 1 });
+  await press('Resume', 1);
+  await wait('Practice controls');
+  await press('Resume');
+  await wait('Pause');
+  await stage('D4');
+  await wait('25% through · 100% accurate');
+  shot('R-resume');
+  for (const pitch of phrase.slice(1)) await playKey(pitch);
+  await wait('Practice complete');
+  await wait('4 correct · 0 wrong · 0 missed · 0 extra');
+  shot('R-complete');
+  await press('View progress', 1);
+  const after = await verifyProgress();
+  assert.equal(after.attempts, before.attempts + 4, 'Resuming a saved run lost or duplicated attempts');
+  assert.match(after.score, /^8 \/ 8\s*·\s*100%$/);
+  shot('R-updated');
+  await verifyOffline(serial);
+  return `In-place release; airplane mode, Wi-Fi off, no default network, reverse or Metro. ` +
+    `Cold launch: ${title} Finished; ${before.text}; ${before.score}. C4 saved; second cold launch resumed ` +
+    `at 25% on D4, D4 E4 G4 completed; ${after.text}; ${after.score}`;
+}
+
+async function offlinePrint() {
+  await verifyOffline(serial);
+  const { printDraft } = await import('../../tests/music-fixtures.ts');
+  const draft = join(process.env.RUNNER_TEMP, 'clean-draft.xml');
+  writeFileSync(draft, printDraft, { flag: 'wx' });
+  stageDownload(join(root, 'tests', 'fixtures', 'pdf', 'clean.pdf'));
+  stageDownload(draft);
+  await press('Library');
+  await press('Import');
+  await wait('Import your own song');
+  await press('PDF sheet music', 1);
+  await pickDownload(/^clean\.pdf(?:,|$)/i);
+  await wait('Printed score');
+  await wait('Original page 1, magnify', { direction: 1 });
+  await wait('Remove page 1', { direction: 1 });
+  shot('P-preview');
+  await press('Pair page exports', 1);
+  await pickDownload(/^clean-draft\.xml(?:,|$)/i);
+  await wait('Review printed score');
+  await wait(/13 notes/, { direction: 1 });
+  await wait(/^F#4 · Right · 1 beats?$/, { direction: 1 });
+  shot('P-draft');
+  await press('Edit note', 1);
+  await wait('Interpreted notes', { direction: -1 });
+  await press('Increase Pitch · F#4', 1);
+  await wait('Pitch · G4');
+  await press('Apply correction', 1);
+  await wait(/^G4 · Right · 1 beats?$/, { direction: -1 });
+  shot('P-corrected');
+  await press(/^I reviewed the notes and timing\b/, 1);
+  await press('Generate lesson', 1);
+  await wait('Piece details');
+  await wait(/\bReviewed\b/);
+  await press('Start practice', 1);
+  await wait('Wait for Me');
+  await press('Play');
+  await wait('Pause');
+  const first = await stage('G4');
+  // Touch the old F#4, between F4 and G4 in the black-key band.
+  const x = (touchPoint(first, 'F4')[0] + touchPoint(first, 'G4')[0]) / 2;
+  const y = first.keys.top + 0.3 * (first.keys.bottom - first.keys.top);
+  input('swipe', x, y, x, y, 300);
+  await stage('G4');
+  await wait('0% through · 0% accurate');
+  shot('P-wrong');
+  const { page1 } = JSON.parse(readFileSync(join(root, 'tests', 'fixtures', 'expected', 'pdf.json'), 'utf8'));
+  const { noteName } = await import('../../src/contracts/music.ts');
+  for (const [bar, , beat, , note] of page1.notes) {
+    // The next pitch cue can appear while the tile is still approaching its gate.
+    await wait(`Bar ${bar} · Beat ${beat + 1} · 60 BPM`);
+    await playKey(noteName(note), bar);
+    if (bar === 1 && beat === 0) {
+      await stage('A4');
+      shot('P-advanced');
+    }
+  }
+  await wait('Practice complete');
+  await wait('13 correct · 1 wrong · 0 missed · 0 extra');
+  shot('P-complete');
+  await verifyOffline(serial);
+  return 'Local page 1 preview, paired MusicXML, F#4 corrected to G4; old pitch held at 0%, G4 advanced to A4; ' +
+    'four bars, 13 correct, 1 wrong, 0 missed, 0 extra. No recognition service used.';
+}
+
+async function offlineRelease() {
+  requireReleaseContext(process.env);
+  serial = findTestEmulator();
+  verify();
+  for (const [name, fixture, expected, exercise] of [
+    ['Offline release', 'Embedded release and saved debug lesson',
+      'Two offline cold starts, preserved Progress, checkpoint resume and completion', offlineLesson],
+    ['Offline PDF correction', 'Original clean.pdf and deliberately imperfect page 1 XML',
+      'Local preview, corrected opening and all 13 printed notes playable offline', offlinePrint],
+  ]) {
+    lastShot = undefined;
+    try {
+      const actual = await exercise();
+      report(name, fixture, expected, 'PASS', actual, lastShot);
+    } catch (error) {
+      failureShot(name === 'Offline release' ? 'R' : 'P');
+      report(name, fixture, expected, 'FAIL', 'Offline exercise stopped at an unmet condition', lastShot, error.message);
+      return;
+    }
+  }
 }
 
 async function tabletScreens() {
@@ -609,7 +774,8 @@ async function main() {
   async function run(id, test, blocked) {
     const [name, input, expected] = androidFlows[id];
     const result = (status, actual, error) => {
-      report(`Flow ${id}: ${name}`, input, expected, status, actual, lastShot, error);
+      report(`Flow ${id}: ${name}`, input, expected, status, actual, lastShot, error,
+        hostedDeploy && id === 'F' && status === 'PASS' ? saved : undefined);
       return status === 'PASS';
     };
     lastShot = undefined;
@@ -685,4 +851,7 @@ async function main() {
   if (hostedDeploy && ready && lab && imported && opened && played && persisted) await tabletLandscape();
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+  if (process.argv.length === 3 && process.argv[2] === '--offline-release') await offlineRelease();
+  else await main();
+}
