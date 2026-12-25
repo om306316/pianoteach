@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "KeyFlow",
+    "slug": "keyflow",
+    "scheme": "keyflow",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#080B16",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "app.keyflow.piano",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/mark.png",
+        "backgroundColor": "#080B16"
+      },
+      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.INTERNET", "android.permission.VIBRATE"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      "expo-sqlite",
+      "expo-secure-store",
+      ["expo-splash-screen", {
+        "image": "./assets/mark.png",
+        "imageWidth": 184,
+        "backgroundColor": "#080B16"
+      }]
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+import { zipSync } from 'fflate';
+
+// Format 0, 96 ticks per quarter. Channel 2 uses running status and velocity-zero releases.
+const track = [
+  0, 0xff, 0x51, 3, 0x0f, 0x42, 0x40,
+  0, 0xff, 0x58, 4, 4, 2, 24, 8,
+  0, 0x92, 60, 75, 96, 60, 0,
+  0, 62, 85, 96, 62, 0,
+  0, 64, 95, 96, 64, 0,
+  0, 67, 105, 96, 67, 0,
+  0, 60, 80, 0, 64, 80, 0, 67, 80,
+  96, 0x82, 60, 64, 0, 64, 64, 0, 67, 64,
+  0, 0x92, 69, 100, 0x81, 0x40, 0x82, 69, 64,
+  96, 0xff, 0x2f, 0,
+];
+export const midi = Uint8Array.of(
+  0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96,
+  0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length, ...track,
+);
+
+const utf8 = new TextEncoder();
+function partwise(...measures: string[]) {
+  const setup = `<attributes><divisions>2</divisions>
+    <time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+    <direction><direction-type><words>Steady</words></direction-type><sound tempo="60"/></direction>`;
+  return utf8.encode(`<?xml version="1.0" encoding="UTF-8"?>
+    <score-partwise version="4.0">
+      <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+      <part id="P1">${measures.map((notes, i) =>
+        `<measure number="${i + 1}">${i === 0 ? setup : ''}${notes}</measure>`).join('')}
+      </part>
+    </score-partwise>`);
+}
+
+export const xml = partwise(`
+  <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>
+  <note><pitch><step>D</step><octave>4</octave></pitch><duration>2</duration></note>
+  <note><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration></note>
+  <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration></note>`, `
+  <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>
+  <note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>2</duration></note>
+  <note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration></note>
+  <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><tie type="start"/></note>
+  <note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><tie type="stop"/></note>
+  <note><rest/><duration>2</duration></note>`);
+export const mxl = zipSync({
+  'META-INF/container.xml': utf8.encode(`<container><rootfiles>
+    <rootfile full-path="music/study.xml" media-type="application/vnd.recordare.musicxml+xml"/>
+  </rootfiles></container>`),
+  'music/study.xml': xml,
+});
+
+export const pdf = { id: 'selected-page', name: 'original.pdf' };
+export const page = { page: 5, bytes: partwise(`
+  <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>2</duration></note>
+  <note><rest/><duration>2</duration></note>
+  <note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration></note>`) };

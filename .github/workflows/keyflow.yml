@@ -1,0 +1,133 @@
+name: KeyFlow verification
+
+on:
+  push:
+    branches: [om306316-keyflow-android-engineering]
+    paths-ignore: ['**/*.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  verify:
+    name: ${{ matrix.abi == 'x86_64' && 'Android emulator' || 'ARM64 and host tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v7
+        if: matrix.abi == 'arm64-v8a'
+        with:
+          python-version: '3.12'
+      - name: Install locked app dependencies
+        run: npm ci
+      - name: Install host test dependencies
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          python -m pip install Pillow==11.3.0
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o kotlin.zip https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip
+          echo 'eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27  kotlin.zip' | sha256sum -c -
+          unzip -q kotlin.zip
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+      - name: Assemble Android debug and release variants
+        id: android
+        env:
+          NODE_ENV: production
+          CMAKE_BUILD_PARALLEL_LEVEL: '2'
+        run: |
+          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1' </dev/null
+          npm run prebuild:android
+          android/gradlew -p android :app:assembleDebug :app:assembleRelease \
+            -PreactNativeArchitectures=${{ matrix.abi }} \
+            "-Porg.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+            --no-daemon --max-workers=2 --console=plain
+      - name: Check types, lint, lessons, imports, UI, native MIDI, audio, performance and APKs
+        if: ${{ !cancelled() && matrix.abi == 'arm64-v8a' && steps.android.outcome != 'skipped' }}
+        env:
+          KEYFLOW_REQUIRE_NATIVE: '1'
+          KEYFLOW_REQUIRE_APKS: '1'
+        run: npm run test:all
+      - name: Verify x86_64 APKs and release isolation
+        if: matrix.abi == 'x86_64'
+        shell: bash
+        run: |
+          mkdir -p test-results/logs
+          npm run test:apk | tee test-results/logs/apk.log
+      - name: Run Android A-F, Fake MIDI and Android Virtual MIDI
+        if: matrix.abi == 'x86_64'
+        id: device
+        timeout-minutes: 25
+        shell: bash
+        env:
+          KEYFLOW_EMULATOR_SERIAL: emulator-5554
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+          EXPO_OFFLINE: '1'
+        run: |
+          # Grant just the current user access on this disposable hosted VM.
+          test -c /dev/kvm
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo chown "$(id -u)" /dev/kvm; fi
+          sdkmanager 'emulator' </dev/null
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -accel-check
+          image='system-images;android-37.0;default;x86_64'
+          sdkmanager "$image" </dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd -n KeyFlow_Test -d pixel_7 -k "$image"
+          adb start-server
+          "$emulator" -avd KeyFlow_Test -port 5554 -accel on -no-window -no-snapshot \
+            -no-boot-anim -no-audio -gpu swiftshader -cores 2 -memory 3072 \
+            >test-results/logs/avd.log 2>&1 &
+          avd_pid=$!
+          npm start -- --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
+          metro_pid=$!
+          trap 'kill "$metro_pid" "$avd_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/status \
+            | grep -qx 'packager-status:running'
+          device=(adb -s "$KEYFLOW_EMULATOR_SERIAL")
+          timeout 120 "${device[@]}" wait-for-device
+          [[ "$("${device[@]}" emu avd name | head -n1)" == KeyFlow_Test ]]
+          for attempt in {1..120}; do
+            if [[ "$("${device[@]}" shell getprop sys.boot_completed)" == 1 ]]; then break; fi
+            sleep 2
+          done
+          [[ "$("${device[@]}" shell getprop sys.boot_completed)" == 1 ]]
+          "${device[@]}" shell svc power stayon true
+          "${device[@]}" shell wm dismiss-keyguard
+          npm run test:android 2>&1 | tee test-results/logs/android.log
+      - name: Require emulator, both MIDI routes and screenshots for all six journeys
+        if: ${{ !cancelled() && matrix.abi == 'x86_64' && steps.android.outcome == 'success' }}
+        run: node tools/testing/run.mjs --android-report
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: keyflow-${{ matrix.abi }}
+          path: |
+            test-results/summary.md
+            test-results/summary.json
+            test-results/logs/*.log
+            test-results/logs/runner.json
+            test-results/screenshots/*.png
+          retention-days: 1

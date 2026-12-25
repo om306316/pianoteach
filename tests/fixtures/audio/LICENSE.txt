@@ -1,0 +1,9 @@
+The WAV test signals in this directory and their timing specifications in
+../expected/audio.txt were created for KeyFlow using mathematical oscillators,
+amplitude envelopes and seeded noise. They contain no sampled instruments,
+recordings, private audio or third-party music. They are not piano recordings.
+
+The original waveform fixtures and timing specifications are dedicated to the
+public domain under CC0 1.0 Universal. They may be copied, regenerated, modified
+and redistributed. This dedication does not extend to any other files.
+https://creativecommons.org/publicdomain/zero/1.0/

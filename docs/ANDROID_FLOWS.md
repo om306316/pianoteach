@@ -1,0 +1,79 @@
+# KeyFlow Android UI flows
+
+These checks interact with the Android development build, not Expo Go. No
+external UI service, test server, image comparison service or hardware is
+required. Use **only** a dedicated disposable `KeyFlow_Test` Android Virtual
+Device (AVD), with synthetic data and no personal accounts. The checks
+complete onboarding if needed, select Touch, add a MIDI file and a library
+entry, save a practice session and restart KeyFlow. They do not wipe data,
+uninstall the app, alter OS settings or grant permissions.
+
+## Run
+
+1. Follow [Android emulator setup](ANDROID_EMULATOR.md) on a supported host.
+   Use Node 26 and the checkout's installed packages, Android SDK
+   platform-tools, a matching debug APK and this checkout's Metro on
+   `127.0.0.1:8081`. Use an unlocked portrait AOSP Pixel 7 profile, English,
+   standard text scale, stock Android DocumentsUI and no screen reader.
+   Dismiss unrelated system or dev-client overlays before running.
+2. In the SDK shell, select the disposable AVD's actual serial. Leave KeyFlow
+   in focus and don't interact with the emulator during the run. This command
+   requires a verified boot, debug install and foreground launch before it
+   drives the UI. A skipped deployment never reuses a previous app install.
+
+   ```powershell
+   $env:KEYFLOW_EMULATOR_SERIAL = 'emulator-5554'
+   npm run test:android
+   ```
+
+   Only `emulator-NNNN` with an even console port from 5554 through 5682,
+   verified AVD name and completed guest boot is accepted. There is no
+   first-device or phone fallback. Missing prerequisites report `SKIP` or
+   `NOT RUN` and produce no screenshots. Invalid selections and
+   unexpected failures exit nonzero. A failed prerequisite skips dependent
+   journeys; a simulator failure does not suppress independent import tests.
+   To include the results in the combined report, use
+   `$env:KEYFLOW_DEPLOY = '1'` and `npm run test:all` **instead**.
+
+## Checks and evidence
+
+The sequence is **A → C → D → B → E → F**. D supplies the song for B; no
+hidden database edits or bundled validation entry are needed.
+
+| Flow | What to check |
+| --- | --- |
+| A · Startup | Cold launch the deployed debug client, poll WindowManager for the KeyFlow splash, handle `Skip` → `Go to Home` for new learners, and locate the dashboard, streak and all five tabs. Splash visibility is separate from dashboard readiness. |
+| C · Simulator | Settings → Developer tools → choose Android Virtual MIDI → Connect simulator → Start validation. Verify the source heading, 100 BPM, stage geometry, and D4 note-on/off in the event history while C4 remains at 0/4. Send C4, D4, E4 and G4 individually. Check the cue and index after each, completion, disconnect and unchanged learner Progress. Repeat with Fake MIDI in a new lab session. |
+| D · Import | Push `tests/fixtures/midi/validation.mid` to Android Download, or reuse the identical bytes. Refuse a conflicting file. Use Library → Import → MIDI file and the system picker; step through all four pitches and beats in review, save and check the title, range, tempo and player. |
+| B · Library | Search for `Validation`, open `KeyFlow MIDI Validation`, then start Wait for Me from the details screen. |
+| E · Touch practice | Choose Touch in Instruments and falling notes with all labels in Practice controls. Play, pause, resume and hold the four white keys at positions derived from the announced range and keyboard bounds. Check completion, elapsed time, four correct notes, 100% session accuracy and exactly four more attempts in Progress. The aggregate accuracy may differ for returning learners. |
+| F · Persistence | Navigate Home, background with Android Home and confirm focus loss. Resume within the same process, verify Progress, then cold-reopen KeyFlow. Verify no onboarding, the saved piece's `Finished` status, and unchanged aggregate time, attempts and accuracy. |
+
+Each `KEYFLOW_RESULT ` line contains a JSON result. Android Virtual MIDI
+and Fake MIDI have separate records: fallback can exercise the parser and
+stage, but **cannot** pass Android MIDI port coverage. A fallback counts only
+for the actual Fake MIDI path. The hosted emulator job requires both routes;
+`C-fake-*` captures are separate from `C-*` virtual port captures. Optional `dumpsys
+gfxinfo` counters are cumulative HWUI diagnostics, not a frame-rate gate,
+Skia performance measurement or physical input-to-display latency.
+
+UI Automator reads the foreground accessibility hierarchy with bounded
+polls and swipes. Labels, not screen coordinates, identify controls; the
+keyboard itself is a single drawn surface. Only real `screencap` PNGs from
+the focused KeyFlow window are written to `test-results/screenshots/`.
+Inspect `A-opening`, `C-after-*`, `E-target-*`, `E-complete`, `F-resumed`
+and `F-reopened` for visual regressions. The opening capture may be too late
+for the native splash, and short key highlights can finish before a dump.
+If startup polling misses the visible splash surface, that observation is
+`NOT RUN`, even when the APK theme and ensuing dashboard checks pass.
+Accessibility checks establish layout and target transitions, not pixel
+correctness, TalkBack behavior, hardware MIDI or offline startup.
+
+For host-only student interaction checks:
+
+```powershell
+node .\node_modules\jest\bin\jest.js --runInBand --runTestsByPath .\src\screens\student.ui.test.tsx
+```
+
+These Jest Expo tests use real screens, router and lesson code with storage,
+native input and drawing isolated. They cannot replace the device journeys.

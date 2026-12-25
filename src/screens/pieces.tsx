@@ -1,0 +1,171 @@
+import { randomUUID } from 'expo-crypto';
+import { router } from 'expo-router';
+import { ChevronRight, Heart, LockKeyhole, Mic, Piano, ScanLine, Touchpad, type LucideIcon } from 'lucide-react-native';
+import { useMemo } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { type Mistake, type PracticeSession, type Song, type SkillMetrics } from '@/contracts';
+import { AppText, Button, Card, useTheme } from '@/design';
+import { curriculum, makeDrill } from '@/engine';
+import { studio, useDevice, useStudio } from '@/runtime';
+import { describeSong, levels, measureLabel, pathState, percent, sources, weakPassages } from './model';
+import { Caption, ErrorNotice, IconAction, Meter, ui, useAction } from './ui';
+
+const bundled = new Set(curriculum.map(song => song.id));
+
+export function isLesson(song: Song) {
+  return bundled.has(song.id);
+}
+
+export function sourceLabel(song: Song) {
+  return isLesson(song) ? 'KeyFlow lesson' : sources[song.sourceType];
+}
+
+export function usePath() {
+  const sessions = useStudio(s => s.sessions);
+  const recommended = useStudio(s => s.recommended);
+  return useMemo(() => pathState(curriculum, recommended, sessions), [recommended, sessions]);
+}
+
+export function openSong(id: string) {
+  router.push({ pathname: '/song', params: { id } });
+}
+
+export function practice(id: string, params: Record<string, string> = {}) {
+  router.push({ pathname: '/practice', params: { ...params, id } });
+}
+
+export function DeviceLink() {
+  const source = useStudio(s => s.preferences.source);
+  const status = useDevice(s => s.status);
+  const { colors } = useTheme();
+  const Icon: LucideIcon = source === 'touch' ? Touchpad : source === 'midi' ? Piano : Mic;
+  const label = source === 'touch' ? 'Touch' : source === 'midi'
+    ? status.connected ? 'MIDI connected' : 'Connect MIDI'
+    : status.microphone ? 'Listening' : 'Mic off';
+  const color = source === 'midi' && !status.connected ? colors.amber : colors.teal;
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={`${label}. Input settings`} onPress={() => router.push('/devices')}
+      style={({ pressed }) => [
+        ui.row, { paddingHorizontal: 12, minHeight: 48, maxWidth: '60%', borderRadius: 24,
+          borderWidth: 1, borderColor: colors.outline, backgroundColor: pressed ? colors.raised : colors.surface },
+      ]}
+    >
+      <Icon size={19} color={color} />
+      <AppText variant="caption" color={color} style={{ flexShrink: 1 }}>{label}</AppText>
+    </Pressable>
+  );
+}
+
+export function Favorite({ song }: { song: Song }) {
+  const selected = useStudio(s => s.favorites.includes(song.id));
+  const { colors } = useTheme();
+  const { busy, run, error } = useAction();
+  return (
+    <View style={{ maxWidth: error ? '50%' : 48 }}>
+      <IconAction
+        label={selected ? `Remove ${song.title} from favorites` : `Favorite ${song.title}`}
+        icon={<Heart color={selected ? colors.coral : colors.secondary} fill={selected ? colors.coral : 'none'} size={22} />}
+        selected={selected} disabled={busy} onPress={() => run(() => studio.favorite(song.id, !selected))}
+      />
+      <ErrorNotice error={error} />
+    </View>
+  );
+}
+
+export function SongRow({ song, session, locked }: { song: Song; session?: PracticeSession; locked?: boolean }) {
+  const { colors } = useTheme();
+  const details = useMemo(() => describeSong(song), [song]);
+  const review = song.metadata.recognition === 'review';
+  const position = review ? 'Needs review' : locked ? 'Locked on the path'
+    : !session ? details.range : session.completed
+      ? session.fullSong === false ? 'Section complete' : 'Finished'
+      : `Measure ${measureLabel(song, session.measure)} · ${Math.round(session.progress * 100)}%`;
+  return (
+    <View style={[ui.row, { borderBottomWidth: 1, borderColor: colors.divider }]}>
+      <Pressable
+        accessibilityRole="button" accessibilityHint="Open song details" onPress={() => openSong(song.id)}
+        style={({ pressed }) => [ui.grow, ui.label, { paddingVertical: 16, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Caption color={colors.violetText}>
+          {sourceLabel(song)}{song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
+        </Caption>
+        <AppText variant="heading">{song.title}</AppText>
+        {!!song.composer && <Caption>{song.composer}</Caption>}
+        <View style={ui.row}>
+          {locked && <LockKeyhole color={colors.amber} size={15} />}
+          <AppText variant="caption" color={review || locked ? colors.amber : colors.secondary}>{position}</AppText>
+        </View>
+      </Pressable>
+      <Favorite song={song} />
+    </View>
+  );
+}
+
+export function SkillBar({ label, hits, color }: { label: string; hits: SkillMetrics['left']; color?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={ui.group}>
+      <View style={ui.wrap}>
+        <AppText variant="label" style={ui.cell}>{label}</AppText>
+        <AppText variant="caption" color={colors.secondary} style={ui.numbers}>
+          {hits.attempts > 0 && `${hits.correct} / ${hits.attempts}  ·  `}{percent(hits)}
+        </AppText>
+      </View>
+      {hits.attempts > 0 && <Meter label={label} value={hits.correct / hits.attempts} color={color} />}
+    </View>
+  );
+}
+
+const mistakeLabels: Record<Mistake['kind'], string> = {
+  pitch: 'Wrong pitch', octave: 'Wrong octave', timing: 'Timing', miss: 'Missed note',
+  extra: 'Extra note', hold: 'Early release', chord: 'Chord',
+};
+
+export function FocusPractice({ lessonsOnly = false }: { lessonsOnly?: boolean }) {
+  const songs = useStudio(s => s.songs);
+  const sessions = useStudio(s => s.sessions);
+  const source = useStudio(s => s.preferences.source);
+  const { colors } = useTheme();
+  const { busy, run, error } = useAction();
+  const passages = useMemo(() => weakPassages(
+    lessonsOnly ? curriculum : songs, sessions, lessonsOnly ? 1 : 3,
+  ), [lessonsOnly, songs, sessions]);
+  if (!passages.length) return null;
+  return (
+    <View style={ui.stack}>
+      <AppText variant="title">Focus practice</AppText>
+      {passages.map(({ song, measure, metrics }) => {
+        const reasons = new Map<string, number>();
+        for (const { kind } of metrics.mistakes) {
+          const reason = mistakeLabels[kind];
+          reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+        }
+        return (
+          <Card key={song.id}>
+            <View style={ui.row}>
+              <ScanLine size={18} color={colors.amber} />
+              <AppText variant="label" color={colors.amber}>Measure {measureLabel(song, measure)}</AppText>
+            </View>
+            <AppText variant="heading">{song.title}</AppText>
+            <Caption>{[...reasons].map(([name, count]) => `${name} × ${count}`).join(' · ')}</Caption>
+            <Button
+              label="Practice these measures" variant="secondary" icon={<ChevronRight size={18} color={colors.text} />}
+              disabled={busy} onPress={() => run(async () => {
+                const drill = makeDrill(song, metrics);
+                if (!drill) throw new Error('No matching passage in this score. Open the song to try it again.');
+                const id = `drill:${randomUUID()}`;
+                if (songs.some(s => s.id === id)) throw new Error('Could not create a new exercise. Try again.');
+                await studio.saveSong({ ...drill, id });
+                if (source === 'microphone') openSong(id);
+                else practice(id);
+              })}
+            />
+          </Card>
+        );
+      })}
+      <ErrorNotice error={error} />
+    </View>
+  );
+}

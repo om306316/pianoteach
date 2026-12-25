@@ -1,0 +1,117 @@
+# KeyFlow storage and recovery
+
+## Device database
+
+SQLite is the authority for one learner on this installation. No account,
+network or cloud configuration is required. `openRepository(bundledIds?)`
+opens `keyflow.db` through Expo SQLite's async API. [Local migrations](../src/data/sqlite.ts)
+enable foreign keys and WAL, then upgrade `PRAGMA user_version` within a
+`BEGIN IMMEDIATE` transaction. Version 1 creates the core library; version 2
+adds selection, full-song status, the progress view and account pairing.
+Newer versions fail closed. The repository never wipes data on an open,
+migration or read error. Bound queries, writes and consistent read snapshots
+share one serialized connection so foreign keys apply in every transaction.
+
+| SQLite object | Key and contents |
+| --- | --- |
+| `preferences` | Singleton; validated `Preferences` JSON, contract defaults when absent. |
+| `songs` | `id` primary key; bundled ID stub or local `Song` JSON including metadata, ordered correction strings and save time. No source bytes. |
+| `favorites` | `song_id` primary key referencing `songs`. |
+| `sessions` | `id` primary key, immutable `song_id`, unique opaque UUID `run_key`, `updated_at` (Unix ms), elapsed ms, event index, measure, progress fraction, completion, optional `selection` JSON and `full_song`. |
+| `skills` | `session_id` primary key referencing `sessions`; validated `SkillMetrics` JSON including any observations, note breakdown and mistakes. |
+| `progress` | View: latest checkpoint per song by `updated_at DESC, id DESC`, backed by an index beginning with `song_id`. |
+| `cloud_binding` | Optional singleton containing the paired Supabase project and user UUID, never credentials. |
+
+Seed only trusted curriculum IDs. `load()` returns local songs only, favorites
+for either kind, preferences and newest-first sessions joined to skills.
+Validate with `src/contracts` on write and read. Saving a local song preserves
+corrections if omitted, replaces them if supplied and cannot overwrite a
+bundled ID. Store up to 10,000 correction strings of 2,048 characters each.
+Deleting a local song cascades to favorites, sessions and skills.
+One new session ID per actual run; checkpoints update the session and replace
+its skills atomically, never increment totals twice. Only a strictly newer
+timestamp replaces a local checkpoint. Reusing a run ID for another song
+fails. `Repository.clear()` resets local data and pairing, not the remote
+account. Runtime handles sign-out separately.
+
+## Backup and restore
+
+The export and restore limit is **16 MiB of UTF-8 JSON** (`MAX_BACKUP_BYTES`
+from `src/data`). Runtime owns the picker, size preflight and replacement
+confirmation. The [version 1 format](../src/data/backup.ts) includes
+`format: "keyflow"`, preferences, local songs with corrections and save times,
+favorites, sessions with skills and run keys, and any owner binding. No
+passwords, tokens or media. This is a **private, unencrypted** document.
+
+Validate size, format/version, schemas, bounds, unique IDs and run keys,
+reserved IDs, references and owner compatibility before replacing data in
+one transaction. Referenced lessons must exist in the current curriculum or
+backup. Malformed input or a failed write leaves the previous library intact.
+Restoring a paired backup retains its owner. Restoring an unpaired backup
+cannot remove a current pairing. Restore never signs in or starts sync.
+If a library record cannot be read, a valid backup can replace it without
+loading that record first. A database that cannot be opened still requires
+device-level recovery; no automatic destructive fallback is attempted.
+
+## Optional Supabase progress
+
+To opt in, apply [the migration](../backend/supabase/migrations/20261225000100_practice_progress.sql)
+to a user-controlled Supabase project, enable email/password auth and set
+`EXPO_PUBLIC_SUPABASE_URL` (HTTPS project origin) and
+`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) before bundling.
+Both values are public build configuration. Never use a service-role or
+secret key. Without both values, `createCloud(repo)` returns `null`.
+
+- Auth initializes lazily on user action. Expo SecureStore holds sign-in
+  state with no plaintext fallback, URL session detection or background
+  refresh. `email()` reads only the cached display address. A registration
+  requiring confirmation returns no saved address until sign-in. Sync and
+  remote deletion require server-verified identity. Sign-in never syncs.
+- **Sync** pairs this library with the authenticated project/user before
+  transfer. Sign-out removes credentials but retains the local library and
+  pairing. Refuse a different owner until an explicit local reset. Devices
+  paired to the same owner merge independent runs; no hardware ID is needed.
+- `public.practice_progress` is keyed by
+  `(user_id, run_key)`, with `user_id` referencing `auth.users` on delete
+  cascade. Use constrained columns for bundled lesson ID, checkpoint fields,
+  accuracy and aggregate skill counts. Index `(user_id, updated_at, run_key)`.
+  Revoke public/anonymous access. Enable RLS with separate authenticated
+  SELECT, INSERT, UPDATE and DELETE policies matching `auth.uid()` to
+  `user_id`; check new rows on INSERT and both old and new on UPDATE.
+- Project only allowlisted curriculum runs with `fullSong !== false` into
+  those columns. A run key comes from Expo Crypto, not a device identifier,
+  filename or user-provided session ID. Never send
+  local session IDs, imports, drills, scores, corrections, filenames, audio,
+  selections, observations, note/mistake details, favorites or preferences.
+  New downloads have empty note and mistake collections. A newer summary
+  preserves the original device's richer details and exact selection.
+- On explicit sync, upsert by owner/run key, then page by immutable run key
+  through that owner's rows and validate each page before a transactional
+  merge. A server trigger keeps the latest timestamp, accepts the first
+  writer on ties and rejects lesson reassignment. Check that uploads became
+  visible. No SQLite transaction spans network I/O; checkpoints can still be
+  saved. Account changes and local reset/restore wait for sync. Some pages
+  may have committed before a failure; retrying the full merge is safe.
+- `CloudPort.clear()` deletes only that owner's remote progress and checks
+  for remaining rows. A later manual sync from **any** device can republish
+  local history. Neither clear operation deletes the Supabase account.
+
+## Integration and checks
+
+Runtime supplies trusted curriculum IDs, saves drills before practice, uses
+increasing timestamps per run and reloads after restore or sync. Settings
+explains scope and confirms destructive actions. Exclude app data from
+Android automatic backup.
+
+For host integration, import `openTestRepository` from `src/data/testing`
+and pass a Node 26 `DatabaseSync(':memory:')` plus trusted lesson IDs. The
+caller owns and closes the database. This uses the production migrations and
+queries with no native imports. Run `repository.test.ts`, `sync.test.ts` and
+`supabase.test.ts` under `tsx --test` for migration, recovery, privacy,
+conflict and retry checks. The SDK test uses injected storage and fake fetch.
+
+Separate release gates: verify Android offline restart, picker and SecureStore
+on device. In an authorized disposable project verify anonymous denial,
+independent reads/writes/deletes for two accounts, stale and concurrent
+upserts, and account deletion cascade. Host tests do not establish live RLS
+or device behavior.

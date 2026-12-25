@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <service
+      android:name="expo.modules.keyflowaudio.KeyflowMidiService"
+      android:exported="true"
+      android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+      <intent-filter>
+        <action android:name="android.media.midi.MidiDeviceService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.media.midi.MidiDeviceService"
+        android:resource="@xml/keyflow_midi_lab" />
+    </service>
+  </application>
+</manifest>

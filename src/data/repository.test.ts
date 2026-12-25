@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { preferencesSchema } from '../contracts';
+import { MAX_BACKUP_BYTES, type Backup } from './backup';
+import { checkpoint, database, song } from './fixtures';
+import { migrations } from './sqlite';
+import { openTestRepository } from './testing';
+
+test('upgrades v1 without inventing filters and reopens exact selections and observations', async t => {
+  const db = database(t);
+  db.exec(migrations[0]);
+  db.exec(`PRAGMA user_version = 1;
+    INSERT INTO songs(id, kind) VALUES ('lesson', 'bundled');
+    INSERT INTO sessions VALUES ('private-run-id', 'lesson', '00000000-0000-4000-8000-000000000001',
+      1, 50, 0, 1, 0, 0);`);
+  db.prepare('INSERT INTO skills VALUES (?, ?)').run('private-run-id', JSON.stringify(checkpoint().metrics));
+  const repo = await openTestRepository(db, ['lesson']);
+  const [legacy] = (await repo.load()).sessions;
+  assert.equal(legacy.elapsedMs, 50);
+  assert.equal(legacy.selection, undefined);
+  assert.equal(legacy.fullSong, undefined);
+  const latest = checkpoint({
+    fullSong: false, selection: {
+      mode: 'wait', trackIds: ['upper'], hand: 'right', tempo: 72, loop: true, startIndex: 1,
+      fromMeasure: 1, toMeasure: 2, strictHold: true, tolerateOctave: false, penalizeExtras: false,
+    },
+  });
+  await repo.saveSession(latest);
+  const reopened = database(t);
+  reopened.deserialize(db.serialize());
+  const next = await openTestRepository(reopened, ['lesson']);
+  assert.deepEqual((await next.load()).sessions, [latest]);
+});
+
+test('failed upgrades roll back DDL and version; future versions are not reset', async t => {
+  const db = database(t);
+  db.exec(migrations[0]);
+  db.exec('PRAGMA user_version = 1; CREATE TABLE cloud_binding(unexpected TEXT);');
+  await assert.rejects(openTestRepository(db), /cloud_binding/);
+  assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 1);
+  assert.ok(!db.prepare('PRAGMA table_info(sessions)').all().some(row => row.name === 'selection'));
+  db.exec('PRAGMA user_version = 100;');
+  await assert.rejects(openTestRepository(db), /Unsupported/);
+  assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 100);
+});
+
+test('local song edits preserve review history, favorites and cascade only on local deletion', async t => {
+  const db = database(t);
+  const repo = await openTestRepository(db, ['lesson']);
+  const imported = song();
+  await repo.saveSong(imported, ['Corrected first pitch']);
+  const revised = { ...imported, title: 'Final score' };
+  await repo.saveSong(revised);
+  await repo.favorite(imported.id, true);
+  await repo.favorite(imported.id, true);
+  await repo.favorite('lesson', true);
+  await repo.saveSession(checkpoint({ id: 'score-run', songId: imported.id }));
+  await repo.saveSession(checkpoint());
+  const saved: Backup = JSON.parse(await repo.backup());
+  assert.deepEqual(saved.songs[0].corrections, ['Corrected first pitch']);
+  assert.deepEqual((await repo.load()).songs, [revised]);
+  assert.deepEqual((await repo.load()).favorites, ['lesson', imported.id]);
+  await assert.rejects(repo.saveSong({ ...imported, id: 'lesson' }), /bundled/);
+  await assert.rejects(repo.deleteSong('lesson'), /bundled/);
+  await assert.rejects(openTestRepository(db, ['lesson', imported.id]), /conflicts/);
+  await repo.deleteSong(imported.id);
+  assert.deepEqual((await repo.load()).songs, []);
+  assert.deepEqual((await repo.load()).favorites, ['lesson']);
+  assert.deepEqual((await repo.load()).sessions, [checkpoint()]);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM skills').get()?.n, 1);
+  await repo.favorite('lesson', false);
+  assert.deepEqual((await repo.load()).favorites, []);
+  await assert.rejects(repo.saveSession(checkpoint({ id: 'orphan', songId: imported.id })));
+});
+
+test('serialized checkpoints reject reassignment and stale writes; a failed skill update rolls back progress', async t => {
+  const db = database(t);
+  const repo = await openTestRepository(db, ['lesson', 'other']);
+  const initial = checkpoint();
+  const latest = checkpoint({ updatedAt: 110, progress: 0.8, metrics: { ...initial.metrics, correct: 4 } });
+  await Promise.all([initial, latest, latest, initial].map(s => repo.saveSession(s)));
+  await assert.rejects(repo.saveSession(checkpoint({ songId: 'other' })), /change songs/);
+  assert.deepEqual((await repo.load()).sessions, [latest]);
+  db.exec(`CREATE TRIGGER fail_skill BEFORE UPDATE ON skills
+    BEGIN SELECT raise(ABORT, 'simulated write failure'); END;`);
+  const completed = checkpoint({ updatedAt: 120, completed: true, progress: 1 });
+  await assert.rejects(repo.saveSession(completed), /simulated/);
+  assert.deepEqual((await repo.load()).sessions, [latest]);
+  db.exec('DROP TRIGGER fail_skill;');
+  await repo.saveSession(completed);
+  const next = checkpoint({ id: 'another-run', updatedAt: 130 });
+  await repo.saveSession(next);
+  assert.deepEqual((await repo.load()).sessions, [next, completed]);
+  assert.deepEqual(db.prepare('SELECT id FROM progress').all().map(row => row.id), [next.id]);
+});
+
+test('restore rejects corrupt, duplicate, orphaned and oversized snapshots without changing the library', async t => {
+  const repo = await openTestRepository(database(t), ['lesson']);
+  await repo.saveSong(song(), ['An edit']);
+  await repo.saveSession(checkpoint());
+  const before = await repo.backup();
+  const data: Backup = JSON.parse(before);
+  const record = data.sessions[0];
+  const invalid = [
+    { ...data, version: 2 },
+    { ...data, songs: [...data.songs, ...data.songs] },
+    { ...data, songs: [{ ...data.songs[0], song: { ...song(), tracks: [] } }] },
+    { ...data, songs: [{ ...data.songs[0], song: { ...song(), id: 'lesson' } }] },
+    { ...data, sessions: [record, { ...record, session: checkpoint({ id: 'duplicate-key' }) }] },
+    { ...data, sessions: [{ ...record, session: checkpoint({ songId: 'missing' }) }] },
+    { ...data, sessions: [{ ...record, session: checkpoint({ progress: 2 }) }] },
+    { ...data, favorites: ['missing'] },
+  ];
+  for (const bad of invalid) await assert.rejects(repo.restore(JSON.stringify(bad)));
+  await assert.rejects(repo.restore('not JSON'), /backup/);
+  await assert.rejects(repo.restore('é'.repeat(MAX_BACKUP_BYTES / 2 + 1)), /16 MiB/);
+  assert.equal(await repo.backup(), before);
+});
+
+test('a valid restore is all-or-nothing, can recover unreadable records, and clear keeps the curriculum', async t => {
+  const source = await openTestRepository(database(t), ['lesson']);
+  await source.savePreferences(preferencesSchema.parse({ onboarded: true, dailyMinutes: 35, source: 'midi' }));
+  await source.saveSong(song(), ['Updated pitch']);
+  await source.favorite('lesson', true);
+  await source.saveSession(checkpoint({ songId: song().id }));
+  const backup = await source.backup();
+
+  const db = database(t);
+  const target = await openTestRepository(db, ['lesson']);
+  await target.savePreferences(preferencesSchema.parse({ dailyMinutes: 5 }));
+  const before = await target.backup();
+  db.exec(`CREATE TRIGGER fail_restore BEFORE INSERT ON skills
+    BEGIN SELECT raise(ABORT, 'simulated restore failure'); END;`);
+  await assert.rejects(target.restore(backup), /simulated/);
+  assert.equal(await target.backup(), before);
+  db.exec(`DROP TRIGGER fail_restore; UPDATE preferences SET value = '{"dailyMinutes":0}';`);
+  await assert.rejects(target.load(), /restore/i);
+  await target.restore(backup);
+  assert.equal(await target.backup(), backup);
+  assert.deepEqual(await target.load(), await source.load());
+  await target.clear();
+  assert.deepEqual(await target.load(), {
+    songs: [], sessions: [], favorites: [], preferences: preferencesSchema.parse({}),
+  });
+  await target.favorite('lesson', true);
+});

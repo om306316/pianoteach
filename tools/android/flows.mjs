@@ -1,0 +1,489 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { XMLParser } from 'fast-xml-parser';
+import { androidFlows } from '../testing/checks.mjs';
+import { adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator, windowState } from './emulator.mjs';
+
+const root = resolve(import.meta.dirname, '..', '..');
+const screenshots = join(root, 'test-results', 'screenshots');
+const picker = /^com\.(android|google\.android)\.documentsui$/;
+const title = 'KeyFlow MIDI Validation';
+const phrase = ['C4', 'D4', 'E4', 'G4'];
+const virtual = 'Android Virtual MIDI';
+const fake = 'Fake MIDI';
+
+function report(name, input, expected, status, actual, screenshot, error) {
+  console.log('KEYFLOW_RESULT ' + JSON.stringify({
+    name, category: 'Android UI', method: 'ADB / UI Automator / screencap', input, expected,
+    actual, status, screenshot, error,
+  }));
+  if (status === 'FAIL') process.exitCode = 1;
+}
+
+let serial;
+let screen = [];
+let lastShot;
+
+function verify() {
+  assert(serial && serial === process.env.KEYFLOW_EMULATOR_SERIAL && findTestEmulator() === serial,
+    'Expected the explicitly selected, booted KeyFlow_Test AVD');
+}
+
+function adb(...args) {
+  assert(serial && serial === process.env.KEYFLOW_EMULATOR_SERIAL && /^emulator-\d{4}$/.test(serial));
+  return execFileSync(adbPath, ['-s', serial, ...args], {
+    stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024,
+  });
+}
+
+const shell = (...args) => adb('shell', ...args.map(String)).toString().trim();
+
+function shot(name) {
+  const file = join(screenshots, `${name}.png`);
+  captureScreenshot(serial, file);
+  lastShot = relative(root, file).replaceAll('\\', '/');
+}
+
+function failureShot(name) {
+  try { shot(`${name}-failure`); } catch { /* Never capture a non-KeyFlow window. */ }
+}
+
+const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '' });
+
+export function parseHierarchy(output) {
+  const start = output.indexOf('<hierarchy');
+  const end = output.lastIndexOf('</hierarchy>');
+  if (start < 0 || end < start) return [];
+  const nodes = [];
+  function visit(node) {
+    const bounds = /^\[(\d+),(\d+)]\[(\d+),(\d+)]$/.exec(node.bounds);
+    if (bounds) {
+      const [, left, top, right, bottom] = bounds.map(Number);
+      const labels = [node['content-desc'], node.text].filter(Boolean);
+      if (right > left && bottom > top) {
+        nodes.push({ labels, left, top, right, bottom, pkg: node.package, type: node.class,
+          enabled: node.enabled !== 'false', scrollable: node.scrollable === 'true' });
+      }
+    }
+    for (const child of [node.node ?? []].flat()) visit(child);
+  }
+  visit(xml.parse(output.slice(start, end + '</hierarchy>'.length)).hierarchy);
+  return nodes;
+}
+
+function refresh() {
+  // Force a PTY so the dumper can write directly to /dev/tty, not a file on shared storage.
+  screen = parseHierarchy(shell('-tt', 'uiautomator', 'dump', '/dev/tty'));
+}
+
+const matches = (label, selector) => typeof selector === 'string' ? label === selector : selector.test(label);
+const find = (selector, pkg = app) => screen.find(node => matches(node.pkg, pkg) &&
+  (typeof selector === 'function' ? selector(node) : node.labels.some(label => matches(label, selector))));
+const label = (node, selector) => node.labels.find(text => matches(text, selector));
+
+function input(...args) {
+  verify();
+  shell('input', ...args.map(value => typeof value === 'number' ? Math.round(value) : value));
+  screen = [];
+}
+
+function scroll(direction, pkg) {
+  const area = find(node => node.scrollable && !node.type.includes('Horizontal'), pkg);
+  if (!area) return false;
+  const x = (area.left + area.right) / 2;
+  const inset = (area.bottom - area.top) * 0.22;
+  const top = area.top + inset;
+  const bottom = area.bottom - inset;
+  input('swipe', x, direction > 0 ? bottom : top, x, direction > 0 ? top : bottom, 430);
+  return true;
+}
+
+async function wait(selector, { direction = 0, pkg = app, tries = direction ? 9 : 5, enabled = false } = {}) {
+  for (let attempt = 0; attempt < tries; attempt++) {
+    if (attempt || !screen.length) refresh();
+    const node = find(selector, pkg);
+    if (node && (!enabled || node.enabled)) return node;
+    if (!node && direction && attempt + 1 < tries) scroll(direction, pkg);
+    await sleep(220);
+  }
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    const labels = screen.filter(n => n.pkg === app || picker.test(n.pkg)).flatMap(n => n.labels);
+    console.error('Visible test UI:', JSON.stringify(labels).slice(0, 2000));
+  }
+  throw new Error(`Missing ${enabled ? 'enabled ' : ''}element: ${String(selector)} in ${pkg}`);
+}
+
+function tap(node) {
+  assert(node.enabled, 'Cannot press a disabled element');
+  input('tap', (node.left + node.right) / 2, (node.top + node.bottom) / 2);
+}
+
+async function press(selector, direction = 0, pkg = app) {
+  tap(await wait(selector, { direction, pkg, enabled: true }));
+}
+
+async function launch(first) {
+  screen = [];
+  const output = shell('am', 'start', '-S', '-a', 'android.intent.action.VIEW', '-d', `'${devUrl}'`, app);
+  assert(!/Error:|Exception/.test(output), 'Could not start the KeyFlow development URL');
+  let splash = false;
+  let focused = false;
+  for (let i = 0; i < 50 && !focused; i++) {
+    const state = windowState(serial);
+    splash ||= state.splash;
+    focused = state.focused;
+    if (!focused) await sleep(250);
+  }
+  if (first) {
+    report('Native splash window', app, 'WindowManager reports a visible KeyFlow splash surface',
+      splash ? 'PASS' : 'NOT RUN', splash ? 'Observed a visible Android splash window' :
+        'Not observed during startup polling; the opening capture alone is not evidence');
+  }
+  assert(focused, 'KeyFlow never took focus');
+  if (first) shot('A-opening');
+  const landing = await wait(/^(Where are you starting\?|Home)$/, { tries: 22 });
+  const fresh = landing.labels.includes('Where are you starting?');
+  if (fresh) {
+    assert(first, 'Onboarding returned after saved practice');
+    await press('Skip');
+    await press('Go to Home', 1);
+  }
+  for (const tab of ['Home', 'Learn', 'Library', 'Progress', 'Settings']) await wait(tab);
+  await wait(/^(Start first lesson|Start lesson|Continue)$/);
+  await wait('Streak', { direction: 1 });
+  return fresh;
+}
+
+async function startup() {
+  assert(windowState(serial).focused, 'Run emulator.mjs --deploy and keep KeyFlow in focus first');
+  assert(/\bDEBUGGABLE\b/.test(shell('dumpsys', 'package', app)), 'Expected a debug APK');
+  const fresh = await launch(true);
+  shot('A-dashboard');
+  return `Opening screen cleared; ${fresh ? 'first-run Skip → Go to Home' : 'returning learner'}; dashboard, streak and five tabs`;
+}
+
+const heading = /^(?:<1|\d+) (?:sec|min|hr).* practiced · (\d+) attempts · \d+-day streak$/;
+
+async function progress() {
+  const node = await wait(node => node.labels.some(text => heading.test(text) || text === 'Your first notes start here'),
+    { direction: -1 });
+  const text = label(node, heading);
+  return { text, attempts: text ? Number(heading.exec(text)[1]) : 0 };
+}
+
+async function stage(pitch) {
+  const cue = new RegExp(`^Measure 1\\. Play (?:Right )?${pitch}\\. Keyboard `);
+  const target = label(await wait(cue), cue);
+  const keys = await wait('Piano keyboard');
+  const tiles = await wait('Falling notes');
+  assert(tiles.bottom <= keys.top + 1 && Math.abs(tiles.left - keys.left) <= 1 &&
+    Math.abs(tiles.right - keys.right) <= 1, 'Expected a tile runway above and aligned with the keyboard');
+  return { target, keys };
+}
+
+async function gate(index) {
+  const phase = index === 4 ? 'COMPLETED' : 'WAITING_FOR_INPUT';
+  await wait(`${title} · 100 BPM · ${index}/4 · ${phase}`);
+  if (index < 4) await stage(phrase[index]);
+  else await wait(/Measure 1\. Complete\. Keyboard /);
+}
+
+async function simulator(requested) {
+  await press('Progress');
+  const before = await progress();
+  await press('Settings');
+  await press('Developer tools');
+  await press(requested);
+  await press('Connect simulator', 1);
+  await wait('Disconnect simulator', { direction: 1 });
+  const routes = [virtual, fake].filter(route => find(route));
+  assert.equal(routes.length, 1, 'Expected one connected simulator source heading');
+  const [source] = routes;
+  if (requested === fake) assert.equal(source, fake, 'Fake MIDI selection did not take effect');
+  const capture = name => shot(`C-${source === fake ? 'fake-' : ''}${name}`);
+  await press('Start validation', -1);
+  await gate(0);
+  capture('first-target');
+  await press('Send wrong note', 1);
+  await gate(0);
+  // A 220 ms note may have released before UI Automator becomes idle. Verify the real event log.
+  await wait(new RegExp(`${source} NOTE_ON D4 62 `), { direction: 1 });
+  await wait(new RegExp(`${source} NOTE_OFF D4 62 `), { direction: -1 });
+  await gate(0);
+  capture('wrong-still-C4');
+  for (const [i, pitch] of phrase.entries()) {
+    await press(`Send ${pitch}`, i === 0 ? -1 : 1);
+    await gate(i + 1);
+    capture(`after-${pitch}`);
+  }
+  await press('Disconnect simulator', -1);
+  await wait('Disconnected');
+  await press('Close developer tools');
+  await press('Progress');
+  assert.deepEqual(await progress(), before, 'Developer simulation changed learner progress');
+  return { source, actual: `${source}; D4 on/off confirmed at 0/4, C4 → D4 → E4 → G4 → 4/4 complete, Progress unchanged` };
+}
+
+async function openPlayer() {
+  await wait('Piece details');
+  await wait(title);
+  await wait(/\b100 BPM\b/, { direction: 1 });
+  await wait(/C4–G4/, { direction: 1 });
+  await press('Start practice', 1);
+  await wait('Practice controls');
+  for (const selector of [title, 'Wait for Me', 'Play', 'Practice progress', /Bar 1 .*100 BPM/]) {
+    await wait(selector);
+  }
+}
+
+async function importMidi() {
+  const fixture = join(root, 'tests', 'fixtures', 'midi', 'validation.mid');
+  const file = '/sdcard/Download/validation.mid';
+  const bytes = readFileSync(fixture);
+  if (shell(`if [ -e ${file} ]; then echo exists; fi`) === 'exists') {
+    assert(adb('exec-out', 'cat', file).equals(bytes), 'Refusing to replace a different Download/validation.mid');
+  } else {
+    adb('push', fixture, file);
+  }
+  shell('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', `file://${file}`);
+  await press('Library');
+  await press('Import');
+  await wait('Import your own song');
+  await press(/^(Import MIDI|MIDI file)$/, 1);
+  const filename = /^validation\.mid(?:,|$)/i;
+  await wait(() => true, { pkg: picker });
+  if (!find(filename, picker)) {
+    const drawer = /^(Show roots|Show navigation drawer|Open navigation drawer)$/i;
+    if (find(drawer, picker)) await press(drawer, 0, picker);
+    await press(/^Downloads?$/i, 0, picker);
+  }
+  await press(filename, 1, picker);
+  await wait('Review import');
+  await wait(/4 notes · C4–G4/);
+  for (const [index, pitch] of phrase.entries()) {
+    if (index > 0) await press('Next note', 1);
+    await wait(new RegExp(`^${pitch} · Right · 1 beats?$`), { direction: -1 });
+    await wait(`Starts at beat ${index}`, { direction: 1 });
+    if (index === 0) shot('D-import');
+  }
+  await press('Save to library', 1);
+  await openPlayer();
+  shot('D-player');
+  await press('Back');
+  for (let i = 0; i < 3; i++) {
+    await wait(() => true);
+    if (find('Library') && find('Settings')) break;
+    input('keyevent', 'KEYCODE_BACK');
+  }
+  await wait('Library');
+  return `${bytes.length} bytes selected via Android picker, C4 D4 E4 G4 on beats 0–3; ${title} saved, 100 BPM, player opened`;
+}
+
+async function search() {
+  await press('Library');
+  await wait('Search', { direction: -1 });
+  if (find('Clear')) await press('Clear');
+  await press(node => node.type === 'android.widget.EditText' &&
+    node.labels.some(text => ['Search', 'Title or composer'].includes(text)));
+  input('text', 'Validation');
+  await wait(node => node.type === 'android.widget.EditText' && node.labels.some(text => /^Validation$/i.test(text)));
+  if (/mInputShown=true|isInputViewShown\(\)=true/.test(shell('dumpsys', 'input_method'))) {
+    input('keyevent', 'KEYCODE_BACK');
+  }
+  return wait(node => node.labels.some(text => text.includes(title) && !/^(Favorite |Remove )/.test(text)),
+    { direction: 1 });
+}
+
+async function library() {
+  const row = await search();
+  shot('B-search');
+  tap(row);
+  await wait('Piece details');
+  shot('B-details');
+  await openPlayer();
+  shot('B-practice');
+  return `${title} found by query, details and Wait for Me practice opened`;
+}
+
+// Touch uses the announced natural-key range, not a device resolution or a guessed first octave.
+export function touchPoint({ keys, target }, pitch) {
+  const range = /Keyboard ([A-G]\d+)–([A-G]\d+)/.exec(target);
+  assert(range, 'No keyboard range in the current cue');
+  const natural = name => 7 * Number(name.slice(1)) + 'CDEFGAB'.indexOf(name[0]);
+  const offset = natural(pitch) - natural(range[1]);
+  const count = natural(range[2]) - natural(range[1]) + 1;
+  assert(offset >= 0 && offset < count, `${pitch} outside announced keyboard`);
+  return [keys.left + (offset + 0.5) * (keys.right - keys.left) / count,
+    keys.top + 0.8 * (keys.bottom - keys.top)];
+}
+
+let saved;
+async function verifyProgress() {
+  const total = await progress();
+  assert(total.attempts > 0 && !total.text.startsWith('0 sec'), 'No time or attempts in Progress');
+  await press('Accuracy', 1);
+  await wait('Daily note accuracy · 0–100%');
+  await wait('Note accuracy', { direction: 1 });
+  const pattern = new RegExp(`^(\\d+) / ${total.attempts}\\s*·\\s*(\\d+)%$`);
+  const score = label(await wait(pattern, { direction: 1 }), pattern);
+  const [, correct, percent] = pattern.exec(score);
+  assert.equal(Number(percent), Math.round(Number(correct) * 100 / total.attempts));
+  assert(Number(correct) >= 4, 'Missing correct notes in Progress');
+  return { ...total, score };
+}
+
+async function practice(before) {
+  await press(/\. Input settings$/);
+  await press('Touch');
+  await wait(/^Play the on-screen keys\./);
+  await press('Back');
+  await wait('Touch. Input settings');
+  await press('Practice controls');
+  await press('Falling notes');
+  await press('All notes');
+  await press('Apply controls', 1);
+  await press('Play');
+  await stage('C4');
+  await press('Pause');
+  await wait(/Measure 1\. Paused/);
+  await press('Resume');
+  for (const pitch of phrase) {
+    const point = touchPoint(await stage(pitch), pitch);
+    shot(`E-target-${pitch}`);
+    input('swipe', ...point, ...point, 720);
+  }
+  await wait('Practice complete');
+  await wait('100% accuracy');
+  await wait('4 correct · 0 wrong · 0 missed · 0 extra');
+  const time = /^Wait for Me · (?!0 sec)/;
+  const duration = label(await wait(time), time);
+  shot('E-complete');
+  await press('View progress', 1);
+  saved = await verifyProgress();
+  assert.equal(saved.attempts, before.attempts + 4, 'Expected exactly four new attempts');
+  shot('E-progress');
+  return `${duration}, 4 correct, 100% accuracy; ${saved.text}; ${saved.score}`;
+}
+
+async function persistence() {
+  await press('Home');
+  await wait('KeyFlow', { direction: -1 });
+  const pid = shell('pidof', '-s', app);
+  assert(/^\d+$/.test(pid), 'No foreground KeyFlow process');
+  input('keyevent', 'KEYCODE_HOME');
+  for (let i = 0; i < 10 && windowState(serial).focused; i++) await sleep(300);
+  assert(!windowState(serial).focused, 'Did not observe backgrounding');
+  verify();
+  const resumed = shell('am', 'start', '-W', '-a', 'android.intent.action.MAIN',
+    '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/.MainActivity`);
+  assert(/^Status:\s*ok\b/im.test(resumed), 'Could not resume KeyFlow');
+  await wait('KeyFlow');
+  assert.equal(shell('pidof', '-s', app), pid, 'The warm resume started a new process');
+  await press('Progress');
+  assert.deepEqual(await verifyProgress(), saved, 'Progress changed on warm resume');
+  shot('F-resumed');
+  await launch(false);
+  await search();
+  await wait(/\bFinished\b/, { direction: 1 });
+  shot('F-finished');
+  await press('Progress');
+  assert.deepEqual(await verifyProgress(), saved, 'Progress changed after reopening');
+  shot('F-reopened');
+  return `Warm resume and cold reopen without setup, ${title} Finished; ${saved.text}; ${saved.score}`;
+}
+
+function diagnostics() {
+  try {
+    verify();
+    const data = shell('dumpsys', 'gfxinfo', app, 'framestats');
+    const frames = data.split('\n').map(line => line.trim()).filter(line =>
+      /^(Total frames rendered|Janky frames|(?:50|90|95|99)th percentile):/.test(line));
+    if (!frames.some(line => /^Total frames rendered:\s*[1-9]/.test(line))) return;
+    return frames.join('; ');
+  } catch {
+    // HWUI counters are optional and not end-to-end latency or Skia frame measurements.
+  }
+}
+
+async function main() {
+  let reason;
+  let problem;
+  const args = process.argv.slice(2);
+  const deploy = args.length === 1 && args[0] === '--deploy';
+  try {
+    if (args.length && !deploy) throw new Error('Usage: node tools/android/flows.mjs [--deploy]');
+    // A prerequisite SKIP is a clean exit, not permission to use an old app on an existing AVD.
+    serial = deploy ? await checkEmulator(true) : findTestEmulator();
+    if (!serial) reason = deploy ? 'No verified debug installation and launch' : 'No explicitly selected booted KeyFlow_Test AVD';
+    else {
+      if (deploy) process.env.KEYFLOW_EMULATOR_SERIAL = serial;
+      verify();
+      mkdirSync(screenshots, { recursive: true });
+    }
+  } catch (error) {
+    if (!deploy && error.code === 'ENOENT') reason = 'ADB not installed';
+    else problem = error.message;
+  }
+  async function run(id, test, blocked) {
+    const [name, input, expected] = androidFlows[id];
+    const result = (status, actual, error) => {
+      report(`Flow ${id}: ${name}`, input, expected, status, actual, lastShot, error);
+      return status === 'PASS';
+    };
+    lastShot = undefined;
+    if (problem && id === 'A') return result('FAIL', 'AVD preflight refused', problem);
+    if (reason || blocked) return result('SKIP', reason || blocked);
+    try {
+      verify();
+      return result('PASS', await test());
+    } catch (error) {
+      failureShot(id);
+      return result('FAIL', 'Flow stopped at an unmet condition', error.message);
+    }
+  }
+
+  const ready = await run('A', startup);
+  const routes = new Map();
+  const lab = await run('C', async () => {
+    for (const requested of [virtual, fake]) {
+      if (routes.has(requested)) continue;
+      lastShot = undefined;
+      try {
+        if (routes.get(virtual)?.status === 'FAIL') await launch(false);
+        const { source, actual } = await simulator(requested);
+        if (source !== requested) routes.set(requested, { status: 'SKIP', actual: `Fell back to ${source}` });
+        routes.set(source, { status: 'PASS', actual, screenshot: lastShot });
+      } catch (error) {
+        failureShot(requested === fake ? 'C-fake' : 'C-virtual');
+        routes.set(requested, { status: 'FAIL', actual: 'Simulator exercise failed', error: error.message, screenshot: lastShot });
+      }
+    }
+    const results = [...routes.values()];
+    const failure = results.find(row => row.status === 'FAIL');
+    if (failure) throw new Error(failure.error);
+    return results.map(row => row.actual).join('; ');
+  }, !ready && 'Startup required');
+  for (const route of [virtual, fake]) {
+    const row = routes.get(route);
+    report(`${route} route`, title, 'Exercise this specific MIDI route', row?.status ?? 'SKIP',
+      row?.actual ?? reason ?? 'Startup required', row?.screenshot, row?.error);
+  }
+  let before;
+  const imported = await run('D', async () => {
+    if (!lab) await launch(false);
+    await press('Progress');
+    before = await progress();
+    return importMidi();
+  }, !ready && 'Startup required');
+  const opened = await run('B', library, !imported && 'Validation import required');
+  const played = await run('E', () => practice(before), !opened && 'Library playback required');
+  const frames = ready && diagnostics();
+  report('HWUI frame diagnostics', app, 'Android gfxinfo counters (not a performance gate)',
+    frames ? 'PASS' : 'SKIP', frames || reason || 'No frame counters available');
+  await run('F', persistence, !played && 'Saved Touch session required');
+}
+
+if (import.meta.main) await main();

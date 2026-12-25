@@ -1,0 +1,175 @@
+/// <reference types="jest" />
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { requireOptionalNativeModule } from 'expo';
+import { AppState } from 'react-native';
+import { audio } from '../../modules/keyflow-audio';
+import { parsePackets, replayPort, type Command } from '../../tests/midi/replay';
+import { DesignProvider } from '../design';
+import { useDevice } from '../runtime';
+import DeveloperTools from './MidiLab';
+import type { DebugMidi } from './packets';
+
+jest.mock('expo', () => {
+  const expo = jest.requireActual('expo');
+  const lab = { startSimulation: jest.fn(), sendSimulation: jest.fn(), stopSimulation: jest.fn() };
+  return { ...expo, requireOptionalNativeModule: (name: string) =>
+    name === 'KeyflowAudio' ? lab : expo.requireOptionalNativeModule(name) };
+});
+jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, ...jest.requireActual('react-native-reanimated/mock') }));
+jest.mock('@shopify/react-native-skia', () => ({
+  Canvas: 'SkCanvas', Group: 'SkGroup', Rect: 'SkRect', RoundedRect: 'SkRoundedRect',
+  Circle: 'SkCircle', Path: 'SkPath', LinearGradient: 'SkGradient',
+}));
+jest.mock('../../modules/keyflow-audio', () => ({
+  audioAvailable: true,
+  audio: {
+    nowMs: jest.fn(), status: jest.fn(), devices: jest.fn(), onInput: jest.fn(),
+    play: jest.fn(), stop: jest.fn(), silence: jest.fn(),
+  },
+}));
+jest.mock('../runtime', () => jest.requireActual('../runtime/hardware'));
+
+const lab = jest.mocked(requireOptionalNativeModule<DebugMidi>('KeyflowAudio')!);
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const advance = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.useFakeTimers();
+  useDevice.setState({ status: { microphone: false }, devices: [] });
+  jest.mocked(audio.onInput).mockImplementation(() => jest.fn());
+  jest.mocked(audio.nowMs).mockReturnValue(1000);
+  jest.mocked(audio.devices).mockResolvedValue([]);
+  jest.mocked(audio.status).mockResolvedValue({ microphone: false });
+  lab.startSimulation.mockImplementation(async simulation => {
+    jest.mocked(audio.status).mockResolvedValue({ microphone: false, simulation });
+  });
+  lab.sendSimulation.mockResolvedValue(undefined);
+  lab.stopSimulation.mockImplementation(async () => {
+    jest.mocked(audio.status).mockResolvedValue({ microphone: false });
+  });
+});
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+test('debug controls subscribe before connecting, fall back visibly and never grade the act of sending bytes', async () => {
+  lab.startSimulation.mockRejectedValueOnce(new Error('No virtual port'));
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const ui = await render(<DeveloperTools />);
+  await press('Developer tools');
+  await press('Connect simulator');
+  expect(jest.mocked(audio.onInput).mock.invocationCallOrder[0]).toBeLessThan(lab.startSimulation.mock.invocationCallOrder[0]);
+  expect(lab.startSimulation.mock.calls).toEqual([['virtual'], ['fake']]);
+  expect(lab.stopSimulation.mock.invocationCallOrder[0]).toBeLessThan(lab.startSimulation.mock.invocationCallOrder[1]);
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('Virtual MIDI unavailable'));
+  expect(screen.getByText(/Android ports were not tested/)).toBeTruthy();
+  expect(useDevice.getState().status).toEqual({ microphone: false, simulation: 'fake' });
+  await press('Run full sequence');
+  await advance(3000);
+  expect(lab.sendSimulation.mock.calls.map(([bytes]) => bytes)).toEqual(
+    [60, 62, 64, 67].flatMap(n => [[144, n, 100], [128, n, 0]]),
+  );
+  expect(screen.getByText(/0\/4 · WAITING_FOR_INPUT/)).toBeTruthy();
+  // An input notification, not a button press, can move the production lesson.
+  const [log, receive] = jest.mocked(audio.onInput).mock.calls;
+  const event = {
+    source: 'midi', id: 'received', timestampMs: 1000, eventType: 'note_on',
+    midiNote: 60, noteName: 'C4', channel: 0, confidence: 1, velocity: 100,
+  } as const;
+  await act(() => { log[0](event); receive[0](event); });
+  await advance(32);
+  expect(screen.getByText(/1\/4 · /)).toBeTruthy();
+  expect(screen.getByText(/Fake MIDI NOTE_ON C4 60 v100 ch1/)).toBeTruthy();
+  await press('Clear event history');
+  expect(screen.queryByText(/Fake MIDI NOTE_ON/)).toBeNull();
+  await press('Disconnect simulator');
+  expect(useDevice.getState().status.simulation).toBeUndefined();
+  expect(screen.getByText(/1\/4 · PAUSED/)).toBeTruthy();
+  await ui.unmount();
+  for (const off of jest.mocked(audio.onInput).mock.results) expect(off.value).toHaveBeenCalledTimes(1);
+});
+
+test('backgrounding cancels a pending sequence and closes the simulated route', async () => {
+  const subscription = jest.spyOn(AppState, 'addEventListener');
+  const ui = await render(<DeveloperTools />);
+  await press('Developer tools');
+  await press('Fake MIDI');
+  await press('Connect simulator');
+  await press('Run full sequence');
+  expect(lab.sendSimulation).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    for (const [name, notify] of subscription.mock.calls) if (name === 'change') notify('background');
+  });
+  await advance(3500);
+  expect(lab.sendSimulation).toHaveBeenCalledTimes(1);
+  expect(lab.stopSimulation).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Disconnected')).toBeTruthy();
+  await ui.unmount();
+});
+
+test('a real port blocks simulated ingress and is never disconnected by the lab', async () => {
+  useDevice.setState({ status: { microphone: false, connected: { name: 'Instrument', transport: 'usb', id: '7', ports: [] } } });
+  const ui = await render(<DeveloperTools />);
+  await press('Developer tools');
+  expect(screen.getByText('Physical MIDI: Instrument')).toBeTruthy();
+  await press('Connect simulator');
+  expect(screen.getByText(/Disconnect the input in Devices/)).toBeTruthy();
+  await ui.unmount();
+  expect(lab.startSimulation).not.toHaveBeenCalled();
+  expect(lab.stopSimulation).not.toHaveBeenCalled();
+});
+
+const withJvm = process.env.KEYFLOW_JVM_READY === '1' ? test : test.skip;
+withJvm('Fake MIDI buttons through the Kotlin parser and production bridge drive the rendered Wait gates', async () => {
+  const host = replayPort();
+  jest.mocked(audio.onInput).mockImplementation(host.port.onInput);
+  jest.mocked(audio.nowMs).mockImplementation(host.port.nowMs);
+  const sent: Command[] = [];
+  const start = jest.now();
+  lab.sendSimulation.mockImplementation(async packet => {
+    sent.push({ at: jest.now() - start, packet });
+  });
+  const ui = await render(<DesignProvider motion="low"><DeveloperTools /></DesignProvider>);
+  await press('Developer tools');
+  await press('Fake MIDI');
+  await press('Connect simulator');
+  await press('Start validation');
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 800, height: 450 });
+  const phrase = ['C4', 'D4', 'E4', 'G4'];
+  for (const button of ['Send wrong note', ...phrase.map(pitch => `Send ${pitch}`)]) {
+    await press(button);
+    await advance(750);
+  }
+  expect(ui.getByText(/0\/4 · WAITING_FOR_INPUT/)).toBeTruthy();
+  // Return the actual wire transcript as native notifications, not as effects of pressing buttons.
+  const batches = parsePackets(sent);
+  expect(batches).toHaveLength(10);
+  const lights = () => ui.getByTestId('piano-keys').queryAll(node => node.type === 'SkCircle');
+  for (const [i, pitch] of ['D4', ...phrase].entries()) {
+    const attack = batches[2 * i];
+    const target = Math.max(0, i - 1);
+    host.at(attack[0].timestampMs);
+    await advance(32);
+    expect(ui.getByText(`Play R ${phrase[target]}`)).toBeTruthy();
+    const tiles = ui.getByTestId('tile-runway').queryAll(node => node.type === 'SkRoundedRect');
+    expect(tiles).toHaveLength(4 - target);
+    await act(() => host.send(attack));
+    if (i === 0) expect(ui.getByText('Played D4 · try R C4')).toBeTruthy();
+    if (i < 4) expect(lights()).toHaveLength(1);
+    await act(() => host.send(batches[2 * i + 1]));
+    await advance(32);
+    expect(lights()).toHaveLength(0);
+    expect(ui.getByText(new RegExp(`${i}/4 · `))).toBeTruthy();
+    expect(ui.getAllByText(new RegExp(`Fake MIDI NOTE_OFF ${pitch} `))).toHaveLength(i === 2 ? 2 : 1);
+  }
+  expect(ui.getByText(/4\/4 · COMPLETED/)).toBeTruthy();
+  expect(ui.queryByTestId('tile-runway')).toBeNull();
+  await ui.unmount();
+  expect(host.listeners()).toBe(0);
+});

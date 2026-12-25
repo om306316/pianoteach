@@ -1,0 +1,18 @@
+# Original synthetic signals. Time is from sample zero; levels are signed PCM16 scale factors.
+# file             rateHz  lengthMs  noisePeak  [midi:startMs:durationMs:gain ...]
+C4.wav             16000    720      0          60:120:420:10000
+D4.wav             44100    720      0          62:120:420:10000
+E4.wav             48000    720      0          64:120:420:10000
+G4.wav             16000    720      0          67:120:420:10000
+A4.wav             16000    720      0          69:120:420:10000
+C4-quiet.wav       16000    720      0          60:120:420:320
+C4-loud.wav        16000    720      0          60:120:420:24000
+C4-short.wav       16000    480      0          60:120:144:10000
+C4-long.wav        16000   1800      0          60:120:1440:10000
+silence.wav        16000    720      0
+noise.wav          16000    960      2200
+noisy-A4.wav       16000    960      2200       69:240:420:10000
+phrase.wav         16000   2160      0          60:120:300:9000 62:420:300:9000 64:840:360:6000 67:1200:240:10000 69:1560:420:7000
+repeated-C4.wav    16000   1056      0          60:120:180:8000 60:456:360:5000
+# Simultaneous tones probe the single-voice output bound only, not polyphonic recognition.
+overlap.wav        16000    720      0          60:120:420:8000 67:120:420:8000

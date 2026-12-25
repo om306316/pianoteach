@@ -1,0 +1,267 @@
+import { router, useFocusEffect } from 'expo-router';
+import { ArrowLeft, CircleAlert, Minus, Plus } from 'lucide-react-native';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Alert, AppState, Pressable, StyleSheet, Switch, TextInput, View, useWindowDimensions,
+  type TextInputProps,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText, Chip, Screen, useTheme } from '@/design';
+import { useStudio } from '@/runtime';
+import { activity } from './model';
+
+export const ui = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  grow: { flex: 1, minWidth: 0 },
+  cell: { flexBasis: 126, flexGrow: 1, flexShrink: 1 },
+  label: { gap: 4 },
+  group: { gap: 8 },
+  stack: { gap: 16 },
+  sections: { gap: 24 },
+  numbers: { fontVariant: ['tabular-nums'] },
+  icon: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 12 },
+  field: { minHeight: 52, padding: 12, borderWidth: 1, borderRadius: 8, fontSize: 16 },
+  meter: { height: 6, borderRadius: 4, overflow: 'hidden' },
+});
+
+export function useRail() {
+  const { width, height } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  const usable = width - left - right;
+  return usable >= 840 || (usable >= 600 && height < 480);
+}
+
+export function useSplit(tab = false) {
+  const rail = useRail();
+  const { width, fontScale } = useWindowDimensions();
+  const { left, right } = useSafeAreaInsets();
+  return width - left - right - (tab && rail ? 108 : 0) >= 732 && fontScale < 1.5;
+}
+
+export function Page({ children, tab = false, list = false, wide = false }: {
+  children: ReactNode; tab?: boolean; list?: boolean; wide?: boolean;
+}) {
+  const rail = useRail();
+  return (
+    <Screen
+      edges={!tab ? undefined : rail ? ['top', 'right', 'bottom'] : ['left', 'right', 'top']}
+      scroll={!list}
+      style={list && { paddingBottom: 0 }}
+    >
+      <View style={[
+        { width: '100%', maxWidth: wide ? 1160 : 680, alignSelf: 'center', gap: 20 }, list && ui.grow,
+      ]}>
+        {children}
+      </View>
+    </Screen>
+  );
+}
+
+export function Columns({ first, second, tab = false }: { first: ReactNode; second: ReactNode; tab?: boolean }) {
+  const split = useSplit(tab);
+  return (
+    <View style={[ui.sections, split && { flexDirection: 'row' }]}>
+      <View style={[ui.sections, split && ui.grow]}>{first}</View>
+      <View style={[ui.sections, split && ui.grow]}>{second}</View>
+    </View>
+  );
+}
+
+export function IconAction({ label, icon, onPress, disabled, selected }: {
+  label: string; icon: ReactNode; onPress: () => void; disabled?: boolean; selected?: boolean;
+}) {
+  const { colors } = useTheme();
+  const [focus, setFocus] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, selected }}
+      disabled={disabled} onPress={onPress} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+      style={({ pressed }) => [
+        ui.icon, pressed && { backgroundColor: colors.raised }, disabled && { opacity: 0.54 },
+        focus && { borderWidth: 2, borderColor: colors.teal },
+      ]}
+    >
+      {icon}
+    </Pressable>
+  );
+}
+
+export function back() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/home');
+}
+
+export function Heading({ title, subtitle, action, onBack }: {
+  title: string; subtitle?: string; action?: ReactNode; onBack?: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={ui.row}>
+      {onBack && <IconAction label="Back" onPress={onBack} icon={<ArrowLeft color={colors.text} />} />}
+      <View style={[ui.grow, ui.label]}>
+        <AppText variant={onBack ? 'title' : 'display'} accessibilityRole="header">{title}</AppText>
+        {subtitle && <AppText variant="caption" color={colors.secondary}>{subtitle}</AppText>}
+      </View>
+      {action}
+    </View>
+  );
+}
+
+export function Caption({ children, color }: { children: ReactNode; color?: string }) {
+  const { colors } = useTheme();
+  return <AppText variant="caption" color={color ?? colors.secondary}>{children}</AppText>;
+}
+
+export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={ui.label}>
+      <AppText variant="label">{label}</AppText>
+      <TextInput
+        accessibilityLabel={label} placeholderTextColor={colors.muted} selectionColor={colors.teal}
+        {...props}
+        onFocus={e => { setFocused(true); props.onFocus?.(e); }}
+        onBlur={e => { setFocused(false); props.onBlur?.(e); }}
+        style={[ui.field, {
+          color: colors.text, borderColor: focused ? colors.teal : colors.outline, backgroundColor: colors.bg,
+        }, props.style]}
+      />
+    </View>
+  );
+}
+
+export function Choices<T extends string>({ label, options, value, onChange, disabled }: {
+  label: string; options: Record<T, string>; value: T; onChange: (v: T) => void; disabled?: boolean;
+}) {
+  return (
+    <View style={ui.group}>
+      <AppText variant="label">{label}</AppText>
+      <View style={ui.wrap}>
+        {(Object.keys(options) as T[]).map(key => (
+          <Chip key={key} label={options[key]} selected={key === value} disabled={disabled} onPress={() => onChange(key)} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function Toggle({ label, hint, value, onChange, disabled }: {
+  label: string; hint?: string; value: boolean; onChange: (value: boolean) => void; disabled?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={hint}
+      accessibilityState={{ checked: value, disabled }} disabled={disabled}
+      style={[ui.row, { minHeight: 48 }]} onPress={() => onChange(!value)}
+    >
+      <View style={[ui.grow, ui.label]}>
+        <AppText variant="label">{label}</AppText>
+        {hint && <Caption>{hint}</Caption>}
+      </View>
+      <Switch
+        accessible={false} pointerEvents="none" value={value} disabled={disabled}
+        trackColor={{ false: colors.outline, true: colors.teal }}
+        thumbColor={value ? colors.bg : colors.text}
+      />
+    </Pressable>
+  );
+}
+
+export function Stepper({ label, value, onChange, min, max, step = 1, disabled, suffix }: {
+  label: string; value: number; onChange: (value: number) => void; min: number; max: number;
+  step?: number; disabled?: boolean; suffix?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={ui.wrap}>
+      <View style={ui.cell}>
+        <Caption>{label}</Caption>
+        <AppText variant="heading" style={ui.numbers}>{value}{suffix}</AppText>
+      </View>
+      <IconAction label={`Decrease ${label}`} icon={<Minus color={colors.text} />} disabled={disabled || value <= min}
+        onPress={() => onChange(Math.max(min, value - step))} />
+      <IconAction label={`Increase ${label}`} icon={<Plus color={colors.text} />} disabled={disabled || value >= max}
+        onPress={() => onChange(Math.min(max, value + step))} />
+    </View>
+  );
+}
+
+export function Meter({ value, label, color }: { value: number; label: string; color?: string }) {
+  const { colors } = useTheme();
+  const fill = Math.max(0, Math.min(1, value)) * 100;
+  return (
+    <View
+      accessible accessibilityRole="progressbar" accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(fill) }}
+      style={[ui.meter, { backgroundColor: colors.divider }]}
+    >
+      <View style={{ width: `${fill}%`, height: '100%', backgroundColor: color ?? colors.teal }} />
+    </View>
+  );
+}
+
+export function ErrorNotice({ error }: { error: string | null }) {
+  const { colors } = useTheme();
+  if (!error) return null;
+  return (
+    <View style={ui.row}>
+      <CircleAlert color={colors.coral} size={19} />
+      <AppText accessibilityLiveRegion="polite" color={colors.coral} style={ui.grow}>{error}</AppText>
+    </View>
+  );
+}
+
+export function messageOf(reason: unknown) {
+  return reason instanceof Error && reason.message ? reason.message : 'Could not finish. Please try again.';
+}
+
+export function useAction() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = useCallback(async (task: () => Promise<unknown>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await task();
+    } catch (reason) {
+      setError(messageOf(reason));
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }, []);
+  return { run, busy, error, setError };
+}
+
+export function confirm(title: string, message: string, action: string, onPress: () => void, destructive = false) {
+  Alert.alert(title, message, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: action, style: destructive ? 'destructive' : 'default', onPress },
+  ]);
+}
+
+export function useActivity() {
+  const runs = useStudio(s => s.sessions);
+  const [today, setToday] = useState(() => new Date());
+  useFocusEffect(useCallback(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function update() {
+      clearTimeout(timer);
+      const now = new Date();
+      setToday(now);
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = setTimeout(update, next.getTime() - now.getTime() + 100);
+    }
+    update();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') update(); });
+    return () => { clearTimeout(timer); listener.remove(); };
+  }, []));
+  return useMemo(() => activity(runs, today), [runs, today]);
+}

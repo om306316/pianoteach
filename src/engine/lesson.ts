@@ -1,0 +1,472 @@
+import type {
+  InputEvent, Lesson, LessonEvent, LessonOptions, LessonPhase, LessonSnapshot,
+  PianoNoteEvent, Song, SongNote,
+} from '../contracts';
+import { Feedback, type Strike } from './feedback';
+import { clockEpsilonMs, compile, upperBound } from './timeline';
+
+interface Key {
+  pitch: number;
+  channel: number;
+  midi: boolean;
+  down: boolean;
+  wrong: boolean;
+  time: number;
+  strike?: Strike;
+}
+
+interface Proof {
+  index: number;
+  remaining: number;
+  failed: boolean;
+  earned: Strike[];
+}
+
+type Status = 'IDLE' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+
+export function createLesson(song: Song, options: LessonOptions = {}): Lesson {
+  const score = compile(song, options);
+  const { events, map, windows, startIndex, startMs, endMs, startBeat, endBeat } = score;
+  const wait = !options.mode || options.mode === 'wait';
+  const demo = options.mode === 'demo';
+  const loop = options.loop ?? false;
+  const strict = options.strictHold ?? false;
+  const penalize = options.penalizeExtras ?? true;
+  const octave = options.tolerateOctave ?? false;
+  const latency = options.latencyMs ?? 0;
+  const chordWindow = options.chordWindowMs ?? 200;
+  const countIn = options.countInBeats ?? 2;
+  const entry = startIndex === 0 ? startBeat : events[startIndex]?.startBeat ?? endBeat;
+  const entryTempo = map.bpmAt(entry);
+  const countMs = countIn * 60_000 / entryTempo;
+  if (countIn < 0 || chordWindow < 0 || !Number.isFinite(latency + chordWindow + countMs)) {
+    throw new RangeError('Check count-in, latency and chord window.');
+  }
+  const lastDeadline = windows[windows.length - 1].late + latency;
+  const normalEnd = demo ? endMs : Math.max(endMs, lastDeadline);
+  const previous = demo ? undefined : options.previous;
+  const priorElapsed = previous?.elapsedMs ?? 0;
+  if (!Number.isFinite(priorElapsed) || priorElapsed < 0) throw new RangeError('Invalid saved practice time.');
+
+  const keys = new Map<string, Key>();
+  const pedals = new Set<number>();
+  const seen = new Set<string>();
+  const matched = new Map<number, Strike>();
+  const proofs = new Map<Strike, Proof>();
+  const pendingGrades = new Set<Proof>();
+  const missed = new Map<number, SongNote>();
+  let feedback = new Feedback(previous?.metrics);
+  const checkpoint = previous && feedback.snapshot();
+  let status: Status = 'IDLE';
+  let cue: LessonPhase | undefined;
+  let index = startIndex;
+  let clock = 0;
+  let started = 0;
+  let elapsedAtEnd = 0;
+  let acceptFrom = 0;
+  let countUntil = 0;
+  let origin = 0; // Native timestamp at mapped beat zero, re-anchored only at transport changes.
+  let passEnd = normalEnd;
+  let iteration = 1;
+  let revision = 0;
+
+  function snapshot(): LessonSnapshot {
+    const current = events[index] ?? null;
+    const counting = status !== 'IDLE' && status !== 'COMPLETED' && clock < countUntil;
+    const atGate = wait && current && clock + clockEpsilonMs >= origin + windows[index].at;
+    const limit = counting ? entry : wait && current ? current.startBeat : endBeat;
+    let beat: number;
+    if (status === 'IDLE') beat = entry;
+    else if (status === 'COMPLETED') beat = wait ? events[events.length - 1].startBeat : endBeat;
+    else if (counting) beat = entry - (countUntil - clock) * entryTempo / 60_000;
+    else if (atGate) beat = limit;
+    else beat = Math.min(limit, map.beatAt(clock - origin));
+    const moving = status === 'ACTIVE' && beat < limit;
+    let phase: LessonPhase;
+    if (status !== 'ACTIVE') phase = status;
+    else if (counting) phase = 'COUNTDOWN';
+    else if (cue) phase = cue;
+    else if (current && matched.size > 0 && matched.size < current.notes.length) phase = 'PARTIAL_CHORD';
+    else phase = atGate ? 'WAITING_FOR_INPUT' : 'APPROACHING';
+
+    const held = new Set<number>();
+    const wrong = new Set<number>();
+    for (const key of keys.values()) {
+      held.add(key.pitch);
+      if (key.wrong) wrong.add(key.pitch);
+    }
+    const result: LessonSnapshot = {
+      phase, index, current, beat,
+      measure: counting && current ? current.measure : score.measureAt(beat),
+      tempo: counting ? entryTempo : map.bpmAt(beat),
+      progress: index / events.length,
+      matched: [...matched.keys()].sort((a, b) => a - b),
+      held: [...held].sort((a, b) => a - b), wrong: [...wrong].sort((a, b) => a - b),
+      metrics: feedback.snapshot(),
+      elapsedMs: priorElapsed + (status === 'COMPLETED' ? elapsedAtEnd : clock - started),
+      iteration, clockMs: clock, moving,
+      boundaryBeat: moving ? (counting ? entry : Math.min(limit, map.nextChange(beat))) : beat,
+      revision,
+    };
+    if (proofs.size > 0) {
+      let fraction = 1;
+      for (const s of proofs.keys()) fraction = Math.min(fraction, (clock - s.time) / s.length);
+      result.holdProgress = Math.max(0, fraction);
+    }
+    return result;
+  }
+
+  function clearInput() {
+    matched.clear();
+    missed.clear();
+    proofs.clear();
+    pendingGrades.clear();
+    keys.clear();
+    pedals.clear();
+    cue = undefined;
+  }
+
+  function finish(when: number) {
+    clearInput();
+    elapsedAtEnd = Math.max(0, when - started);
+    status = 'COMPLETED';
+    revision++;
+  }
+
+  function repeat(when: number, passes: number) {
+    missed.clear();
+    iteration += passes;
+    revision += passes;
+    index = 0;
+    acceptFrom = when;
+    origin = when - startMs;
+    passEnd = normalEnd;
+    cue = undefined;
+    for (const key of keys.values()) {
+      key.strike = undefined;
+      key.wrong = false;
+    }
+  }
+
+  function releaseGate() {
+    let attack = 0;
+    let ready = 0;
+    for (const s of matched.values()) {
+      attack = Math.max(attack, s.time);
+      ready = Math.max(ready, s.time + (strict ? s.length : 0));
+      feedback.correct(s);
+    }
+    if (matched.size > 1) feedback.chord(true);
+    matched.clear();
+    const previous = windows[index++];
+    if (index === events.length) {
+      if (loop) repeat(ready, 1);
+      else finish(ready);
+      return;
+    }
+    // Spend the verified hold on the next gap, but never pass the next gate.
+    origin = Math.max(attack - previous.at, ready - windows[index].at);
+    revision++;
+    cue = 'CORRECT';
+  }
+
+  function detach(s: Strike) {
+    const key = keys.get(s.key);
+    if (key?.strike === s) key.strike = undefined;
+    proofs.delete(s);
+  }
+
+  function retry() {
+    for (const s of matched.values()) detach(s);
+    matched.clear();
+    cue = 'RETRY';
+    revision++;
+  }
+
+  function commitContinuousHolds() {
+    // A pause replays from the first open proof. Later, shorter notes must
+    // not earn credit twice when their onsets fall inside that replay.
+    for (const proof of pendingGrades) {
+      if (proof.remaining) break;
+      for (const s of proof.earned) feedback.correct(s);
+      if (events[proof.index].notes.length > 1) feedback.chord(!proof.failed);
+      pendingGrades.delete(proof);
+    }
+  }
+
+  function resolveHold(s: Strike, group: Proof, duration: number) {
+    detach(s);
+    feedback.hold(s, duration, true);
+    group.remaining--;
+    if (duration + clockEpsilonMs < s.length) {
+      group.failed = true;
+      if (wait) {
+        if (s.event.notes.length > 1) feedback.chord(false);
+        retry();
+        return;
+      }
+      cue = 'WRONG_INPUT';
+    } else if (!wait) group.earned.push(s);
+    if (group.remaining === 0) {
+      if (wait) releaseGate();
+      else commitContinuousHolds();
+    }
+  }
+
+  function verifyHolds() {
+    for (const [s, group] of proofs) {
+      if (clock + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
+    }
+  }
+
+  function closeAttack(event: LessonEvent, complete: boolean) {
+    const requiresProof = strict && matched.size > 0;
+    if (requiresProof) {
+      const proof: Proof = { index, remaining: matched.size, failed: !complete, earned: [] };
+      if (!wait) pendingGrades.add(proof);
+      for (const s of matched.values()) {
+        proofs.set(s, proof);
+        if (!wait) passEnd = Math.max(passEnd, s.time + s.length - origin);
+      }
+    } else if (wait) {
+      releaseGate();
+      return;
+    } else {
+      for (const s of matched.values()) feedback.correct(s);
+      if (event.notes.length > 1) feedback.chord(complete);
+    }
+    if (!wait) {
+      index++;
+      matched.clear();
+      if (complete) {
+        missed.clear();
+        if (!requiresProof) cue = 'CORRECT';
+      }
+    }
+    if (requiresProof) verifyHolds();
+  }
+
+  function expirePartial() {
+    const event = events[index];
+    if (!event || !matched.size || matched.size === event.notes.length) return;
+    let first = Infinity;
+    for (const hit of matched.values()) first = Math.min(first, hit.time);
+    const expires = first + chordWindow;
+    if (clock <= expires + clockEpsilonMs || (!wait && expires >= origin + windows[index].late + latency)) return;
+    feedback.timeout(event, event.notes.find(n => !matched.has(n.midiNote))!);
+    retry();
+  }
+
+  function advanceTimed() {
+    if (demo) {
+      index = Math.max(index, upperBound(windows, clock + clockEpsilonMs, w => origin + w.at));
+      return;
+    }
+    while (index < events.length && clock > origin + windows[index].late + latency + clockEpsilonMs) {
+      const event = events[index];
+      missed.clear();
+      for (const n of event.notes) {
+        if (!matched.has(n.midiNote)) {
+          feedback.miss(n);
+          missed.set(n.midiNote, n);
+        }
+      }
+      closeAttack(event, false);
+    }
+  }
+
+  function advance(now: number) {
+    if (status !== 'ACTIVE' || !Number.isFinite(now) || now < clock) return;
+    if (now > clock) cue = undefined;
+    clock = now;
+    if (clock < countUntil) return;
+    verifyHolds();
+    expirePartial();
+    if (wait) return;
+    advanceTimed();
+    const end = origin + passEnd;
+    if (index < events.length || proofs.size || clock + clockEpsilonMs < end) return;
+    if (!loop) {
+      finish(end);
+      return;
+    }
+    const period = normalEnd - startMs;
+    let skipped = Math.max(0, Math.floor((clock - end) / period));
+    if (!demo && skipped && normalEnd === lastDeadline && clock <= end + skipped * period + clockEpsilonMs) skipped--;
+    if (!demo && skipped) feedback.missedPasses(events, skipped);
+    repeat(end + skipped * period, skipped + 1);
+    advanceTimed();
+  }
+
+  function lift(id: string, key: Key, when: number) {
+    keys.delete(id);
+    const s = key.strike;
+    if (!s) return;
+    const proof = proofs.get(s);
+    if (proof) resolveHold(s, proof, when - s.time);
+    else if (matched.get(s.note.midiNote) === s) matched.delete(s.note.midiNote);
+    else if (!strict) feedback.hold(s, when - s.time, false);
+  }
+
+  function extra(key: Key, event: LessonEvent) {
+    if (!penalize) return;
+    feedback.extra(event, key.pitch);
+    key.wrong = true;
+    cue = 'WRONG_INPUT';
+  }
+
+  function attack(id: string, key: Key, input: PianoNoteEvent) {
+    if (key.time < countUntil) return;
+    if (key.midi) feedback.velocity(input.velocity);
+    const event = events[index];
+    const window = windows[index];
+    const early = event && key.time + clockEpsilonMs < origin + (wait ? window.at : window.early + latency);
+    const late = missed.get(key.pitch);
+    if (late && (early || !event)) {
+      // The missed target is already charged. Preserve the timing evidence
+      // without reopening it or also charging an extra key for the same miss.
+      const previous = windows[index - 1];
+      if (key.time > origin + previous.late + latency) {
+        feedback.late(late, key.pitch, key.time - (origin + previous.at) - latency);
+        missed.delete(key.pitch);
+        key.wrong = true;
+        cue = 'WRONG_INPUT';
+      }
+      return;
+    }
+    if (!event || matched.size === event.notes.length) {
+      extra(key, event ?? events[events.length - 1]);
+      return;
+    }
+    if (input.source === 'microphone' && event.notes.length > 1) return;
+    const deviation = key.time - (origin + window.at) - latency;
+    const remaining = event.notes.filter(n => !matched.has(n.midiNote));
+    const distance = (n: SongNote) => Math.abs(n.midiNote - key.pitch);
+    const nearest = (notes: SongNote[]) => notes.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+    const sameClass = remaining.filter(n => distance(n) % 12 === 0);
+    const target = sameClass.length ? nearest(sameClass) : nearest(remaining);
+    const pitchMatches = target.midiNote === key.pitch || (octave && !!sameClass.length);
+    if (!pitchMatches || early) {
+      if (!pitchMatches && (matched.size || early)) extra(key, early && index ? events[index - 1] : event);
+      else {
+        feedback.wrong(target, key.pitch, early ? deviation : undefined);
+        key.wrong = true;
+        cue = 'WRONG_INPUT';
+      }
+      return;
+    }
+    cue = undefined;
+    const release = Math.min(endBeat, target.startBeat + target.durationBeats);
+    const strike: Strike = {
+      event, note: target, key: id, actual: key.pitch, time: key.time,
+      length: map.millisecondsAt(release) - window.at,
+      deviation: Math.abs(deviation) < clockEpsilonMs ? 0 : deviation, tolerance: window.tolerance,
+    };
+    key.strike = strike;
+    matched.set(target.midiNote, strike);
+    if (matched.size === event.notes.length) closeAttack(event, true);
+  }
+
+  function input(e: InputEvent) {
+    const channel = e.channel ?? 0;
+    if (status !== 'ACTIVE' || demo || !Number.isFinite(e.timestampMs) ||
+        e.timestampMs < acceptFrom || seen.has(e.id) || !Number.isInteger(channel) || channel < 0 || channel > 15) {
+      return snapshot();
+    }
+    if (e.eventType !== 'pedal' && (!Number.isInteger(e.midiNote) || e.midiNote < 0 || e.midiNote > 127 ||
+        !Number.isInteger(e.velocity) || e.velocity < 0 || e.velocity > 127)) return snapshot();
+    if (seen.size === 1024) seen.delete(seen.values().next().value!);
+    seen.add(e.id);
+    advance(e.timestampMs);
+    if (status !== 'ACTIVE' || e.timestampMs < acceptFrom) return snapshot();
+    if (e.eventType === 'pedal') {
+      if (e.down) pedals.add(channel);
+      else {
+        pedals.delete(channel);
+        for (const [id, key] of keys) {
+          if (key.midi && key.channel === channel && !key.down && e.timestampMs >= key.time) {
+            lift(id, key, e.timestampMs);
+          }
+        }
+      }
+    } else {
+      const id = `${e.source}:${channel}:${e.midiNote}`;
+      const old = keys.get(id);
+      if (e.eventType === 'note_off' || !e.velocity) {
+        if (old?.down && e.timestampMs >= old.time) {
+          old.down = false;
+          if (!old.midi || !pedals.has(channel)) lift(id, old, e.timestampMs);
+        }
+      } else if (!old?.down && (!old || e.timestampMs >= old.time)) {
+        if (wait && old?.strike && proofs.has(old.strike)) {
+          // A re-strike while the pedal is still down did not silence this hold.
+          old.down = true;
+          old.time = e.timestampMs;
+          feedback.velocity(e.velocity);
+          extra(old, old.strike.event);
+          return snapshot();
+        }
+        if (old) lift(id, old, e.timestampMs);
+        const key: Key = {
+          pitch: e.midiNote, channel, midi: e.source === 'midi', down: true,
+          wrong: false, time: e.timestampMs,
+        };
+        keys.set(id, key);
+        attack(id, key, e);
+      }
+    }
+    return snapshot();
+  }
+
+  return {
+    events, millisecondsAt: map.millisecondsAt, snapshot, input,
+    start(now) {
+      if (!Number.isFinite(now) || now < 0) throw new RangeError('Expected a monotonic start time.');
+      clearInput();
+      seen.clear();
+      if (status !== 'IDLE') feedback = new Feedback(checkpoint);
+      status = 'ACTIVE';
+      started = clock = acceptFrom = now;
+      index = startIndex;
+      iteration = 1;
+      revision++;
+      passEnd = normalEnd;
+      countUntil = now + countMs;
+      origin = countUntil - map.millisecondsAt(entry);
+      if (index === events.length) finish(now);
+      else advance(now);
+      return snapshot();
+    },
+    tick(now) {
+      advance(now);
+      return snapshot();
+    },
+    pause(now) {
+      advance(now);
+      if (status === 'ACTIVE') {
+        const interrupted = pendingGrades.values().next().value;
+        if (interrupted) {
+          index = interrupted.index;
+          origin = clock - windows[index].at;
+          passEnd = normalEnd;
+        }
+        status = 'PAUSED';
+        clearInput();
+        revision++;
+      }
+      return snapshot();
+    },
+    resume(now) {
+      if (status === 'PAUSED' && Number.isFinite(now) && now >= clock) {
+        const gap = now - clock;
+        origin += gap;
+        started += gap;
+        countUntil += gap;
+        acceptFrom = clock = now;
+        status = 'ACTIVE';
+        revision++;
+      }
+      return snapshot();
+    },
+  };
+}

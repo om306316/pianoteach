@@ -1,0 +1,122 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Song } from '../contracts';
+import { fitRange, hitKey, pianoGeometry, stageLayout, TouchNotes } from './piano';
+import { projectFrame } from './playhead';
+import { layoutScore, nearestNote, notationPosition, scoreWindow } from './scoreLayout';
+import { makeTimeline } from './timeline';
+
+test('all 61 keys hit their painted centers and semitone lanes never overlap', () => {
+  const piano = pianoGeometry([36, 96], 709, 145);
+  assert.equal(piano.whites.length, 36);
+  assert.equal(piano.blacks.length, 25);
+  for (const key of piano.byPitch.values()) {
+    assert.equal(hitKey(piano, key.center, key.height / 2), key.pitch);
+    const next = piano.byPitch.get(key.pitch + 1);
+    if (next) assert.ok(key.center + key.tileWidth / 2 < next.center - next.tileWidth / 2);
+    if (key.black) {
+      assert.equal(hitKey(piano, key.x, 1), key.pitch);
+      assert.equal(hitKey(piano, key.center - 1, key.height), key.pitch - 1);
+      assert.equal(hitKey(piano, key.center + 1, key.height), key.pitch + 1);
+    }
+  }
+  for (const pitch of [41, 48, 60, 65, 96]) {
+    const seam = piano.byPitch.get(pitch)!.x;
+    assert.equal(hitKey(piano, seam - 0.01, 1), pitch - 1);
+    assert.equal(hitKey(piano, seam, 1), pitch);
+  }
+  assert.equal(hitKey(piano, -0.1, 1), null);
+  assert.equal(hitKey(piano, 709, 100), null);
+  assert.equal(hitKey(piano, 0, 145), null);
+});
+
+test('fit includes both sides of black endpoints, all filtered targets and extreme pitches', () => {
+  const small = pianoGeometry([61, 66], 180, 120);
+  assert.deepEqual([small.low, small.high], [60, 67]);
+  for (const pitches of [[61, 66], [36, 96], [0, 127], [1, 126], [100], [96], [36]]) {
+    const range = fitRange(pitches.map(midiNote => ({ midiNote })), 320, true);
+    const geometry = pianoGeometry(range, 320, 108);
+    assert.equal(range[0], geometry.low);
+    assert.equal(range[1], geometry.high);
+    for (const n of pitches) assert.ok(geometry.byPitch.has(n));
+  }
+});
+
+test('rotating Both moves the score, not the lane centers relative to the keys', () => {
+  for (const [w, h] of [[320, 490], [710, 212]]) {
+    const { score, tiles, keyboard } = stageLayout('both', w, h);
+    assert.ok(tiles && score);
+    assert.equal(tiles.left, keyboard.left);
+    assert.equal(tiles.width, keyboard.width);
+    assert.equal(tiles.top + tiles.height, keyboard.top);
+    assert.equal(keyboard.top + keyboard.height, h);
+    if (w < h) assert.equal(score.height, tiles.top);
+    else assert.ok(score.width < tiles.left);
+  }
+});
+
+test('a pitch belongs to all contacts until the last one leaves; swaps are atomic', () => {
+  const notes = new TouchNotes();
+  const sent: string[] = [];
+  const send = (pitch: number, down: boolean) => sent.push(`${pitch}${down ? '+' : '-'}`);
+  notes.change('start', [{ id: 1, pitch: 60 }, { id: 2, pitch: 60 }, { id: 3, pitch: 61 }], send);
+  notes.change('end', [{ id: 1, pitch: null }], send);
+  notes.change('move', [{ id: 2, pitch: 61 }, { id: 3, pitch: 60 }], send);
+  assert.deepEqual(sent, ['60+', '61+']);
+  notes.change('move', [{ id: 2, pitch: 67 }], send);
+  notes.change('move', [{ id: 2, pitch: null }], send);
+  notes.change('move', [{ id: 2, pitch: 65 }], send);
+  notes.change('cancel', [], send);
+  notes.change('move', [{ id: 2, pitch: 62 }], send);
+  assert.deepEqual(sent.slice(0, 6), ['60+', '61+', '61-', '67+', '67-', '65+']);
+  assert.deepEqual(sent.slice(6).sort(), ['60-', '65-']);
+  assert.equal(notes.pressed.size, 0);
+});
+
+test('only moving transport advances from the native clock; boundaries and revisions win', () => {
+  const sample = { clockMs: 74000, moving: true, tempo: 120, beat: -0.1, revision: 2, boundaryBeat: 0 };
+  const first = projectFrame(sample, 500, null);
+  assert.equal(first.beat, -0.1);
+  assert.equal(projectFrame(sample, 525, first).beat, -0.05);
+  const late = projectFrame({ ...sample, clockMs: 74040, beat: -0.02 }, 555, first);
+  assert.equal(late.beat, 0);
+  assert.equal(projectFrame({ ...sample, moving: false }, 560, late).beat, -0.1);
+  const seek = { ...sample, beat: 7, boundaryBeat: 8, revision: 3 };
+  assert.equal(projectFrame(seek, 580, late).beat, 7);
+  assert.equal(projectFrame(seek, 1000, projectFrame(seek, 580, late)).beat, 7.2);
+});
+
+test('filtered score and tiles share chord onset, track hand, note IDs and release lengths', () => {
+  const song: Song = {
+    id: 's', title: 'Scale', sourceType: 'musicxml', metadata: {}, tempo: 92,
+    timeSignature: { numerator: 3, denominator: 4 },
+    tracks: [
+      { id: 'r', name: 'Upper', hand: 'right', notes: [
+        { id: 'c', startBeat: 0, midiNote: 60, durationBeats: 4, measure: 1 },
+        { id: 'db', startBeat: 0.01, midiNote: 61, spelling: 'Db4', durationBeats: 0.5, measure: 1 },
+        { id: 'later', startBeat: 6, midiNote: 70, durationBeats: 1, measure: 3 },
+      ] },
+      { id: 'l', name: 'Lower', hand: 'left', notes: [
+        { id: 'bass', startBeat: 0, midiNote: 57, durationBeats: 3, measure: 1 },
+      ] },
+    ],
+  };
+  const all = makeTimeline(song);
+  assert.equal(notationPosition(all.byId.get('bass')!).row, 0);
+  assert.deepEqual(scoreWindow(all, 6, 330), { span: 4, start: 4 });
+  const filtered = makeTimeline(song, [{ id: 'a', startBeat: 0, measure: 1, notes: song.tracks[0].notes.slice(0, 2) }]);
+  assert.deepEqual(filtered.sounding(1, 3).map(n => n.id), ['c']);
+  assert.equal(filtered.sounding(4, 8).length, 0);
+  const page = layoutScore(filtered, 0, 4, 330, 136);
+  const [c, db] = page.heads;
+  assert.equal(page.heads.length, 2);
+  assert.equal(c.note.hand, 'right');
+  assert.equal(c.ledgers.length, 1);
+  assert.equal(db.note.startBeat, 0);
+  assert.equal(db.alteration, '♭');
+  assert.equal(db.row, c.row - 1);
+  assert.notEqual(db.x, c.x);
+  assert.equal(nearestNote(page, db.x, db.y), 'db');
+  assert.equal(nearestNote(page, 3, 3), undefined);
+});
