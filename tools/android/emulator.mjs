@@ -243,6 +243,15 @@ function install(serial, abi) {
   if (!/^Success\s*$/m.test(output)) throw new Error(`Debug install failed: ${output}`);
   report('Debug APK install', 'aapt2 dump badging; adb install -r', 'app-debug.apk',
     `Debug ${android.package} (${abi})`, `Installed on ${serial}`, 'PASS');
+  // Expo's API 37 dev launcher waits for this prompt even with adb reverse.
+  if (process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
+      Number(adb(serial, 'shell', 'getprop', 'ro.build.version.sdk')) >= 37) {
+    verifyTarget(serial);
+    const permission = 'android.permission.ACCESS_LOCAL_NETWORK';
+    adb(serial, 'shell', 'pm', 'grant', '--user', '0', android.package, permission);
+    report('Hosted development server permission', 'pm grant --user 0', permission,
+      'Allow the dev launcher to contact Metro', `Granted on disposable ${avd} only`, 'PASS');
+  }
 }
 
 async function launch(serial) {

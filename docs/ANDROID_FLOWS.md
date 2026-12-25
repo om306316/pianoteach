@@ -5,8 +5,12 @@ external UI service, test server, image comparison service or hardware is
 required. By default use a dedicated disposable `KeyFlow_Test` Android Virtual
 Device (AVD), with synthetic data and no personal accounts. The checks
 complete onboarding if needed, select Touch, add a MIDI file and a library
-entry, save a practice session and restart KeyFlow. They do not wipe data,
-uninstall the app, alter OS settings or grant permissions.
+entry, save a practice session and restart KeyFlow. They do not wipe data
+or uninstall the app. Only on the disposable GitHub-hosted AVD, deployment
+grants the debug client `ACCESS_LOCAL_NETWORK` on Android 17 and later:
+Expo waits for the decision before opening Metro, even over ADB reverse.
+On a local emulator, answer that prompt yourself. No microphone, MIDI
+or device permission is granted by the phone runner.
 
 ## Run
 
@@ -52,6 +56,10 @@ the device connected by USB. Dismiss any Expo overlay. In a separate shell:
 $env:KEYFLOW_USB_SERIAL = 'REPLACE_WITH_AUTHORIZED_SERIAL'
 node .\tools\android\flows.mjs --usb
 ```
+
+If interrupted after importing the validation song, return to the debug
+Home screen and run `node .\tools\android\flows.mjs --usb --resume-ef`
+to retry just E and F. Report those results separately from the initial run.
 
 Only one directly attached USB target is accepted. Its serial must match
 `adb -d get-serialno`; `KEYFLOW_EMULATOR_SERIAL` must be unset. This command

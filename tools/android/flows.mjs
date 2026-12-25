@@ -11,7 +11,8 @@ import {
 } from './emulator.mjs';
 
 const root = resolve(import.meta.dirname, '..', '..');
-const usb = process.argv.length === 3 && process.argv[2] === '--usb';
+const resumePractice = process.argv.length === 4 && process.argv[2] === '--usb' && process.argv[3] === '--resume-ef';
+const usb = resumePractice || (process.argv.length === 3 && process.argv[2] === '--usb');
 const owner = usb ? ['--user', '0'] : [];
 const screenshots = join(root, 'test-results', 'screenshots', usb ? 'device' : '');
 const picker = /^com\.(android|google\.android)\.documentsui$/;
@@ -371,8 +372,10 @@ async function practice(before) {
   await press('Back');
   await wait('Touch. Input settings');
   await press('Practice controls');
+  await wait('View');
   await press('Falling notes');
   await press('All notes');
+  shot('E-controls');
   await press('Apply controls', 1);
   await press('Play');
   await stage('C4');
@@ -382,6 +385,7 @@ async function practice(before) {
   for (const pitch of phrase) {
     const point = touchPoint(await stage(pitch), pitch);
     shot(`E-target-${pitch}`);
+    if (pitch === 'G4') console.log('Practice HWUI:', diagnostics());
     input('swipe', ...point, ...point, 720);
   }
   await wait('Practice complete');
@@ -443,7 +447,7 @@ async function main() {
   const args = process.argv.slice(2);
   const deploy = args.length === 1 && args[0] === '--deploy';
   try {
-    if (args.length && !deploy && !usb) throw new Error('Usage: node tools/android/flows.mjs [--deploy | --usb]');
+    if (args.length && !deploy && !usb) throw new Error('Usage: node tools/android/flows.mjs [--deploy | --usb [--resume-ef]]');
     // A prerequisite SKIP is a clean exit, not permission to use an old app on an existing AVD.
     serial = usb ? process.env.KEYFLOW_USB_SERIAL : deploy ? await checkEmulator(true) : findTestEmulator();
     if (usb) verify();
@@ -481,6 +485,19 @@ async function main() {
     }
   }
 
+  if (resumePractice) {
+    if (problem) throw new Error(problem);
+    const played = await run('E', async () => {
+      assert(windowState(serial).focused && /\bDEBUGGABLE\b/.test(shell('dumpsys', 'package', app)),
+        'Open the debug Home screen with the validation piece already imported');
+      await press('Progress');
+      const before = await progress();
+      await library();
+      return practice(before);
+    });
+    await run('F', persistence, !played && 'Saved Touch session required');
+    return;
+  }
   const ready = await run('A', startup);
   const routes = new Map();
   const lab = await run('C', async () => {

@@ -132,7 +132,13 @@ jobs:
           fi
           "${device[@]}" shell svc power stayon true
           "${device[@]}" shell wm dismiss-keyguard
-          npm run test:android 2>&1 | tee test-results/logs/android.log
+          if ! npm run test:android 2>&1 | tee test-results/logs/android.log; then
+            "${device[@]}" shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=|isKeyguardShowing=' \
+              >test-results/logs/window.log || true
+            "${device[@]}" logcat -d -t 2500 AndroidRuntime:E ReactNativeJS:E ActivityTaskManager:I '*:S' \
+              >test-results/logs/launch.log || true
+            exit 1
+          fi
       - name: Require emulator, both MIDI routes and screenshots for all six journeys
         if: ${{ !cancelled() && matrix.abi == 'x86_64' && steps.android.outcome == 'success' }}
         run: node tools/testing/run.mjs --android-report
