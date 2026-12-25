@@ -260,6 +260,41 @@ pad only the last partial hop with zeros.
   recognition accuracy. Neither emulator microphone passthrough nor physical
   capture, permission handling or room acoustics are exercised here.
 
+### PCM through Wait for Me
+
+The [mounted practice test](../src/visuals/practice.ui.test.tsx) runs
+one continuous Kotlin `PitchStream` per input, including the gaps. The
+[JVM adapter](../modules/keyflow-audio/test/PcmPipe.kt) drains the production
+`InputBuffer` on its ready signal and serializes `Input.payload()`. The host
+clock advances to the end of each hop, **not** the earlier timestamp of a
+detected note. Only nonempty drains wake `createAudioPort`. The detector
+and bridge receive no expected pitches. `PracticeTransport` evaluates
+only the detected events against the normal validation lesson.
+
+The default 16 kHz sequence starts with `silence.wav` and `noise.wav`,
+then plays the D4 part of `phrase.wav` (420-840 ms), silence, C4, quiet C4,
+the same D4 excerpt, silence, E4 (840-1200 ms), silence and G4. The test
+checks the locked tile at the strike line, the cue, held keys and progress
+after real detections. An observer stays attached for the final key-up
+after `PracticeTransport` finishes on the G4 attack. See the
+[host command](TESTING_INFRASTRUCTURE.md#run-the-lab). This is not the WAV
+importer, Android `AudioRecord`, real-time bridge scheduling or GPU drawing.
+
+For the **optional** independent comparison, use the University of Iowa
+[Steinway B recordings](https://theremin.music.uiowa.edu/MISpiano.html)
+by Evan Mazunik under the [studio's reuse terms](https://theremin.music.uiowa.edu/MIS.html).
+Keep them local, outside the app and CI. From each `Piano.mf.<note>.aiff`,
+take the first 52,920 stereo frames, including the initial quiet portion.
+At the original 44,100 Hz, average the signed 16-bit channels, rounding
+down. Begin with 21,168 zero frames, then append **D4, C4, C4, D4, E4, G4**
+with 15,876 zero frames after each clip. No tuning, normalization or
+resampling. Write a standard 44-byte-header mono PCM16 WAV (433,944 frames)
+to `test-results/acoustic/steinway.wav`. With `KEYFLOW_STEINWAY=1` and
+the JVM enabled, the test requires SHA-256
+`08c92604745654eab29acee4e3ec38ed68ffe3f1df93399b4df4066874d6a449`
+and runs the same assertions. These are separated excerpts of four
+individual notes, not a recorded performance or a polyphonic test.
+
 ### Phase 6: optional CC0 acoustic recording
 
 This is a separate local JVM check, not a synthetic fixture or an Android

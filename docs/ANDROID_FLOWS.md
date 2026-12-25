@@ -1,6 +1,7 @@
 # KeyFlow Android UI flows
 
-These checks interact with the Android development build, not Expo Go. No
+The A-F checks interact with the Android development build, not Expo Go.
+The hosted release checks then run without a development server. No
 external UI service, test server, image comparison service or hardware is
 required. By default use a dedicated disposable `KeyFlow_Test` Android Virtual
 Device (AVD), with synthetic data and no personal accounts. The checks
@@ -95,6 +96,42 @@ along with the separate **Tablet landscape** pass. These are resized
 emulator views, not physical tablet or real keyboard evidence. USB and
 local emulator invocations never set display size or density.
 
+### Offline release on the hosted AVD
+
+Only on the development branch, after the debug journeys and display
+reset, the workflow stops its Metro process and runs
+`node --import tsx tools/android/flows.mjs --offline-release`. This is not
+a local or USB command. It requires the GitHub-hosted Linux runner, the
+job's temporary AVD directory and the booted `KeyFlow_Test` guest on
+`emulator-5554`, x86_64, user 0. It refuses alternate ADB servers and
+USB selection. Only the disposable guest's network is changed.
+
+- **R - release and recovery.** Stop KeyFlow, remove the Metro reverse,
+  disable guest Wi-Fi and mobile data and enable guest airplane mode.
+  Require airplane mode on, Wi-Fi disabled, no Android default network,
+  no reverse entries and a refused host Metro connection. Install the
+  release over debug without clearing data; verify its installed SHA-256
+  against the inspected APK and check that `DEBUGGABLE` is absent. For
+  each cold launch, require no prior process, `LaunchState: COLD`, a new
+  process and a focused Home. Compare Progress with this job's Flow F,
+  reopen the finished import, play C4, leave at D4 and cold-start again.
+  Resume at 25%, finish D4-E4-G4 and verify eight correct attempts in all.
+- **P - printed page.** Still offline, use DocumentsUI for the original
+  `clean.pdf` and a generated MusicXML export of page 1 with an intentional
+  F#4 in place of G4. Preview the page, pair the export, edit and confirm,
+  then open the generated lesson. Play the old black key and require 0%
+  progress. Play the corrected notes against `expected/pdf.json`, checking
+  bar, beat, cue and completion with 13 correct and one deliberate error.
+  No page is submitted to a recognizer. This checks local PDF rendering
+  and the paired-export workflow, **not** recognition accuracy.
+
+The script rechecks isolation before the cold launches and after play.
+The job requires both passing records, `R-{progress,saved,resume,complete,updated}.png`
+and `P-{preview,draft,corrected,wrong,advanced,complete}.png`. The release
+is signed for verification, not distribution.
+
+### Reading the evidence
+
 Each `KEYFLOW_RESULT ` line contains a JSON result. Android Virtual MIDI
 and Fake MIDI have separate records: fallback can exercise the parser and
 stage, but **cannot** pass Android MIDI port coverage. A fallback counts only
@@ -113,7 +150,8 @@ for the native splash, and short key highlights can finish before a dump.
 If startup polling misses the visible splash surface, that observation is
 `NOT RUN`, even when the APK theme and ensuing dashboard checks pass.
 Accessibility checks establish layout and target transitions, not pixel
-correctness, TalkBack behavior, hardware MIDI or offline startup.
+correctness, TalkBack behavior or hardware MIDI. The debug journeys alone
+do not establish offline startup.
 
 For host-only student interaction checks:
 

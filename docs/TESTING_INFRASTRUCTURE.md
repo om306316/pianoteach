@@ -48,6 +48,14 @@ and Expo notifications are host doubles, not Android pixels or port traffic.
 The separate SQLite replay saves a completed graded run; the simulator
 screen itself deliberately does not write learner history.
 
+**Microphone replay.** Actual PCM16 hops go through `PitchStream`, the
+native input buffer and the production JS bridge into the practice
+transport and mounted stage. Silence and noise precede a wrong D4; a
+repeated C4 tests the next locked target. The default input uses only
+original fixtures. The [optional Steinway replay](AUDIO_ENGINE.md#pcm-through-wait-for-me)
+uses locally prepared recordings, never a download during the test. Neither
+path injects note names or measures physical microphone accuracy.
+
 ### External USB exercises
 
 In a development build, choose
@@ -133,7 +141,7 @@ the ignored `test-results` directory.
 | `npm run test:music` | Music files, score contracts, engine, review transforms and visual mappings |
 | `npm run test:midi` | Compile Kotlin; play timestamped packets into the production bridge and evaluator; verify SQLite completion |
 | `npm run test:audio` | JVM parser, synth and scheduled PCM waveforms plus the separate TypeScript melody importer |
-| `npm run test:ui` | Jest Expo / React Native Testing Library; the Kotlin replay is skipped unless the compiled host jar is enabled below |
+| `npm run test:ui` | Jest Expo / React Native Testing Library; Kotlin MIDI and PCM replays require the compiled host jar below |
 | `npm run test:performance` | Parser, evaluator, simulated hour, dense files, repeat imports and repeated component navigation |
 | `npm run test:apk` | Require both existing APKs; check signatures, application IDs, ABIs, optional hardware, disabled backup, launcher splash links, DEX, resources and release Hermes |
 | `npm run android:check` | Read-only inventory, acceleration and guest capability checks |
@@ -157,7 +165,7 @@ or PATH. Python with Pillow runs the isolated worker tests. No Audiveris
 installation or service is needed for them.
 
 The combined command compiles and runs Kotlin before Jest. It enables the
-button replay only after native checks pass. To isolate this test during
+MIDI button and PCM replays only after native checks pass. To isolate them during
 development, compile the jar before setting the readiness flag:
 
 ```powershell
@@ -165,7 +173,7 @@ node .\tools\testing\native.mjs all
 if ($LASTEXITCODE) { throw 'Host Kotlin tests did not pass' }
 $env:KEYFLOW_JVM_READY = '1'
 try {
-  npm run test:ui -- --runTestsByPath .\src\dev\MidiLab.ui.test.tsx
+  npm run test:ui -- --runInBand --runTestsByPath .\src\dev\MidiLab.ui.test.tsx .\src\visuals\practice.ui.test.tsx
 } finally {
   Remove-Item Env:KEYFLOW_JVM_READY
 }
@@ -291,6 +299,10 @@ Host checks still run on a compilation failure.
 The x86_64 job checks both APKs, boots a disposable accelerated AOSP API 37
 `KeyFlow_Test` guest and launches the debug build with a loopback Metro server.
 `npm run test:android` exercises [A-F](ANDROID_FLOWS.md) on the emulator.
+After landscape checks, the development-branch job also stops Metro and
+verifies the [offline release](ANDROID_FLOWS.md#offline-release-on-the-hosted-avd)
+against the same guest's saved lesson. It requires both offline checkpoint
+recovery and a PDF preview, paired MusicXML correction and playable result.
 `node tools/testing/run.mjs --android-report` reads that job's fresh
 `logs/apk.log` and `logs/android.log`. Missing deployment, skipped routes,
 absent journey screenshots and failed assertions fail the job. Service tests,
@@ -299,7 +311,7 @@ test logs and focused-app captures are uploaded, for one day, not APKs,
 original recordings, historical score scans, credentials or build caches.
 
 For the [verified run](../DEVELOPMENT_STATUS.md#hosted-android-and-combined-report),
-`gh run download 51809574911 --dir test-results\ci\51809574911` retrieves
+`gh run download 51816514500 --dir test-results\ci\51816514500` retrieves
 both jobs while the artifacts are available. Match each job to the run's
 head SHA. The host report's coverage and benchmark links refer to files
 on the runner, not extra uploads. In the local archive these views were
