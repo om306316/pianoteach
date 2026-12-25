@@ -136,18 +136,6 @@ function facets({ bounds, settings, tint }: MaterialProps) {
   const bottom = y + h - inset;
   const bevel = Math.min(w * 0.58, h * 0.28);
   switch (settings.style) {
-    case 'stardust':
-      return (
-        <Group>
-          <Path path={`M${left} ${y + r}Q${left} ${top} ${x + r} ${top}H${x + w - r}
-            M${left} ${y + r}V${y + h - r} M${x + r} ${bottom}H${x + w - r}`}
-            color="#EEFFFF" opacity={0.85} style="stroke" strokeWidth={inset} />
-          {h >= 46 && w >= 11 && (
-            <Path path={`M${x + w * 0.7} ${top + 2}v7m-3 -3.5h6`}
-              color="#FFFFFF" style="stroke" strokeWidth={inset} strokeCap="round" />
-          )}
-        </Group>
-      );
     case 'golden':
       return <Path path={`M${left} ${y + r}Q${left} ${top} ${x + r} ${top}H${x + w - r}Q${right} ${top} ${right} ${y + r}
         M${left} ${y + h - r}Q${left} ${bottom} ${x + r} ${bottom}H${x + w - r}Q${right} ${bottom} ${right} ${y + h - r}`}
@@ -170,6 +158,7 @@ function facets({ bounds, settings, tint }: MaterialProps) {
         M${right} ${y + h - r}l${-inset} ${-h * 0.18}l${inset} ${-h * 0.12}V${y + r}
         M${x + r} ${top}L${x + w * 0.48} ${top + inset}L${x + w - r} ${top}`}
         color={tint} style="stroke" strokeWidth={inset} strokeJoin="round" />;
+    case 'stardust':
     case 'classic':
       return null;
   }

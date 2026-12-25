@@ -138,6 +138,49 @@ The job requires both passing records, `R-{progress,saved,resume,complete,update
 and `P-{preview,draft,corrected,wrong,advanced,complete}.png`. The release
 is signed for verification, not distribution.
 
+### Studio and Concert evidence
+
+The branch workflow additionally enables `KEYFLOW_HOSTED_VISUALS` only
+on the disposable Linux x86_64 `KeyFlow_Test` job. It is not a flag for
+testing a connected phone. Extra study controls are supplied to debug Metro
+only. They use a silent Fake MIDI transport, not a real device. A timed-out
+partial chord precedes the strict triad, held C4 and rapid packet test.
+The job rechecks learner Progress after the ungraded lab.
+
+The offline release switches from Learn to Concert at the same C4 gate,
+exercises the six impact families and plays the validation phrase through
+completion with a deliberate wrong D4. Separate, unrecorded runs exercise
+three identical Touch gates in each mode. Read
+`test-results/keyflow-premium-redesign/{debug,release}.json` alongside
+`screenshots/*.png`, `recordings/*.apng` and `frames/<clip>/*.png` in the
+`keyflow-x86_64` artifact. APNGs preserve sampled Android frames at their
+observed intervals, not a fixed video frame rate. Check individual frames
+for the erosion front, contact origin, wrong-note behavior and release.
+Changing pixels alone do not establish that an effect rendered correctly.
+
+For `05-chord`, `debug.json` records the estimated strict acceptance
+interval, the last capture entirely before it, and new cool, locally
+bright pixels in the C4, E4 and G4 flanks relative to that capture. Use
+the announced range and keyboard bounds: 10-21 px either side of each
+center, 30-137 px above the keys, excluding the adjacent D4 body. Neither
+the key light nor the moving tile cores count. At least six qualifying
+pixels per lane must occur **together** in a sample starting after the
+interval. Select the strongest minimum across lanes; the last sample
+must fall to at most a quarter of that peak in each lane. `chordFrames`
+names the exact before, peak and decay PNGs. Counts are pixels, not a
+particle count. The report checks the selection against the filenames.
+
+Workload records use one app process, CPU ticks, PSS snapshots and reset
+HWUI counters without screencap. The two release windows use the same
+C4, D4 and E4 presses. `oneCorePercent` compares process time with guest
+uptime elapsed (`cpuWindowMs`), not host `wallMs`. `13-learn-key` is
+captured only after these windows. HWUI counters are **not** native Skia
+presentation timestamps. `eventToKeyMs` bounds a sampled key-face change,
+not first-particle latency. Strict acceptance time includes the written
+hold. A null measurement is unavailable; a short PSS delta is not a leak
+test. Scoped log counts can reveal a shader fallback or runtime error but
+cannot prove a driver supports every effect.
+
 ### Reading the evidence
 
 Each `KEYFLOW_RESULT ` line contains a JSON result. Android Virtual MIDI

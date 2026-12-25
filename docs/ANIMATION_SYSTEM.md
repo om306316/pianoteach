@@ -35,6 +35,9 @@ more than 100 ms. A revision resets the anchor.
 
 `ConcertScene.sceneMs` measures visual time, not song position. A running Wait
 gate can let dust drift and a previous impact finish without advancing the score.
+With no motion, new strike or live burst, decorative updates are limited
+to 15 Hz. Accumulated elapsed time carries into the next update. The
+limit does not delay a new strike or throttle the input clock.
 Only a moving playhead supplies the short light accent on the quarter-note grid;
 an integer waiting beat cannot leave a pulse running. The scene supplies an
 already velocity- and chord-weighted `impact` from accepted decisions, plus

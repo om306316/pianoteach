@@ -1,6 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
-import { gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
+import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
+import { chordFrames, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, invalidEvidence, statuses, validateRecord } from './checks.mjs';
 
 const physical = 'REQUIRES PHYSICAL HARDWARE';
@@ -166,13 +166,31 @@ export function assemble(run, external = [], files = new Set()) {
       for (const clip of Object.keys(recordings)) {
         const name = `Screen samples: ${clip}`;
         requirePass('flows', name, false);
-        const count = run.results.find(row => row.source === 'flows' && row.name === name)?.frameCount;
+        const record = run.results.find(row => row.source === 'flows' && row.name === name);
         const folder = `test-results/${gallery}/frames/${clip}/`;
         const frames = [...files].filter(file => file.startsWith(folder) &&
           /^\d{3}-\d+(?:\.\d)?-\d+(?:\.\d)?\.png$/.test(file.slice(folder.length))).sort();
-        if (frames.length < 2 || frames.length !== count ||
+        if (frames.length < 2 || frames.length !== record?.frameCount ||
           frames.some((file, i) => Number(file.slice(folder.length, folder.length + 3)) !== i)) {
           violations.push(`Hosted visual study: missing ${clip} timestamped frames.`);
+        } else if (clip === '05-chord') {
+          const samples = frames.map(file => file.slice(folder.length + 4, -4).split('-').map(Number));
+          const selection = chordFrames(samples, record.chord);
+          if (record.input !== 'debug' || !selection || !isDeepStrictEqual(record.actual, selection) ||
+            ![selection.before, selection.peak, selection.decay].every(file => files.has(folder + file))) {
+            violations.push('Hosted visual study: missing 05-chord joint C4/E4/G4 flank emission and decay.');
+          }
+        }
+      }
+      for (const mode of ['Concert · Stardust Medium', 'Learn']) {
+        const name = `Unrecorded workload: ${mode} · Touch C4 D4 E4`;
+        requirePass('flows', name, false);
+        const row = run.results.find(r => r.source === 'flows' && r.name === name);
+        const { oneCorePercent, hwui } = row?.actual ?? {};
+        if (row?.input !== 'release' || !Number.isFinite(oneCorePercent) || oneCorePercent < 0 ||
+          !Number.isInteger(hwui?.rendered) || hwui.rendered <= 0 || !Number.isInteger(hwui.janky) ||
+          hwui.janky < 0 || hwui.janky > hwui.rendered || !Number.isFinite(hwui.p95Ms) || hwui.p95Ms < 0) {
+          violations.push(`${name}: missing release CPU or HWUI measurements.`);
         }
       }
       for (const file of galleryFiles) {

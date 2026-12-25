@@ -12,6 +12,7 @@ import { DesignProvider, theme } from '../design';
 import { createLesson } from '../engine';
 import { validationSong } from '../engine/validation';
 import { PracticeTransport } from '../practice/transport';
+import { Impacts } from './Impacts';
 import { Keyboard } from './Keyboard';
 import { Tiles } from './Tiles';
 import { PracticeStage, ScoreView } from './index';
@@ -170,6 +171,7 @@ test('Wait aligns actual tile drawing, labels and active lights across octaves, 
   expect(lights()).toEqual([]);
   await ui.rerender(stage(lesson.input(key(61, 10_010))));
   expect(lights()).toEqual([640]);
+  expect(piano().queryAll(n => n.type === 'SkCircle')[0].props.style).toBe('stroke');
   await ui.rerender(stage(lesson.input(key(61, 10_020, 'note_off'))));
   expect(lights()).toEqual([]);
   for (const [pitch] of lanes.slice(0, -1)) lesson.input(key(pitch, 10_030));
@@ -221,8 +223,11 @@ test('the display clock never grades Wait, repeats a batched tap, or replays it 
       const sample = useSyncExternalStore(run.subscribe, run.snapshot);
       return usePlayhead(sample, 'full', timeline, geometry, height, settings, run);
     }, { initialProps: 400 });
-    const draw = (ms: number) => frame({ timestamp: 12345 + ms, timeSinceFirstFrame: ms, timeSincePreviousFrame: 16 });
+    const draw = (ms: number, elapsed = 16) =>
+      frame({ timestamp: 12345 + ms, timeSinceFirstFrame: ms, timeSincePreviousFrame: elapsed });
     const bursts = () => result.current.scene!.bursts.get();
+    const surface = (height: number) => <Impacts width={geometry.width} height={height} scene={result.current.scene!} />;
+    const roll = await render(surface(400));
     expect(control.setActive).toHaveBeenLastCalledWith(false);
     await act(() => run.play(playback));
     expect(control.setActive).toHaveBeenLastCalledWith(true);
@@ -230,23 +235,34 @@ test('the display clock never grades Wait, repeats a batched tap, or replays it 
     draw(0);
     expect(result.current.playhead.get()).toBe(0);
     expect(bursts()).toHaveLength(0);
+    expect(result.current.scene!.sceneMs.get()).toBe(0);
+    draw(64, 64);
+    expect(result.current.scene!.sceneMs.get()).toBe(80);
+    expect(result.current.playhead.get()).toBe(0);
     await act(() => tap(60, 20));
+    // The native cue may have advanced while the previous Skia tree is still mounted.
+    draw(2000, 2000);
+    expect(bursts()).toHaveLength(0);
+    await roll.rerender(surface(400));
     const rendered = renders;
-    for (let i = 1; i <= 20; i++) draw(i * 16);
+    for (let i = 1; i <= 20; i++) draw(2000 + i * 16);
     expect(renders).toBe(rendered);
     expect(bursts()).toHaveLength(1);
     expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([60]);
     await rerender(310);
-    draw(336);
+    await roll.rerender(surface(310));
+    draw(2336);
     expect(bursts()).toHaveLength(0);
     await act(() => tap(62, 620));
-    draw(352);
+    await roll.rerender(surface(310));
+    draw(2352);
     expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([62]);
     await act(() => run.pause());
     expect(control.setActive).toHaveBeenLastCalledWith(false);
     expect(bursts()).toHaveLength(0);
     await act(() => run.play(playback));
-    draw(368);
+    await roll.rerender(surface(310));
+    draw(2368);
     expect(bursts()).toHaveLength(0);
     expect(run.snapshot().metrics).toMatchObject({ correct: 2, wrong: 1 });
     await unmount();
@@ -342,6 +358,8 @@ test('Concert changes materials without moving a chord, then removes only its ac
   expect(finishes.size).toBe(noteStyles.length);
   expect(runway().queryAll(n => n.type === 'SkPicture')).toHaveLength(0);
   await ui.rerender(stage('stardust', 'stardust'));
+  expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === '#FFFFFF' &&
+    n.props.strokeCap === 'round')).toHaveLength(0);
   await act(() => host.send([
     { ...key(60, 10), source: 'midi' }, { ...key(61, 20), source: 'midi' },
     { ...key(60, 30, 'note_off'), source: 'midi' }, { ...key(61, 40, 'note_off'), source: 'midi' },
@@ -368,7 +386,7 @@ test('Concert rail and keys share velocity, let bursts expire and sustain only p
   }));
   const { playhead, ...clock } = result.current;
   const scene: ConcertScene = {
-    ...clock, settings: { ...selectLook('stardust'), background: 'minimal' }, effect: 'none', moving: true,
+    ...clock, commitImpacts: jest.fn(), settings: { ...selectLook('stardust'), background: 'minimal' }, effect: 'none', moving: true,
     consumed: new Set(['c', 'e']), held: [], attacks: new Map([
       [60, { seq: 2, velocity: 1 }], [62, { seq: 1, velocity: 90 }], [64, { seq: 2, velocity: 127 }],
     ]),
@@ -408,6 +426,7 @@ test('Concert rail and keys share velocity, let bursts expire and sustain only p
   expect(lights('runway')[2]).toBeGreaterThan(0);
   expect(lights('runway')[2]).toBeLessThan(flash[2]);
   expect(beams()).toHaveLength(2);
+  expect(keys().queryAll(n => n.type === 'SkCircle').map(n => n.props.style)).toEqual(['stroke', 'stroke']);
   await ui.rerender(stage({ ...holding, settings: { ...scene.settings, lighting: false } }));
   expect(lights('piano-keys')).toHaveLength(0);
   expect(lights('runway')).toHaveLength(0);

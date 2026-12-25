@@ -118,7 +118,7 @@ export const Tiles = memo(function Tiles({
   const errorKey = scene && strike?.error?.pitch !== undefined ? geometry.byPitch.get(strike.error.pitch) : undefined;
   const darkCore = settings?.style === 'golden' || settings?.style === 'plasma';
   return (
-    <Canvas pointerEvents="none" colorSpace="srgb" style={StyleSheet.absoluteFill}>
+    <Canvas opaque pointerEvents="none" colorSpace="srgb" style={StyleSheet.absoluteFill}>
       {scene ? <ConcertBackground width={width} height={height} playhead={playhead} scene={scene} /> : (
         <Rect x={0} y={0} width={width} height={height} color={colors.bg}>
           {depth && (
@@ -162,7 +162,8 @@ export const Tiles = memo(function Tiles({
         const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : scene.attacks.get(pitch)?.velocity;
         const tint = playingInk(pitch);
         const length = Math.min(height * 0.3, 86) * (0.5 + pressure(velocity) * 0.5) * scene.settings.trail / 100;
-        const w = key.tileWidth * 0.44;
+        // A strict hold still has an opaque tile over its center.
+        const w = key.tileWidth * (sustain && matched.includes(pitch) ? 1.4 : 0.44);
         return (
           <Group key={pitch} origin={{ x: key.center, y: line }} transform={holdScale}>
             <Rect x={key.center - w / 2} y={line - length} width={w} height={length}>
@@ -314,8 +315,7 @@ export const Tiles = memo(function Tiles({
           })}
         </Group>
       )}
-      {scene && scene.settings.intensity > 0 && scene.effect !== 'none' &&
-        <Impacts width={width} height={height} scene={scene} />}
+      {scene && <Impacts width={width} height={height} scene={scene} />}
     </Canvas>
   );
 }, (a, b) => (

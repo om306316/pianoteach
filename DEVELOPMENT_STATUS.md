@@ -38,6 +38,14 @@ at the time. Hardware results predate the Studio redesign.
   Both ARM64 assemblies and signature, bundle and lab isolation checks
   passed without installing either APK. Android captures and workload
   measurements require a separate run on the disposable hosted guest.
+- **Phase 8, first guest review:** [51847057078](https://github.com/om306316/pianoteach/actions/runs/51847057078)
+  on `afd0681` passed 331 host and 47 guest checks but **missed the
+  visible chord**. All six `05-chord` samples had zero new bright flank
+  pixels on all three keys. The [review](docs/UI_REDESIGN_REPORT.md)
+  describes the stale runway, ambiguous markings and weak Fluid/Plasma
+  impacts. The revised [capture check](docs/ANDROID_FLOWS.md#studio-and-concert-evidence)
+  rejects that recording and requires a common peak followed by decay.
+  Local TypeScript, lint, 186 Node and 23 focused mounted tests passed.
 
 ## KeyFlow Studio - visual and interaction pass
 

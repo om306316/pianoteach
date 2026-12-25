@@ -143,7 +143,7 @@ function spray(batches: Batch[], lane: Emitter, elapsed: number, plan: ImpactPla
     const tailAge = Math.max(0, age - trailMs * (0.52 + p.size * 0.32));
     const tail = positionAt(mode, lane, p, tailAge);
     if (mode === 'plasma' || mode === 'fluid') {
-      filament(batch, head, positionAt(mode, lane, p, (age + tailAge) / 2), tail, mode === 'fluid' ? 2.8 * p.size : 0);
+      filament(batch, head, positionAt(mode, lane, p, (age + tailAge) / 2), tail, mode === 'fluid' ? 4.6 * p.size : 0);
     } else {
       batch.lines.push(tail, head);
     }
@@ -162,15 +162,15 @@ function drawBatch(canvas: SkCanvas, paint: SkPaint, batch: Batch, band: number,
     if (mode === 'plasma') {
       paint.setStyle(PaintStyle.Stroke);
       if (glow) {
-        paint.setStrokeWidth(4);
-        paint.setAlphaf(0.38 * strength * glow);
+        paint.setStrokeWidth(5.5);
+        paint.setAlphaf(0.52 * strength * glow);
         canvas.drawPath(path, paint);
       }
-      paint.setStrokeWidth(0.95);
+      paint.setStrokeWidth(1.35);
       paint.setAlphaf(0.95 * strength);
     } else {
       paint.setStyle(PaintStyle.Fill);
-      paint.setAlphaf(strength * (mode === 'golden' ? 0.95 : 0.42));
+      paint.setAlphaf(strength * (mode === 'golden' ? 0.95 : mode === 'fluid' ? 0.68 : 0.42));
     }
     canvas.drawPath(path, paint);
     path.dispose();
@@ -183,7 +183,7 @@ function drawBatch(canvas: SkCanvas, paint: SkPaint, batch: Batch, band: number,
     canvas.drawPoints(PointMode.Lines, batch.lines, paint);
   }
   if (batch.heads.length) {
-    const diameter = (mode === 'stardust' ? 0.5 : 1) + 0.96 * strength;
+    const diameter = (mode === 'stardust' ? 0.72 : mode === 'fluid' ? 2.1 : 1) + 0.96 * strength;
     if (glow && band >= 2 && plan.quality !== 'low') {
       paint.setBlendMode(BlendMode.Plus);
       paint.setStrokeWidth(2.45 * diameter);

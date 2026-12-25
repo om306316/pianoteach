@@ -95,6 +95,11 @@ skills: `notes`, `rhythm`, `right`, `left`, `chords`, `reading`. Unlock through
 the recommended lesson, previously attempted lessons and the next lesson
 after a successful full completion. Never lock imported music.
 
+Learn and Concert are [presentation choices](VISUALIZER_RENDERING_ARCHITECTURE.md)
+on this same transport. `subscribeDecisions` delivers ordered, transient
+evaluator decisions. Do not infer strikes from a moving playhead, a counter
+delta or the latest snapshot; several holds may resolve on the same tick.
+
 ## Testing boundaries
 
 Keep pure tests in `*.test.ts` with `node:test`, `node:assert/strict` and

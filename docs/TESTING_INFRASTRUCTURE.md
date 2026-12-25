@@ -303,12 +303,19 @@ After landscape checks, the development-branch job also stops Metro and
 verifies the [offline release](ANDROID_FLOWS.md#offline-release-on-the-hosted-avd)
 against the same guest's saved lesson. It requires both offline checkpoint
 recovery and a PDF preview, paired MusicXML correction and playable result.
+The hosted [visual study](ANDROID_FLOWS.md#studio-and-concert-evidence)
+also requires its silent Fake MIDI and offline Touch journeys, PNG
+gallery, timestamped source frames, APNGs and workload manifests. A joint
+post-acceptance C4/E4/G4 highlight and decay check guards the chord clip;
+both release workloads need CPU and HWUI measurements. Inspect the frames
+as well as the gates: a changing frame is not necessarily a correct
+impact. No screen recording or device connection is needed locally.
 `node tools/testing/run.mjs --android-report` reads that job's fresh
 `logs/apk.log` and `logs/android.log`. Missing deployment, skipped routes,
 absent journey screenshots and failed assertions fail the job. Service tests,
 microphone passthrough and physical acceptance are not enabled. Only summaries,
-test logs and focused-app captures are uploaded, for one day, not APKs,
-original recordings, historical score scans, credentials or build caches.
+test logs and the focused emulator captures are uploaded, for one day, not
+APKs, personal recordings, historical score scans, credentials or build caches.
 
 For the [verified run](../DEVELOPMENT_STATUS.md#hosted-android-and-combined-report),
 `gh run download 51816514500 --dir test-results\ci\51816514500` retrieves

@@ -8,8 +8,8 @@ const flight = {
   stardust: { budget: 1, spread: 108, speed: 310, drag: 2.6, lift: 65, curl: 14, frequency: 10, trailMs: 85 },
   golden: { budget: 0.42, spread: 210, speed: 375, drag: 1.55, lift: -165, curl: 0, frequency: 0, trailMs: 235 },
   crystal: { budget: 0.28, spread: 167, speed: 245, drag: 1.25, lift: -94, curl: 0, frequency: 0, trailMs: 0 },
-  plasma: { budget: 0.18, spread: 62, speed: 315, drag: 1.7, lift: 18, curl: 29, frequency: 14, trailMs: 310 },
-  fluid: { budget: 0.16, spread: 46, speed: 125, drag: 2.5, lift: 52, curl: 16, frequency: 6, trailMs: 430 },
+  plasma: { budget: 0.18, spread: 120, speed: 425, drag: 1.55, lift: 26, curl: 42, frequency: 16, trailMs: 410 },
+  fluid: { budget: 0.16, spread: 112, speed: 310, drag: 1.85, lift: 68, curl: 32, frequency: 8, trailMs: 510 },
   ember: { budget: 0.64, spread: 177, speed: 450, drag: 4.8, lift: 88, curl: 12, frequency: 17, trailMs: 135 },
 };
 
@@ -140,9 +140,10 @@ export function positionAt(mode: ImpactMode, lane: Emitter, p: Particle, ageMs: 
   const wind = spec.curl ? spec.curl * (0.35 + lane.energy) * (
     t * Math.sin(lane.wind + 5 * t) + Math.min(0.53, t) * Math.sin(p.phase + spec.frequency * t)
   ) : 0;
-  const drip = mode === 'fluid' ? 17 * Math.sin(10 * t) * Math.exp(-6 * t) : 0;
+  const rise = mode === 'fluid' ? p.vy * travel * (1 - Math.exp(-10 * t)) - 17 * Math.sin(10 * t) * Math.exp(-6 * t)
+    : p.vy * travel;
   return {
     x: p.x + p.vx * travel + wind,
-    y: p.y - p.vy * travel - spec.lift * t * t * (0.38 + lane.energy) + drip,
+    y: p.y - rise - spec.lift * t * t * (0.38 + lane.energy),
   };
 }

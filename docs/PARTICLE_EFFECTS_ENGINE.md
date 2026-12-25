@@ -13,12 +13,17 @@ in runway coordinates. `Tiles` removes the consumed live note, including its
 label. A late proof therefore dissolves the accepted surface, not whatever
 note happens to be at the rail now. The scene owns the recent window (24
 groups, 128 tiles), pause/reset handling and the separate consumed-note set.
+The native cue can advance before Skia reconciles the runway. `Impacts`
+hands the accepted batch to the visual clock from its layout effect in
+the Skia tree. A delayed reconciliation no longer spends the new burst's
+lifetime while the previous tile tree is still current. This is a scene
+commit, not a measured display presentation.
 
 The first derived value builds an emission plan only when that window, the
 mode or the controls change. It captures no timeline, input map or React
 callback. The second evaluates the plan at the shared scene time and records
 one picture via `createPicture`. Empty and expired windows reuse a blank
-picture. Each frame is a direct evaluation from the original strike time;
+picture. Each frame is a direct evaluation from the burst's visual start;
 neither a dropped frame nor a held note accumulates integration error.
 
 ## The moving front

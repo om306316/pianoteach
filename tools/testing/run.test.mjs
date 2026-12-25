@@ -357,16 +357,44 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
     /Offline PDF correction: missing required Android pass/);
   const studies = [ui('Silent visual study', 'V-study'), ui('Offline Concert', 'V-wait')];
   const motion = Object.keys(recordings).map(name => pass(`Screen samples: ${name}`, { category: 'Android UI', frameCount: 2 }));
+  const workloads = ['Concert · Stardust Medium', 'Learn'].map(mode => pass(`Unrecorded workload: ${mode} · Touch C4 D4 E4`, {
+    category: 'Android UI', input: 'release', actual: { oneCorePercent: 67, hwui: { rendered: 90, janky: 0, p95Ms: 15 } },
+  }));
   const visuals = androidRun(apk.stdout, evidence(...rows, ui('Tablet landscape', 'T-practice'),
-    ui('Offline release', 'R-updated'), ui('Offline PDF correction', 'P-complete'), ...studies, ...motion).stdout,
+    ui('Offline release', 'R-updated'), ui('Offline PDF correction', 'P-complete'), ...studies, ...motion, ...workloads).stdout,
     success.startedAt, { ...releaseJob, KEYFLOW_HOSTED_VISUALS: '1' });
   const full = new Set([...files, ...studies.map(row => row.screenshot), ...galleryFiles]);
   assert.match(assemble(visuals, [], full).violations.join(), /timestamped frames/);
   for (const clip of Object.keys(recordings)) {
+    if (clip === '05-chord') continue;
     full.add(`test-results/${gallery}/frames/${clip}/000-0-122.5.png`);
     full.add(`test-results/${gallery}/frames/${clip}/001-180.3-265.png`);
   }
+  const chord = visuals.results.find(row => row.name === 'Screen samples: 05-chord');
+  const times = ['31-312.3', '434.1-884.6', '989.4-1401.3', '1527.6-1950.3', '2054.9-2326.1', '2372-2936.9'];
+  times.forEach((time, i) => full.add(`test-results/${gallery}/frames/05-chord/00${i}-${time}.png`));
+  chord.input = 'debug';
+  chord.frameCount = times.length;
+  chord.actual = {
+    before: '002-989.4-1401.3.png', peak: '004-2054.9-2326.1.png', decay: '005-2372-2936.9.png', counts: [14, 19, 13],
+  };
+  const missing = /05-chord joint C4\/E4\/G4/;
+  assert.match(assemble(visuals, [], full).violations.join(), missing);
+  // All six originals had moving pixels and a passing receipt, but zero bright flanks.
+  chord.chord = { before: 2, acceptedMs: [1736.2, 1772.5], flanks: times.map(() => [0, 0, 0]) };
+  assert.match(assemble(visuals, [], full).violations.join(), missing);
+  chord.chord.flanks[3] = [17, 12, 18];
+  assert.match(assemble(visuals, [], full).violations.join(), missing);
+  chord.chord.flanks[4] = [14, 19, 13];
   assert.equal(assemble(visuals, [], full).exitCode, 0);
+  const stale = new Set(full);
+  stale.delete(`test-results/${gallery}/frames/05-chord/${chord.actual.peak}`);
+  stale.add(`test-results/${gallery}/frames/05-chord/004-2055-2326.1.png`);
+  assert.match(assemble(visuals, [], stale).violations.join(), missing);
+  const learn = visuals.results.find(row => row.name === workloads[1].name);
+  learn.actual.hwui.p95Ms = null;
+  assert.match(assemble(visuals, [], full).violations.join(), /Learn .* missing release CPU or HWUI/);
+  learn.actual.hwui.p95Ms = 15;
   full.delete('test-results/keyflow-premium-redesign/recordings/05-chord.apng');
   assert.match(assemble(visuals, [], full).violations.join(), /05-chord\.apng/);
   visuals.results.find(row => row.name === 'Screen samples: 08-learn-concert').status = 'NOT RUN';

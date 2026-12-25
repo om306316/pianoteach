@@ -238,9 +238,11 @@ const KeyFaces = memo(function KeyFaces({
     const { x, w, r: radius, rest: h } = faceBounds(key, depth);
     const top = black ? 0 : geometry.blacks[0]?.height ?? 0;
     const room = Math.max(1, (label?.top ?? h * 0.92) - top);
-    const mark = Math.min(7, w * 0.32, room * 0.35);
+    const ring = Math.min(7, w * 0.32, room * 0.35);
+    const mark = down ? ring * 0.6 : ring;
     const y = top + room / 2;
     const edge = Math.max(1, mark * 0.34);
+    const ringInk = black || !depth ? ink : '#215D70';
     const reflection = Math.max(1, (label?.top ?? h * 0.92) - 2);
     const gleam = w * (black ? 0.24 : 0.15);
     const symbol = error || miss
@@ -284,14 +286,15 @@ const KeyFaces = memo(function KeyFaces({
             <Rect x={x} y={0} width={w} height={h} color={miss ? colors.coral : colors.teal} opacity={scene ? 0.42 : 0.75} />
           </Group>
         )}
-        {down && <Circle cx={center} cy={y} r={mark} color={ink} />}
+        {down && <Circle cx={center} cy={y} r={ring} color={ringInk}
+          style="stroke" strokeWidth={Math.max(1, ring * 0.27)} />}
         {partial && !error && (
-          <Path path={`M${center - mark * 0.55} ${y}h${mark * 1.1}`} color={colors.blue}
+          <Path path={`M${center - mark * 0.55} ${y}h${mark * 1.1}`} color={down ? ringInk : colors.blue}
             style="stroke" strokeWidth={edge} strokeCap="round" />
         )}
         {(error || miss || hit) && (
           <Group opacity={error ? 1 : strike?.fade}>
-            <Path path={symbol} style="stroke" strokeWidth={edge + 2} strokeCap="round" color={colors.bg} />
+            <Path path={symbol} style="stroke" strokeWidth={edge + 2} strokeCap="round" color={down && !black ? ringInk : colors.bg} />
             <Path path={symbol} style="stroke" strokeWidth={edge} strokeCap="round" color={error || miss ? colors.coral : colors.teal} />
           </Group>
         )}
@@ -303,7 +306,7 @@ const KeyFaces = memo(function KeyFaces({
   }
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-      <Canvas colorSpace="srgb" style={StyleSheet.absoluteFill}>
+      <Canvas opaque colorSpace="srgb" style={StyleSheet.absoluteFill}>
         <Rect x={0} y={0} width={geometry.width} height={geometry.height} color={colors.bg} />
         {faces.map(face)}
       </Canvas>

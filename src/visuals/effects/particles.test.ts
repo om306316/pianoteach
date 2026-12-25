@@ -112,6 +112,21 @@ test('velocity, density, trail and dissolve act independently, including a silen
   assert.equal(prepareImpacts([solo], 'none', defaults), null);
 });
 
+test('Medium filaments and ribbons fan out beyond the tile without spending more particle slots', () => {
+  for (const mode of ['plasma', 'fluid'] as const) {
+    const settings = selectLook(mode);
+    const lane = prepareImpacts([solo], mode, settings)!.chords[0].lanes[0];
+    const center = tile.x + tile.width / 2;
+    const spray = lane.samples.filter(p => {
+      const age = settings.dissolveMs - p.birthMs;
+      const head = positionAt(mode, lane, p, age);
+      return age < p.lifeMs * 0.75 && Math.abs(head.x - center) >= 12 && head.y <= tile.y + tile.height - 45;
+    });
+    assert.ok(spray.length >= 12, `${mode}: too few bright strands outside the note`);
+    assert.ok(lane.samples.length <= (mode === 'plasma' ? 52 : 46));
+  }
+});
+
 test('rays stay vertical, glass falls, plasma bends, fluid drips and embers keep rising after drag', () => {
   function path(mode: ImpactMode) {
     const lane = prepareImpacts([solo], mode, selectLook(mode))!.chords[0].lanes[0];

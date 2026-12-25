@@ -3,7 +3,8 @@ import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { crc32, inflateSync } from 'node:zlib';
 import {
-  analyzeFrames, captureReady, encodeFrames, readCpu, readFrames, readPixels, readPss, responseBounds, runtimeSignals,
+  analyzeChord, analyzeFrames, captureReady, chordFrames, encodeFrames, flankHighlights, readCpu, readFrames, readPixels,
+  readPss, responseBounds, runtimeSignals,
 } from '../android/visual-evidence.mjs';
 
 test('capture rejects null focus, a stale app, other users, keyguard and unfocused overlays', () => {
@@ -79,6 +80,52 @@ test('key-response intervals include command and sample uncertainty, not earlier
   assert.deepEqual(responseBounds(frames, first, 10, 100), [0, 178]);
   assert.equal(responseBounds(frames, first, 200, 220), null);
   assert.equal(responseBounds(frames, analyzeFrames(frames.slice(0, 2), region).first, 10, 20), null);
+});
+
+test('Stardust needs new grains on all three flanks at once, after acceptance and before decay', () => {
+  const region = { x: 351.22, spacing: 872 / 36, keys: { top: 552, bottom: 744 } };
+  const centers = [351, 400, 448];
+  const width = 1280, height = 800;
+  const samples = [[31, 312.3], [434.1, 884.6], [989.4, 1401.3], [1527.6, 1950.3], [2054.9, 2326.1], [2372, 2936.9]];
+  const accepted = [1736.2, 1772.5];
+  const frames = samples.map(([start, end], i) => {
+    const pixels = Buffer.alloc(width * height * 4);
+    const draw = (x, y, color) => pixels.set(color, 4 * (y * width + x));
+    for (const cx of centers) {
+      for (let y = 421; y < 485; y += 4) {
+        draw(cx + 11 + i, y, [255, 190, 91]); // drifting orange dust
+        draw(cx - 13, y, [242, 255, 255]); // persistent bright background
+        if (i >= 3) {
+          draw(cx + 4, y, [240, 255, 255]); // tile core
+          draw(371, y, [60, 234, 210]); // D4 crosses C4's right flank
+          draw(cx + 13, 541, [203, 253, 255]); // rail
+        }
+      }
+    }
+    if (i) pixels.fill(215, 4 * width * 676, 4 * width * 714);
+    return { start, end, pixels, width, height };
+  });
+  const measure = () => analyzeChord(frames, region, accepted);
+  const motion = measure();
+  assert.deepEqual(motion.firstKeyChanges, [1, 1, 1]);
+  assert.deepEqual(motion.flanks, samples.map(() => [0, 0, 0]));
+  assert.equal(chordFrames(samples, motion), null);
+  const emit = (index, center) => {
+    for (let y = 436; y < 496; y += 5) frames[index].pixels.set([190, 246, 252], 4 * (y * width + center + 13));
+  };
+  emit(4, centers[0]);
+  // Three of the twelve positions were already bright in the last pre-acceptance frame.
+  assert.equal(flankHighlights(frames[2], frames[4], region.x, region), 9);
+  emit(3, centers[1]);
+  emit(3, centers[2]);
+  assert.equal(chordFrames(samples, measure()), null); // separate lanes and a bracket crossing acceptance
+  emit(4, centers[1]);
+  emit(4, centers[2]);
+  assert.deepEqual(chordFrames(samples, measure()), {
+    before: '002-989.4-1401.3.png', peak: '004-2054.9-2326.1.png', decay: '005-2372-2936.9.png', counts: [9, 9, 9],
+  });
+  emit(5, centers[0]);
+  assert.equal(chordFrames(samples, measure()), null);
 });
 
 test('workload samples use task ticks, total PSS and one HWUI summary, never a sum of duplicate windows', () => {

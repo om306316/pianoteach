@@ -18,15 +18,16 @@ silhouette clear at 24 dp. Use `lucide-react-native` directly for screen icons.
 
 | `theme.colors` | Value | Use |
 | --- | --- | --- |
-| `bg` / `surface` / `raised` | `#080B16` / `#141A29` / `#1D2436` | Midnight field, graphite panel, sheet or selected row |
-| `text` / `secondary` / `muted` | `#F4F7FE` / `#B9C5DC` / `#95A4C2` | Headings, body, supporting text |
-| `divider` / `outline` | `#3A455C` / `#7A8BA9` | Decorative seams only / interactive boundary |
-| `teal` | `#55E6C1` | Primary action, focus, right hand |
-| `violet` / `violetText` | `#8D7CFF` / `#B6ACFF` | Left hand, secondary highlight / text on dark |
-| `amber` / `coral` | `#FFC46B` / `#FF827A` | Waiting or uncertain / error or mismatch |
+| `bg` / `backdrop` | `#070B15` / `#0D1422` | Midnight field and navigation |
+| `surface` / `raised` / `elevated` | `#152239` / `#1B2C45` / `#23334C` | Group, control and selected surface |
+| `text` / `secondary` / `muted` | `#F5F7FC` / `#A5B2C9` / `#99A9C2` | Headings, body, supporting text |
+| `divider` / `outline` | `#29374B` / `#778BA9` | Decorative seams only / interactive boundary |
+| `teal` | `#58E6C1` | Primary action, focus, Learn right hand |
+| `violet` / `violetText` | `#9587FF` / `#B9AFFF` | Learn left hand, secondary highlight / text on dark |
+| `amber` / `coral` | `#FFC879` / `#FF858B` | Waiting or uncertain / error or mismatch |
 
-- **Contrast.** On opaque `raised`, muted text is 6.16:1, violet 4.76:1
-  and outline 4.49:1. Use `bg` ink on solid accents, never white on teal.
+- **Contrast.** On opaque `elevated`, muted text is 5.34:1, `violetText`
+  6.45:1 and outline 3.67:1. Use `bg` ink on solid accents, never white on teal.
   Target 4.5:1 for text and 3:1 for meaningful graphics and focus. Keep text
   off glows; pair every state color with a symbol, shape or word. In Contrast
   mode use `secondary` for muted copy and boundaries, 2 dp focus outlines and
@@ -35,13 +36,14 @@ silhouette clear at 24 dp. Use `lucide-react-native` directly for screen icons.
   surface, not every card. A 1 dp top glint, darker lower lip and short shadow
   distinguish raised controls. Reserve richer depth for the instrument. No
   glass behind notation, endless gradients, confetti or decorative counters.
-- **Type.** Android system sans; size/line height in sp: display 30/36 bold,
-  title 22/28 bold, heading 18/24 medium, body 16/24, label 15/20 medium,
-  caption 13/18. Use tabular figures for tempo, time and measures. Sentence
+- **Type.** Android system sans; size/line height in sp: hero 38/44,
+  display 28/34, title 20/26, heading 17/23, body 16/24, label 15/21,
+  caption 13/19, meta 12/16. Use tabular figures for tempo, time and measures. Sentence
   case, short coaching verbs, explicit note names with octave. Respect font
   scale; wrap before truncating an action or number.
-- **Layout.** Spacing 4, 8, 12, 16, 24, 32 dp; radii 8 controls, 16 panels,
-  24 hero/sheets. Page gutters 16 dp below 600 dp usable width, 24 above.
+- **Layout.** Spacing 4, 8, 12, 16, 20, 24, 32 dp; radii 12 controls,
+  16 panels, 22 hero/sheets. Page gutters 16 dp below 360 dp, 20 dp
+  from 360 dp and 24 dp from 600 dp.
   Limit reading columns to 680 dp; at 840 dp split list/detail when useful.
   Use one prominent action per section. Controls at least 48 × 48 dp, 8 dp
   apart; primary action 52 dp tall minimum. Account for cutouts, navigation
@@ -70,9 +72,10 @@ silhouette clear at 24 dp. Use `lucide-react-native` directly for screen icons.
 
 ## Practice — one timeline, four views
 
-Keep the bottom edge for fingers. A 48 dp safe-area header contains Back,
-piece/measure and input state. A reachable control row **above the playing
-field**, never over the keys, keeps Play/Pause, Restart, View and More visible.
+Keep the bottom edge for fingers. The safe-area header contains Back,
+piece, presentation switch and, when space permits, input state. A reachable
+control row **above the playing field**, never over the keys, keeps
+Play/Pause, Restart and Practice controls visible.
 Show mode, tempo and loop bounds; expose Wait for Me / Continuous Play / Demo, speed,
 metronome, hands, strict holds, loop start/end, labels and keyboard range in
 the paused controls. Provide labeled step buttons as well as any scrub gesture.
@@ -80,6 +83,15 @@ The feedback line names the next target or remaining chord members. Pause,
 seek, loop and resume apply to every view together. Demo is listening only;
 do not grade it. At completion show the observed result and a concrete choice
 between repeating a difficult measure and continuing.
+
+**Learn** and **Concert** are presentations, independent of lesson mode
+and view. Use the live toolbar switch without resizing the field. Learn
+has plain mint and violet tiles, text cues and a restrained strike. Concert
+starts with Stardust over Ember Studio. The Visualizer tab pauses practice
+and offers a silent sample, nine looks and advanced controls. Material,
+light and background can change, but the pitch centers and label rule
+below cannot. See [rendering](VISUALIZER_RENDERING_ARCHITECTURE.md) and
+[motion overrides](ANIMATION_SYSTEM.md).
 
 | View | Field above the keyboard |
 | --- | --- |
@@ -91,8 +103,8 @@ between repeating a difficult measure and continuing.
 - **Fit.** Measure actual safe content, not device pixels. Keys use 34% of
   the field (96–200 dp, capped at 48% in tight spaces) and enlarge in Keyboard
   view. Both splits horizontally from 480 dp width under 360 dp field height.
-  Below 400 dp height combine header and transport into one row, dropping secondary
-  text into More. Keep Pause and View visible. At large font scales or in split
+  Below 420 dp height combine header and transport into one row. Move
+  secondary actions into Practice controls. At large font scales or in split
   screen use a scrollable paused sheet rather than shrinking controls. No tab
   bar, auto-hiding Pause or gesture-only exit.
 - **Time.** A bar's leading edge reaches the rail at `startBeat`. Its trailing
@@ -154,7 +166,7 @@ and a dark boundary on ivory; soft white on graphite. Keep these cues additive:
 | --- | --- |
 | Hand and pitch | Plain tile edges: violet for left, teal for right. Use note hand, then single-hand track, else neutral. Keep L/R in the target cue. Show the pitch and octave (e.g. C#4) directly on every current and upcoming tile, including chord members, independently of keyboard labels. Stack the octave where needed; fit short notes without extending their duration. |
 | Expected | Open bracket at the key tip; waiting adds an amber underline and “Play …”. |
-| Active | Immediate inset key face and bright contact dot, independent of correctness. Show separate pedal sustain only if reported by the input owner. |
+| Active | An inset face and an open contact ring in Learn and Concert. Never cover the lit key with a solid disc. The ring indicates contact, not correctness. Show separate pedal sustain only if reported by the input owner. |
 | Matched / partial | Check on matched members, open brackets on missing ones and “2 of 3 · add G4”. For strict holds keep “Hold” visible until the engine accepts; never infer completion from bar length. |
 | Wrong / missed | Coral cross on the actual key or missed target plus “Played F4 · try E4”. Keep the expected marker visible and do not reward the event. |
 
@@ -178,17 +190,16 @@ and a dark boundary on ivory; soft white on graphite. Keep these cues additive:
 
 ## Integration contract
 
-Lane 1 supplies shared strict TypeScript models, practice controls, navigation into
-practice, import/review state and all I/O. Lane 3 owns other screens. Lane 2
-provides controlled components with no engine, storage or navigation dependency.
+The player supplies lesson state and owns I/O. The visual stage can observe
+transport decisions, but does not issue transport, storage or navigation commands.
 
 | Export | Public props |
 | --- | --- |
 | `src/design`: `theme`, `DesignProvider`, `useTheme()` | Default tokens; provider takes `theme?, motion?, haptics?, children` using preference types. Hook returns resolved `colors`, `space`, `radii`, `type`, `name`, `motion` and `haptics`. Defaults: Midnight, full motion, haptics off. |
 | `BrandMark` | Optional numeric `size`, default 48 dp. |
-| `Screen`, `Card`, `AppText` | `children, style?`; Screen scrolls by default (`scroll={false}` for a fixed field), `edges?` controls safe areas. Card takes native view props. AppText takes literal `color?`, native text props and `variant?` (display, title, heading, body, label, caption). |
+| `Screen`, `Card`, `AppText` | `children, style?`; Screen scrolls by default (`scroll={false}` for a fixed field), `edges?` controls safe areas. Card takes native view props. AppText takes literal `color?`, native text props and `variant?` from the type scale, including `mono` for diagnostics. |
 | `Button`, `Chip` | `label, onPress, disabled?, style?` plus accessibility label/hint and test ID. Button adds `variant?` (primary, secondary, ghost, danger), `busy?` and optional ReactNode `icon`; Chip adds `selected?`. |
-| `src/visuals`: `PracticeStage` | `song, events, snapshot, view, range?, labels?, onKey?, active?`. Fills a bounded parent. View uses `Preferences['style']`. Range is a `readonly [number, number]`. Labels: `off`, `octaves` (default), `all`. `onKey(midiNote, down)` emits only Touch transitions; omit for passive display. `active` adds diagnostic pitches to held keys. |
+| `src/visuals`: `PracticeStage` | `song, events, snapshot, view, range?, labels?, onKey?, onOctave?, active?, feedback?, transport?, visualizer?, finishing?, embeddedPreview?`. Fills a bounded parent. View uses `Preferences['style']`. Range is a `readonly [number, number]`. Key labels: `off`, `octaves` (default), `all`. `onKey(midiNote, down)` emits only Touch transitions; omit for passive display. `active` adds diagnostic pitches to held keys. |
 | `ScoreView` | `song, beat?, selectedNoteId?, onSelectNote?(id: string)`. Read-only when callback is absent. Select a drawn head by proximity or use the previous/next accessibility actions. Selection moves to the note's window. |
 
 Use `Song`, the lesson's filtered `readonly LessonEvent[]` and `LessonSnapshot`

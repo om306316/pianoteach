@@ -30,6 +30,7 @@ export const recordings = {
   '10-plasma': 'Plasma · C4 accepted',
   '11-ember': 'Ember · D4 accepted',
   '12-fluid': 'Fluid · E4 accepted',
+  '13-learn-key': 'Learn · Touch C4 pressed and released',
 };
 export const galleryFiles = [
   'debug.json', 'release.json',
@@ -190,6 +191,66 @@ export function analyzeFrames(frames, { keys, x, spacing }) {
     if (rail.brightened > highlights) { highlights = rail.brightened; peak = i; }
   }
   return { first, peak, highlights };
+}
+
+// The hosted Stardust study has a warm sky. Count new cool, locally bright grains
+// in the dark flanks, not the key light, rail, tile body or the approaching D4.
+export function flankHighlights(base, frame, center, { keys, x, spacing }) {
+  const { width, pixels } = frame;
+  let count = 0;
+  for (let y = keys.top - 137; y <= keys.top - 30; y++) {
+    for (let col = Math.floor(center - 21); col <= center + 21; col++) {
+      const distance = Math.abs(col + 0.5 - center);
+      if (distance < 10 || distance > 21 || Math.abs(col + 0.5 - (x + spacing)) <= spacing * 0.26 + 1) continue;
+      const i = 4 * (y * width + col);
+      const green = pixels[i + 1], blue = pixels[i + 2];
+      if (green < 160 || blue < 165 || pixels[i] > blue + 8 ||
+        green - base.pixels[i + 1] < 80 || blue - base.pixels[i + 2] < 80 ||
+        Math.max(base.pixels[i], base.pixels[i + 1], base.pixels[i + 2]) >= 140) continue;
+      // Reject a wash of light or a translating gradient.
+      if (Math.max(pixels[i + 1 - 12], pixels[i + 1 + 12]) < green - 35 ||
+        Math.max(pixels[i + 1 - 12 * width], pixels[i + 1 + 12 * width]) < green - 35) count++;
+    }
+  }
+  return count;
+}
+
+function frameName(samples, index) {
+  return `${String(index).padStart(3, '0')}-${samples[index].join('-')}.png`;
+}
+
+// Run again in the report against the actual timestamped filenames. A receipt,
+// three independent maxima or a single peak with no later decay cannot pass.
+export function chordFrames(samples, proof) {
+  const { acceptedMs, flanks, before } = proof ?? {};
+  if (!Array.isArray(acceptedMs) || acceptedMs.length !== 2 || !acceptedMs.every(Number.isFinite) ||
+    acceptedMs[0] > acceptedMs[1] || !Array.isArray(flanks) || flanks.length !== samples.length ||
+    !flanks.every(lanes => Array.isArray(lanes) && lanes.length === 3 &&
+      lanes.every(n => Number.isSafeInteger(n) && n >= 0)) ||
+    !samples.every(([start, end], i) => start < end && (!i || samples[i - 1][1] <= start)) ||
+    before < 0 || before !== samples.findLastIndex(([, end]) => end < acceptedMs[0]) ||
+    flanks[before].some(n => n !== 0)) return null;
+  let peak = -1;
+  for (const [i, counts] of flanks.entries()) {
+    if (samples[i][0] <= acceptedMs[1] || Math.min(...counts) < 6) continue;
+    if (peak < 0 || Math.min(...counts) > Math.min(...flanks[peak])) peak = i;
+  }
+  const decay = samples.length - 1;
+  if (peak < 0 || peak === decay || !flanks[decay].every((n, lane) => 4 * n <= flanks[peak][lane])) return null;
+  return {
+    before: frameName(samples, before), peak: frameName(samples, peak), decay: frameName(samples, decay),
+    counts: flanks[peak],
+  };
+}
+
+export function analyzeChord(frames, region, acceptedMs) {
+  const before = frames.findLastIndex(f => ms(f.end) < acceptedMs[0]);
+  if (before < 0) return null;
+  const { x, spacing, keys } = region;
+  const centers = [x, x + 2 * spacing, x + 4 * spacing];
+  const flanks = frames.map(frame => centers.map(center => flankHighlights(frames[before], frame, center, region)));
+  const firstKeyChanges = centers.map(center => analyzeFrames(frames, { ...region, x: center }).first);
+  return { acceptedMs, before, centers, band: [keys.top - 137, keys.top - 30], flanks, firstKeyChanges };
 }
 
 // The key response is a sampled proxy, not the onset of an individual particle.
@@ -411,19 +472,26 @@ export function hostedVisuals(serial, variant) {
     const folder = join(destination, 'frames', name);
     mkdirSync(folder, { recursive: true });
     const apng = encodeFrames(frames, (index, png) => {
-      const { start, end } = frames[index];
-      writeFileSync(join(folder, `${String(index).padStart(3, '0')}-${ms(start)}-${ms(end)}.png`), png);
+      writeFileSync(join(folder, frameName(clip.samples, index)), png);
       if (effect && peak === index) writeFileSync(join(destination, 'screenshots', `${stills[effect]}.png`), png);
     });
     if (moving) writeFileSync(join(destination, 'recordings', `${name}.apng`), apng);
     clip.recorded = moving;
     save();
-    console.log('KEYFLOW_RESULT ' + JSON.stringify({
-      name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
-      expected: 'Distinct real samples; visual quality and effect identity require inspection',
-      actual: `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
-      status: moving ? 'PASS' : 'NOT RUN', frameCount: frames.length,
-    }));
+    const triad = name === '05-chord';
+    function reportSamples() {
+      const selection = clip.chordFrames;
+      const missing = triad && !selection;
+      console.log('KEYFLOW_RESULT ' + JSON.stringify({
+        name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
+        expected: triad ? 'Joint C4/E4/G4 Stardust flank highlights after strict acceptance, then decay' :
+          'Distinct real samples; visual quality and effect identity require inspection',
+        actual: selection ?? `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
+        status: missing ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, chord: clip.chord,
+        error: missing ? 'Could not verify a simultaneous post-acceptance burst and decay in all three lanes.' : undefined,
+      }));
+    }
+    if (!triad) reportSamples();
     return (onset, measured) => {
       clip.study = measured;
       // Bound clock mapping by the outer envelope of guest clock queries around this clip.
@@ -432,6 +500,12 @@ export function hostedVisuals(serial, variant) {
       ] : null;
       clip.eventBracketMs = mapped?.map(ms) ?? null;
       clip.eventToKeyMs = mapped ? responseBounds(frames, first, ...mapped) : null;
+      if (triad) {
+        const acceptedMs = mapped?.map(t => ms(t + measured.attackToAcceptanceMs));
+        clip.chord = acceptedMs && measured.accepted === '3' ? analyzeChord(frames, region, acceptedMs) : null;
+        clip.chordFrames = chordFrames(clip.samples, clip.chord);
+        reportSamples();
+      }
       save();
     };
   }
@@ -459,10 +533,11 @@ export function hostedVisuals(serial, variant) {
     foreground();
     assert.equal(shell(`pidof -s ${applicationId}`), pid, 'KeyFlow process changed');
     const ticks = begin && end && end.start === begin.start && end.ticks >= begin.ticks ? end.ticks - begin.ticks : null;
-    const oneCorePercent = ticks !== null && ticksPerSecond && end.seconds > begin.seconds ?
-      ms(100 * ticks / ticksPerSecond / (end.seconds - begin.seconds)) : null;
+    const cpuWindowMs = begin && end && end.seconds > begin.seconds ? ms(1000 * (end.seconds - begin.seconds)) : null;
+    const oneCorePercent = ticks !== null && ticksPerSecond && cpuWindowMs ?
+      ms(100 * (ticks / ticksPerSecond) / (cpuWindowMs / 1000)) : null;
     const measured = {
-      quality, wallMs, ticks, ticksPerSecond, oneCorePercent, hwui,
+      quality, wallMs, cpuWindowMs, ticks, ticksPerSecond, oneCorePercent, hwui,
       pssKiB: { before, after, delta: before && after ? after - before : null },
     };
     details.workloads.push(measured);

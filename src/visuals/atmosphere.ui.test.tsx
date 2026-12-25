@@ -20,7 +20,7 @@ test('low quality, zero intensity and Minimal paint without sampling the live sc
   const stage = (settings: VisualizerPreferences) => {
     const scene: ConcertScene = {
       settings, effect: 'none', moving: true, sceneMs: signal, impact: signal, hold: signal,
-      bursts: result.current.bursts, consumed: new Set(), attacks: new Map(), held: [],
+      bursts: result.current.bursts, commitImpacts: jest.fn(), consumed: new Set(), attacks: new Map(), held: [],
     };
     return (
       <View testID="sky">

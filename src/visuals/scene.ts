@@ -32,6 +32,7 @@ export interface ConcertScene {
   effect: Effect;
   sceneMs: SharedValue<number>;
   bursts: SharedValue<readonly Burst[]>;
+  commitImpacts: () => void;
   impact: SharedValue<number>;
   hold: SharedValue<number>;
   moving: boolean;

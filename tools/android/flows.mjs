@@ -459,9 +459,9 @@ async function tapStep(name, duration) {
   return { input: ['tap', Math.round((left + right) / 2), Math.round((top + bottom) / 2)], duration };
 }
 
-function keyStep(field, pitch, duration = 1600) {
+function keyStep(field, pitch, duration = 1600, hold = 720) {
   const point = touchPoint(field, pitch).map(Math.round);
-  return { input: ['swipe', ...point, ...point, 720], duration };
+  return { input: ['swipe', ...point, ...point, hold], duration };
 }
 
 function region(field, pitch) {
@@ -496,7 +496,9 @@ async function silentStudy() {
     ['06-held-note', 'Sustain C4', 3400, 'C4', 10, '3+1'],
   ]) {
     const field = await stage(cue);
-    const attach = await visuals.record(clip, [await tapStep(trigger, duration)], region(field, 'C4'));
+    // The strict hold spends most of the input window waiting for proof. Keep
+    // sampling the same untouched gate through the accepted burst and its tail.
+    const attach = await visuals.record(clip, [await tapStep(trigger, duration), { duration: 3000 }], region(field, 'C4'));
     const { onset, measured } = await studyResult(total, accepted);
     attach(onset, measured);
   }
@@ -823,10 +825,10 @@ async function concertEvidence() {
   await preset('Stardust');
   for (const mode of ['Concert · Stardust Medium', 'Learn']) {
     if (mode === 'Learn') await press('Switch to Learn');
-    await wait(mode === 'Learn' ? 'Switch to Concert' : 'Switch to Learn');
     await press('Restart');
     await press('Play');
     await wait('Pause');
+    await wait(mode === 'Learn' ? 'Switch to Concert' : 'Switch to Learn');
     const field = await stage('C4');
     await visuals.profile(`${mode} · Touch C4 D4 E4`, phrase.slice(0, 3).map(pitch => keyStep(field, pitch)));
     screen = [];
@@ -835,6 +837,16 @@ async function concertEvidence() {
     await press('Pause');
     await wait(/Measure 1\. Paused/);
   }
+  // Keep this visual check out of both profiling windows.
+  await press('Restart');
+  await press('Play');
+  await wait('Pause');
+  await wait('Switch to Concert');
+  const learn = await stage('C4');
+  await visuals.record('13-learn-key', [keyStep(learn, 'C4', 2400, 1200)], region(learn, 'C4'));
+  screen = [];
+  await stage('D4');
+  await press('Pause');
   await verifyOffline(serial);
   return 'Offline Silent Touch: live Learn → Concert; independent Stardust, Golden, Crystal, Plasma, Ember and Fluid gates; ' +
     'full Wait: wrong D4, then C4 D4 E4 G4 to 80% completion. Three gates per unrecorded comparison. Inspect pixels before judging effects.';

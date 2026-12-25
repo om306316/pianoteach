@@ -39,6 +39,7 @@ export function usePlayhead(
   const previous = useSharedValue<PlayheadFrame | null>(null);
   const playhead = useSharedValue(beat);
   const sceneMs = useSharedValue(0);
+  const idleMs = useSharedValue(0);
   const pending = useSharedValue<{ items: ReturnType<typeof projectImpacts>['pending']; seq: number }>({ items: [], seq: 0 });
   const through = useSharedValue(0);
   const bursts = useSharedValue<readonly Burst[]>([]);
@@ -60,18 +61,25 @@ export function usePlayhead(
     }
     const duration = lifetime.get();
     if (!duration) return;
-    const now = sceneMs.get() + (timeSincePreviousFrame ?? 0);
-    sceneMs.set(now);
     const scheduled = pending.get();
     const fresh = scheduled.seq > through.get();
+    const live = bursts.get();
+    const elapsed = idleMs.get() + (timeSincePreviousFrame ?? 0);
+    // No need to submit the entire runway at display rate for drifting dust.
+    if (!state.moving && !fresh && !live.length && elapsed < 1000 / 15) {
+      idleMs.set(elapsed);
+      return;
+    }
+    idleMs.set(0);
+    const now = sceneMs.get() + elapsed;
+    sceneMs.set(now);
     const add = fresh ? startBursts(scheduled.items, through.get(), now) : [];
     if (fresh) through.set(scheduled.seq);
-    const live = bursts.get();
     const next = keepBursts(live, add, now, duration);
     if (next !== live) bursts.set(next);
     const energy = impactEnergy(next[next.length - 1], now);
     if (impact.get() !== energy) impact.set(energy);
-  }, [sample, previous, playhead, lifetime, sceneMs, pending, through, bursts, impact]), false);
+  }, [sample, previous, playhead, lifetime, sceneMs, idleMs, pending, through, bursts, impact]), false);
 
   useLayoutEffect(() => {
     sample.set({ beat, clockMs, moving, tempo, boundaryBeat, revision });
@@ -89,18 +97,17 @@ export function usePlayhead(
   useLayoutEffect(() => {
     // Effects belong to one measured surface. Do not replay them after a resize or resume.
     pending.set({ items: [], seq: 0 });
+    idleMs.set(0);
     bursts.set([]);
     impact.set(0);
-  }, [feed, geometry, height, settings, concert, pending, bursts, impact]);
+  }, [feed, geometry, height, settings, concert, pending, idleMs, bursts, impact]);
   useLayoutEffect(() => {
-    if (concert && projection) {
-      lifetime.set(settings.dissolveMs + 1200);
-      pending.set({ items: projection.pending, seq: latest?.seq ?? 0 });
-    } else {
-      lifetime.set(0);
-      through.set(latest?.seq ?? 0);
-    }
-  }, [concert, settings, projection, latest, lifetime, pending, through]);
+    lifetime.set(concert ? settings.dissolveMs + 1200 : 0);
+    if (!concert) through.set(latest?.seq ?? 0);
+  }, [concert, settings, latest, lifetime, through]);
+  const commitImpacts = useCallback(() => {
+    if (concert && projection) pending.set({ items: projection.pending, seq: latest?.seq ?? 0 });
+  }, [concert, projection, latest, pending]);
 
   const down = active ? snapshot.held.filter(p => !snapshot.wrong.includes(p)).join(',') : '';
   const held = useMemo(() => down ? down.split(',').map(Number) : [], [down]);
@@ -113,8 +120,8 @@ export function usePlayhead(
     return () => callback.setActive(false);
   }, [callback, runClock]);
   const scene = useMemo<ConcertScene | undefined>(() => settings && projection && ({
-    settings, effect: looks[settings.preset].effect, sceneMs, bursts, impact, hold, moving,
+    settings, effect: looks[settings.preset].effect, sceneMs, bursts, commitImpacts, impact, hold, moving,
     consumed: latest?.iteration === iteration ? consumed : empty, attacks: projection.attacks, held,
-  }), [settings, projection, sceneMs, bursts, impact, hold, moving, latest, iteration, consumed, held]);
+  }), [settings, projection, sceneMs, bursts, commitImpacts, impact, hold, moving, latest, iteration, consumed, held]);
   return { playhead, scene };
 }
