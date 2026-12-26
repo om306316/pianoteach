@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "categories": [
+  { "id": "classical", "label": "Classical Piano", "description": "Famous classical and baroque piano repertoire." },
+  { "id": "romantic_emotional", "label": "Romantic and Emotional Piano", "description": "Expressive romantic, impressionist and contemporary piano music." },
+  { "id": "cinematic", "label": "Movie and Cinematic Soundtracks", "description": "Film and television themes." },
+  { "id": "bollywood", "label": "Bollywood Piano", "description": "Hindi film songs and instrumentals, a first-class section with its own sub-sections." },
+  { "id": "modern_pop", "label": "Modern Pop Piano", "description": "Contemporary pop songs." },
+  { "id": "anime_game", "label": "Anime and Game Music", "description": "Themes from anime, film animation and video games." },
+  { "id": "traditional_folk", "label": "Traditional and Folk", "description": "Traditional tunes, hymns and folk songs." }
+ ],
+ "collections": [
+  { "id": "classical-essentials", "label": "Classical Essentials" },
+  { "id": "popular-piano-pieces", "label": "Popular Piano Pieces" },
+  { "id": "beginner-favourites", "label": "Beginner Favourites" },
+  { "id": "emotional-piano", "label": "Emotional Piano" },
+  { "id": "bollywood-piano", "label": "Bollywood Piano" },
+  { "id": "movie-soundtracks", "label": "Movie Soundtracks" },
+  { "id": "modern-pop", "label": "Modern Pop" },
+  { "id": "anime-and-game-music", "label": "Anime and Game Music" }
+ ],
+ "bollywoodSections": [
+  { "id": "romantic", "label": "Romantic" },
+  { "id": "sad_emotional", "label": "Sad and emotional" },
+  { "id": "classic", "label": "Classic Bollywood" },
+  { "id": "modern", "label": "Modern Bollywood" },
+  { "id": "easy", "label": "Easy Bollywood" },
+  { "id": "advanced", "label": "Advanced Bollywood" },
+  { "id": "instrumental", "label": "Bollywood instrumental" }
+ ],
+ "levels": [
+  { "level": 1, "difficulty": "very_easy", "label": "Very Easy", "meaning": "One hand, melody only, very few notes, slow, no chords, small range." },
+  { "level": 2, "difficulty": "easy", "label": "Easy", "meaning": "One hand at a time (melody, or a simple bass line), basic rhythm, small range." },
+  { "level": 3, "difficulty": "beginner", "label": "Beginner Two Hands", "meaning": "Single-note melody plus basic bass notes, slow chord changes, minimal simultaneous notes." },
+  { "level": 4, "difficulty": "intermediate", "label": "Intermediate", "meaning": "Both hands, chords, arpeggios, more complex rhythm and coordination." },
+  { "level": 5, "difficulty": "advanced", "label": "Advanced", "meaning": "Original or near-original arrangement, wider range, faster passages, expression." },
+  { "level": 6, "difficulty": "performance", "label": "Performance", "meaning": "Full original arrangement at performance tempo with demanding coordination." }
+ ]
+}

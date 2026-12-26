@@ -1,0 +1,344 @@
+{
+ "schemaVersion": 1,
+ "description": "Linear difficulty model: index = intercept + sum(weight * feature), clamped to 1..6, level = round(index). Features are defined in tools/content/lib/analyze.ts (features()). Fitted by tools/content/calibrate.ts.",
+ "referenceBasis": "KeyFlow curated anchor levels. Each is an editorial judgement informed by where these pieces usually sit in published graded syllabi and teaching collections; it is not an authoritative grading. They exist only to fit the weights of the transparent difficulty model in tools/content/calibrate.ts. Pieces without an anchor receive the model's computed level.",
+ "model": {
+  "intercept": 1.841,
+  "weights": {
+   "density": 0.248,
+   "peakDensity": 0.605,
+   "fastNotes": 0.387,
+   "simultaneous": 0.525,
+   "chordRatio": 0.092,
+   "handSpan": 0,
+   "pitchSpan": 0.515,
+   "coordination": 0.16,
+   "rhythm": 0.719,
+   "chromatic": 0.772,
+   "length": 0.973,
+   "tempo": 0
+  }
+ },
+ "stats": {
+  "anchors": 51,
+  "lambda": 0.02,
+  "fit": {
+   "exact": 38,
+   "withinOne": 51,
+   "meanAbsError": 0.341
+  },
+  "leaveOneOut": {
+   "exact": 34,
+   "withinOne": 51,
+   "meanAbsError": 0.389
+  }
+ },
+ "anchorsFitted": [
+  {
+   "songId": "bach-prelude-in-c-major-bwv-846",
+   "anchor": 4,
+   "fittedIndex": 3.84,
+   "leaveOneOutIndex": 3.82
+  },
+  {
+   "songId": "joplin-maple-leaf-rag",
+   "anchor": 5,
+   "fittedIndex": 5.48,
+   "leaveOneOutIndex": 5.52
+  },
+  {
+   "songId": "satie-gymnopedie-no-1",
+   "anchor": 4,
+   "fittedIndex": 3.58,
+   "leaveOneOutIndex": 3.5
+  },
+  {
+   "songId": "bach-menuet-bwv-anh-113",
+   "anchor": 3,
+   "fittedIndex": 3.48,
+   "leaveOneOutIndex": 3.53
+  },
+  {
+   "songId": "bach-minuet-in-g-major-bwv-anh-114",
+   "anchor": 3,
+   "fittedIndex": 3.28,
+   "leaveOneOutIndex": 3.3
+  },
+  {
+   "songId": "bach-menuet-bwv-anh-115",
+   "anchor": 3,
+   "fittedIndex": 3.34,
+   "leaveOneOutIndex": 3.36
+  },
+  {
+   "songId": "bach-aria-bwv-515",
+   "anchor": 3,
+   "fittedIndex": 2.93,
+   "leaveOneOutIndex": 2.93
+  },
+  {
+   "songId": "bach-musette-bwv-anh-126",
+   "anchor": 3,
+   "fittedIndex": 3.55,
+   "leaveOneOutIndex": 3.61
+  },
+  {
+   "songId": "mozart-rondo-alla-turca-k-331",
+   "anchor": 6,
+   "fittedIndex": 5.29,
+   "leaveOneOutIndex": 5.2
+  },
+  {
+   "songId": "burgmuller-la-candeur-op-100-no-1",
+   "anchor": 3,
+   "fittedIndex": 3.41,
+   "leaveOneOutIndex": 3.44
+  },
+  {
+   "songId": "burgmuller-arabesque-op-100-no-2",
+   "anchor": 4,
+   "fittedIndex": 3.97,
+   "leaveOneOutIndex": 3.97
+  },
+  {
+   "songId": "burgmuller-innocence-op-100-no-5",
+   "anchor": 3,
+   "fittedIndex": 3.89,
+   "leaveOneOutIndex": 4
+  },
+  {
+   "songId": "burgmuller-the-limpid-stream-op-100-no-7",
+   "anchor": 4,
+   "fittedIndex": 4.06,
+   "leaveOneOutIndex": 4.07
+  },
+  {
+   "songId": "burgmuller-ballade-op-100-no-15",
+   "anchor": 4,
+   "fittedIndex": 4.59,
+   "leaveOneOutIndex": 4.68
+  },
+  {
+   "songId": "grieg-aases-death-op-46-no-2",
+   "anchor": 4,
+   "fittedIndex": 4.06,
+   "leaveOneOutIndex": 4.08
+  },
+  {
+   "songId": "joplin-the-entertainer",
+   "anchor": 5,
+   "fittedIndex": 5.14,
+   "leaveOneOutIndex": 5.16
+  },
+  {
+   "songId": "beethoven-moonlight-sonata-op-27-2",
+   "anchor": 5,
+   "fittedIndex": 4.5,
+   "leaveOneOutIndex": 4.44
+  },
+  {
+   "songId": "beethoven-pathetique-adagio-cantabile",
+   "anchor": 5,
+   "fittedIndex": 4.99,
+   "leaveOneOutIndex": 4.99
+  },
+  {
+   "songId": "schumann-pleading-child-op-15-no-4",
+   "anchor": 3,
+   "fittedIndex": 3.93,
+   "leaveOneOutIndex": 4.04
+  },
+  {
+   "songId": "chopin-prelude-op-28-no-4",
+   "anchor": 4,
+   "fittedIndex": 4.14,
+   "leaveOneOutIndex": 4.16
+  },
+  {
+   "songId": "chopin-prelude-op-28-no-6",
+   "anchor": 4,
+   "fittedIndex": 3.66,
+   "leaveOneOutIndex": 3.63
+  },
+  {
+   "songId": "chopin-prelude-op-28-no-15-raindrop",
+   "anchor": 5,
+   "fittedIndex": 4.59,
+   "leaveOneOutIndex": 4.57
+  },
+  {
+   "songId": "chopin-minute-waltz-op-64-no-1",
+   "anchor": 6,
+   "fittedIndex": 5.24,
+   "leaveOneOutIndex": 5.12
+  },
+  {
+   "songId": "chopin-etude-op-25-no-1",
+   "anchor": 6,
+   "fittedIndex": 5.19,
+   "leaveOneOutIndex": 4.97
+  },
+  {
+   "songId": "schumann-traumerei-op-15-no-7",
+   "anchor": 4,
+   "fittedIndex": 3.73,
+   "leaveOneOutIndex": 3.7
+  },
+  {
+   "songId": "chopin-waltz-in-b-minor-op-69-no-2",
+   "anchor": 5,
+   "fittedIndex": 4.67,
+   "leaveOneOutIndex": 4.62
+  },
+  {
+   "songId": "brahms-intermezzo-op-118-no-2",
+   "anchor": 5,
+   "fittedIndex": 5.06,
+   "leaveOneOutIndex": 5.07
+  },
+  {
+   "songId": "mozart-sonata-k-331-theme",
+   "anchor": 4,
+   "fittedIndex": 3.64,
+   "leaveOneOutIndex": 3.56
+  },
+  {
+   "songId": "schumann-melodie-op-68-no-1",
+   "anchor": 3,
+   "fittedIndex": 2.96,
+   "leaveOneOutIndex": 2.95
+  },
+  {
+   "songId": "schumann-soldiers-march-op-68-no-2",
+   "anchor": 3,
+   "fittedIndex": 3.3,
+   "leaveOneOutIndex": 3.35
+  },
+  {
+   "songId": "schumann-wild-rider-op-68-no-8",
+   "anchor": 4,
+   "fittedIndex": 3.43,
+   "leaveOneOutIndex": 3.31
+  },
+  {
+   "songId": "schumann-happy-farmer-op-68-no-10",
+   "anchor": 3,
+   "fittedIndex": 3.2,
+   "leaveOneOutIndex": 3.21
+  },
+  {
+   "songId": "beethoven-sonata-20-tempo-di-menuetto",
+   "anchor": 4,
+   "fittedIndex": 4.68,
+   "leaveOneOutIndex": 4.78
+  },
+  {
+   "songId": "grieg-wedding-day-at-troldhaugen-op-65-no-6",
+   "anchor": 6,
+   "fittedIndex": 6,
+   "leaveOneOutIndex": 6
+  },
+  {
+   "songId": "brahms-waltz-in-a-flat-op-39-no-15",
+   "anchor": 4,
+   "fittedIndex": 4.24,
+   "leaveOneOutIndex": 4.3
+  },
+  {
+   "songId": "chopin-etude-op-10-no-1",
+   "anchor": 6,
+   "fittedIndex": 5.2,
+   "leaveOneOutIndex": 5.05
+  },
+  {
+   "songId": "beethoven-fur-elise-woo-59",
+   "anchor": 5,
+   "fittedIndex": 5.31,
+   "leaveOneOutIndex": 5.35
+  },
+  {
+   "songId": "mozart-sonata-facile-k-545-i",
+   "anchor": 5,
+   "fittedIndex": 4.94,
+   "leaveOneOutIndex": 4.94
+  },
+  {
+   "songId": "bach-polonaise-in-g-minor-bwv-anh-119",
+   "anchor": 3,
+   "fittedIndex": 2.96,
+   "leaveOneOutIndex": 2.95
+  },
+  {
+   "songId": "chopin-nocturne-op-9-no-2",
+   "anchor": 5,
+   "fittedIndex": 4.28,
+   "leaveOneOutIndex": 4.23
+  },
+  {
+   "songId": "bach-minuet-in-a-minor-bwv-anh-120",
+   "anchor": 3,
+   "fittedIndex": 3.19,
+   "leaveOneOutIndex": 3.22
+  },
+  {
+   "songId": "liszt-consolation-no-3",
+   "anchor": 5,
+   "fittedIndex": 4.93,
+   "leaveOneOutIndex": 4.91
+  },
+  {
+   "songId": "chopin-fantaisie-impromptu-op-66",
+   "anchor": 6,
+   "fittedIndex": 5.97,
+   "leaveOneOutIndex": 5.97
+  },
+  {
+   "songId": "debussy-premiere-arabesque",
+   "anchor": 5,
+   "fittedIndex": 5.29,
+   "leaveOneOutIndex": 5.33
+  },
+  {
+   "songId": "debussy-clair-de-lune",
+   "anchor": 5,
+   "fittedIndex": 4.68,
+   "leaveOneOutIndex": 4.65
+  },
+  {
+   "songId": "tchaikovsky-march-of-the-wooden-soldiers-op-39-no-5",
+   "anchor": 4,
+   "fittedIndex": 3.57,
+   "leaveOneOutIndex": 3.49
+  },
+  {
+   "songId": "grieg-in-the-hall-of-the-mountain-king",
+   "anchor": 5,
+   "fittedIndex": 5.36,
+   "leaveOneOutIndex": 5.44
+  },
+  {
+   "songId": "grieg-march-of-the-dwarfs-op-54-no-3",
+   "anchor": 6,
+   "fittedIndex": 5.47,
+   "leaveOneOutIndex": 5.42
+  },
+  {
+   "songId": "tchaikovsky-morning-prayer-op-39-no-1",
+   "anchor": 3,
+   "fittedIndex": 3.33,
+   "leaveOneOutIndex": 3.36
+  },
+  {
+   "songId": "satie-gnossienne-no-1",
+   "anchor": 4,
+   "fittedIndex": 4.12,
+   "leaveOneOutIndex": 4.13
+  },
+  {
+   "songId": "grieg-albumblatt-op-12-no-7",
+   "anchor": 4,
+   "fittedIndex": 4.2,
+   "leaveOneOutIndex": 4.22
+  }
+ ]
+}
