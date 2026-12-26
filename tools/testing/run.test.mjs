@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, labReady, parseHierarchy, touchPoint } from '../android/flows.mjs';
+import { checkStageBounds, idleDemo, labReady, parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { effectStudy, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -255,6 +255,23 @@ test('the simulator waits for the disconnected KeyFlow modal, not an empty dump 
   assert(!labReady(parseHierarchy(lab.replace('Disconnected', 'Android Virtual MIDI'))));
   assert(!labReady(parseHierarchy(lab.replaceAll('app.keyflow.piano', 'android'))));
   assert(labReady(parseHierarchy(lab)));
+});
+
+test('Back after a demo capture requires the same unplayed piece and cue in one KeyFlow hierarchy', () => {
+  const piece = 'Change just the third';
+  const target = 'Measure 4. Play Right C4 D sharp 4 G4. Keyboard D3–F5';
+  const demo = stageHierarchy('[0,0][1080,2400]', '[0,638][1080,1748]', '[0,1748][1080,2274]', [
+    [piece, '[148,146][820,202]'], ['Demo · not graded', '[148,210][430,272]'],
+    ['Play', '[10,283][278,409]'], [target, '[0,506][1080,638]'],
+  ]);
+  const ready = xml => idleDemo(parseHierarchy(xml), piece, target);
+  assert(ready(demo));
+  assert(!ready(''));
+  assert(!ready(demo.replace(piece, 'Two waves in six')));
+  assert(!ready(demo.replace('Measure 4', 'Measure 1')));
+  assert(!ready(demo.replace('Demo · not graded', 'Wait for Me')));
+  assert(!ready(demo.replace('desc="Play"', 'desc="Pause"')));
+  assert(!ready(demo.replaceAll('app.keyflow.piano', 'android')));
 });
 
 test('Android lab Velocity buttons stay below the phone keyboard and beside the tablet keyboard', () => {

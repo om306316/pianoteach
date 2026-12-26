@@ -101,6 +101,10 @@ both sizes it also opens two unplayed curriculum demos. Inspect
 **Change just the third**, and `S-{phone,tablet}-hands.png` for short
 right-hand notes over the left hand in **Two waves in six**. The checks
 read the cue and keyboard range, not the ink inside the Skia tiles.
+After each capture the driver rechecks the same unplayed demo and cue
+in a fresh hierarchy, sends Android Back once and requires that piece's
+details before returning to Library. Ordinary practice still exercises
+the on-screen Back button.
 Display overrides made by the test are reset on exit. The job
 requires `T-home.png`, `T-library.png`, `T-practice.png` and `T-midi-lab.png`
 along with the separate **Tablet landscape** pass. These are resized

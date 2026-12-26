@@ -255,6 +255,23 @@ test('repeated navigation from Home through Library and back leaves no practice 
   expect(repository.saveSession).not.toHaveBeenCalled();
 }, 60_000);
 
+test('Back from the unplayed sharp-chord demo returns to the selected piece without recording progress', async () => {
+  const ui = await launch({}, '/library');
+  await fireEvent.changeText(ui.getByLabelText('Search'), 'third');
+  await fireEvent.press(ui.getByText('Change just the third'));
+  for (let i = 1; i < 4; i++) await press('Increase From measure');
+  await press('Hear demo');
+  expect(ui.getPathname()).toBe('/practice');
+  expect(ui.getByLabelText(/^Measure 4\. Play Right C4 D sharp 4 G4\./)).toBeVisible();
+  await press('Back');
+  expect(ui.getPathname()).toBe('/song');
+  expect(ui.getByText('Change just the third')).toBeVisible();
+  await press('Back');
+  expect(ui.getPathname()).toBe('/library');
+  expect(repository.saveSession).not.toHaveBeenCalled();
+  expect(audio.play).not.toHaveBeenCalled();
+});
+
 test('Library search filters existing songs, saves a favorite and starts the selected piece', async () => {
   const song = referenceScore();
   const ui = await launch({ songs: [song] });

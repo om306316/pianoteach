@@ -889,6 +889,12 @@ async function offlineRelease() {
   }
 }
 
+export function idleDemo(nodes, piece, target) {
+  const labels = new Set(nodes.filter(node => node.pkg === app && node.enabled).flatMap(node => node.labels));
+  return [piece, target, 'Demo · not graded', 'Play', 'Falling notes', 'Piano keyboard'].every(text => labels.has(text)) &&
+    !labels.has('Pause') && !labels.has('Resume');
+}
+
 async function studyTiles(layout) {
   assert(hostedDeploy && !usb);
   // Inspect real curriculum selections before playback. Neither demo writes a grade.
@@ -906,11 +912,16 @@ async function studyTiles(layout) {
     await wait('Falling notes');
     await wait('Piano keyboard');
     const cue = `Measure ${bar}. Play ${pitches}. Keyboard `;
-    const target = await wait(node => node.labels.some(text => text.startsWith(cue)));
-    if (layout === 'tablet') assert(target.labels.includes(`${cue}C2–C7`), 'Expected the full keyboard');
+    const target = (await wait(node => node.labels.some(text => text.startsWith(cue)))).labels.find(text => text.startsWith(cue));
+    if (layout === 'tablet') assert.equal(target, `${cue}C2–C7`, 'Expected the full keyboard');
     shot(`S-${layout}-${name}`);
-    await press('Back');
+    // Do not tap coordinates cached during the player transition. Recheck the
+    // unplayed demo after capture and route Android Back through usePractice.
+    screen = [];
+    await wait(node => node.clickable && node.labels.includes('Back') && idleDemo(screen, piece, target), { enabled: true });
+    input('keyevent', 'KEYCODE_BACK');
     await wait('Piece details', { direction: -1 });
+    await wait(piece);
     await press('Back');
     await wait('Library');
   }
