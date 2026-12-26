@@ -17,23 +17,34 @@ export function keyModel(key: PianoKey, framed: boolean, quality: VisualizerPref
   const { w, r, bottom, rest, lip } = keyProfile(key, true, framed);
   const shoulder = Math.min(w * (black ? 0.1 : 0.015), black ? 2.5 : 0.45);
   const detailed = quality !== 'low';
-  const reach = Math.min(lip * 0.7, w * 0.43);
+  const reach = Math.min(lip * 0.7, w * 0.43) * (detailed ? 1 : 0.6);
   const gradient = (x: number, y: number, endX: number, endY: number, colors: string[], stops?: number[]) =>
     Skia.Shader.MakeLinearGradient({ x, y }, { x: endX, y: endY }, colors.map(c => Skia.Color(c)), stops ?? null, TileMode.Clamp);
   const shadow = black && createPicture(canvas => {
     const paint = Skia.Paint();
-    paint.setAntiAlias(true);
-    const count = detailed ? quality === 'high' ? 9 : 6 : 3;
-    for (let i = count; i > 0; i--) {
-      const t = i / count;
-      const spread = t * reach;
-      paint.setColor(Skia.Color('#071027'));
-      paint.setAlphaf((1.58 - 1.38 * t) / count);
-      canvas.drawRRect({
-        rect: { x: -spread * 0.67, y: 0, width: w + spread * 1.7, height: bottom + 1.15 * spread },
-        rx: r + spread, ry: r + spread,
-      }, paint);
+    // Join the side and nose falloffs with quarter-circles. All five patches
+    // share the same distance ramp, without stacked outlines or a blur layer.
+    const radius = r + reach;
+    const offset = reach * 0.1;
+    const y = bottom - r + offset;
+    const stops = [0, r / radius, (r + reach * 0.34) / radius, (r + reach * 0.7) / radius, 1];
+    const colors = ['#05091BB0', '#05091BA0', '#08112954', '#10163412', '#10163400'].map(c => Skia.Color(c));
+    for (const side of [-1, 1]) {
+      const x = (side < 0 ? r : w - r) + offset;
+      const left = side < 0 ? x - radius : x;
+      const flank = Skia.Shader.MakeLinearGradient({ x, y }, { x: x + side * radius, y }, colors, stops, TileMode.Clamp);
+      const corner = Skia.Shader.MakeRadialGradient({ x, y }, radius, colors, stops, TileMode.Clamp);
+      paint.setShader(flank);
+      canvas.drawRect({ x: left, y: 0, width: radius, height: y }, paint);
+      paint.setShader(corner);
+      canvas.drawRect({ x: left, y, width: radius, height: radius }, paint);
+      flank.dispose();
+      corner.dispose();
     }
+    const front = Skia.Shader.MakeLinearGradient({ x: 0, y }, { x: 0, y: y + radius }, colors, stops, TileMode.Clamp);
+    paint.setShader(front);
+    canvas.drawRect({ x: r + offset, y, width: w - 2 * r, height: radius }, paint);
+    front.dispose();
     paint.dispose();
   }, { x: -reach, y: 0, width: w + 2.2 * reach, height: bottom + reach * 1.2 });
 

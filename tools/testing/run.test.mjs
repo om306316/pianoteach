@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, emptySearch, idleDemo, labReady, parseHierarchy, studyWorkload, touchPoint, trendTarget } from '../android/flows.mjs';
+import { checkStageBounds, emptySearch, idleDemo, labReady, parseHierarchy, readHierarchy, studyWorkload, touchPoint, trendTarget } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { effectStudy, gallery, galleryFiles, keyStudies, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -222,6 +222,24 @@ test('airplane mode is not offline evidence with Wi-Fi, an ambiguous default net
     { airplane: '0' }, { wifi: 'Wifi is enabled' }, { defaults: ['100'] }, { defaults: [] },
     { defaults: ['none', '101'] }, { reverse: 'emulator-5554 tcp:8081 tcp:8081' },
   ]) assert(!guestOffline({ ...absent, ...change }));
+});
+
+test('only a timed-out hosted hierarchy read may repeat, once and without issuing input', () => {
+  const timeout = Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+  const gate = '<hierarchy><node text="Listening" bounds="[0,0][100,50]"/></hierarchy>';
+  const calls = [];
+  const query = (...args) => {
+    calls.push(args);
+    if (calls.length === 1) throw timeout;
+    return gate;
+  };
+  assert.deepEqual(readHierarchy(query, true), parseHierarchy(gate));
+  assert.deepEqual(calls, Array(2).fill(['-tt', 'uiautomator', 'dump', '/dev/tty']));
+  for (const [hosted, cause, limit] of [[false, timeout, 1], [true, new Error('disconnected'), 1], [true, timeout, 2]]) {
+    let count = 0;
+    assert.throws(() => readHierarchy(() => { count++; throw cause; }, hosted), cause);
+    assert.equal(count, limit);
+  }
 });
 
 test('Library search waits for focus on an empty editor, not the title or an old query', () => {

@@ -51,9 +51,18 @@ function verify() {
 function adb(...args) {
   assert(serial && (usb ? serial === process.env.KEYFLOW_USB_SERIAL :
     serial === process.env.KEYFLOW_EMULATOR_SERIAL && /^emulator-\d{4}$/.test(serial)));
-  return execFileSync(adbPath, ['-s', serial, ...args], {
-    stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024,
-  });
+  try {
+    return execFileSync(adbPath, ['-s', serial, ...args], {
+      stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024,
+    });
+  } catch (error) {
+    if (error.code === 'ETIMEDOUT') {
+      const operation = args[0] !== 'shell' ? args[0] : args[1] === '-tt' ? 'uiautomator dump' :
+        args[1] === 'input' ? `input ${args[2]}` : args[1].split(' ')[0];
+      error.message = `ADB ${operation} timed out after 15 seconds`;
+    }
+    throw error;
+  }
 }
 
 const shell = (...args) => adb('shell', ...args.map(String)).toString().trim();
@@ -105,13 +114,23 @@ function usbForeground() {
   return shell('dumpsys window | grep mCurrentFocus=').match(/ u0 ([\w.]+)\//)?.[1];
 }
 
-function refresh(pkg) {
-  if (usb && !matches(usbForeground(), pkg)) {
-    screen = [];
-    return;
+export function readHierarchy(query, hosted) {
+  // UI Automator can spend ten seconds waiting for idle before walking a busy
+  // window. Only the read may be repeated, never a tap, swipe or MIDI command.
+  const read = () => parseHierarchy(query('-tt', 'uiautomator', 'dump', '/dev/tty'));
+  try {
+    return read();
+  } catch (error) {
+    if (!hosted || error.code !== 'ETIMEDOUT') throw error;
+    console.warn('Hosted UI Automator dump timed out; reading a fresh hierarchy once');
+    return read();
   }
-  // Force a PTY so the dumper can write directly to /dev/tty, not a file on shared storage.
-  screen = parseHierarchy(shell('-tt', 'uiautomator', 'dump', '/dev/tty'));
+}
+
+function refresh(pkg) {
+  screen = [];
+  if (usb && !matches(usbForeground(), pkg)) return;
+  screen = readHierarchy(shell, hostedDeploy || !!visuals);
 }
 
 const matches = (label, selector) => typeof selector === 'string' ? label === selector : selector.test(label);

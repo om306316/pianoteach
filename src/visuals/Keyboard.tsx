@@ -127,6 +127,8 @@ export function Keyboard({ onKey, ...props }: KeyboardProps) {
   );
 }
 
+const noSweep = { opacity: 0, transform: [{ translateX: 0 }] };
+
 function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) {
   const { sceneMs, bursts, settings } = scene;
   const { gain, rim } = stageLight(settings);
@@ -135,7 +137,7 @@ function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) 
     const live = bursts.get();
     const chord = live[live.length - 1];
     const t = chord ? (sceneMs.get() - chord.atMs) / 440 : 1;
-    if (!chord || chord.tiles.length < 2 || t < 0 || t >= 1) return { opacity: 0, transform: [{ translateX: 0 }] };
+    if (!chord || chord.tiles.length < 2 || t < 0 || t >= 1) return noSweep;
     const first = chord.tiles[0], last = chord.tiles[chord.tiles.length - 1];
     const from = first.x + first.width / 2;
     const travel = (last.x + last.width / 2 - from) * (1 - (1 - t) ** 2);
@@ -309,7 +311,7 @@ const KeyFaces = memo(function KeyFaces({
             </Group>
           );
         })}
-        {scene && detailed && settings.lighting && !!settings.intensity && <ChordLight scene={scene} height={geometry.height} />}
+        {scene && detailed && voices.length > 1 && <ChordLight scene={scene} height={geometry.height} />}
         </Group>
       </Canvas>
       {faces.map(({ key, expected, label }) => {
