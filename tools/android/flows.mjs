@@ -664,13 +664,33 @@ async function configureTiles(capture) {
   await press('Apply controls', 1);
 }
 
+export function touchInstruments(nodes) {
+  const visible = nodes.filter(node => node.pkg === app && node.enabled);
+  return visible.some(node => node.labels.includes('Instruments')) &&
+    visible.some(node => node.clickable && node.selected && node.labels.includes('Touch')) &&
+    visible.some(node => node.labels.includes('Touch · Not graded')) &&
+    !visible.some(node => node.labels.includes('Practice controls'));
+}
+
+async function backFromInstruments(capture) {
+  await wait(/^Play the on-screen keys\./);
+  if (hostedDeploy) {
+    shot(capture);
+    // Discard bounds from the incoming screen transition before leaving the input test.
+    screen = [];
+    await wait(node => node.clickable && node.labels.includes('Back') && touchInstruments(screen), { enabled: true });
+    input('keyevent', 'KEYCODE_BACK');
+  } else {
+    await press('Back');
+  }
+  await wait('Touch. Input settings');
+  await wait('Practice controls');
+}
+
 async function practice(before) {
   await press(/\. Input settings$/);
   await press('Touch');
-  await wait(/^Play the on-screen keys\./);
-  if (hostedDeploy) shot('E-instruments');
-  await press('Back');
-  await wait('Touch. Input settings');
+  await backFromInstruments('E-instruments');
   await configureTiles(true);
   await press('Play');
   await stage('C4');
@@ -1205,10 +1225,7 @@ async function tabletScreens() {
   checkStageBounds(screen, 'tablet-practice');
   // Inspect the idle player, but exercise actual touch input only in the ungraded lab.
   await press('Touch. Input settings');
-  await wait('Instruments');
-  shot('T-instruments');
-  await press('Back');
-  await wait('Practice controls');
+  await backFromInstruments('T-instruments');
   await press('Back');
   await wait('Piece details', { direction: -1 });
   await press('Back');

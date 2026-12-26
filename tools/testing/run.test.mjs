@@ -4,7 +4,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, emptySearch, idleDemo, labReady, parseHierarchy, readHierarchy, studyWorkload, touchPoint, trendTarget } from '../android/flows.mjs';
+import {
+  checkStageBounds, emptySearch, idleDemo, labReady, parseHierarchy, readHierarchy, studyWorkload, touchInstruments,
+  touchPoint, trendTarget,
+} from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { effectStudy, gallery, galleryFiles, keyStudies, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -250,6 +253,21 @@ test('Library search waits for focus on an empty editor, not the title or an old
     <node package="app.keyflow.piano" class="android.widget.EditText" content-desc="Search" focused="true" bounds="[110,140][490,196]"/>
   </hierarchy>`);
   assert.deepEqual(fields.filter(emptySearch).map(node => node.focused), [false, true]);
+});
+
+test('hosted Back requires a settled Touch input test, not an incoming or obscured player', () => {
+  const page = `<hierarchy>
+    <node package="app.keyflow.piano" text="Instruments" bounds="[240,110][670,220]"/>
+    <node package="app.keyflow.piano" content-desc="Touch" clickable="true" selected="true" bounds="[50,1110][990,1390]"/>
+    <node package="app.keyflow.piano" text="Touch · Not graded" bounds="[105,1618][720,1680]"/>
+  </hierarchy>`;
+  const ready = xml => touchInstruments(parseHierarchy(xml));
+  assert(ready(page));
+  assert(!ready(page.replace('selected="true"', 'selected="false"')));
+  assert(!ready(page.replace('clickable="true"', 'enabled="false" clickable="true"')));
+  assert(!ready(page.replace('Touch · Not graded', 'MIDI · Not graded')));
+  assert(!ready(page.replace('app.keyflow.piano', 'another.app')));
+  assert(!ready(page.replace('</hierarchy>', '<node package="app.keyflow.piano" content-desc="Practice controls" bounds="[920,110][1060,224]"/></hierarchy>')));
 });
 
 test('Android Touch practice uses the announced range and actual accessibility bounds', () => {
