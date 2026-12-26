@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, idleDemo, labReady, parseHierarchy, touchPoint } from '../android/flows.mjs';
+import { checkStageBounds, idleDemo, labReady, parseHierarchy, studyWorkload, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { effectStudy, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -255,6 +255,24 @@ test('the simulator waits for the disconnected KeyFlow modal, not an empty dump 
   assert(!labReady(parseHierarchy(lab.replace('Disconnected', 'Android Virtual MIDI'))));
   assert(!labReady(parseHierarchy(lab.replaceAll('app.keyflow.piano', 'android'))));
   assert(labReady(parseHierarchy(lab)));
+});
+
+test('debug profiling waits for released packets and stops before the next tap if the triad never arrived', async () => {
+  const released = Promise.withResolvers();
+  const targets = [];
+  const workload = studyWorkload(async name => targets.push(name), async (count, accepted) => {
+    if (count === 2 && accepted === 'none') return released.promise;
+    assert.deepEqual([count, accepted], [8, '3']);
+    throw new Error('Only the partial chord arrived');
+  });
+  await workload.next();
+  const next = workload.next();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(targets, ['Partial chord']);
+  released.resolve();
+  await next;
+  await assert.rejects(workload.next(), /Only the partial chord arrived/);
+  assert.deepEqual(targets, ['Partial chord', 'Play C E G']);
 });
 
 test('Back after a demo capture requires the same unplayed piece and cue in one KeyFlow hierarchy', () => {

@@ -153,6 +153,10 @@ on the disposable Linux x86_64 `KeyFlow_Test` job. It is not a flag for
 testing a connected phone. Extra study controls are supplied to debug Metro
 only. They use a silent Fake MIDI transport, not a real device. A timed-out
 partial chord precedes the strict triad, held C4 and rapid packet test.
+The unrecorded debug workload checks the prior receipt, release, timeout
+and acceptance counts before locating the next enabled pad. Its elapsed
+time includes those UI checks. The final receipt still requires 110/110
+events in order, no duplicate IDs or stuck keys and `3+1` accepted.
 The job rechecks learner Progress after the ungraded lab.
 
 The offline release switches from Learn to Concert at the same C4 gate,
@@ -212,7 +216,7 @@ replace inspecting the actual effect shape, labels and key lighting.
 
 Workload records use one app process, CPU ticks, PSS snapshots and reset
 HWUI counters without screencap. The two release windows use the same
-C4, D4 and E4 presses. `oneCorePercent` compares process time with guest
+C4, D4 and E4 presses without UI hierarchy polling. `oneCorePercent` compares process time with guest
 uptime elapsed (`cpuWindowMs`), not host `wallMs`. `13-learn-key` is
 captured only after these windows. HWUI counters are **not** native Skia
 presentation timestamps. `eventToKeyMs` bounds a sampled key-face change,

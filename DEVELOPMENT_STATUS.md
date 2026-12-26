@@ -23,6 +23,12 @@ stuttered on the software-rendered guest. Physical testing remains paused.
   changes to grading, transport or input. TypeScript, lint, 193 Node
   tests and 98 mounted cases passed locally; two mounted cases skipped.
   The previous gallery is archived at `test-results/ci/51872515485/delivery/`.
+- **Hosted driver:** [51881792301](https://github.com/om306316/pianoteach/actions/runs/51881792301)
+  built both ABIs and passed 342 host checks at `6449b32`. The recorded
+  chord and hold passed, but the separate unrecorded debug workload
+  sent only 104 of 110 events. The triad never went out. The job
+  failed before Release. The driver now checks each receipt and the
+  next enabled control instead of relying on fixed pauses alone.
 - **Phase 1:** [inventory](docs/KEYFLOW_UI_AUDIT.md),
   [reference observations and access limits](docs/KEYFLOW_VISUAL_RESEARCH.md)
   and [design/ownership agreement](docs/KEYFLOW_REDESIGN_PLAN.md). The eight

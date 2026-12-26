@@ -500,6 +500,18 @@ async function studyResult(count, accepted) {
   return { onset: [Number(start), Number(end)], measured: { ...measured, attackToAcceptanceMs: Number(age) } };
 }
 
+// The lab disables its pads until the release packet completes. Resolve the
+// next enabled target only after the previous send and its grade are visible.
+export async function* studyWorkload(step, receipt) {
+  yield step('Partial chord', 1300);
+  await receipt(2, 'none');
+  yield step('Play C E G', 2450);
+  await receipt(8, '3');
+  yield step('Sustain C4', 3500);
+  await receipt(10, '3+1');
+  yield step('Burst 100', 1700);
+}
+
 async function silentStudy() {
   await press('Start silent study', -1);
   await stage('C4 E4 G4');
@@ -519,10 +531,8 @@ async function silentStudy() {
   await stage('D4'); // The stage never reaches completion during the sampled effects.
   await press('Start silent study');
   await stage('C4 E4 G4');
-  const attach = await visuals.profile('Fake MIDI · Stardust Medium · partial, triad, hold, 100-event burst', [
-    await tapStep('Partial chord', 1300), await tapStep('Play C E G', 2450),
-    await tapStep('Sustain C4', 3500), await tapStep('Burst 100', 1700),
-  ]);
+  const attach = await visuals.profile('Fake MIDI · Stardust Medium · partial, triad, hold, 100-event burst',
+    studyWorkload(tapStep, studyResult));
   const { measured } = await studyResult(110, '3+1');
   attach(measured);
   await stage('D4');

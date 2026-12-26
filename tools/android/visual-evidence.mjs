@@ -677,7 +677,7 @@ export function hostedVisuals(serial, variant) {
     shell(`dumpsys gfxinfo ${applicationId} reset`);
     const begin = cpu();
     const start = performance.now();
-    for (const { input, duration } of steps) {
+    for await (const { input, duration } of steps) {
       assert(['swipe', 'tap'].includes(input[0]) && input.slice(1).every(Number.isSafeInteger));
       foreground();
       const at = performance.now();
@@ -702,7 +702,8 @@ export function hostedVisuals(serial, variant) {
     save();
     console.log('KEYFLOW_RESULT ' + JSON.stringify({
       name: `Unrecorded workload: ${quality}`, category: 'Android UI',
-      method: 'Same PID; /proc ticks, meminfo and reset HWUI (not Skia or physical timing)', input: variant,
+      method: 'Same PID; /proc ticks, meminfo and reset HWUI (not Skia or physical timing)' +
+        (variant === 'debug' ? '; includes UI receipt checks between sends' : ''), input: variant,
       expected: 'Collect scoped diagnostics, not a performance threshold',
       actual: measured, status: ticks !== null && hwui && before && after ? 'PASS' : 'NOT RUN',
     }));
