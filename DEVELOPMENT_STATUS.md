@@ -7,6 +7,12 @@ at the time. Hardware results predate the Studio redesign.
 
 ## Cinematic practice and Studio refinement
 
+**Current result:** [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)
+verified `838ba7fdeba8dac2530b7df4b3e848c0166a60dd` on 2026-12-26.
+The [redesign report](docs/UI_REDESIGN_REPORT.md) indexes the Android
+recordings, raw frame measurements and same-build profiles. Both modes
+stuttered on the software-rendered guest. Physical testing remains paused.
+
 - **Phase 1:** [inventory](docs/KEYFLOW_UI_AUDIT.md),
   [reference observations and access limits](docs/KEYFLOW_VISUAL_RESEARCH.md)
   and [design/ownership agreement](docs/KEYFLOW_REDESIGN_PLAN.md). The eight
@@ -46,6 +52,33 @@ at the time. Hardware results predate the Studio redesign.
   impacts. The revised [capture check](docs/ANDROID_FLOWS.md#studio-and-concert-evidence)
   rejects that recording and requires a common peak followed by decay.
   Local TypeScript, lint, 186 Node and 23 focused mounted tests passed.
+- **Phase 8, corrections:** [51856075154](https://github.com/om306316/pianoteach/actions/runs/51856075154)
+  rejected all 12 empty chord samples. A late Stardust still also picked
+  up the next tile. `f4ba608` bounds the visual sweep across stalls,
+  defers frame transfers, excludes neighboring tiles and verifies the
+  actual Learn-to-Concert runway. `f19e774` and `838ba7f` fixed the
+  hosted driver's MIDI modal and demo Back navigation, not app behavior.
+- **Phase 8, final verification:** Both ABIs built debug and release.
+  The ARM64/host job recorded **339 pass, 0 fail, 4 skip, 20 not run,
+  4 hardware**. The x86_64 job recorded **48 pass, 0 fail, 1 skip,
+  4 not run, 4 hardware**. See `test-results/ci/51872515485/` under
+  `keyflow-arm64-v8a/summary.json` and `keyflow-x86_64/summary.json`.
+  A-F, both MIDI simulator routes, landscape, offline resume, PDF
+  correction and all six effects passed. The splash was observed but
+  the optional opening capture lacked unambiguous focus.
+- **Visual evidence:** `test-results/keyflow-premium-redesign/` has 16
+  stills, 13 APNGs, 224 original frames and 13 silent MP4 viewing copies.
+  In `recordings/05-chord.apng`, [frame 009](docs/UI_REDESIGN_REPORT.md#chord-and-hold)
+  shows 32/36/31 new bright pixels beside C4/E4/G4 together, versus
+  0/0/0 in frames 003 and 018. The separate [Studio comparison](docs/UI_UX_REDESIGN_REPORT.md#final-comparison)
+  preserves the earlier captures and updates `test-results/ui-redesign/after/`.
+- **Performance remains open:** `release.json` in the evidence root
+  compares unrecorded Touch C4, D4, E4. Stardust Medium used 81.7% of
+  one core, 23/25 HWUI frames janky, p95 150 ms; Learn used 46.0%,
+  25/31 janky, p95 109 ms. The separate unrecorded `debug.json` study
+  received 110/110 simulated events with no duplicate IDs or stuck keys.
+  Neither HWUI, sampled captures nor host replays establish physical
+  input latency, GPU frame pacing or sustained memory use.
 
 ## KeyFlow Studio - visual and interaction pass
 
@@ -94,7 +127,7 @@ and the [hardware checklist](docs/TESTING_STRATEGY.md#physical-android-checklist
 | Acoustic input | Explicit Android permission, live capture, diagnostic counts and tablet lesson input. [Revised detector through Wait tiles](#pcm-to-wait-for-me-on-the-host) with synthetic and recorded single notes | Earlier live run produced false attacks. Validate revised detector with an acoustic instrument. Use MIDI for chords |
 | Teaching and progress | 25 studies, placement, skill-based recommendations, assigned-part drills, level, songs learned and note mastery. No credit for full songs from loops or partial studies | Longitudinal learner outcomes not evaluated |
 | Offline and optional cloud | Embedded Android release recovered progress and resumed mid-lesson offline; host SQLite reopen, malformed backup rollback, retired lessons, credential cleanup, partial-sync recovery, opt-in progress projection and RLS migration | Live two-account Supabase isolation not run; no credentials or live data in CI |
-| Regression and performance | Kotlin, TypeScript, mounted UI, stress replays, Android A-F automation, measured tablet key alignment and independent learner retest | High debug HWUI jank, especially on the software-rendered guest. No physical latency or sustained 60 fps claim |
+| Regression and performance | Kotlin, TypeScript, mounted UI, stress replays, Android A-F automation, measured tablet key alignment and independent learner retest | High [debug and release HWUI jank](docs/UI_REDESIGN_REPORT.md#performance-and-remaining-gaps) on the software-rendered guest. No physical latency or sustained 60 fps claim |
 
 ### PCM to Wait for Me on the host
 

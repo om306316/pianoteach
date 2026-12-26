@@ -35,6 +35,33 @@ and `ProgressRing` share text, spacing and state treatments. Press
 feedback, tab indicators, sheet transitions, loading, beat cues and the
 earned score reveal use the [motion policy](ANIMATION_SYSTEM.md).
 
+## Final comparison
+
+Compare `before/` with `after/` under `test-results/ui-redesign/`. The
+eleven new originals come from [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)
+at `838ba7fdeba8dac2530b7df4b3e848c0166a60dd`. All match their Android
+sources byte for byte. `after-phone.png`, `after-tablet.png` and
+`after-extra.png` are contact sheets, not substitutes for the originals.
+
+- **Learning Path:** compare `learning-path/A-learn.png` and
+  `learning-path/T-learn.png` under each of `review1/`, `review2/` and
+  `after/`. In both final sizes the first letter of "Locked" and the
+  lower "notes · octaves" line are whole. The current step no longer
+  repeats the objective from the header.
+- **Practice:** `after/alignment.json` records 42 tile-to-key measurements
+  in 15 captures, including both hands and D#4. The largest absolute
+  offset was 0.5 pixel. The actual ungraded previews are
+  `S-phone-triads.png`, `S-tablet-triads.png`, `S-phone-hands.png` and
+  `S-tablet-hands.png` in `test-results/ci/51872515485/keyflow-x86_64/screenshots/`.
+  The D# and octave stack on the narrow tile; the cue gives the full
+  chord. Neither hand has a side notch.
+
+Both simulator routes, the four practice layouts, offline resume and
+printed-score correction passed. The [Concert report](UI_REDESIGN_REPORT.md)
+separates the recorded impacts from the earlier failed captures and
+documents the substantial emulator stutter. These captures do not
+establish physical-device performance.
+
 ## What the first review caught
 
 - [Before](https://github.com/om306316/pianoteach/actions/runs/51826456358)
