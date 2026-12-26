@@ -3,8 +3,8 @@ import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { crc32, inflateSync } from 'node:zlib';
 import {
-  analyzeChord, analyzeFrames, analyzeImpact, captureReady, chordFrames, concertTransition, concertVisible,
-  encodeFrames, flankHighlights, impactFrame, readCpu, readFrames, readPixels, readPss, responseBounds, runtimeSignals,
+  analyzeChord, analyzeFrames, analyzeImpact, analyzeRoll, captureReady, chordFrames, concertTransition, concertVisible,
+  encodeFrames, flankHighlights, impactFrame, readCpu, readFrames, readPixels, readPss, responseBounds, rollFrames, runtimeSignals,
 } from '../android/visual-evidence.mjs';
 
 test('capture rejects null focus, a stale app, other users, keyguard and unfocused overlays', () => {
@@ -80,6 +80,32 @@ test('key-response intervals include command and sample uncertainty, not earlier
   assert.deepEqual(responseBounds(frames, first, 10, 100), [0, 178]);
   assert.equal(responseBounds(frames, first, 200, 220), null);
   assert.equal(responseBounds(frames, analyzeFrames(frames.slice(0, 2), region).first, 10, 20), null);
+});
+
+test('838ba7f Learn 003-005: measure the future G4 body through its label, not stray sparks or the C4 strike', () => {
+  const samples = [[22.2, 169.4], [235.5, 408.6], [458.1, 895.9], [1021, 1339.7], [1420.3, 1770.7], [1846.1, 2010.1]];
+  const region = { tiles: { top: 196, bottom: 558 }, trackX: 30 };
+  const body = (center, i) => {
+    const width = 48, pixels = Buffer.alloc(4 * width * 560);
+    const draw = (x, y) => pixels.set([64, 225, 196], 4 * (width * y + x));
+    for (let y = 220; y < 556; y++) {
+      if (Math.abs(y + 0.5 - center) <= 25 && Math.abs(y - center) > 7) {
+        for (let x = 22; x <= 38; x++) draw(x, y);
+      }
+      if (y % 8 === i) draw(31, y);
+      if (y > 390 + i * 13) for (let x = 0; x < 17; x++) draw(x, y);
+    }
+    return { width, pixels, end: samples[i][1] };
+  };
+  const trace = [375, 375, 375, 343, 323.5, 375];
+  const measure = () => analyzeRoll(trace.map(body), region, [{ start: 233.4 }]);
+  const travel = () => rollFrames('01-falling-notes', samples, measure());
+  assert.deepEqual(measure().centers, trace);
+  assert.equal(travel(), null);
+  trace[4] = 358;
+  assert.deepEqual(travel(), { from: '003-1021-1339.7.png', gates: ['005-1846.1-2010.1.png'] });
+  trace[4] = NaN;
+  assert.equal(travel(), null);
 });
 
 test('the effect still comes from the plume, not the brighter descending D4 or its label', () => {

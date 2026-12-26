@@ -173,6 +173,19 @@ process confirmation, then removes the temporary files even on failure.
 This keeps the full RGBA transfer out of the next sample's critical path.
 The filenames and APNG delays measure the capture commands, not transfers.
 
+For `01-falling-notes` and `02-wait-for-me`, `release.json` records
+`roll.centers` from the unstruck G4 lane through the last complete sample
+before its own press. The lane comes from the announced key range. The
+sampler requires broad mint rows spanning a one-beat body, not lettering,
+sparkles or a nearby key light. It allows the initial Play rewind from
+preview into count-in. From that first displaced body onward, a missing
+center or a rise of more than 2 px from the furthest descent fails.
+`travel` names that first frame and the last sample before each input.
+G4 must align to within 3 px of its expected position at C4, again at C4
+after the wrong D4, then at D4, E4 and finally G4. Learn checks its final
+C4 gate. The report rechecks the measurements against timestamped files.
+These samples cannot exclude motion between captures or establish frame rate.
+
 For `05-chord`, `debug.json` records the estimated strict acceptance
 interval, the last capture entirely before it, and new cool, locally
 bright pixels in the C4, E4 and G4 flanks relative to that capture. Use

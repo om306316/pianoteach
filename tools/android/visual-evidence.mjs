@@ -287,6 +287,63 @@ function frameName(samples, index) {
   return `${String(index).padStart(3, '0')}-${samples[index].join('-')}.png`;
 }
 
+// G4 is the last note of the validation phrase. Its lane is clear of the
+// earlier strikes. Stop before its own press, not when its pixels disappear.
+export function analyzeRoll(frames, { tiles, trackX }, commands) {
+  const inputs = commands.map(c => c.start);
+  const rail = tiles.bottom - 2;
+  const beatPx = (tiles.bottom - tiles.top) / 7; // seven visible beats on the hosted tablet
+  const x = Math.floor(trackX);
+  const centers = frames.filter(f => inputs.length === 1 || ms(f.end) < inputs.at(-1)).map(({ width, pixels }) => {
+    let first, last, run = 0, rows = 0;
+    for (let y = tiles.top; y < rail; y++) {
+      let mint = 0;
+      for (let col = x - 5; col <= x + 5; col++) {
+        const i = 4 * (y * width + col);
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+        if (g > 115 && b > 89 && g > r + 45 && g > b + 9) mint++;
+      }
+      // Require broad, contiguous ink above and below the text. A label,
+      // spark, thin grid line or short glow cannot establish a note center.
+      run = mint >= 6 ? run + 1 : 0;
+      if (run >= 5) {
+        first ??= y - 4;
+        last = y;
+        rows += run === 5 ? 5 : 1;
+      }
+    }
+    const height = last - first + 1;
+    return rows >= beatPx * 0.4 && height >= beatPx * 0.8 && height <= beatPx * 1.1 ? (first + last + 1) / 2 : null;
+  });
+  return { x: trackX, rail, beatPx, inputs, centers };
+}
+
+export function rollFrames(name, samples, proof) {
+  const { rail, beatPx, inputs, centers } = proof ?? {};
+  const wait = name === '02-wait-for-me';
+  if (![rail, beatPx].every(Number.isFinite) || beatPx <= 0 ||
+    !Array.isArray(inputs) || inputs.length !== (wait ? 6 : 1) || !inputs.every(Number.isFinite) ||
+    !Array.isArray(centers) || !centers.every(Number.isFinite) ||
+    samples.length < 3 || samples[0][1] >= inputs[0] || samples.at(-1)[0] < inputs.at(-1) ||
+    !samples.every(([start, end], i) => start < end && (!i || samples[i - 1][1] <= start))) return null;
+  // Last complete capture before wrong D4, C4, D4, E4, G4: gates C, C, D, E, G.
+  const gates = wait ? inputs.slice(1).map(t => samples.findLastIndex(([, end]) => end < t)) : [samples.length - 1];
+  const idle = rail - 3.5 * beatPx;
+  if (centers.length !== gates.at(-1) + 1 || Math.abs(centers[0] - idle) > 3 ||
+    gates.some((index, i) => index < 1 || samples[index][0] < inputs[i] ||
+      Math.abs(centers[index] - (idle + Math.max(0, i - 1) * beatPx)) > 3)) return null;
+  // Play intentionally rewinds the preview for count-in. From the first
+  // displaced body onward, even a single reverse step fails the recording.
+  const from = centers.findIndex(y => Math.abs(y - centers[0]) > 2);
+  if (from < 1 || from >= gates[0] || samples[from][0] < inputs[0] || centers[0] - centers[from] < 6) return null;
+  let furthest = centers[from];
+  for (const y of centers.slice(from + 1)) {
+    if (y < furthest - 2) return null;
+    furthest = Math.max(furthest, y);
+  }
+  return { from: frameName(samples, from), gates: gates.map(i => frameName(samples, i)) };
+}
+
 // Run again in the report against the actual timestamped filenames. A receipt,
 // three independent maxima or a single peak with no later decay cannot pass.
 export function chordFrames(samples, proof) {
@@ -540,12 +597,14 @@ export function hostedVisuals(serial, variant) {
     });
     const { first, peak, highlights } = region.x !== undefined ? analyzeFrames(frames, region) : {};
     const samples = frames.map(f => [ms(f.start), ms(f.end)]);
+    const roll = region.trackX !== undefined ? analyzeRoll(frames, region, commands) : undefined;
+    const travel = roll && rollFrames(name, samples, roll);
     const impact = effect && analyzeImpact(frames, region);
     if (impact) impact.selection = impactFrame(samples, impact.counts);
     const transition = name === '08-learn-concert' ? concertTransition(frames, region.tiles) : undefined;
     const clip = {
       name, scene: recordings[name], commands, width: frames[0].width, height: frames[0].height,
-      samples, impact, transition,
+      samples, roll, travel, impact, transition,
       firstKeyChange: first, mostNewRailHighlights: peak, highlights,
       commandToKeyMs: region.x !== undefined && commands.length ?
         responseBounds(frames, first, commands.at(-1).start, commands.at(-1).end) : null,
@@ -575,17 +634,19 @@ export function hostedVisuals(serial, variant) {
     const triad = name === '05-chord';
     function reportSamples() {
       const selection = clip.chordFrames;
-      const error = triad && !selection ? 'Could not verify a simultaneous post-acceptance burst and decay in all three lanes.' :
-        impact && !impact.selection ? 'No isolated highlights outside the validation tile columns.' :
-          transition && !concertVisible(transition) ? 'Did not capture the Concert runway after the switch.' : undefined;
+      const error = roll && !travel ? 'Missing, reversed or misaligned G4 travel to the validation gates.' :
+        triad && !selection ? 'Could not verify a simultaneous post-acceptance burst and decay in all three lanes.' :
+          impact && !impact.selection ? 'No isolated highlights outside the validation tile columns.' :
+            transition && !concertVisible(transition) ? 'Did not capture the Concert runway after the switch.' : undefined;
       console.log('KEYFLOW_RESULT ' + JSON.stringify({
         name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
-        expected: triad ? 'Joint C4/E4/G4 Stardust flank highlights after strict acceptance, then decay' :
-          impact ? 'New local highlights outside all note bodies; inspect the effect' :
-            transition ? 'Learn runway changes to Ember Studio' : 'Distinct real samples; inspect the effect',
-        actual: selection ?? impact ?? transition ??
+        expected: roll ? 'G4 body moves forward from count-in and aligns at each Wait gate' :
+          triad ? 'Joint C4/E4/G4 Stardust flank highlights after strict acceptance, then decay' :
+            impact ? 'New local highlights outside all note bodies; inspect the effect' :
+              transition ? 'Learn runway changes to Ember Studio' : 'Distinct real samples; inspect the effect',
+        actual: travel ?? roll ?? selection ?? impact ?? transition ??
           `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
-        status: error ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, chord: clip.chord, error,
+        status: error ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, roll, chord: clip.chord, error,
       }));
     }
     if (!triad) reportSamples();

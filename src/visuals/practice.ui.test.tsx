@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { useSharedValue } from 'react-native-reanimated';
@@ -195,6 +195,62 @@ test('all four views keep the real keyboard and a usable target cue', async () =
     expect(ui.getByText('Play R C4 E4')).toBeTruthy();
     expect(!!ui.queryByTestId('score-page')).toBe(view === 'score' || view === 'both');
     expect(!!ui.queryByTestId('tile-runway')).toBe(view === 'tiles' || view === 'both');
+  }
+});
+
+test('an older Skia recording still puts G4 at the correct height while the next beat commits', async () => {
+  // Native derived values keep their identity when their mapper changes. The Jest
+  // mock normally snapshots the result, hiding updates to the outgoing recording.
+  const derived = jest.spyOn(Reanimated, 'useDerivedValue').mockImplementation(function useLiveValue<T>(compute: () => T) {
+    const mapper = useRef(compute);
+    useLayoutEffect(() => { mapper.current = compute; });
+    const value = useSharedValue<T>(compute);
+    return useMemo(() => ({ ...value, get: () => mapper.current() }), [value]);
+  });
+  let tick: Parameters<typeof Reanimated.useFrameCallback>[0];
+  const driver = jest.spyOn(Reanimated, 'useFrameCallback').mockImplementation(step => {
+    tick = step;
+    return { isActive: true, callbackId: 1, setActive: jest.fn() };
+  });
+  const piece = validationSong();
+  try {
+    for (const mode of ['wait', 'continuous'] as const) {
+      const lesson = createLesson(piece, { mode, countInBeats: 2 });
+      const stage = (frame: LessonSnapshot) => (
+        <PracticeStage song={piece} events={lesson.events} snapshot={frame} view="tiles" range={[36, 96]} />
+      );
+      const ui = await render(stage(lesson.start(0)));
+      await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1280, height: 548 });
+      const record = () => {
+        const runway = ui.getByTestId('tile-runway');
+        const { y, height } = runway.queryAll(n => n.type === 'SkRoundedRect').at(-1)!.props;
+        const transform = runway.queryAll(n => n.type === 'SkGroup' && n.props.transform?.get &&
+          n.queryAll(child => child.type === 'SkRoundedRect').length > 0)[0]?.props.transform;
+        return () => 196 + y + height / 2 + (transform?.get()[0].translateY ?? 0);
+      };
+      const advance = async (ms: number) => {
+        await ui.rerender(stage(lesson.tick(ms)));
+        tick({ timestamp: ms, timeSinceFirstFrame: ms, timeSincePreviousFrame: 16 });
+      };
+      // Same G4 lane as 838ba7f: count-in, after C4, after D4. Continuous
+      // crosses those same integer beats without ever stopping the playhead.
+      for (const [i, lead] of [370, 390, 257].entries()) {
+        const arrival = 1200 + i * 600;
+        await advance(arrival - lead);
+        const outgoing = record();
+        const before = outgoing();
+        await advance(arrival);
+        const incoming = record()();
+        expect(incoming).toBeCloseTo(556 - (3.5 - i) * 362 / 7);
+        expect(outgoing()).toBeGreaterThanOrEqual(before);
+        expect(outgoing()).toBeCloseTo(incoming);
+        if (mode === 'wait' && i < 2) lesson.input(key([60, 62][i], arrival));
+      }
+      await ui.unmount();
+    }
+  } finally {
+    driver.mockRestore();
+    derived.mockRestore();
   }
 });
 
@@ -413,7 +469,7 @@ test('Concert rail and keys share velocity, let bursts expire and sustain only p
     return (
       <View>
         <View testID="runway">
-          <Tiles geometry={geometry} timeline={timeline} height={200} startBeat={0} current={null}
+          <Tiles geometry={geometry} timeline={timeline} height={200} windowBeat={0} current={null}
             playhead={playhead} waiting={false} matched={[]} scene={look} strike={strike} />
         </View>
         <Keyboard geometry={geometry} targets={[]} waiting={false} labels="all" active={[]} matched={[]}

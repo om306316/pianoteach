@@ -797,8 +797,9 @@ async function concertEvidence() {
   await wait('Touch. Input settings');
   await configureTiles(false);
   await wait('Switch to Concert');
-  const { tiles } = await stage('C4');
-  await visuals.record('01-falling-notes', [await tapStep('Play', 2400)], { tiles });
+  const preview = await stage('C4');
+  const { tiles } = preview;
+  await visuals.record('01-falling-notes', [await tapStep('Play', 2400)], { tiles, trackX: touchPoint(preview, 'G4')[0] });
   screen = [];
   await wait('Pause');
   await stage('C4');
@@ -819,7 +820,7 @@ async function concertEvidence() {
   await visuals.record('02-wait-for-me', [
     await tapStep('Play', 3000), keyStep(start, 'D4', 1900),
     ...phrase.map(key => keyStep(start, key, key === 'G4' ? 3200 : 1800)),
-  ], { tiles: start.tiles });
+  ], { tiles: start.tiles, trackX: touchPoint(start, 'G4')[0] });
   screen = [];
   await wait('Practice complete');
   await wait('80% accuracy');

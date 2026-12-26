@@ -9,7 +9,7 @@ import { Keyboard } from './Keyboard';
 import { ScorePane } from './ScoreView';
 import { Tiles } from './Tiles';
 import { fitRange, pianoGeometry, stageLayout, type KeyLabels, type OnKey, type PianoRange } from './piano';
-import { concertSettings } from './scene';
+import { concertSettings, runwayStride } from './scene';
 import { makeTimeline } from './timeline';
 import { usePlayhead } from './usePlayhead';
 import { useStrike } from './useStrike';
@@ -154,7 +154,8 @@ export function PracticeStage({
           <View {...pan} testID="tile-runway" accessible accessibilityLabel="Falling notes" style={[styles.panel, tiles]}>
             <Tiles
               geometry={geometry} timeline={timeline} height={tiles.height}
-              startBeat={Math.floor(snapshot.beat)} playhead={playhead}
+              windowBeat={Math.floor(snapshot.beat / runwayStride) * runwayStride}
+              fixedBeat={snapshot.moving ? undefined : snapshot.beat} playhead={playhead}
               current={target} waiting={waiting} matched={matched} strike={strike} scene={scene}
               sustain={holding && matched.length ? sustain : undefined}
             />

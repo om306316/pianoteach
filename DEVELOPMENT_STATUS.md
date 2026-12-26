@@ -7,12 +7,22 @@ at the time. Hardware results predate the Studio redesign.
 
 ## Cinematic practice and Studio refinement
 
-**Current result:** [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)
+**Previous result:** [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)
 verified `838ba7fdeba8dac2530b7df4b3e848c0166a60dd` on 2026-12-26.
 The [redesign report](docs/UI_REDESIGN_REPORT.md) indexes the Android
 recordings, raw frame measurements and same-build profiles. Both modes
 stuttered on the software-rendered guest. Physical testing remains paused.
 
+- **Runway correction:** The old guest passed the grading and impact
+  checks but G4 visibly rose during forward travel. On the archived
+  `838ba7f` PNGs the [new check](docs/ANDROID_FLOWS.md#studio-and-concert-evidence)
+  rejects Learn 003-004 (343 to 323.5 px), Wait 018-019 (393 to 375)
+  and Wait 023-024 (456.5 to 427). The [drawing fix](docs/VISUALIZER_RENDERING_ARCHITECTURE.md#geometry-and-layer-order)
+  keeps each recorded roll and its translation on the same origin, pins
+  stopped gates and prevents late samples rewinding the display. No
+  changes to grading, transport or input. TypeScript, lint, 193 Node
+  tests and 98 mounted cases passed locally; two mounted cases skipped.
+  The previous gallery is archived at `test-results/ci/51872515485/delivery/`.
 - **Phase 1:** [inventory](docs/KEYFLOW_UI_AUDIT.md),
   [reference observations and access limits](docs/KEYFLOW_VISUAL_RESEARCH.md)
   and [design/ownership agreement](docs/KEYFLOW_REDESIGN_PLAN.md). The eight

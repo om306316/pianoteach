@@ -51,6 +51,9 @@ export function concertInk(settings: VisualizerPreferences, hand?: Hand) {
   return handPalette[hand === 'left' ? settings.left : settings.right];
 }
 
+// Refresh the visible slice every two beats, at most one viewport of travel.
+export const runwayStride = 2;
+
 export function runwayScale(height: number) {
   const span = Math.max(2, Math.min(8, Math.round(height / 50)));
   return { span, pixels: height / span, line: height - 2 };

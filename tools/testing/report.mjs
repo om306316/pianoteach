@@ -1,6 +1,8 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
-import { chordFrames, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, recordings } from '../android/visual-evidence.mjs';
+import {
+  chordFrames, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, recordings, rollFrames,
+} from '../android/visual-evidence.mjs';
 import { androidFlows, invalidEvidence, statuses, validateRecord } from './checks.mjs';
 
 const physical = 'REQUIRES PHYSICAL HARDWARE';
@@ -176,7 +178,12 @@ export function assemble(run, external = [], files = new Set()) {
           continue;
         }
         const samples = frames.map(file => file.slice(folder.length + 4, -4).split('-').map(Number));
-        if (clip === '05-chord') {
+        if (clip === '01-falling-notes' || clip === '02-wait-for-me') {
+          const travel = rollFrames(clip, samples, record.roll);
+          if (record.input !== 'release' || !travel || !isDeepStrictEqual(record.actual, travel)) {
+            violations.push(`Hosted visual study: missing ${clip} forward G4 body travel and gate alignment.`);
+          }
+        } else if (clip === '05-chord') {
           const selection = chordFrames(samples, record.chord);
           if (record.input !== 'debug' || !selection || !isDeepStrictEqual(record.actual, selection) ||
             ![selection.before, selection.peak, selection.decay].every(file => files.has(folder + file))) {

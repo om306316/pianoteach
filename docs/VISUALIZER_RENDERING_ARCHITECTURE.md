@@ -65,6 +65,13 @@ after the whole note has passed uses its surface at contact. Projection
 uses the target pitch; the input record retains the played pitch even when
 octave tolerance is enabled.
 
+During travel, `Tiles` lays out a window every two beats, including enough
+future rows for the entire shift. Each window and scale gets its own
+`NoteTrack` inside the Canvas. An outgoing Skia recording can still read
+its translation while the next one commits, so the mapper must keep the
+same beat origin as its recorded bodies and guides. A stopped frame uses
+the exact snapshot beat directly, without a pending translation.
+
 The runway and keyboard paint opaque backgrounds over their entire
 bounds. Both declare that coverage to Skia so Android can use its
 `SurfaceView` path rather than compositing two transparent textures.
@@ -89,7 +96,10 @@ bounds. Both declare that coverage to Skia so Android can use its
 
 `projectFrame` transfers elapsed intervals, never absolute timestamps,
 between audio and display clocks. It projects at most 100 ms ahead, never
-past `boundaryBeat`. Revision changes re-anchor it. `sceneMs` is visual
+past `boundaryBeat`. If a late sample trails a displayed frame in the same
+moving revision, the display waits for the clock to catch up instead of
+reversing. Stops and new revisions re-anchor it, including a fresh
+count-in, repeat, seek or resume. `sceneMs` is visual
 time: it can finish a plume while the musical beat is stationary. A
 bounded opening sweep limits visual jumps on slow frames, never the
 musical beat or the next accepted strike.

@@ -1,5 +1,5 @@
 import { Canvas, Group, LinearGradient, matchFont, Path, RadialGradient, Rect, RoundedRect, select, Text, type SkFont } from '@shopify/react-native-skia';
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type PropsWithChildren } from 'react';
 import { StyleSheet } from 'react-native';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import type { LessonEvent } from '../contracts';
@@ -9,7 +9,7 @@ import { ConcertBackground } from './ConcertBackground';
 import { Impacts } from './Impacts';
 import { NoteMaterial, NoteWake, pressure, usePitchLights } from './Materials';
 import type { PianoGeometry, PianoKey } from './piano';
-import { concertInk, runwayScale, tileBounds, type ConcertScene } from './scene';
+import { concertInk, runwayScale, runwayStride, tileBounds, type ConcertScene } from './scene';
 import { between, type Timeline } from './timeline';
 import { handColor, type Strike } from './useStrike';
 
@@ -17,7 +17,8 @@ interface TilesProps {
   geometry: PianoGeometry;
   timeline: Timeline;
   height: number;
-  startBeat: number;
+  windowBeat: number;
+  fixedBeat?: number;
   playhead: SharedValue<number>;
   current: LessonEvent | null;
   waiting: boolean;
@@ -25,6 +26,15 @@ interface TilesProps {
   sustain?: SharedValue<number>;
   strike?: Strike;
   scene?: ConcertScene;
+}
+
+// Key this inside Canvas: an outgoing Skia recording can still read its mapper
+// while React prepares the next window. Never rebase that mapper under old tiles.
+function NoteTrack({ children, windowBeat, playhead, pixels, moving }: PropsWithChildren<
+  Pick<TilesProps, 'windowBeat' | 'playhead'> & { pixels: number; moving: boolean }
+>) {
+  const shift = useDerivedValue(() => [{ translateY: (playhead.get() - windowBeat) * pixels }]);
+  return <Group transform={moving ? shift : undefined}>{children}</Group>;
 }
 
 const TileLabel = memo(function TileLabel({ pianoKey, bottom, height, font, color }: {
@@ -53,7 +63,7 @@ const TileLabel = memo(function TileLabel({ pianoKey, bottom, height, font, colo
 });
 
 export const Tiles = memo(function Tiles({
-  geometry, timeline, height, startBeat, playhead, current, waiting, matched, sustain, strike, scene,
+  geometry, timeline, height, windowBeat, fixedBeat, playhead, current, waiting, matched, sustain, strike, scene,
 }: TilesProps) {
   const { colors, motion, name } = useTheme();
   const depth = motion === 'full' && name === 'midnight';
@@ -63,7 +73,10 @@ export const Tiles = memo(function Tiles({
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontWeight: 'bold', fontSize: 16 }), []);
   const { width } = geometry;
   const { span, pixels, line } = runwayScale(height);
-  const endBeat = startBeat + span + 2;
+  // A stopped recording includes the exact gate position without waiting for a mapper update.
+  const startBeat = fixedBeat ?? windowBeat;
+  const rows = span + runwayStride + 1;
+  const endBeat = startBeat + rows;
   const y = (beat: number) => line - (beat - startBeat) * pixels;
   const projected = useMemo(() => timeline.sounding(startBeat, endBeat).flatMap(note => {
     const key = geometry.byPitch.get(note.midiNote);
@@ -104,7 +117,6 @@ export const Tiles = memo(function Tiles({
   const flow = useDerivedValue(() => [{ translateY: clock ? Math.sin(clock.get() / 940) * amplitude : 0 }]);
   const energy = scene?.hold;
   const holdScale = useDerivedValue(() => [{ scaleY: 0.45 + 0.55 * (energy?.get() ?? 0) }]);
-  const shift = useDerivedValue(() => [{ translateY: (playhead.get() - startBeat) * pixels }]);
   const fill = useDerivedValue(() => [{ scaleY: sustain?.get() ?? 0 }]);
   const fade = strike?.fade;
   const glow = useDerivedValue(() => fade?.get() ?? 0);
@@ -179,9 +191,10 @@ export const Tiles = memo(function Tiles({
             colors={['#FFFFFF', `${tint}AC`, `${tint}00`]} positions={[0, 0.25, 1]} />
         </Rect>
       ))}
-      <Group transform={shift}>
-        {Array.from({ length: span + 2 }, (_, i) => (
-          <Rect key={i} x={0} y={y(startBeat + i)} width={width} height={1} color={colors.divider} opacity={0.5} />
+      <NoteTrack key={`${windowBeat}:${pixels}`} windowBeat={windowBeat} playhead={playhead}
+        pixels={pixels} moving={fixedBeat === undefined}>
+        {Array.from({ length: rows }, (_, i) => (
+          <Rect key={i} x={0} y={y(Math.ceil(startBeat) + i)} width={width} height={1} color={colors.divider} opacity={0.5} />
         ))}
         {between(timeline.measures, startBeat, endBeat).map(measure => (
           <Rect key={`m${measure.measure}`} x={0} y={y(measure.startBeat)} width={width} height={1.5} color={colors.outline} />
@@ -265,7 +278,7 @@ export const Tiles = memo(function Tiles({
             </Group>
           );
         })}
-      </Group>
+      </NoteTrack>
       {depth && (!settings || (settings.lighting && !low)) && (
         <Rect x={0} y={line - 22} width={width} height={22} opacity={settings ? settings.glow * settings.intensity / 10000 : 1}>
           <LinearGradient
@@ -320,7 +333,7 @@ export const Tiles = memo(function Tiles({
   );
 }, (a, b) => (
   a.geometry === b.geometry && a.timeline === b.timeline && a.height === b.height &&
-  a.startBeat === b.startBeat && a.playhead === b.playhead && a.current === b.current &&
+  a.windowBeat === b.windowBeat && a.fixedBeat === b.fixedBeat && a.playhead === b.playhead && a.current === b.current &&
   a.waiting === b.waiting && a.sustain === b.sustain && a.strike === b.strike &&
   a.scene === b.scene && a.matched.join() === b.matched.join()
 ));

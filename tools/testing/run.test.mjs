@@ -396,9 +396,24 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.match(assemble(visuals, [], full).violations.join(), /timestamped frames/);
   for (const clip of Object.keys(recordings)) {
     if (clip === '05-chord') continue;
+    const record = visuals.results.find(row => row.name === `Screen samples: ${clip}`);
+    if (clip === '01-falling-notes' || clip === '02-wait-for-me') {
+      const wait = clip === '02-wait-for-me';
+      const gates = wait ? [9, 16, 21, 26, 31] : [5];
+      const frame = i => `${String(i).padStart(3, '0')}-${i * 300}-${i * 300 + 200}.png`;
+      const centers = wait ? [
+        375, 375, 310, 360, ...Array(14).fill(375), 393, 407, 427, 427, 427, 456.5, 467, 478.5, 478.5, 478.5,
+        499.5, 529.5, 529.5, 529.5,
+      ] : [375, 375, 375, 343, 355, 375];
+      record.frameCount = centers.length + (wait ? 1 : 0);
+      for (let i = 0; i < record.frameCount; i++) full.add(`test-results/${gallery}/frames/${clip}/${frame(i)}`);
+      record.input = 'release';
+      record.roll = { rail: 556, beatPx: 362 / 7, inputs: wait ? [250, 2950, 5050, 6550, 8050, 9550] : [250], centers };
+      record.actual = { from: frame(wait ? 2 : 3), gates: gates.map(frame) };
+      continue;
+    }
     full.add(`test-results/${gallery}/frames/${clip}/000-0-122.5.png`);
     full.add(`test-results/${gallery}/frames/${clip}/001-180.3-265.png`);
-    const record = visuals.results.find(row => row.name === `Screen samples: ${clip}`);
     if (Object.hasOwn(effectStudy, clip)) {
       record.input = 'release';
       record.actual = { counts: [0, 37], selection: { peak: 1, frame: '001-180.3-265.png', highlights: 37 } };
@@ -424,6 +439,18 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.match(assemble(visuals, [], full).violations.join(), missing);
   chord.chord.flanks[4] = [14, 19, 13];
   assert.equal(assemble(visuals, [], full).exitCode, 0);
+  // Each archived 51872515485 reversal must fail by itself, despite an
+  // unchanged PASS receipt, complete frame set and correct eventual gates.
+  for (const [clip, index, reversed] of [
+    ['01-falling-notes', 4, 323.5], ['02-wait-for-me', 19, 375], ['02-wait-for-me', 24, 427],
+  ]) {
+    const { centers } = visuals.results.find(row => row.name === `Screen samples: ${clip}`).roll;
+    const valid = centers[index];
+    centers[index] = reversed;
+    assert.deepEqual(assemble(visuals, [], full).violations,
+      [`Hosted visual study: missing ${clip} forward G4 body travel and gate alignment.`]);
+    centers[index] = valid;
+  }
   const dust = visuals.results.find(row => row.name === 'Screen samples: 03-stardust');
   dust.actual.selection.frame = '000-0-122.5.png';
   assert.match(assemble(visuals, [], full).violations.join(), /03-stardust off-tile/);

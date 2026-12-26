@@ -106,6 +106,25 @@ test('only moving transport advances from the native clock; boundaries and revis
   assert.equal(projectFrame(seek, 1000, projectFrame(seek, 580, late)).beat, 7.2);
 });
 
+test('a delayed sample cannot undo a projected beat crossing, but a new pass can rewind', () => {
+  const sample = { clockMs: 900, moving: true, tempo: 60, beat: 0.9, revision: 3, boundaryBeat: 4 };
+  const crossing = projectFrame(sample, 1100, projectFrame(sample, 1000, null));
+  assert.equal(crossing.beat, 1);
+  // The next audio sample arrived more than 100 ms behind its predicted display time.
+  const delayed = { ...sample, clockMs: 930, beat: 0.93 };
+  const anchored = projectFrame(delayed, 1190, crossing);
+  assert.equal(anchored.beat, 1);
+  assert.equal(projectFrame(delayed, 1290, anchored).beat, 1.03);
+  const gate = { ...delayed, boundaryBeat: 1 };
+  assert.equal(projectFrame(gate, 1290, anchored).beat, 1);
+  const paused = projectFrame({ ...sample, moving: false, beat: 0.8, revision: 4 }, 1300, anchored);
+  assert.equal(paused.beat, 0.8);
+  assert.equal(projectFrame({ ...sample, beat: 0.8, revision: 5 }, 5000, paused).beat, 0.8);
+  for (const beat of [-2, 0, 0.25]) {
+    assert.equal(projectFrame({ ...sample, beat, clockMs: 1200, revision: 4 }, 1500, anchored).beat, beat);
+  }
+});
+
 test('filtered score and tiles share chord onset, track hand, note IDs and release lengths', () => {
   const song: Song = {
     id: 's', title: 'Scale', sourceType: 'musicxml', metadata: {}, tempo: 92,
