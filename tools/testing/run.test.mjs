@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, idleDemo, labReady, parseHierarchy, studyWorkload, touchPoint } from '../android/flows.mjs';
+import { checkStageBounds, idleDemo, labReady, parseHierarchy, studyWorkload, touchPoint, trendTarget } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { effectStudy, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -244,6 +244,26 @@ function stageHierarchy(display, tiles, keyboard, controls) {
     ${controls.map(([name, box]) => node(name, box, true)).join('')}
   </node></hierarchy>`;
 }
+
+test('tablet Progress requires a matching chart and selection before tapping the other period', () => {
+  const chart = `<hierarchy>
+    <node package="app.keyflow.piano" text="Last 7 days" bounds="[136,161][360,189]"/>
+    <node package="app.keyflow.piano" text="Daily high: 28 sec" bounds="[136,295][396,313]"/>
+    <node package="app.keyflow.piano" text="Month" bounds="[599,176][645,197]"/>
+    <node package="app.keyflow.piano" content-desc="Week" clickable="true" selected="true" bounds="[508,163][576,211]"/>
+    <node package="app.keyflow.piano" content-desc="Month" clickable="true" selected="false" bounds="[584,163][660,211]"/>
+  </hierarchy>`;
+  const target = (xml, days = 7) => trendTarget(parseHierarchy(xml), days);
+  assert.equal(target(chart).left, 584);
+  assert(!target(chart, 30));
+  assert(!target(chart.replace('selected="true"', 'selected="false"')));
+  assert(!target(chart.replace('[584,163]', '[584,190]')));
+  const month = chart.replace('Last 7', 'Last 30').replace('Daily high', '5-day high');
+  assert(!target(month, 30));
+  const selected = month.replace('selected="false"', 'selected="true"').replace('selected="true"', 'selected="false"');
+  assert.equal(target(selected, 30).left, 508);
+  assert(!target(selected.replace('5-day high', 'Daily high'), 30));
+});
 
 test('the simulator waits for the disconnected KeyFlow modal, not an empty dump or a connected source heading', () => {
   const lab = stageHierarchy('[0,0][1080,2400]', '[0,420][1080,880]', '[0,880][1080,1160]', [

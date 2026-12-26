@@ -41,8 +41,7 @@ export function Screen({ children, scroll = true, scrollRef, edges, style }: Scr
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
       {name !== 'contrast' && (
         <LinearGradient colors={['#191835', '#101328', colors.bg]} locations={[0, 0.39, 1]}
-          start={{ x: 0.05, y: 0 }} end={{ x: 0.6, y: 1 }} pointerEvents="none"
-          style={styles.horizon} />
+          pointerEvents="none" style={styles.horizon} />
       )}
       {scroll ? (
         <ScrollView

@@ -1,7 +1,7 @@
 # KeyFlow motion system
 
 Motion gives context to an action or a musical event. It never starts playback,
-grades a note, changes the target or delays input. See the [design system](UI_DESIGN_SYSTEM.md)
+grades a note, changes the target or delays input. See the [design system](KEYFLOW_NEW_DESIGN_SYSTEM.md)
 for the pitch map, accessibility cues and layout rules.
 
 ## Studio and accessible playback
@@ -15,8 +15,8 @@ setting alone.
   use 140 ms; reveals and beat cues 240 ms; larger transitions 420 ms; progress
   rings and result reveals 700 ms. Press release uses the shared spring. These
   durations are not a metronome.
-- **Low effects:** avoid decorative animation and follow incoming beat samples
-  directly. **Reduced motion:** step by whole beat during travel and land on the
+- **Low effects:** avoid decorative animation but keep continuous, display-clock
+  note travel. **Reduced motion:** step by whole beat during travel and land on the
   exact target at a wait gate. Keys, note names and hold/error cues still work.
   Both policies, and Contrast, take priority over Concert without rewriting the
   saved preset.
@@ -30,8 +30,8 @@ setting alone.
 `PracticeStage` supplies the same projected `playhead` to the score, tiles and
 background. `usePlayhead` owns the Reanimated frame callback. `projectFrame`
 advances only from the current transport sample, using elapsed time rather than
-mixing timestamp origins. Projection stops at the next boundary and never adds
-more than 100 ms. A revision resets the anchor.
+mixing timestamp origins. Projection continues through delayed JS samples
+but stops at the next musical boundary. A revision resets the anchor.
 
 `ConcertScene.sceneMs` measures visual time, not song position. A running Wait
 gate can let dust drift and a previous impact finish without advancing the score.
@@ -55,24 +55,26 @@ or frame callbacks.
 ## Concert environments
 
 `ConcertBackground` is the first drawing inside the existing sRGB tile Canvas.
-Its opaque base, bounded radial pools and paths stay below the vertical pitch
-rails, beat grid, labels and impact layer. Only scenery uses a scaled artboard.
+Its opaque base, bounded radial pools and point layers stay below notes,
+labels and impacts. Learn uses a quieter indigo field. Neither view has
+pitch rails or a beat grid. Only scenery uses a scaled artboard.
 There is no camera transform on keys, tiles, the strike line or hit regions.
 
 | Background | Visual and motion policy |
 | --- | --- |
+| Cosmic Nebula | Blue and violet pools with distant stars and slow glints. |
 | Ember Studio | Midnight field, warm side haze and two rising layers of copper sparks. |
-| Aurora Space | Overlapping mint and violet ribbons drift against a quieter star field. |
-| Golden Cosmos | Fine gold dust, warm light pools and thin orbital arcs at the edges. |
-| Ocean | Cyan currents and elliptical ripples widen with musical energy. |
-| Neon City | Edge skylines, coloured reflections and optional receding street lines. |
-| Minimal Studio | One near-black rectangle, no background animation. |
+| Aurora | Cyan and violet ribbons drift against a quieter star field. |
+| Golden Cosmos | Fine gold dust, warm light pools and angled rays at the edges. |
+| Fluid Dream | Blue currents and elliptical ripples widen with musical energy. |
+| Neon Studio | Soft angled reflections, without a skyline or street lines. |
+| Minimal Black | Near-black field, no background animation. |
 
 **Animation intensity** controls drift speed and musical response. At zero the
 chosen artwork stays still. **Low quality** is distinct from Low effects: it
 retains Concert, with a static, simplified background. Neither static path
-reads the clock. Disabling Perspective removes differential dust motion and
-the receding street grid. Keyboard lighting is separate.
+reads the clock. Disabling Perspective removes differential dust motion
+and the camera transform. Keyboard lighting is separate.
 
 In live environments one `useDerivedValue` feeds Skia `select` bindings for
 opacity and whole-layer transforms. Capture only scalar settings and shared

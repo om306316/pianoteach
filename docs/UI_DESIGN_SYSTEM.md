@@ -1,5 +1,9 @@
 # KeyFlow · Android design system
 
+This is the earlier Studio specification. For the current palette,
+typography, controls and practice field use [Nocturne](KEYFLOW_NEW_DESIGN_SYSTEM.md)
+and the [piano renderer](KEYFLOW_VISUALIZER_ENGINE.md).
+
 Follow the [product journeys](PRD.md),
 [delivery boundaries](DEVELOPMENT_PLAN.md) and [shared models](ARCHITECTURE.md).
 This is a teacher beside a real 61-key piano. At a glance the student should
@@ -207,8 +211,8 @@ directly. Preserve stable song and event arrays during playback. Read `phase`,
 `current`, `matched`, `held`, `wrong` and `holdProgress` from the snapshot.
 The parent stamps Touch with the native monotonic clock. The renderer never
 unlocks notes, computes grades or starts a second transport. Reanimated projects
-`beat` at `tempo` only when `moving`, clamped to `boundaryBeat` and 100 ms
-of extrapolation if snapshots stall. Match `clockMs` deltas, never absolute
+`beat` at `tempo` only when `moving`, clamped to `boundaryBeat` even when
+snapshots stall. Match `clockMs` deltas, never absolute
 native and display timestamps. Reset the anchor on `revision` or a stop.
 
 Practice and preview share a simplified SVG reading aid, not source engraving.
@@ -218,7 +222,8 @@ The view draws an onset window, not an entire page of complex polyphony.
 
 **Dependencies:** existing single-root Expo SDK 59, React 19.3, RN 0.89.1,
 Skia 2.14.0, Reanimated 4.8.1, SVG 15.16.2, Expo LinearGradient and Haptics,
-safe-area context, `node:test`, `tsx` and Jest Expo. No extra fonts or assets.
+safe-area context, `node:test`, `tsx` and Jest Expo. Nocturne also uses
+React Native Paper and embedded Manrope.
 
 ## Verification boundary
 

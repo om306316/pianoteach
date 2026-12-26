@@ -92,7 +92,11 @@ leaves the screenshot absent rather than linking Settings or a later flow.
 that Velocity is below the portrait lab keyboard and can be changed both
 ways. After A–F, the `--deploy` path on that guest alone switches to
 1280×800 at 160 dpi. It checks the navigation rail, weekly and monthly
-Progress and the saved piece. It verifies the 61-key C2–C7 range, all ten
+Progress and the saved piece. Before each period change it reads fresh
+button bounds after capture, not a text child or a coordinate left over
+from tab entry. The selected chip, date span and daily or five-day scale
+must agree in one hierarchy for Week → Month → Week.
+It verifies the 61-key C2–C7 range, all ten
 toolbar targets outside the runway, and matching keyboard bounds before
 and after switching through Score, Both and Keyboard. It taps the
 side-by-side lab keyboard and verifies that Progress did not change. In

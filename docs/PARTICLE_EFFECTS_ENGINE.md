@@ -7,8 +7,8 @@ audio, advance a lesson, run a timer or start another frame callback.
 
 ## Handoff at acceptance
 
-`scene.ts` projects a proven strike onto the same key center, width, rounded
-corners and visible duration as the moving tile. Its `x,y` are the top left
+`scene.ts` projects a proven strike onto the same key center, width, corner
+shape and visible duration as the moving tile. Its `x,y` are the top left
 in runway coordinates. `Tiles` removes the consumed live note, including its
 label. A late proof therefore dissolves the accepted surface, not whatever
 note happens to be at the rail now. The scene owns the recent window (24
@@ -38,13 +38,13 @@ The small-integer hash fits in single precision. The noise stays fixed as
 time advances, so islands can detach but removed pixels never grow back.
 
 On the normal path `Skia.RuntimeEffect.Make` compiles on mount and validates
-the 16-float binding. Each dissolving tile draws a rounded rectangle with
-that shader, its normalized hand tint, a struck-material finish, a bright
+the 16-float binding. Each dissolving tile draws a rounded or chamfered
+surface with that shader, its selected tint, a struck-material finish, a bright
 edge and premultiplied coverage. This is not a capture of the screen. There
 is no full-screen fragment search through particles or framebuffer readback.
 
 The sampler mixes a low-discrepancy interior distribution with explicit
-bottom, side and top samples, inset around the actual rounded corners. Each
+bottom, side and top samples, inset around the actual corner shape. Each
 particle launches when the shader reaches **that point**, not from the
 center of an unrelated key. Sample identity depends on tile seed and local
 index, not on the available quota. Under contention the renderer retains
@@ -60,8 +60,10 @@ prefixes of those trajectories rather than rerolling them.
   tumbling kite facets with bright cuts and a gravity-driven return.
 - **Plasma**: fast curling filaments with a broad glow, a narrow core and
   a short, keyboard-wide flash along the rail.
-- **Fluid**: stretched melting channels, an initial drip, tapered rising
-  ribbons and staggered elliptical ripples.
+- **Fluid**: stretched melting channels, a two-scale flow field with
+  decaying local vortices, mist, tapered ribbons and elliptical ripples.
+  The renderer samples a short path calculated at emission, not a solver
+  advanced once per display frame.
 - **Ember**: hot sparks with strong drag, turbulent buoyant lift and slower
   drifting smoke lobes.
 
@@ -72,9 +74,10 @@ remainder slots going to recent groups. Velocity affects count, launch speed,
 brightness and chord reach. Very small surfaces cannot consume a whole budget.
 Zero density retains the mask without spray. Zero intensity stops the
 decorative clock and prevents any new bursts. Dissolve duration
-controls removal and birth times. Trail controls how far back the renderer
-samples each trajectory and limits lifetime to 550–1150 ms after birth, within
-the scene's dissolve-plus-1200 ms retention. Glow scales rim and halo passes.
+controls removal and birth times. Speed controls launch velocity. Trail
+controls how far back to sample the path. Lifetime independently caps
+travel at 200–1200 ms after birth. A legacy preference without a lifetime
+derives it from Trail. Glow scales rim and halo passes.
 
 `effects\draw.ts` clips to the runway, culls distant heads and collects visible
 geometry in four brightness bands. It submits nonempty `drawPoints` batches
@@ -91,7 +94,7 @@ An unsupported, null or throwing shader compiler/binding emits
 `[KeyFlow/Impacts] SkSL unavailable; using clipped erosion strips.` The
 fallback samples the same removal field on at most 14 × 36 cells per tile,
 coalesces surviving row runs into body and rim paths, and clips them to the
-rounded surface. Crystal adds clipped branch cuts. The same particles still
+same surface. Crystal adds clipped branch cuts. The same particles still
 launch. The fallback is coarser and can cost more UI time. It does not pretend
 to replace a missing native Skia or Worklets installation.
 

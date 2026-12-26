@@ -236,6 +236,24 @@ async function progress() {
   return { text, attempts: text ? Number(heading.exec(text)[1]) : 0 };
 }
 
+export function trendTarget(nodes, days) {
+  const visible = nodes.filter(node => node.pkg === app && node.enabled);
+  const weekly = days === 7;
+  if (!visible.some(node => node.labels.includes(`Last ${days} days`)) ||
+      !visible.some(node => node.labels.some(text => text.startsWith(weekly ? 'Daily high:' : '5-day high:')))) return;
+  const chips = visible.filter(node => node.clickable && (node.labels.includes('Week') || node.labels.includes('Month')));
+  if (chips.length !== 2 || !chips.some(node => node.selected && node.labels.includes(weekly ? 'Week' : 'Month'))) return;
+  return chips.find(node => !node.selected && node.labels.includes(weekly ? 'Month' : 'Week') &&
+    node.right - node.left >= 48 && node.bottom - node.top >= 48);
+}
+
+async function tabletTrend(days) {
+  // The tab may still be moving when its heading appears. Don't reuse pre-capture coordinates or tap a text child.
+  screen = [];
+  await wait(`Last ${days} days`);
+  return wait(node => node.clickable && node === trendTarget(screen, days));
+}
+
 async function stage(pitch, measure = 1) {
   const cue = new RegExp(`^Measure ${measure}\\. Play (?:Right )?${pitch}\\. Keyboard `);
   const target = label(await wait(cue), cue);
@@ -1068,13 +1086,14 @@ async function tabletScreens() {
   await wait('Learning path');
   shot('T-learn');
   await press('Progress');
+  await tabletTrend(7);
   await progress();
   shot('T-progress');
-  await press('Month');
-  await wait('Last 30 days');
+  tap(await tabletTrend(7));
+  await tabletTrend(30);
   shot('T-month');
-  await press('Week');
-  await wait('Last 7 days');
+  tap(await tabletTrend(30));
+  await tabletTrend(7);
   const row = await search();
   shot('T-library');
   tap(row);

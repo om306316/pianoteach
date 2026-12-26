@@ -108,7 +108,16 @@ test('switching periods compares like windows and a measured zero remains select
     return checkpoint(song, run, lesson.tick(4100), date.getTime())!;
   }
   mockLibrary.sessions = [saved(0, true), saved(8, false), saved(31, true)];
+  await act(() => Dimensions.set({ window: { ...window, width: 1280, height: 800, fontScale: 1 } }));
   await render(<Progress />);
+  await press('Month');
+  expect(screen.getByRole('button', { name: 'Month', selected: true })).toBeEnabled();
+  expect(screen.getByText('Last 30 days')).toBeVisible();
+  expect(screen.getByText(/^5-day high:/)).toBeVisible();
+  await press('Week');
+  expect(screen.getByRole('button', { name: 'Week', selected: true })).toBeEnabled();
+  expect(screen.getByText('Last 7 days')).toBeVisible();
+  expect(screen.getByText(/^Daily high:/)).toBeVisible();
   await press('Accuracy');
   expect(screen.getByText('Daily note accuracy · 0–100%')).toBeVisible();
   expect(screen.getByText('100 points higher vs previous 7 days')).toBeVisible();

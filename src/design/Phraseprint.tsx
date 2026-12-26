@@ -118,7 +118,7 @@ function Panorama({ notes }: { notes: typeof signature }) {
         <Path d={cutouts} fill={colors.bg} />
         {bars.map(({ x, y, height, ink }, i) => (
           <G key={i}>
-            {light && <Rect x={x - width / 2} y={y - 8} width={width} height={148 - y} fill={ink} opacity={0.12} />}
+            {light && <Ellipse cx={x} cy={98} rx={width} ry={14} fill="url(#phraseLight)" />}
             <Rect x={x - width / 2} y={y - height} width={width} height={height} rx={8}
               fill={light ? 'url(#glass)' : ink} stroke={colors.text} strokeOpacity={0.67} />
             <Path d={`M${x - width / 2 + 3} ${y - 9}v${17 - height}`} stroke={colors.text} opacity={0.5} strokeWidth={1.5} />

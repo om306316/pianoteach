@@ -69,16 +69,16 @@ During travel, `Tiles` lays out a window every two beats, including enough
 future rows for the entire shift. Each window and scale gets its own
 `NoteTrack` inside the Canvas. An outgoing Skia recording can still read
 its translation while the next one commits, so the mapper must keep the
-same beat origin as its recorded bodies and guides. A stopped frame uses
+same beat origin as its recorded bodies and labels. A stopped frame uses
 the exact snapshot beat directly, without a pending translation.
 
 The runway and keyboard paint opaque backgrounds over their entire
 bounds. Both declare that coverage to Skia so Android can use its
 `SurfaceView` path rather than compositing two transparent textures.
 
-- **Runway:** `Tiles` paints the environment, vertical lanes, held energy
-  and light, then moves the beat grid, chord links, wakes, bodies and pitch
-  labels as a group. The strike line and the single `Impacts` picture are
+- **Runway:** `Tiles` paints an unruled particle field, held energy and
+  local light, then moves chord links, wakes, bodies and pitch labels
+  as a group. The strike line and the single `Impacts` picture are
   fixed in runway space. Once accepted, the live tile and label no longer
   compete with its detached material. Scenery may suggest perspective;
   note centers and touch bounds never move sideways to create depth.
@@ -95,10 +95,10 @@ bounds. Both declare that coverage to Skia so Android can use its
 ## Clock, limits and disposal
 
 `projectFrame` transfers elapsed intervals, never absolute timestamps,
-between audio and display clocks. It projects at most 100 ms ahead, never
-past `boundaryBeat`. If a late sample trails a displayed frame in the same
-moving revision, the display waits for the clock to catch up instead of
-reversing. Stops and new revisions re-anchor it, including a fresh
+between audio and display clocks. It projects up to `boundaryBeat`, not
+to a fixed time horizon. In the same moving revision it uses the earliest
+observed alignment and never backs up for a late sample. Stops and new
+revisions re-anchor it, including a fresh
 count-in, repeat, seek or resume. `sceneMs` is visual
 time: it can finish a plume while the musical beat is stationary. A
 bounded opening sweep limits visual jumps on slow frames, never the

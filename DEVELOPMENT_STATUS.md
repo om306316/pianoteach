@@ -62,6 +62,17 @@ at the time. Hardware results predate the Studio redesign.
   journeys now distinguish scrubbing from section changes and exercise
   the expanded and collapsed inspector, silent preview, independent
   settings and Continuous Play. These are not yet Android results.
+- **Phase 10, first guest review:** [51895994304](https://github.com/om306316/pianoteach/actions/runs/51895994304)
+  built and inspected both ABIs at `119c63b`. The host job passed 355
+  checks. Portrait A-F, including both simulated MIDI routes, passed.
+  Landscape stopped at Month. The chart still showed Week; only the
+  scrollbar changed between the two PNGs. The log did not retain tap
+  coordinates. No subsequent offline or profile result belongs to this
+  run. The driver now reacquires the actual button after each capture
+  and requires matching selection, title and chart scale in both directions.
+  The same review found a hard cut at the bottom of the page gradient
+  and rectangular reflections in the Home illustration. The gradient
+  now ends evenly and the reflections use soft pools of light.
 
 ## Cinematic practice and Studio refinement
 
