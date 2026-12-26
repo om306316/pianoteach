@@ -5,6 +5,23 @@ setup is an Android tablet in landscape with a piano. Phases 0-9 below are
 dated development history, including failures and checks that were unavailable
 at the time. Hardware results predate the Studio redesign.
 
+## Dimensional piano and cinematic effects
+
+- **Model:** The piano and runway now share a projected strike rail. A
+  hinged ivory or ebony cap moves over its fixed front wall and shadow.
+  The touch map inverts the bed projection; pedal sound and strict proof
+  do not keep a released key down. The separate input-check keyboard
+  retains its own unprojected overlay.
+- **Scene:** Six camera compositions and independent lighting, plus a
+  Fluid note surface distinct from the particle effect. One emitter
+  lifetime governs both the silent preview and the last visible impact;
+  grading, input detachment and checkpoint writes do not wait on it.
+- **Verification:** Local type, lint, Node, mounted, CanvasKit and offline
+  Android export checks passed. The new hosted study targets actual C4
+  and C-sharp front walls during and after Fake MIDI holds. Evidence
+  belongs in `test-results/realistic-piano-vfx/`. The earlier runs below
+  do not test this model.
+
 ## Nocturne - new visual direction
 
 - **Phase 1, audit:** [Observed Android screens, Liquid references and
@@ -73,6 +90,13 @@ at the time. Hardware results predate the Studio redesign.
   The same review found a hard cut at the bottom of the page gradient
   and rectangular reflections in the Home illustration. The gradient
   now ends evenly and the reflections use soft pools of light.
+- **Phase 10, second guest review:** [51900977617](https://github.com/om306316/pianoteach/actions/runs/51900977617)
+  at `b7a1203` passed 356 host checks, both simulated MIDI routes,
+  portrait A-F and the landscape Week/Month/Week change. The tablet
+  Library editor still showed its placeholder after text injection.
+  The driver did not check focus before typing. It now reacquires the
+  empty editor and confirms focus first. No offline or unrecorded
+  performance result is attributed to this partial run.
 
 ## Cinematic practice and Studio refinement
 

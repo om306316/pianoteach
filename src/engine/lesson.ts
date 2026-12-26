@@ -133,9 +133,11 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     else phase = atGate ? 'WAITING_FOR_INPUT' : 'APPROACHING';
 
     const held = new Set<number>();
+    const pressed = new Set<number>();
     const wrong = new Set<number>();
     for (const key of keys.values()) {
       held.add(key.pitch);
+      if (key.down) pressed.add(key.pitch);
       if (key.wrong) wrong.add(key.pitch);
     }
     const result: LessonSnapshot = {
@@ -144,6 +146,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       tempo: counting ? entryTempo : map.bpmAt(beat),
       progress: index / events.length,
       matched: [...matched.keys()].sort((a, b) => a - b),
+      pressed: [...pressed].sort((a, b) => a - b),
       held: [...held].sort((a, b) => a - b), wrong: [...wrong].sort((a, b) => a - b),
       metrics: feedback.snapshot(),
       elapsedMs: priorElapsed + (status === 'COMPLETED' ? elapsedAtEnd : clock - started),

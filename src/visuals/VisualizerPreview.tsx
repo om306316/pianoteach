@@ -1,10 +1,11 @@
 import { RotateCcw } from 'lucide-react-native';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { looks, particleLifetime, type Song, type VisualizerPreferences } from '../contracts';
+import { looks, type Song, type VisualizerPreferences } from '../contracts';
 import { useTheme } from '../design';
 import { PracticeTransport } from '../practice/transport';
 import { PracticeStage } from './PracticeStage';
+import { finalImpactMs } from './scene';
 import { useAppActive } from './usePlayhead';
 
 const chord: Song = {
@@ -30,7 +31,7 @@ function Take({ settings, animated }: { settings: VisualizerPreferences; animate
   const [sample] = useState(isolatedPreview);
   const [transport, setTransport] = useState(sample);
   const frame = useSyncExternalStore(transport.subscribe, transport.displaySnapshot);
-  const duration = settings.dissolveMs + particleLifetime(settings);
+  const duration = (settings.mode === 'concert' && finalImpactMs(settings, 0)) || 300;
 
   useEffect(() => {
     if (!animated) return;

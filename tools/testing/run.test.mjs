@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, idleDemo, labReady, parseHierarchy, studyWorkload, touchPoint, trendTarget } from '../android/flows.mjs';
+import { checkStageBounds, emptySearch, idleDemo, labReady, parseHierarchy, studyWorkload, touchPoint, trendTarget } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
-import { effectStudy, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
+import { effectStudy, gallery, galleryFiles, keyStudies, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
 import reporter from './node-reporter.mjs';
 import { assemble, externalRecords, markdown } from './report.mjs';
@@ -224,6 +224,16 @@ test('airplane mode is not offline evidence with Wi-Fi, an ambiguous default net
   ]) assert(!guestOffline({ ...absent, ...change }));
 });
 
+test('Library search waits for focus on an empty editor, not the title or an old query', () => {
+  const fields = parseHierarchy(`<hierarchy>
+    <node package="app.keyflow.piano" text="Search" bounds="[110,115][174,140]"/>
+    <node package="app.keyflow.piano" class="android.widget.EditText" content-desc="Search" text="Validation" focused="true" bounds="[110,140][490,196]"/>
+    <node package="app.keyflow.piano" class="android.widget.EditText" content-desc="Search" text="Title or composer" focused="false" bounds="[110,140][490,196]"/>
+    <node package="app.keyflow.piano" class="android.widget.EditText" content-desc="Search" focused="true" bounds="[110,140][490,196]"/>
+  </hierarchy>`);
+  assert.deepEqual(fields.filter(emptySearch).map(node => node.focused), [false, true]);
+});
+
 test('Android Touch practice uses the announced range and actual accessibility bounds', () => {
   const [keys, cue] = parseHierarchy(`UI hierarchy:
     <hierarchy><node package="app.keyflow.piano" content-desc="Piano keyboard" bounds="[36,560][1016,720]"/>
@@ -435,6 +445,14 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   for (const clip of Object.keys(recordings)) {
     if (clip === '05-chord' || clip === '06-held-note') continue;
     const record = visuals.results.find(row => row.name === `Screen samples: ${clip}`);
+    if (Object.hasOwn(keyStudies, clip)) {
+      record.frameCount = 3;
+      record.input = 'debug';
+      record.stroke = { onset: [180, 200], changed: [0, 0.91, 0.02] };
+      record.actual = { rest: '000-0-140.png', down: '001-1400-1560.png', up: '002-3400-3610.png' };
+      for (const file of Object.values(record.actual)) full.add(`test-results/${gallery}/frames/${clip}/${file}`);
+      continue;
+    }
     if (clip === '01-falling-notes' || clip === '02-wait-for-me') {
       const wait = clip === '02-wait-for-me';
       const gates = wait ? [9, 16, 21, 26, 31] : [5];
@@ -488,6 +506,10 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.match(assemble(visuals, [], full).violations.join(), missing);
   chord.chord.flanks[4] = [14, 19, 13];
   assert.equal(assemble(visuals, [], full).exitCode, 0);
+  const black = visuals.results.find(row => row.name === 'Screen samples: 18-ebony');
+  black.stroke.changed[2] = 0.87;
+  assert.match(assemble(visuals, [], full).violations.join(), /18-ebony held and released/);
+  black.stroke.changed[2] = 0.02;
   held.chord.firstKeyChanges = [4];
   assert.match(assemble(visuals, [], full).violations.join(), /06-held-note key/);
   held.chord.firstKeyChanges = [1];
@@ -526,7 +548,7 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   learn.actual.hwui.p95Ms = null;
   assert.match(assemble(visuals, [], full).violations.join(), /Learn .* missing release CPU or HWUI/);
   learn.actual.hwui.p95Ms = 15;
-  full.delete('test-results/keyflow-premium-redesign/recordings/05-chord.apng');
+  full.delete(`test-results/${gallery}/recordings/05-chord.apng`);
   assert.match(assemble(visuals, [], full).violations.join(), /05-chord\.apng/);
   transition.status = 'NOT RUN';
   assert.match(assemble(visuals, motion, full).violations.join(), /Screen samples: 08-learn-concert/);

@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { XMLParser } from 'fast-xml-parser';
+import { tsImport } from 'tsx/esm/api';
 import { androidFlows, resultLines } from '../testing/checks.mjs';
 import {
   adbPath, applicationId as app, captureScreenshot, checkEmulator, devUrl, findTestEmulator,
@@ -88,7 +89,8 @@ export function parseHierarchy(output) {
       const labels = [node['content-desc'], node.text].filter(Boolean);
       if (right > left && bottom > top) {
         nodes.push({ labels, left, top, right, bottom, pkg: node.package, type: node.class, clickable: node.clickable === 'true',
-          enabled: node.enabled !== 'false', selected: node.selected === 'true', scrollable: node.scrollable === 'true',
+          enabled: node.enabled !== 'false', focused: node.focused === 'true',
+          selected: node.selected === 'true', scrollable: node.scrollable === 'true',
           checked: node.checkable === 'true' ? node.checked === 'true' : undefined });
       }
     }
@@ -450,12 +452,24 @@ async function importMidi() {
   return `${size} bytes selected via Android picker, C4 D4 E4 G4 on beats 0–3; ${title} saved, 100 BPM, player opened`;
 }
 
+export function emptySearch(node) {
+  return node.pkg === app && node.enabled && node.type === 'android.widget.EditText' && node.labels.length > 0 &&
+    node.labels.every(text => text === 'Search' || text === 'Title or composer');
+}
+
 async function search(query = 'Validation', piece = title) {
   await press('Library');
   await wait('Search', { direction: -1 });
   if (find('Clear')) await press('Clear');
-  await press(node => node.type === 'android.widget.EditText' &&
-    node.labels.some(text => ['Search', 'Title or composer'].includes(text)));
+  // Crossing tabs can expose the field before the new window accepts keys.
+  // Only retry focus on an empty field; never replay text into a partial query.
+  screen = [];
+  let field = await wait(emptySearch);
+  for (let attempt = 0; !field.focused && attempt < 2; attempt++) {
+    tap(field);
+    field = await wait(emptySearch);
+  }
+  assert(field.focused, 'Library search did not acquire text focus');
   input('text', query);
   await wait(node => node.type === 'android.widget.EditText' && node.labels.some(text => text.toLowerCase() === query.toLowerCase()));
   if (/mInputShown=true|isInputViewShown\(\)=true/.test(shell('dumpsys', 'input_method'))) {
@@ -499,21 +513,42 @@ function keyStep(field, pitch, duration = 1600, hold = 720) {
   return { input: ['swipe', ...point, ...point, hold], duration };
 }
 
-function region(field, pitch) {
-  const x = touchPoint(field, pitch)[0];
-  const spacing = touchPoint(field, 'D4')[0] - touchPoint(field, 'C4')[0];
-  return { keys: field.keys, tiles: field.tiles, x, spacing };
+// These measurements are only for the fixed 160-dpi hosted tablet. Use
+// the measured panels, never the touch coordinates, to locate a key wall.
+async function region({ target, keys, tiles }, pitch, look) {
+  assert.match(target, /Keyboard C2–C7$/);
+  const [{ pianoGeometry, pianoCamera, keyProfile, labelFrame }, { selectLook, looks }] = await Promise.all([
+    tsImport('../../src/visuals/piano.ts', import.meta.url),
+    tsImport('../../src/contracts/visualizer.ts', import.meta.url),
+  ]);
+  const preset = look && Object.keys(looks).find(id => looks[id].label === look);
+  assert(!look || preset, `Unknown camera ${look}`);
+  const geometry = pianoGeometry([36, 96], keys.right - keys.left, keys.bottom - keys.top);
+  const camera = pianoCamera(geometry, tiles.bottom - tiles.top, preset ? selectLook(preset) : undefined);
+  const key = geometry.byPitch.get(pitch);
+  const { rest, lip } = keyProfile(key, true, true);
+  const wall = labelFrame(key, rest + 0.2 * lip, 0, camera);
+  const rail = p => keys.left + camera.rear + geometry.byPitch.get(p).center * camera.keys[0];
+  return {
+    keys, tiles, x: rail(pitch), spacing: rail(62) - rail(60), columns: [60, 62, 64, 67].map(rail), roll: camera.roll,
+    wall: {
+      left: keys.left + wall.left + 0.27 * wall.width, right: keys.left + wall.left + 0.73 * wall.width,
+      top: keys.top + wall.top, bottom: keys.top + labelFrame(key, rest + 0.55 * lip, 0, camera).top,
+    },
+  };
 }
 
-async function studyResult(count, accepted) {
+async function studyResult(count, accepted, travel = false) {
   screen = [];
   const index = accepted === 'none' ? 0 : accepted.split('+').length;
-  await wait(`Silent harmony · 60 BPM · ${index}/3 · WAITING_FOR_INPUT`);
+  const timeouts = travel ? 0 : 1;
+  await wait(`${travel ? 'Key travel' : 'Silent harmony'} · 60 BPM · ${index}/3 · WAITING_FOR_INPUT`);
   await wait(`Study events ${count}/${count} · duplicate IDs 0 · mismatches 0 · held 0`);
-  const receipt = /^Accepted ([\d+]+|none) · timeouts 1 · receipt p50\/p95 ([\d.]+)\/([\d.]+) ms$/;
-  const [, voices, p50, p95] = receipt.exec(label(await wait(receipt), receipt));
+  const receipt = /^Accepted ([\d+]+|none) · timeouts (\d+) · receipt p50\/p95 ([\d.]+)\/([\d.]+) ms$/;
+  const [, voices, expired, p50, p95] = receipt.exec(label(await wait(receipt), receipt));
   assert.equal(voices, accepted);
-  const measured = { received: count, sent: count, duplicateIds: 0, mismatches: 0, held: 0, timeouts: 1,
+  assert.equal(Number(expired), timeouts);
+  const measured = { received: count, sent: count, duplicateIds: 0, mismatches: 0, held: 0, timeouts,
     accepted, receiptMs: { p50: Number(p50), p95: Number(p95) } };
   if (!index) return;
   const time = /^Last onset (\d+)–(\d+) ms · accepted in ([\d.]+) ms$/;
@@ -534,6 +569,18 @@ export async function* studyWorkload(step, receipt) {
 }
 
 async function silentStudy() {
+  await press('Key travel study', -1);
+  for (const [clip, pitch, button, cue, total, accepted] of [
+    ['17-ivory', 60, 'Hold C4', 'C4', 2, '1'],
+    ['18-ebony', 61, 'Hold C#4', 'C sharp 4', 4, '1+1'],
+  ]) {
+    const field = await stage(cue);
+    const attach = await visuals.record(clip, [await tapStep(button, 4000), { duration: 1750 }],
+      await region(field, pitch, 'Cinematic Concert'));
+    const { onset, measured } = await studyResult(total, accepted, true);
+    attach(onset, measured);
+  }
+  await stage('D4');
   await press('Start silent study', -1);
   await stage('C4 E4 G4');
   await press('Partial chord');
@@ -545,11 +592,14 @@ async function silentStudy() {
     const field = await stage(cue);
     // The strict hold spends most of the input window waiting for proof. Keep
     // sampling the same untouched gate through the accepted burst and its tail.
-    const attach = await visuals.record(clip, [await tapStep(trigger, duration), { duration: 4000 }], region(field, 'C4'));
+    const attach = await visuals.record(clip, [await tapStep(trigger, duration), { duration: 4000 }],
+      await region(field, 60, 'Stardust'));
     const { onset, measured } = await studyResult(total, accepted);
     attach(onset, measured);
   }
-  await stage('D4'); // The stage never reaches completion during the sampled effects.
+  const burst = await stage('D4'); // The stage never reaches completion during the sampled effects.
+  await visuals.record('19-rapid', [await tapStep('Burst 100', 2600)], { tiles: burst.tiles });
+  await studyResult(110, '3+1');
   await press('Start silent study');
   await stage('C4 E4 G4');
   const attach = await visuals.profile('Fake MIDI · Stardust Medium · partial, triad, hold, 100-event burst',
@@ -848,6 +898,8 @@ async function customLook() {
   await choose('Background · Fluid Dream');
   await choose('Strike line · Gold');
   shot('V-scene');
+  await choose('Lighting · Cosmic Purple');
+  shot('V-lights');
   for (const checked of [false, true]) {
     await press('Perspective', 1);
     await wait(node => node.labels.includes('Perspective') && node.checked === checked);
@@ -875,6 +927,7 @@ async function customLook() {
   await press('Customize · Scene', -1);
   await wait(node => node.selected && node.labels.includes('Background · Fluid Dream'), { direction: 1 });
   await wait(node => node.selected && node.labels.includes('Strike line · Gold'), { direction: 1 });
+  await wait(node => node.selected && node.labels.includes('Lighting · Cosmic Purple'), { direction: 1 });
   await wait(node => node.selected && node.labels.includes('High'), { direction: 1 });
   await choose('Low');
   await press('Customize · Notes', -1);
@@ -920,8 +973,8 @@ async function acceptedEffects(clips) {
     const pitch = phrase[index];
     await preset(effectStudy[clip].look);
     const field = await stage(pitch);
-    const columns = phrase.map(note => touchPoint(field, note)[0]);
-    await visuals.record(clip, [keyStep(field, pitch, 4000)], { ...region(field, pitch), columns });
+    const focus = await region(field, [60, 62, 64][index], effectStudy[clip].look);
+    await visuals.record(clip, [keyStep(field, pitch, 4000)], focus);
     screen = [];
     await stage(phrase[index + 1]);
   }
@@ -940,7 +993,9 @@ async function concertEvidence() {
   await wait('Switch to Concert');
   const preview = await stage('C4');
   const { tiles } = preview;
-  await visuals.record('01-falling-notes', [await tapStep('Play', 2400)], { tiles, trackX: touchPoint(preview, 'G4')[0] });
+  const learnField = await region(preview, 60);
+  await visuals.record('01-falling-notes', [await tapStep('Play', 3000)],
+    { tiles, trackX: learnField.columns[3], roll: learnField.roll });
   screen = [];
   await wait('Pause');
   await stage('C4');
@@ -959,10 +1014,11 @@ async function concertEvidence() {
   await press('Restart');
   const start = await stage('C4');
   await wait('Switch to Learn');
+  const waitField = await region(start, 60, 'Stardust');
   await visuals.record('02-wait-for-me', [
     await tapStep('Play', 3000), keyStep(start, 'D4', 1900),
     ...phrase.map(key => keyStep(start, key, key === 'G4' ? 3200 : 1800)),
-  ], { ...region(start, 'C4'), trackX: touchPoint(start, 'G4')[0] });
+  ], { ...waitField, trackX: waitField.columns[3] });
   screen = [];
   await wait('Practice complete');
   await wait('80% accuracy');
@@ -997,10 +1053,19 @@ async function concertEvidence() {
   await wait('Pause');
   await wait('Switch to Concert');
   const learn = await stage('C4');
-  await visuals.record('13-learn-key', [keyStep(learn, 'C4', 2400, 1200)], region(learn, 'C4'));
+  await visuals.record('13-learn-key', [keyStep(learn, 'C4', 2400, 1200)], await region(learn, 60));
   screen = [];
   await stage('D4');
   await press('Pause');
+  for (const [name, id] of [
+    ['Classic Studio', 'classic'], ['Cinematic Concert', 'cinematic'], ['Cosmic', 'cosmic'],
+    ['Golden Performance', 'performance'], ['Aurora Dream', 'aurora'], ['Minimal', 'quiet'],
+  ]) {
+    await preset(name);
+    await stage('D4');
+    await wait('25% through · 100% accurate');
+    shot(`V-${id}`);
+  }
   await customLook();
   await continuousEvidence();
   await verifyOffline(serial);

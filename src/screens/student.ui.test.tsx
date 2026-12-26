@@ -379,7 +379,10 @@ describe('tablet rotation and split screen', () => {
     expect(final.queryAll(n => n.type === 'SkPicture')).toHaveLength(1);
     expect(final.queryAll(n => n.type === 'SkText')).toHaveLength(0);
     expect(ui.queryByRole('button', { name: 'Play' })).toBeNull();
-    await act(async () => jest.advanceTimersByTimeAsync(1501));
+    await act(async () => jest.advanceTimersByTimeAsync(1250));
+    expect(ui.getByTestId('tile-runway', { includeHiddenElements: true })).toBe(final);
+    expect(ui.queryByText('Practice complete')).toBeNull();
+    await act(async () => jest.advanceTimersByTimeAsync(251));
     expect(ui.queryByTestId('tile-runway', { includeHiddenElements: true })).toBeNull();
     expect(ui.getByText('Practice complete')).toBeVisible();
     expect(repository.saveSession).toHaveBeenCalledTimes(1);

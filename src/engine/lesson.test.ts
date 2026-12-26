@@ -304,8 +304,10 @@ test('a velocity-zero lift under pedal affects only its own MIDI channel, even o
   assert.equal(lesson.input(on(60, 0, 0, 15)).holdProgress, undefined);
   lesson.input(on(60, 10, 65, 15));
   lesson.input(on(60, 20, 95, 0));
-  lesson.input(on(60, 30, 0, 15));
-  assert.deepEqual(lesson.input(off(60, 40, 0)).held, [60]);
+  assert.deepEqual(lesson.input(on(60, 30, 0, 15)).pressed, [60]);
+  const up = lesson.input(off(60, 40, 0));
+  assert.deepEqual(up.held, [60]);
+  assert.deepEqual(up.pressed, []);
   const held = lesson.input(pedal(false, 510, 0));
   assert.deepEqual(held.held, [60]);
   assert.equal(held.holdProgress, 0.5);
@@ -323,6 +325,7 @@ test('re-striking a sustained key before the hold is proven does not create a fa
   lesson.input(pedal(true, 20));
   lesson.input(off(60, 100));
   const held = lesson.input(on(60, 700));
+  assert.deepEqual(held.pressed, [60]);
   assert.equal(held.holdProgress, 0.7);
   assert.deepEqual(lesson.input(pedal(false, 800)).held, [60]);
   assert.equal(lesson.input(off(60, 1000)).index, 1);

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audio } from '../modules/keyflow-audio';
-import { noteName, selectedEffect, type PracticeSession, type Song } from '@/contracts';
+import { noteName, type PracticeSession, type Song } from '@/contracts';
 import { AppText, Button, useTheme } from '@/design';
 import { usbTools } from '@/dev/diagnostics';
 import { Controls, visibleRange, type ControlPage, type Display } from '@/practice/Controls';
@@ -20,7 +20,7 @@ import { usePath } from '@/screens/pieces';
 import { back, Caption, ErrorNotice, Heading, messageOf, Page, ui, useAction } from '@/screens/ui';
 import { PracticeStage } from '@/visuals';
 import { VisualizerPreview } from '@/visuals/VisualizerPreview';
-import { concertSettings } from '@/visuals/scene';
+import { concertSettings, finalImpactMs } from '@/visuals/scene';
 
 const checks = usbTools?.studies ?? [];
 
@@ -78,12 +78,12 @@ function useFinalImpact(transport: PracticeTransport, display: Display, finished
   const [ended, setEnded] = useState(false);
   // Saving and detaching the input happen at completion. Only the original surface lingers.
   let remaining = 0;
-  if (finished && !ended && settings?.intensity && selectedEffect(settings) !== 'none' &&
-    (display.view === 'tiles' || display.view === 'both')) {
+  if (finished && !ended && settings && (display.view === 'tiles' || display.view === 'both')) {
     const last = transport.decisionsSince(0).at(-1);
-    if (last?.kind === 'accepted') {
-      const age = Math.max(0, transport.snapshot().clockMs - last.clockMs);
-      remaining = Math.min(1500, settings.dissolveMs + 450) - age;
+    const range = visibleRange(display);
+    if (last?.kind === 'accepted' && (!range || last.hits.some(({ note }) =>
+      note.midiNote >= range[0] && note.midiNote <= range[1]))) {
+      remaining = finalImpactMs(settings, transport.snapshot().clockMs - last.clockMs);
     }
   }
   useEffect(() => {

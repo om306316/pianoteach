@@ -4,6 +4,7 @@ import { Dimensions } from 'react-native';
 import Devices from '../../app/devices';
 import { preferencesSchema } from '../contracts';
 import { hardware, studio, useDevice, useStudio } from '../runtime';
+import { InputPiano } from './InputKeys';
 import { MidiPorts } from './input';
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
@@ -36,6 +37,19 @@ beforeEach(() => {
   useDevice.setState({ status: { microphone: false }, devices: [], available: true });
 });
 afterEach(() => { jest.useRealTimers(); });
+
+test('the separate input check keeps sharp and natural hit areas over their unprojected caps', async () => {
+  const send = jest.fn();
+  const ui = await render(<InputPiano low={60} high={71} held={[]} onKey={send} />);
+  await fireEvent.layout(ui.getByTestId('input-piano'), { width: 560, height: 160 });
+  for (const [pitch, left, width] of [['C4', 0, 80], ['C#4', 56, 48], ['D4', 80, 80]] as const) {
+    expect(button(pitch)).toHaveStyle({ left, width });
+    expect(ui.getByText(pitch, { includeHiddenElements: true })).toHaveStyle({ left, width });
+  }
+  await fireEvent(button('C#4'), 'pressIn');
+  await fireEvent(button('C#4'), 'pressOut');
+  expect(send.mock.calls).toEqual([[61, true], [61, false]]);
+});
 
 test('a sharp plays once, and an accessible held key releases on resize without shifting the octave', async () => {
   const original = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };

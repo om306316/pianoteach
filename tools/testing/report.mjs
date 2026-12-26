@@ -1,7 +1,7 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
 import {
-  chordFrames, clearSky, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, recordings, rollFrames,
+  chordFrames, clearSky, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, keyFrames, keyStudies, recordings, rollFrames,
 } from '../android/visual-evidence.mjs';
 import { androidFlows, invalidEvidence, statuses, validateRecord } from './checks.mjs';
 
@@ -183,6 +183,12 @@ export function assemble(run, external = [], files = new Set()) {
           const travel = rollFrames(clip, samples, record.roll);
           if (record.input !== 'release' || !travel || !isDeepStrictEqual(record.actual, travel)) {
             violations.push(`Hosted visual study: missing ${clip} forward G4 body travel and gate alignment.`);
+          }
+        } else if (Object.hasOwn(keyStudies, clip)) {
+          const selection = keyFrames(samples, record.stroke);
+          if (record.input !== 'debug' || !selection || !isDeepStrictEqual(record.actual, selection) ||
+            !Object.values(selection).every(file => files.has(folder + file))) {
+            violations.push(`Hosted visual study: missing ${clip} held and released front wall.`);
           }
         } else if (clip === '05-chord' || clip === '06-held-note') {
           const selection = chordFrames(samples, record.chord, clip === '05-chord' ? 3 : 1);

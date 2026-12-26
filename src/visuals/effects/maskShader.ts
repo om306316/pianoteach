@@ -8,7 +8,7 @@ export function maskUniforms(
 ) {
   'worklet';
   const finish = style === 'golden' ? 1 : style === 'crystal' ? 2 : style === 'plasma' ? 3 :
-    style === 'aurora' ? 4 : style === 'classic' ? 5 : 0;
+    style === 'aurora' ? 4 : style === 'classic' ? 5 : style === 'fluid' ? 6 : 0;
   return [
     tile.x, tile.y, tile.width, tile.height,
     field.columns, field.rows, field.seed, field.faceted ? 1 : 0,
@@ -90,6 +90,10 @@ half4 main(float2 xy) {
     body = ink * (0.69 + 0.27 * coarse) + float3(0.1, 0.3, 0.42) * (shine + bevel);
   } else if (style == 5.0) {
     body = ink;
+  } else if (style == 6.0) {
+    float wave = sin(uv.y * 10.0 + 4.0 * uInk.w + 2.1 * coarse);
+    float caustic = 1.0 - smoothstep(0.02, 0.19, abs(uv.x - 0.5 - 0.29 * wave));
+    body = mix(ink, float3(0.33, 1.0, 0.95), 0.35 + 0.28 * wave) + 0.42 * caustic + 0.25 * bevel;
   }
   if (uFinish.y > 0.5) {
     float crack = fractures(grid * 0.72 + 11.0);

@@ -20,6 +20,8 @@ export interface PracticeFeedback {
   readonly error?: { pitch?: number };
 }
 
+export type KeyStrokes = ReadonlyMap<number, { readonly velocity: number }>;
+
 export function isRunning(phase: LessonSnapshot['phase']) {
   return phase !== 'IDLE' && phase !== 'PAUSED' && phase !== 'COMPLETED';
 }
@@ -35,7 +37,8 @@ export class PracticeTransport {
   private readonly replay: PracticeDecision[] = [];
   private replayCursor = 0;
   private decisionSeq = 0;
-  private readonly voices = new Map<number, { onset: number; until: number; velocity: number }>();
+  private readonly voices = new Map<number, { onset: number; until: number; keyUp: number; velocity: number }>();
+  private strokes: KeyStrokes = new Map();
   private readonly chordVoices = new Map<number, { pitch: number; velocity: number }>();
   private readonly releases?: Map<string, number>;
   private readonly demo: boolean;
@@ -70,6 +73,10 @@ export class PracticeTransport {
 
   get feedback() {
     return this.presentation;
+  }
+
+  get keyStrokes() {
+    return this.strokes;
   }
 
   subscribe = (notify: () => void) => {
@@ -179,6 +186,7 @@ export class PracticeTransport {
         const prior = this.voices.get(note.midiNote);
         this.voices.set(note.midiNote, {
           onset: i, velocity: note.velocity ?? 80, until: Math.max(until, prior?.until ?? 0),
+          keyUp: Math.max(this.lesson.millisecondsAt(note.startBeat + note.durationBeats), prior?.keyUp ?? 0),
         });
       }
     }
@@ -188,7 +196,9 @@ export class PracticeTransport {
       }
     }
     this.nextVoice = next.index;
-    return { ...next, held: [...this.voices.keys()] };
+    const pressed: number[] = [];
+    for (const [pitch, voice] of this.voices) if (voice.keyUp > now + clockEpsilonMs) pressed.push(pitch);
+    return { ...next, held: [...this.voices.keys()], pressed };
   }
 
   private renderAudio(next: LessonSnapshot, event: InputEvent | undefined, resume: boolean) {
@@ -277,6 +287,15 @@ export class PracticeTransport {
 
   private publish(next: LessonSnapshot, input: boolean, event?: InputEvent) {
     const previous = this.frame;
+    // One token per pitch preserves a complete down/up in a single native drain.
+    // Never manufacture a key press from a later hold proof or a tolerated octave.
+    if (next.phase === 'PAUSED' || next.phase === 'IDLE') {
+      this.strokes = new Map();
+    } else if (event?.eventType === 'note_on' && event.velocity && !previous.pressed?.includes(event.midiNote) &&
+      (next.pressed?.includes(event.midiNote) || (this.finishesOnAttack && next.phase === 'COMPLETED' &&
+        next.metrics.correct > previous.metrics.correct))) {
+      this.strokes = new Map(this.strokes).set(event.midiNote, { velocity: event.velocity });
+    }
     if (!isRunning(next.phase)) {
       this.detach?.();
       this.detach = undefined;
@@ -300,6 +319,7 @@ export class PracticeTransport {
         next.moving !== drawn.moving || next.index !== drawn.index || next.tempo !== drawn.tempo ||
         next.measure !== drawn.measure || Math.floor(next.beat) !== Math.floor(drawn.beat) ||
         this.beatInBar(next) !== this.beatInBar(drawn) || next.held.length !== drawn.held.length ||
+        next.pressed?.length !== drawn.pressed?.length ||
         (next.holdProgress !== drawn.holdProgress && (next.holdProgress === undefined ||
           drawn.holdProgress === undefined || next.clockMs - drawn.clockMs >= 64))) {
         this.displayed = next;

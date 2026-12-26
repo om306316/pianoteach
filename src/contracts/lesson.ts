@@ -86,6 +86,8 @@ export interface LessonSnapshot {
   tempo: number;
   progress: number;
   matched: number[];
+  /** Keys physically down, excluding pedal-only voices in held. */
+  pressed?: number[];
   held: number[];
   wrong: number[];
   metrics: SkillMetrics;

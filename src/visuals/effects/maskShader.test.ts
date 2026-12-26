@@ -5,7 +5,38 @@ import CanvasKitInit from 'canvaskit-wasm';
 import { selectLook } from '../../contracts/visualizer';
 import type { ImpactTile } from '../scene';
 import { crossing, erosionField, maskStrips } from './erosion';
+import { fluidFilm } from './fluidShader';
 import { impactMask, maskUniforms } from './maskShader';
+
+test('the liquid material refracts with elapsed time and vanishes at zero distortion', async () => {
+  const ck = await CanvasKitInit();
+  const effect = ck.RuntimeEffect.Make(fluidFilm);
+  const surface = ck.MakeSurface(16, 64);
+  assert.ok(effect && surface);
+  const paint = new ck.Paint();
+  const canvas = surface.getCanvas();
+  function frame(seconds: number, strength: number) {
+    const shader = effect!.makeShader([seconds, strength]);
+    paint.setShader(shader);
+    shader.delete();
+    canvas.clear(ck.TRANSPARENT);
+    canvas.drawPaint(paint);
+    const pixels = canvas.readPixels(0, 0, {
+      width: 16, height: 64, colorType: ck.ColorType.RGBA_8888, alphaType: ck.AlphaType.Unpremul, colorSpace: ck.ColorSpace.SRGB,
+    });
+    assert.ok(pixels);
+    return pixels;
+  }
+  try {
+    const a = frame(0, 1), b = frame(0.38, 1);
+    assert.ok(a.filter((v, i) => Math.abs(v - b[i]) > 16).length > a.length * 0.28);
+    assert.ok(frame(0.6, 0).every(v => v === 0));
+  } finally {
+    paint.delete();
+    effect.delete();
+    surface.dispose();
+  }
+});
 
 test('SkSL, clipped strips and launch times agree on the moving front at tile pixel centers', async () => {
   // The software Skia distributed with RN Skia, not the Jest drawing-node mock.

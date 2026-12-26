@@ -80,7 +80,8 @@ export function usePlayhead(
     }
     const newest = live[live.length - 1];
     const allowance = sweepAllowance.get();
-    const step = !fresh && newest
+    // The final surface has a wall-time deadline; never stretch its fade past Results.
+    const step = !finishing && !fresh && newest
       ? sweepStep(elapsed, previousMs - newest.atMs, duration, allowance) : elapsed;
     if (step < elapsed) sweepAllowance.set(allowance - (elapsed - step));
     const now = previousMs + step;
@@ -95,7 +96,7 @@ export function usePlayhead(
     if (next !== live) bursts.set(next);
     const energy = impactEnergy(next[next.length - 1], now);
     if (impact.get() !== energy) impact.set(energy);
-  }, [sample, previous, playhead, dissolve, drift, sweepAllowance, sceneMs, idleMs, pending, through, bursts, impact]), false);
+  }, [sample, previous, playhead, dissolve, drift, finishing, sweepAllowance, sceneMs, idleMs, pending, through, bursts, impact]), false);
 
   useLayoutEffect(() => {
     sample.set({ beat, clockMs, moving, tempo, boundaryBeat, revision });
@@ -142,7 +143,7 @@ export function usePlayhead(
     if (concert && projection) pending.set({ items: projection.pending, seq: latest?.seq ?? 0 });
   }, [concert, projection, latest, pending]);
 
-  const down = active ? snapshot.held.filter(p => !snapshot.wrong.includes(p)).join(',') : '';
+  const down = active ? (snapshot.pressed ?? snapshot.held).filter(p => !snapshot.wrong.includes(p)).join(',') : '';
   const held = useMemo(() => down ? down.split(',').map(Number) : [], [down]);
   useLayoutEffect(() => {
     hold.set(held.length ? 0.35 + 0.65 * Math.min(1, snapshot.holdProgress ?? 0.5) : 0);

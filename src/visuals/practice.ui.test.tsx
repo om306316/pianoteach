@@ -16,7 +16,7 @@ import { Impacts } from './Impacts';
 import { Keyboard } from './Keyboard';
 import { Tiles } from './Tiles';
 import { PracticeStage, ScoreView } from './index';
-import { pianoGeometry } from './piano';
+import { hitKey, pianoCamera, pianoGeometry } from './piano';
 import type { Burst, ConcertScene } from './scene';
 import { makeTimeline } from './timeline';
 import { usePlayhead } from './usePlayhead';
@@ -495,8 +495,9 @@ test('Concert changes materials without moving a chord, then removes only its ac
   ]));
   await ui.rerender(stage('stardust', 'stardust'));
   expect(run.feedback?.accepted).toBe(run.lesson.events[0]);
-  const [canvas] = runway().queryAll(n => n.type === 'SkCanvas');
-  expect(canvas.children.at(-1)).toMatchObject({ type: 'SkPicture' });
+  const [plane] = runway().queryAll(n => n.type === 'SkGroup' && n.props.matrix);
+  expect(plane.children.at(-1)).toMatchObject({ type: 'SkPicture' });
+  expect(plane.queryAll(n => n.type === 'SkText').map(n => n.props.text).join('')).toBe('C4');
   expect(bodies()).toHaveLength(1);
   expect(bodies()[0].props.height).toBe(12.5);
   expect(labels()).toBe('C4');
@@ -589,13 +590,60 @@ test('narrow black keys fit a readable pitch and octave without encroaching on a
     const label = ui.getByText(/^C#\s*4$/, { includeHiddenElements: true });
     const { fontSize, left, width, top, lineHeight } = StyleSheet.flatten(label.props.style);
     expect(fontSize).toBeGreaterThanOrEqual(12);
-    expect(left + width / 2).toBeCloseTo(15 * 1280 / 36);
+    const piano = pianoGeometry([36, 96], 1280, 186);
+    const camera = pianoCamera(piano, 362);
+    for (const dx of [-0.44, 0, 0.44]) {
+      expect(hitKey(piano, left + width * (0.5 + dx), top + lineHeight, camera)).toBe(61);
+    }
     expect(width).toBeLessThanOrEqual(0.6 * (1280 / 36));
     expect(top).toBeGreaterThan(0);
     expect(top + lineHeight * label.props.numberOfLines).toBeLessThan(186 * 0.62);
   } finally {
     await act(() => Dimensions.set(original));
   }
+});
+
+test('the projected C4 and C sharp move independently of pedal sound, grading and the fixed touch map', async () => {
+  const host = replayPort();
+  const run = new PracticeTransport(song, { mode: 'wait', countInBeats: 0, strictHold: true }, host.port);
+  run.play({ source: 'midi', sound: 'silent', metronome: false });
+  const send = jest.fn();
+  const look = selectLook('cinematic');
+  const stage = () => (
+    <PracticeStage {...common} view="tiles" onKey={send} visualizer={look} snapshot={run.displaySnapshot()}
+      transport={run} feedback={run.feedback} events={run.lesson.events} />
+  );
+  const ui = await render(stage());
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 300, height: 400 });
+  const keys = () => ui.getByTestId('piano-keys');
+  const edge = (center: number) => keys().queryAll(n => n.type === 'SkRoundedRect' &&
+    Math.abs(n.props.x + n.props.width / 2 - center) < 0.001 && n.props.height?.get)[0].props.height.get();
+  const natural = edge(50), sharp = edge(100);
+  const finger = { nativeEvent: { changedTouches: [{ identifier: 0, locationX: 102, locationY: 28 }] } };
+  await fireEvent(keys(), 'touchStart', finger);
+  expect(edge(100)).toBeGreaterThan(sharp);
+  await fireEvent(keys(), 'touchEnd', finger);
+  expect(edge(100)).toEqual(sharp);
+  expect(send.mock.calls).toEqual([[61, true], [61, false]]);
+  host.send([{ ...key(60, 1), source: 'midi' }, { ...key(61, 2), source: 'midi' }]);
+  await ui.rerender(stage());
+  const pressed = edge(50);
+  expect(pressed).toBeGreaterThan(natural);
+  expect(edge(100)).toBeGreaterThan(sharp);
+  expect(run.feedback?.error).toMatchObject({ pitch: 61 });
+  host.send([{ ...key(61, 4, 'note_off'), source: 'midi' }]);
+  await ui.rerender(stage());
+  expect(edge(100)).toEqual(sharp);
+  expect(edge(50)).toEqual(pressed);
+  host.send([
+    { eventType: 'pedal', source: 'midi', timestampMs: 5, channel: 2, down: true },
+    { ...key(60, 7), source: 'midi', velocity: 0 },
+  ]);
+  await ui.rerender(stage());
+  expect(run.snapshot()).toMatchObject({ pressed: [], held: [60] });
+  expect(edge(50)).toEqual(natural);
+  expect(keys().queryAll(n => n.type === 'SkCircle')).toHaveLength(0);
+  run.pause();
 });
 
 test('a small external-piano phrase fits all 61 keys and retains its lanes through tablet resizes', async () => {

@@ -71,6 +71,7 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   expect(screen.getByText(/Android ports were not tested/)).toBeTruthy();
   expect(useDevice.getState().status).toEqual({ microphone: false, simulation: 'fake' });
   expect(screen.queryByText('Start silent study')).toBeNull();
+  expect(screen.queryByText('Key travel study')).toBeNull();
   await press('Run full sequence');
   await advance(3000);
   expect(lab.sendSimulation.mock.calls.map(([bytes]) => bytes)).toEqual(
@@ -147,6 +148,19 @@ test('the hosted silent study times out a partial chord and only accepts receive
   await press('Burst 100');
   await advance(96);
   expect(screen.getByText(/Study events 110\/110 · duplicate IDs 0 · mismatches 0 · held 0/)).toBeVisible();
+  await press('Key travel study');
+  for (const [i, label] of ['Hold C4', 'Hold C#4'].entries()) {
+    await press(label);
+    await advance(2450);
+    expect(screen.getByText(/mismatches 0 · held 1/)).toBeVisible();
+    expect(screen.getByLabelText(i ? /Play Right D4\./ : /Play Right C sharp 4\./)).toBeVisible();
+    await advance(400);
+    expect(screen.getByText(/mismatches 0 · held 0/)).toBeVisible();
+    await advance(3000);
+    expect(screen.getByLabelText(`Key travel · 60 BPM · ${i + 1}/3 · WAITING_FOR_INPUT`)).toBeVisible();
+    expect(screen.getByTestId('tile-runway')).toBeVisible();
+  }
+  expect(screen.getByText(/Accepted 1\+1 · timeouts 0/)).toBeVisible();
   expect(audio.play).not.toHaveBeenCalled();
   await ui.unmount();
   expect(listeners.size).toBe(0);

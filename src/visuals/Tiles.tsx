@@ -7,14 +7,16 @@ import { noteName } from '../contracts/music';
 import { useTheme } from '../design';
 import { ConcertBackground } from './ConcertBackground';
 import { Impacts } from './Impacts';
-import { NoteMaterial, NoteWake, pressure, usePitchLights } from './Materials';
-import type { PianoGeometry, PianoKey } from './piano';
+import { NoteLight, NoteMaterial, NoteWake, pressure, useFluidFilm, usePitchLights } from './Materials';
+import { stageLight } from './lighting';
+import type { PianoCamera, PianoGeometry, PianoKey } from './piano';
 import { concertInk, runwayScale, runwayStride, tileBounds, tileContour, type ConcertScene } from './scene';
 import type { Timeline } from './timeline';
 import { handColor, type Strike } from './useStrike';
 
 interface TilesProps {
   geometry: PianoGeometry;
+  camera?: PianoCamera;
   timeline: Timeline;
   height: number;
   windowBeat: number;
@@ -72,9 +74,10 @@ function ContactRail({ scene, line, width, tint, depth }: {
   const settings = scene?.settings;
   const color = settings?.strikeLine ?? 'match';
   const gradient = color === 'gradient';
+  const lamp = stageLight(settings);
   const ink = color === 'match' || color === 'gradient' ? tint : sabers[color];
   const live = depth && settings?.quality !== 'low';
-  const light = settings ? settings.glow * settings.intensity / 10000 : 0.52;
+  const light = settings ? lamp.gain * settings.glow * settings.intensity / 10000 : 0.52;
   const flash = live ? scene?.impact : undefined;
   const hold = live ? scene?.hold : undefined;
   const strength = useDerivedValue(() => light * Math.min(1, 0.42 + 0.5 * (flash?.get() ?? 0) + 0.15 * (hold?.get() ?? 0)));
@@ -83,13 +86,13 @@ function ContactRail({ scene, line, width, tint, depth }: {
       {live && light > 0 && (
         <Rect x={0} y={line - 19} width={width} height={19} opacity={strength}>
           <LinearGradient start={{ x: 0, y: line - 19 }} end={{ x: 0, y: line }}
-            colors={[`${ink}00`, `${ink}20`, `${ink}72`, ink]} positions={[0, 0.6, 0.93, 1]} />
+            colors={[`${lamp.fill}00`, `${lamp.fill}20`, `${ink}72`, ink]} positions={[0, 0.6, 0.93, 1]} />
         </Rect>
       )}
       <Rect x={0} y={line} width={width} height={2} color={ink}>
         {gradient && settings && (
           <LinearGradient start={{ x: 0, y: line }} end={{ x: width, y: line }}
-            colors={[sabers.purple, concertInk(settings, 'left'), '#E6F6FF', concertInk(settings, 'right'), sabers.cyan]} />
+            colors={[lamp.fill, concertInk(settings, 'left'), '#FAFAFF', concertInk(settings, 'right'), lamp.rim]} />
         )}
       </Rect>
       {live && <Rect x={0} y={line} width={width} height={0.8} color="#FFFFFF" opacity={strength} />}
@@ -98,7 +101,7 @@ function ContactRail({ scene, line, width, tint, depth }: {
 }
 
 export const Tiles = memo(function Tiles({
-  geometry, timeline, height, windowBeat, fixedBeat, playhead, learnClock, current, waiting, matched, sustain, strike, scene,
+  geometry, camera, timeline, height, windowBeat, fixedBeat, playhead, learnClock, current, waiting, matched, sustain, strike, scene,
 }: TilesProps) {
   const { colors, motion, name } = useTheme();
   const depth = motion === 'full' && name === 'midnight';
@@ -148,7 +151,9 @@ export const Tiles = memo(function Tiles({
     return [{ pitch, center, tileWidth, radius, tint: playingInk(pitch), opacity: select(levels, String(pitch)) }];
   });
   const clock = !low && style !== 'classic' && settings?.texture && settings.intensity ? scene?.sceneMs : undefined;
-  const amplitude = (settings?.intensity ?? 0) * 0.32;
+  const fluid = style === 'fluid' ? settings?.fluid ?? 0 : 0;
+  const film = useFluidFilm(style === 'fluid' && settings?.gradient === 'material' ? clock : undefined, fluid);
+  const amplitude = (settings?.intensity ?? 0) * (style === 'fluid' ? fluid * 0.005 : 0.32);
   const pace = style === 'plasma' ? 290 : style === 'golden' ? 535 : 940;
   const shimmer = useDerivedValue(() => [{ translateY: clock ? Math.sin(clock.get() / pace) * amplitude : 0 }]);
   const flow = clock ? shimmer : undefined;
@@ -173,21 +178,27 @@ export const Tiles = memo(function Tiles({
       ) : (
         <Rect x={0} y={0} width={width} height={height} color={colors.bg} />
       )}
-      {scene && scene.settings.trail > 0 && scene.held.map(pitch => {
+      <Group matrix={camera?.roll} clip={{ x: 0, y: 0, width, height }}>
+      {scene && scene.held.map(pitch => {
         const key = geometry.byPitch.get(pitch);
         if (!key || strike?.error?.pitch === pitch) return null;
-        const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : scene.attacks.get(pitch)?.velocity;
+        const attack = scene.attacks.get(pitch);
+        const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : attack?.velocity;
         const tint = playingInk(pitch);
         const length = Math.min(height * 0.3, 86) * (0.5 + pressure(velocity) * 0.5) * scene.settings.trail / 100;
+        const tail = Math.min(height * 0.4, (attack?.durationBeats ?? 0) * pixels);
         // A strict hold still has an opaque tile over its center.
         const w = key.tileWidth * (sustain && matched.includes(pitch) ? 1.4 : 0.44);
         return (
           <Group key={pitch} origin={{ x: key.center, y: line }} transform={holdScale}>
-            <Group transform={[{ translateX: key.center }, { translateY: line }, { scaleX: w }, { scaleY: length }]}>
-              <Rect x={-1} y={-1} width={2} height={1}>
-                <RadialGradient c={{ x: 0, y: 0 }} r={1} colors={[tint, `${tint}68`, `${tint}00`]} />
-              </Rect>
-            </Group>
+            {length > 0 && <NoteLight x={key.center} y={line} width={w} height={length} tint={tint} opacity={0.8} />}
+            {tail > 0 && (
+              <Path path={`M${key.center - key.tileWidth * 0.28} ${line}l${key.tileWidth * 0.21} ${-tail}
+                h${key.tileWidth * 0.14}L${key.center + key.tileWidth * 0.28} ${line}Z`}>
+                <LinearGradient start={{ x: key.center, y: line }} end={{ x: key.center, y: line - tail }}
+                  colors={['#FFFFFF', tint, `${tint}66`, `${tint}00`]} positions={[0, 0.12, 0.52, 1]} />
+              </Path>
+            )}
           </Group>
         );
       })}
@@ -226,10 +237,7 @@ export const Tiles = memo(function Tiles({
           return (
             <Group key={note.id}>
               {!settings && active && depth && (
-                <Rect x={x + edge} y={top - trail} width={w - edge * 2} height={trail}>
-                  <LinearGradient start={{ x, y: top - trail }} end={{ x, y: top }}
-                    colors={[`${color}00`, `${color}60`]} />
-                </Rect>
+                <NoteLight x={key.center} y={top} width={w * 0.52} height={trail} tint={color} opacity={0.34} />
               )}
               {!settings && depth && h >= 4 && (
                 <Path
@@ -238,7 +246,7 @@ export const Tiles = memo(function Tiles({
                 />
               )}
               {settings ? (
-                <NoteMaterial bounds={bounds} settings={settings} tint={color} active={active} past={past} flow={flow} />
+                <NoteMaterial bounds={bounds} settings={settings} tint={color} active={active} past={past} flow={flow} film={film} />
               ) : (
                 <RoundedRect x={x} y={top} width={w} height={h} r={r} color={color} opacity={active ? 1 : past ? 0.37 : 0.86}>
                   {depth && (
@@ -321,10 +329,11 @@ export const Tiles = memo(function Tiles({
         </Group>
       )}
       {scene && <Impacts width={width} height={height} scene={scene} />}
+      </Group>
     </Canvas>
   );
 }, (a, b) => (
-  a.geometry === b.geometry && a.timeline === b.timeline && a.height === b.height &&
+  a.geometry === b.geometry && a.camera === b.camera && a.timeline === b.timeline && a.height === b.height &&
   a.windowBeat === b.windowBeat && a.fixedBeat === b.fixedBeat && a.playhead === b.playhead && a.current === b.current &&
   a.waiting === b.waiting && a.sustain === b.sustain && a.strike === b.strike &&
   a.scene === b.scene && a.learnClock === b.learnClock && a.matched.join() === b.matched.join()

@@ -67,7 +67,7 @@ export function InputPiano({ low, high, held, onKey }: {
     </View>
   );
   return (
-    <View style={{ height }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    <View testID="input-piano" style={{ height }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       {onKey ? (
         <ScrollView horizontal scrollEnabled={geometry.width > width}>
           <View style={{ width: geometry.width, height }}>

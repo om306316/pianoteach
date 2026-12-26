@@ -4,8 +4,9 @@ import { replayPort } from '../../tests/midi/replay';
 import { key, referenceScore } from '../../tests/reference-score';
 import { selectLook } from '../contracts';
 import { PracticeTransport } from '../practice/transport';
+import { prepareImpacts } from './effects/particles';
 import { pianoGeometry } from './piano';
-import { decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, sweepStep, tileBounds } from './scene';
+import { concertSettings, decisionWindow, finalImpactMs, impactEnergy, keepBursts, projectImpacts, startBursts, sweepStep, tileBounds } from './scene';
 import { makeTimeline } from './timeline';
 
 const piano = pianoGeometry([36, 96], 1280, 180);
@@ -57,6 +58,18 @@ test('the surface detaches only the accepted chord, with the original per-key bo
   const missedFrame = projectImpacts(feed.read().recent, score, piano, 400, stardust);
   const last = startBursts(missedFrame.pending, pending[0].seq, 230);
   assert.deepEqual(last.map(b => [b.tiles[0].pitch, b.atMs]), [[69, 230]]);
+  assert.equal(audio.listeners(), 0, 'the final animation must not keep MIDI attached');
+  for (const lifetimeMs of [200, 950, 1200]) {
+    const settings = { ...stardust, lifetimeMs };
+    const plan = prepareImpacts(last, 'stardust', settings)!;
+    const lastPixel = Math.max(...plan.chords[0].lanes[0].samples.map(p => p.birthMs + p.lifeMs));
+    assert.ok(finalImpactMs(settings, 170) + 170 >= lastPixel);
+    assert.equal(finalImpactMs(settings, 170), settings.dissolveMs + lifetimeMs - 170);
+    assert.equal(finalImpactMs(settings, plan.lifetimeMs + 5), 0);
+  }
+  assert.equal(finalImpactMs({ ...stardust, particles: 0 }, 0), stardust.dissolveMs);
+  assert.equal(finalImpactMs({ ...stardust, effect: 'none' }, 0), 0);
+  assert.equal(finalImpactMs(concertSettings(stardust, 'reduced', 'midnight'), 0), 0);
   assert.deepEqual(startBursts(missedFrame.pending, last[0].seq, 270), []);
   const remount = decisionWindow(run);
   assert.equal(remount.initialSeq, last[0].seq);

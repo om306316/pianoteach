@@ -3,11 +3,13 @@ import { memo, useMemo } from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import type { VisualizerPreferences } from '../contracts/visualizer';
 import { atmosphereFrame, restingLight, skyPoints, type Environment } from './atmosphere';
+import { stageLight } from './lighting';
 import type { ConcertScene } from './scene';
 
 interface Size { width: number; height: number }
 interface Art extends Size, Pick<VisualizerPreferences, 'quality' | 'intensity' | 'perspective'> {
   background: Environment;
+  lamp: ReturnType<typeof stageLight>;
 }
 type Frame = SharedValue<ReturnType<typeof atmosphereFrame>>;
 type Light = [x: number, y: number, rx: number, ry: number, tint: string, tilt?: number];
@@ -79,7 +81,7 @@ function Pool({ light }: { light: Light }) {
   );
 }
 
-const Landscape = memo(function Landscape({ width, height, background, quality, perspective, intensity, frame }:
+const Landscape = memo(function Landscape({ width, height, background, quality, perspective, intensity, frame, lamp }:
   Art & { frame?: Frame }) {
   const animated = !!frame;
   const { far, near, glints } = useMemo(
@@ -98,6 +100,10 @@ const Landscape = memo(function Landscape({ width, height, background, quality, 
             {art.lights.slice(0, 2).map(light => <Pool key={light[0]} light={light} />)}
             {quality !== 'low' && !learn && (
               <Group transform={frame && select(frame, 'drift')}>
+                <Group opacity={lamp.gain * 0.46}>
+                  <Pool light={[430, 460, 530, 198, lamp.fill]} />
+                  <Pool light={[780, 475, 330, 177, lamp.rim]} />
+                </Group>
                 {art.lights.slice(2).map(light => <Pool key={light[0]} light={light} />)}
                 {background === 'ocean' && (
                   <Group transform={[{ translateX: 92 }, { translateY: 249 }, { scaleX: 237 }, { scaleY: 58 }]}>
@@ -144,7 +150,7 @@ export function ConcertBackground({ width, height, playhead, scene, learnClock }
     background: 'learn', perspective: true, quality: learnClock ? 'medium' : 'low', intensity: 52,
   };
   if (background === 'minimal') return <Rect x={0} y={0} width={width} height={height} color="#020306" />;
-  const art: Art = { width, height, background, quality, perspective, intensity };
+  const art: Art = { width, height, background, quality, perspective, intensity, lamp: stageLight(scene?.settings) };
   const clock = scene?.sceneMs ?? learnClock;
   if (!clock || quality === 'low' || !intensity) return <Landscape {...art} />;
   return <LiveLandscape {...art} playhead={playhead} moving={scene?.moving} sceneMs={clock}

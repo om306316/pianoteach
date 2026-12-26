@@ -181,9 +181,9 @@ jobs:
             test-results/logs/emulator.log
             test-results/logs/runner.json
             test-results/screenshots/*.png
-            test-results/keyflow-premium-redesign/debug.json
-            test-results/keyflow-premium-redesign/release.json
-            test-results/keyflow-premium-redesign/screenshots/*.png
-            test-results/keyflow-premium-redesign/recordings/*.apng
-            test-results/keyflow-premium-redesign/frames/*/*.png
+            test-results/realistic-piano-vfx/debug.json
+            test-results/realistic-piano-vfx/release.json
+            test-results/realistic-piano-vfx/screenshots/*.png
+            test-results/realistic-piano-vfx/recordings/*.apng
+            test-results/realistic-piano-vfx/frames/*/*.png
           retention-days: 1

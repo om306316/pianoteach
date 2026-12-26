@@ -21,6 +21,7 @@ const song = validationSong();
 const routes = { virtual: 'Android Virtual MIDI', fake: 'Fake MIDI' };
 const stardust = selectLook('stardust');
 const glass = selectLook('aurora');
+const cinematic = selectLook('cinematic');
 const phaseLabels: Record<LessonPhase, string> = {
   IDLE: 'Ready', COUNTDOWN: 'Count in', APPROACHING: 'Coming up', WAITING_FOR_INPUT: 'Listening',
   PARTIAL_CHORD: 'Chord', CORRECT: 'On target', WRONG_INPUT: 'Try again', RETRY: 'Retry', COMPLETED: 'Complete', PAUSED: 'Paused',
@@ -33,10 +34,16 @@ const studySong: Song = {
     { id: 'next', midiNote: 62, measure: 1, startBeat: 3, durationBeats: 1 },
   ] }],
 };
+const travelSong: Song = {
+  ...studySong, id: 'key-travel-study', title: 'Key travel',
+  tracks: [{ ...song.tracks[0], notes: [60, 61, 62].map((midiNote, startBeat) => ({
+    id: `travel-${midiNote}`, midiNote, measure: 1, startBeat, durationBeats: 1,
+  })) }],
+};
 
 // The transcript keeps 80 rows. Measure the complete synthetic burst before it is truncated,
 // using the existing input observer and the evaluator's actual decisions, not button presses.
-function observeStudy(transport: PracticeTransport) {
+function observeStudy(transport: PracticeTransport, piece: Song) {
   const expected: number[] = [];
   const ids = new Set<string>();
   const ages: number[] = [];
@@ -81,11 +88,12 @@ function observeStudy(transport: PracticeTransport) {
       dirty = false;
       const sorted = [...ages].sort((a, b) => a - b);
       const percentile = (p: number) => sorted[Math.ceil(sorted.length * p) - 1]?.toFixed(1) ?? '—';
-      return [
+      const lines = [
         `Study events ${ages.length}/${expected.length} · duplicate IDs ${repeats} · mismatches ${mismatches} · held ${transport.snapshot().held.length}`,
         `Accepted ${accepted.join('+') || 'none'} · timeouts ${timeouts} · receipt p50/p95 ${percentile(0.5)}/${percentile(0.95)} ms`,
         latest,
       ].filter(Boolean);
+      return { piece, lines };
     },
   };
 }
@@ -112,12 +120,12 @@ function Field({ transport, send, connected, channel, velocity, piece, mode }: {
   const compact = height < 480 || fontScale >= 1.5;
   const count = `${frame.index}/${transport.lesson.events.length}`;
   const status = `${piece.title} · ${piece.tempo} BPM · ${count} · ${frame.phase}`;
-  const look = piece === studySong ? stardust : mode === 'concert' ? glass : undefined;
+  const look = piece === studySong ? stardust : piece === travelSong ? cinematic : mode === 'concert' ? glass : undefined;
   return (
     <View style={ui.grow}>
       <View style={[ui.row, styles.piece]} accessible accessibilityLabel={status}>
         {!compact && <AppText variant="caption" numberOfLines={1} style={ui.grow} color={colors.secondary}>
-          {piece === studySong ? 'Silent harmony' : 'Validation'} · {piece.tempo} BPM
+          {piece === song ? 'Validation' : piece.title} · {piece.tempo} BPM
         </AppText>}
         <AppText variant="label" numberOfLines={1} color={colors.primarySoft} style={[ui.numbers, { flexShrink: 1 }]}>
           {count} · {phaseLabels[frame.phase]}
@@ -197,7 +205,7 @@ function Lab({ close }: { close: () => void }) {
   const [transport, setTransport] = useState(validation);
   const current = useRef(transport);
   const observer = useRef<ReturnType<typeof observeStudy> | null>(null);
-  const [study, setStudy] = useState<string[] | null>(null);
+  const [study, setStudy] = useState<{ piece: Song; lines: string[] } | null>(null);
   const [channel, setChannel] = useState(0);
   const [velocity, setVelocity] = useState(100);
   const [pitch, setPitch] = useState(60);
@@ -323,12 +331,13 @@ function Lab({ close }: { close: () => void }) {
       void disconnect().catch(fail);
     });
   }
-  function start(silent = false) {
+  function start(piece = song) {
+    const silent = piece !== song;
     if (silent && !allowStudy) return;
     current.current.pause();
     observer.current?.off();
-    const next = silent ? new PracticeTransport(studySong, { countInBeats: 0, strictHold: true }, audio) : validation();
-    observer.current = silent ? observeStudy(next) : null;
+    const next = silent ? new PracticeTransport(piece, { countInBeats: 0, strictHold: piece === studySong }, audio) : validation();
+    observer.current = silent ? observeStudy(next, piece) : null;
     setStudy(observer.current?.read() ?? null);
     current.current = next;
     next.play({
@@ -356,9 +365,9 @@ function Lab({ close }: { close: () => void }) {
       }
     });
   }
-  function tap(key: number) {
+  function tap(key: number, duration = 220) {
     playPackets([
-      { packet: note(key, true, channel, velocity), delay: 220 },
+      { packet: note(key, true, channel, velocity), delay: duration },
       { packet: note(key, false, channel, 0), delay: 0 },
     ]);
   }
@@ -390,9 +399,19 @@ function Lab({ close }: { close: () => void }) {
             : 'Sends bytes straight to the parser without testing Android MIDI ports.'}</Caption>
         </View>
       )}
-      {allowStudy && <Button label="Start silent study" variant="secondary" disabled={busy} onPress={() => start(true)} />}
+      {allowStudy && <View style={ui.wrap}>
+        <Button label="Start silent study" style={ui.cell} variant="secondary" disabled={busy} onPress={() => start(studySong)} />
+        <Button label="Key travel study" style={ui.cell} variant="secondary" disabled={busy} onPress={() => start(travelSong)} />
+      </View>}
       {allowStudy && study ? (
         <View style={ui.group}>
+          {study.piece === travelSong ? <>
+            <Caption>Ungraded · Cinematic Concert · medium</Caption>
+            <View style={ui.wrap}>
+              {[60, 61].map(p => <Button key={p} label={`Hold ${noteName(p)}`} style={ui.cell}
+                disabled={busy} onPress={() => tap(p, 2700)} />)}
+            </View>
+          </> : <>
           <Caption>Ungraded · strict holds · Stardust · medium</Caption>
           <View style={ui.wrap}>
             <Button label="Partial chord" style={ui.cell} disabled={busy} onPress={() => playPackets([
@@ -409,7 +428,8 @@ function Lab({ close }: { close: () => void }) {
             ])} />
             <Button label="Burst 100" style={ui.cell} disabled={busy} onPress={() => playKey(rapid(channel, velocity))} />
           </View>
-          {study.map(line => <AppText key={line} variant="caption" color={colors.secondary} style={ui.numbers}
+          </>}
+          {study.lines.map(line => <AppText key={line} variant="caption" color={colors.secondary} style={ui.numbers}
             accessibilityLabel={line}>{line}</AppText>)}
         </View>
       ) : <>
@@ -492,7 +512,7 @@ function Lab({ close }: { close: () => void }) {
         {!expanded && !wide && <MidiMonitor history={history} />}
         {!expanded && notices}
         <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column' }]}>
-          <Field transport={transport} piece={study ? studySong : song} mode={mode}
+          <Field transport={transport} piece={study?.piece ?? song} mode={mode}
             connected={connected && !study} send={playKey} channel={channel} velocity={velocity} />
           {expanded && <View testID="lab-inspector" style={[
             side ? { width: Math.min(356, usable * 0.47, Math.max(280, usable * 0.32)), borderTopLeftRadius: 24 }

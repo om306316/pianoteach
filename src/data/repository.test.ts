@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { particleLifetime, preferencesSchema, selectedEffect, selectLook, type VisualizerPreferences } from '../contracts';
+import { particleLifetime, preferencesSchema, selectedEffect, selectedLight, selectLook, type VisualizerPreferences } from '../contracts';
 import { MAX_BACKUP_BYTES, type Backup } from './backup';
 import { checkpoint, database, song } from './fixtures';
 import { migrations } from './sqlite';
@@ -52,7 +52,7 @@ test('legacy backups start in Learn and custom Concert settings survive local re
   const visualizer: VisualizerPreferences = {
     ...selectLook('golden', 'low'), particles: 35, lighting: false, dissolveMs: 700, tileInk: 'rose',
     background: 'nebula', outline: false, texture: false, gradient: 'duet', strikeLine: 'white',
-    effect: 'fluid', speed: 175, fluid: 90, lifetimeMs: 375,
+    effect: 'fluid', speed: 175, fluid: 90, lifetimeMs: 375, lightPreset: 'cosmic', style: 'fluid',
   };
   await repo.savePreferences({ ...before.preferences, visualizer });
   const reopened = await openTestRepository(db, ['lesson']);
@@ -74,9 +74,11 @@ test('legacy backups start in Learn and custom Concert settings survive local re
     strikeLine: 'match', effect: 'preset', speed: 100, fluid: 65 });
   assert.equal(particleLifetime(migrated), 760);
   assert.equal(selectedEffect(migrated), 'stardust');
+  assert.equal(selectedLight(migrated), 'aurora');
   await reopened.restore(JSON.stringify(saved));
   assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
-  for (const patch of [{ particles: 101 }, { speed: 201 }, { lifetimeMs: 0 }, { fluid: -1 }, { effect: 'rain' }, { unknown: true }]) {
+  for (const patch of [{ particles: 101 }, { speed: 201 }, { lifetimeMs: 0 }, { fluid: -1 }, { effect: 'rain' },
+    { lightPreset: 'torch' }, { unknown: true }]) {
     const bad = { ...saved, preferences: { ...saved.preferences, visualizer: { ...visualizer, ...patch } } };
     await assert.rejects(reopened.restore(JSON.stringify(bad)), /backup/i);
   }

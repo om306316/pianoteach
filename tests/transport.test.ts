@@ -316,12 +316,15 @@ test('presentation follows evaluated edges, not duplicate attacks, releases or t
   run.play({ source: 'midi', sound: 'silent', metronome: false });
   audio.note(0, 61);
   const wrong = run.feedback;
+  const wrongKey = run.keyStrokes.get(61);
+  assert.equal(wrongKey?.velocity, 85);
   assert.deepEqual(wrong?.error, { pitch: 61 });
   audio.note(1, 61);
   audio.note(2, 61, false);
   run.pulse();
   assert.equal(frames.length, 4);
   assert.equal(run.feedback, wrong);
+  assert.equal(run.keyStrokes.get(61), wrongKey);
   assert.deepEqual(run.snapshot().held, []);
   audio.note(5, 60);
   assert.deepEqual(run.feedback?.attack, { pitch: 60, velocity: 85 });
@@ -329,12 +332,15 @@ test('presentation follows evaluated edges, not duplicate attacks, releases or t
   assert.deepEqual(run.feedback?.error, { pitch: 60 });
   assert.equal(run.feedback?.accepted, undefined);
   audio.note(110, 60);
+  const press = run.keyStrokes.get(60);
   audio.at(1110);
   run.pulse();
   assert.equal(run.feedback?.accepted, undefined, 'the displayed hold fraction is not proof');
   audio.note(1110, 60, false);
   assert.equal(run.feedback?.accepted, run.lesson.events[0]);
+  assert.equal(run.keyStrokes.get(60), press, 'a proof on release is not a physical attack');
   run.pause();
+  assert.equal(run.keyStrokes.size, 0);
   assert.equal(run.feedback, undefined);
   assert.deepEqual(audio.attacks, []);
 });
@@ -599,6 +605,8 @@ test('Demo honors channel sustain across a tempo change, resumes remaining sound
   audio.at(1000);
   demo.pulse();
   assert.deepEqual(audio.attacks.at(-1), [62, 500]);
+  assert.deepEqual(demo.displaySnapshot().held, [60, 62]);
+  assert.deepEqual(demo.displaySnapshot().pressed, [62]);
   audio.at(1250);
   demo.pause();
   audio.at(5250);
@@ -642,6 +650,7 @@ test('a tolerated final chord echoes the played octave rather than inventing its
   for (const pitch of [72, 64, 67]) audio.note(201, pitch);
   assert.equal(lesson.finished(), true);
   assert.deepEqual(audio.attacks.slice(-3), [[72, 260], [64, 260], [67, 260]]);
+  assert.deepEqual([...lesson.keyStrokes.keys()], [60, 72, 64, 67]);
 });
 
 test('staggered overlapping holds require polyphony in strict Continuous but Melody remains playable', () => {

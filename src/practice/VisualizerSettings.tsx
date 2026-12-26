@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
-  backgrounds, effects, handInks, looks, noteStyles, particleLifetime, presets, selectedEffect, selectLook, strikeLines,
+  backgrounds, effects, handInks, lightPresets, looks, noteStyles, particleLifetime, presets,
+  selectedEffect, selectedLight, selectLook, strikeLines,
   type HandInk, type Preset, type VisualizerPreferences,
 } from '@/contracts';
 import { AppText, Chip, PressTarget, useTheme } from '@/design';
@@ -15,7 +16,12 @@ const modes = { learn: 'Learn', concert: 'Concert' };
 const qualities = { low: 'Low', medium: 'Medium', high: 'High' };
 const title = (id: string) => id[0].toUpperCase() + id.slice(1);
 const materials = {
-  aurora: 'Aurora Glass', stardust: 'Stardust', golden: 'Golden Energy', plasma: 'Plasma', crystal: 'Crystal', classic: 'Minimal',
+  aurora: 'Aurora Glass', stardust: 'Stardust', golden: 'Golden Energy', plasma: 'Plasma',
+  crystal: 'Crystal', fluid: 'Fluid', classic: 'Minimal',
+};
+const lighting = {
+  aurora: 'Aurora', golden: 'Golden Studio', cosmic: 'Cosmic Purple',
+  crystal: 'Crystal Blue', ember: 'Ember', minimal: 'Minimal',
 };
 const environments = {
   nebula: 'Cosmic Nebula', aurora: 'Aurora', golden: 'Golden Cosmos', ocean: 'Fluid Dream',
@@ -53,6 +59,9 @@ export function VisualizerModes({ mode, onChange, live, disabled }: {
 
 // Static two-ink signatures leave the live rendering budget to the single preview.
 const signatures: Record<Preset, [string, string]> = {
+  cinematic: ['M8 22L25 4M24 23L33 5M76 22L59 4M60 23L51 5', 'M39 20L42 4L45 20M8 24H76'],
+  cosmic: ['M7 20Q34-2 73 10Q85 16 49 19T7 20Z', 'M43 2Q41 12 53 13Q41 14 43 26Q41 14 30 13Q41 11 43 2ZM65 3v6m-3-3h6'],
+  performance: ['M13 21H75M18 25h52M22 5v10m40-8v10M50 8v9', 'M32 4v13M39 1v16M46 9v8M70 3v9m-4-4h8'],
   stardust: ['M9 16h8m-4-4v8M31 3v7m-3-4h6M64 18v6m-3-3h6', 'M44 2Q45 13 55 14Q45 15 44 26Q43 15 33 14Q43 13 44 2ZM72 5v8m-4-4h8'],
   golden: ['M14 18L25 4l3 12ZM34 12l6 13-12-4ZM62 16l12-5-5 11Z', 'M38 3l17 4-9 12ZM59 3l7 4-11 5ZM51 23l5-5 4 6Z'],
   crystal: ['M10 14L18 6l8 8-8 8ZM62 14l8-8 8 8-8 8Z', 'M32 10l6-7h12l6 7-12 15ZM32 10h24M38 3l6 22 6-22'],
@@ -174,7 +183,7 @@ function Advanced({ value, change }: {
           onChange={speed => change({ speed })} />
         <Stepper label="Particle lifetime" value={particleLifetime(value)} min={200} max={1200} step={50} suffix=" ms"
           onChange={lifetimeMs => change({ lifetimeMs })} />
-        {effect === 'fluid' && <Stepper label="Fluid intensity" value={value.fluid} min={0} max={100} step={5} suffix="%"
+        {(effect === 'fluid' || value.style === 'fluid') && <Stepper label="Fluid intensity" value={value.fluid} min={0} max={100} step={5} suffix="%"
           onChange={fluid => change({ fluid })} />}
         <Stepper label="Dissolve time" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
           onChange={dissolveMs => change({ dissolveMs })} />
@@ -187,8 +196,10 @@ function Advanced({ value, change }: {
           onChange={background => change({ background })} />
         <Options label="Strike line" options={strikeLines} value={value.strikeLine} describe={title}
           onChange={strikeLine => change({ strikeLine })} />
+        <Options label="Lighting" options={lightPresets} value={selectedLight(value)} describe={id => lighting[id]}
+          onChange={lightPreset => change({ lightPreset })} />
         <Toggle label="Perspective" value={value.perspective} onChange={perspective => change({ perspective })}
-          hint="Adds depth to the background. Notes stay aligned to their keys." />
+          hint="Tilt the roll toward the keyboard. The preset sets the angle; the landing pitch stays fixed." />
         <Toggle label="Keyboard lighting" value={value.lighting} onChange={lighting => change({ lighting })}
           hint="Correct notes stay marked even with lighting off." />
         <Stepper label="Animation intensity" value={value.intensity} min={0} max={100} step={10} suffix="%"

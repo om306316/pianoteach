@@ -125,18 +125,27 @@ function emitter(tile: ImpactTile, mode: ImpactMode, quota: number, settings: Co
   return { tile, field, samples, energy, wind: startY * Math.PI * 2 };
 }
 
+// The last fragment can be born on the last millisecond of the dissolve.
+// Playback and the preview must keep the same window as the emitter.
+export function impactWindow(settings: Controls) {
+  'worklet';
+  const { quality, dissolveMs } = settings;
+  const limit = quality === 'low' ? 128 : quality === 'high' ? 768 : 384;
+  const available = Math.floor(limit * Math.sqrt(settings.intensity / 100) * settings.particles / 100);
+  const lifeMs = available ? particleLifetime(settings) : 0;
+  return { available, lifeMs, lifetimeMs: dissolveMs + lifeMs };
+}
+
 // Run on changes to the bounded acceptance window or controls, not on clock ticks.
 export function prepareImpacts(bursts: readonly Burst[], mode: Effect, settings: Controls) {
   'worklet';
   if (!bursts.length || mode === 'none') return null;
   const { quality, dissolveMs, style } = settings;
   const power = settings.intensity / 100;
-  const limit = quality === 'low' ? 128 : quality === 'high' ? 768 : 384;
-  const available = Math.floor(limit * Math.sqrt(power) * settings.particles / 100);
-  const lifeMs = available ? particleLifetime(settings) : 0;
+  const { available, lifeMs, lifetimeMs } = impactWindow(settings);
   // The scene keeps the longest possible tail. Don't charge a shorter one
   // against the next attack after it can no longer contribute any pixels.
-  const cutoff = bursts[bursts.length - 1].atMs - dissolveMs - lifeMs;
+  const cutoff = bursts[bursts.length - 1].atMs - lifetimeMs;
   let tiles = 0;
   for (const burst of bursts) if (burst.atMs > cutoff) tiles += burst.tiles.length;
   if (!tiles) return null;
@@ -167,7 +176,7 @@ export function prepareImpacts(bursts: readonly Burst[], mode: Effect, settings:
   }
   return {
     mode, style, quality, dissolveMs, chords, glow: power * settings.glow / 100,
-    lifetimeMs: dissolveMs + lifeMs, fluid: settings.fluid / 100,
+    lifetimeMs, fluid: settings.fluid / 100,
   };
 }
 

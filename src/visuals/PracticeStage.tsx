@@ -8,7 +8,7 @@ import type { PracticeFeedback, PracticeTransport } from '../practice/transport'
 import { Keyboard } from './Keyboard';
 import { ScorePane } from './ScoreView';
 import { Tiles } from './Tiles';
-import { fitRange, pianoGeometry, stageLayout, type KeyLabels, type OnKey, type PianoRange } from './piano';
+import { fitRange, pianoCamera, pianoGeometry, stageLayout, type KeyLabels, type OnKey, type PianoRange } from './piano';
 import { concertSettings, runwayStride } from './scene';
 import { makeTimeline } from './timeline';
 import { usePlayhead } from './usePlayhead';
@@ -86,13 +86,16 @@ export function PracticeStage({
     },
   }).panHandlers, [low, onOctave]);
   const settings = concertSettings(visualizer, motion, name);
+  const camera = useMemo(() => motion === 'full' && name === 'midnight' && geometry.width && geometry.height
+    ? pianoCamera(geometry, tiles?.height ?? 0, settings) : undefined,
+  [motion, name, geometry, tiles?.height, settings]);
   const ambient = !settings && motion === 'full' && name === 'midnight' &&
     visualizer?.intensity !== 0 && visualizer?.quality !== 'low';
   const { playhead, scene, sceneMs } = usePlayhead(
     snapshot, view === 'keyboard' ? 'reduced' : motion, timeline, geometry, tiles?.height ?? 0, settings, transport, finishing,
     ambient,
   );
-  const { phase, current, held, wrong, matched, holdProgress } = snapshot;
+  const { phase, current, pressed = snapshot.held, wrong, matched, holdProgress } = snapshot;
   const stopped = phase === 'PAUSED' || phase === 'COMPLETED';
   const waiting = !snapshot.moving && !stopped;
   const strike = useStrike(stopped && !finishing ? undefined : feedback);
@@ -156,7 +159,7 @@ export function PracticeStage({
         {hasSpace && tiles && (phase !== 'COMPLETED' || finishing) && (
           <View {...pan} testID="tile-runway" accessible accessibilityLabel="Falling notes" style={[styles.panel, tiles]}>
             <Tiles
-              geometry={geometry} timeline={timeline} height={tiles.height}
+              geometry={geometry} camera={camera} timeline={timeline} height={tiles.height}
               windowBeat={Math.floor(snapshot.beat / runwayStride) * runwayStride}
               fixedBeat={snapshot.moving ? undefined : snapshot.beat} playhead={playhead}
               learnClock={ambient ? sceneMs : undefined}
@@ -177,8 +180,8 @@ export function PracticeStage({
           <View testID="keyboard-panel" style={[styles.panel, keyboard]}>
             <Keyboard
               key={`${song.id}:${view}`}
-              geometry={geometry} labels={labels} targets={targets} waiting={waiting}
-              active={stopped ? [] : [...held, ...active]}
+              geometry={geometry} camera={camera} labels={labels} targets={targets} waiting={waiting}
+              active={stopped ? [] : [...pressed, ...active]} strokes={transport?.keyStrokes}
               matched={stopped ? [] : matched} wrong={stopped ? [] : wrong}
               strike={strike} scene={scene}
               onKey={stopped ? undefined : onKey}

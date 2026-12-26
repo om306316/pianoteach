@@ -1,8 +1,10 @@
-import { Group, LinearGradient, Path, Points, Rect, RoundedRect } from '@shopify/react-native-skia';
+import { Circle, Group, LinearGradient, Path, Points, RadialGradient, RoundedRect, Shader, Skia } from '@shopify/react-native-skia';
 import { memo, useMemo } from 'react';
-import { useDerivedValue, type DerivedValue } from 'react-native-reanimated';
+import { useDerivedValue, type DerivedValue, type SharedValue } from 'react-native-reanimated';
 import type { VisualizerPreferences } from '../contracts';
 import { handPalette } from '../design/palette';
+import { fluidFilm } from './effects/fluidShader';
+import { stageLight } from './lighting';
 import { tileContour, type ConcertScene, type TileBounds } from './scene';
 
 export function pressure(velocity?: number) {
@@ -15,7 +17,7 @@ const dark: Record<string, number> = Object.fromEntries(Array.from({ length: 128
 // only its own burst can flash, and only a physically held pitch can stay lit.
 export function usePitchLights(scene?: ConcertScene) {
   const settings = scene?.settings;
-  const brightness = settings?.lighting ? Math.sqrt(settings.glow * settings.intensity) / 100 : 0;
+  const brightness = settings?.lighting ? stageLight(settings).gain * Math.sqrt(settings.glow * settings.intensity) / 100 : 0;
   const attacks = brightness ? scene?.attacks : undefined;
   const held = brightness ? scene?.held : undefined;
   const voices = useMemo(() => {
@@ -71,11 +73,42 @@ interface Surface {
 
 interface MaterialProps extends Surface {
   past: boolean;
+  film?: ReturnType<typeof useFluidFilm>;
+}
+
+export function useFluidFilm(clock: SharedValue<number> | undefined, strength: number) {
+  const enabled = !!clock && strength > 0;
+  const source = useMemo(() => {
+    if (!enabled) return;
+    try {
+      const effect = Skia.RuntimeEffect.Make(fluidFilm);
+      if (!effect || effect.getUniformFloatCount() !== 2) throw new Error('Invalid caustic RuntimeEffect');
+      return effect;
+    } catch (cause) {
+      console.warn('[KeyFlow/Fluid] SkSL unavailable; using vector ribbons.', cause);
+      return undefined;
+    }
+  }, [enabled]);
+  const uniforms = useDerivedValue(() => ({ seconds: (clock?.get() ?? 0) / 1000, amount: strength / 100 }));
+  return useMemo(() => source ? { source, uniforms } : undefined, [source, uniforms]);
+}
+
+export function NoteLight({ x, y, width, height, tint, opacity }: {
+  x: number; y: number; width: number; height: number; tint: string; opacity: number;
+}) {
+  return (
+    <Group transform={[{ translateX: x }, { translateY: y }, { scaleX: width }, { scaleY: height }]}>
+      <Circle cx={0} cy={0} r={1} opacity={opacity}>
+        <RadialGradient c={{ x: 0, y: 0 }} r={1} colors={[tint, `${tint}C0`, `${tint}40`, `${tint}00`]}
+          positions={[0, 0.39, 0.7, 1]} />
+      </Circle>
+    </Group>
+  );
 }
 
 // Paint light behind the whole chord so a neighbouring semitone's label stays clear.
 export const NoteWake = memo(function NoteWake({ bounds, settings, tint, active, flow }: Surface) {
-  const { x, y, width: w, height: h, r } = bounds;
+  const { x, y, width: w, height: h } = bounds;
   const low = settings.quality === 'low';
   const halo = !low && settings.style !== 'classic' && (active || settings.quality === 'high');
   const shine = settings.glow * settings.intensity / 10000;
@@ -91,17 +124,13 @@ export const NoteWake = memo(function NoteWake({ bounds, settings, tint, active,
   if ((!active && low) || (!trail && !halo)) return null;
   return (
     <Group>
-      {halo && shine > 0 && h > r * 2 && (
-        <Rect x={x - w / 2} y={y + r} width={2 * w} height={h - r * 2} opacity={shine * (active ? 0.56 : 0.2)}>
-          <LinearGradient start={{ x: x - w / 2, y }} end={{ x: x + 1.5 * w, y }}
-            colors={[`${tint}00`, tint, tint, `${tint}00`]} positions={[0, 0.32, 0.68, 1]} />
-        </Rect>
+      {halo && shine > 0 && (
+        <NoteLight x={x + w / 2} y={y + h / 2} width={w * 1.24} height={h * 0.59 + w * 0.72}
+          tint={tint} opacity={shine * (active ? 0.56 : 0.2)} />
       )}
       {trail > 0 && (
-        <Rect x={x + r / 2} y={y - trail} width={w - r} height={trail} opacity={active ? 1 : 0.52}>
-          <LinearGradient start={{ x, y: y - trail }} end={{ x, y }}
-            colors={[`${tint}00`, `${tint}60`]} />
-        </Rect>
+        <NoteLight x={x + w / 2} y={y} width={w * 0.51} height={trail}
+          tint={tint} opacity={active ? 0.4 : 0.22} />
       )}
       {flecks.length > 0 && (
         <Points points={flecks} strokeWidth={active ? 1.45 : 1} strokeCap="round" opacity={active ? 0.8 : 0.52}>
@@ -138,7 +167,10 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
         mode="mirror" transform={flow} />;
     case 'aurora':
       return <LinearGradient start={start} end={{ x: x + w * 0.65, y: y + Math.min(h, 46) }}
-        colors={[`${tint}B8`, '#A4E9FF', `${tint}EA`, '#BC9EFF', tint]} mode="mirror" transform={flow} />;
+        colors={[`${tint}BC`, '#A4E9FF', `${tint}DC`, '#BC9EFFDB', tint]} mode="mirror" transform={flow} />;
+    case 'fluid':
+      return <LinearGradient start={start} end={{ x: x - w * 0.44, y: y + Math.min(h, 36) }}
+        colors={['#68F2EC', tint, '#A0B9FF', '#A5FCFF', tint]} mode="mirror" transform={flow} />;
     case 'plasma':
       return <LinearGradient start={start} end={end}
         colors={[tint, '#F3FFFF', '#252458', '#10112D', '#281B56', '#F1FAFF', tint]}
@@ -148,7 +180,7 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
   }
 }
 
-function facets({ bounds, settings, tint, flow }: MaterialProps) {
+function facets({ bounds, settings, tint, flow, film }: MaterialProps) {
   const { x, y, width: w, height: h, r } = bounds;
   const inset = Math.min(1.6, w * 0.085, h * 0.09);
   const left = x + inset;
@@ -180,6 +212,15 @@ function facets({ bounds, settings, tint, flow }: MaterialProps) {
         opacity={0.75} style="stroke" strokeWidth={inset * 2}>
         {streak(['#E2EEFF00', '#FFFFFF', '#E9DDFF11', '#B9EAFF'])}
       </Path>;
+    case 'fluid':
+      return (
+        <Group clip={tileContour(bounds)}>
+          {film && <Path path={tileContour(bounds)}><Shader source={film.source} uniforms={film.uniforms} /></Path>}
+          <Path path={`M${left} ${top}Q${right + w * 0.5} ${y + h * 0.3} ${x + w / 2} ${y + h * 0.5}
+            T${right} ${bottom}M${right} ${top}Q${left} ${y + h * 0.4} ${right} ${bottom}`}
+            style="stroke" strokeWidth={inset * 1.7}>{streak(['#53FFFF00', '#FFFFFFD0', '#83FBFD00', '#DDFBFF'])}</Path>
+        </Group>
+      );
     case 'plasma':
       return <Path path={`M${left} ${y + r}l${inset} ${h * 0.16}l${-inset} ${h * 0.09}V${y + h - r}
         M${right} ${y + h - r}l${-inset} ${-h * 0.18}l${inset} ${-h * 0.12}V${y + r}

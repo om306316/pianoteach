@@ -1,7 +1,9 @@
 import type { SharedValue } from 'react-native-reanimated';
 import type { Effect, Hand, PracticeDecision, Preferences, SongNote, VisualizerPreferences } from '../contracts';
+import { selectedEffect } from '../contracts/visualizer';
 import { handPalette } from '../design/palette';
 import type { PracticeTransport } from '../practice/transport';
+import { impactWindow } from './effects/particles';
 import type { PianoGeometry, PianoKey } from './piano';
 import type { Timeline } from './timeline';
 
@@ -28,6 +30,13 @@ export interface Burst {
   tiles: readonly ImpactTile[];
 }
 
+interface Attack {
+  velocity: number;
+  seq: number;
+  hand?: Hand;
+  durationBeats?: number;
+}
+
 export interface ConcertScene {
   settings: VisualizerPreferences;
   effect: Effect;
@@ -38,7 +47,7 @@ export interface ConcertScene {
   hold: SharedValue<number>;
   moving: boolean;
   consumed: ReadonlySet<string>;
-  attacks: ReadonlyMap<number, { velocity: number; seq: number; hand?: Hand }>;
+  attacks: ReadonlyMap<number, Attack>;
   held: readonly number[];
 }
 
@@ -51,6 +60,11 @@ export function concertSettings(
 export function concertInk(settings: VisualizerPreferences, hand?: Hand) {
   if (settings.tileInk !== 'hands') return handPalette[settings.tileInk];
   return handPalette[hand === 'left' ? settings.left : settings.right];
+}
+
+export function finalImpactMs(settings: VisualizerPreferences | undefined, ageMs: number) {
+  if (!settings?.intensity || selectedEffect(settings) === 'none') return 0;
+  return Math.max(0, impactWindow(settings).lifetimeMs - Math.max(0, ageMs));
 }
 
 // Refresh the visible slice every two beats, at most one viewport of travel.
@@ -71,7 +85,7 @@ export function tileBounds(
   const h = Math.max(0.5, bottom - y);
   const width = key.tileWidth;
   const cut = style === 'crystal' || style === 'golden';
-  const radius = style === 'stardust' ? 0.47 : style === 'golden' ? 0.16 :
+  const radius = style === 'stardust' || style === 'fluid' ? 0.47 : style === 'golden' ? 0.16 :
     style === 'crystal' ? 0.39 : style === 'plasma' ? 0.08 : style === 'classic' ? 0.18 : 0.32;
   const r = Math.min(width * radius, h / 2, style ? 12 : 5);
   return { x: key.center - width / 2, y, width, height: h, r, cut };
@@ -141,7 +155,7 @@ export function projectImpacts(
   height: number, settings: VisualizerPreferences,
 ) {
   const pending: PendingBurst[] = [];
-  const attacks = new Map<number, { velocity: number; seq: number; hand?: Hand }>();
+  const attacks = new Map<number, Attack>();
   const { pixels, line } = runwayScale(height);
   let count = 0;
   for (let i = decisions.length - 1; i >= 0 && count < maxTiles; i--) {
@@ -150,12 +164,14 @@ export function projectImpacts(
     for (const hit of hits) {
       const note = timeline.byId.get(hit.note.id);
       if (!note) continue;
-      if (!attacks.has(hit.actual)) attacks.set(hit.actual, { velocity: hit.velocity, seq, hand: note.hand });
+      if (!attacks.has(hit.actual)) {
+        attacks.set(hit.actual, { velocity: hit.velocity, seq, hand: note.hand, durationBeats: note.durationBeats });
+      }
       const key = geometry.byPitch.get(note.midiNote);
       if (!key || height <= 2) continue;
       // Late strict proofs may arrive after the whole tail crossed the rail. Reuse the
       // surface as it met the key, not the next note or an arbitrary fixed-size bar.
-      const projection = beat >= event.startBeat + note.durationBeats ? event.startBeat : beat;
+      const projection = beat >= event.startBeat + note.durationBeats ? event.startBeat : Math.max(event.startBeat, beat);
       const base = Math.floor(projection);
       const bounds = tileBounds(note, key, height, base, settings.style);
       const top = bounds.y + (projection - base) * pixels;

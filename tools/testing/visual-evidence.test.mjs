@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { crc32, inflateSync } from 'node:zlib';
 import {
   analyzeChord, analyzeFrames, analyzeImpact, analyzeRoll, captureReady, chordFrames, clearSky, concertTransition, concertVisible,
-  encodeFrames, flankHighlights, impactFrame, measureSky, presentationTimes, readCpu, readFrames, readPixels, readPss,
-  responseBounds, rollFrames, runtimeSignals, runwayLayer,
+  encodeFrames, flankHighlights, impactFrame, keyFrames, measureSky, presentationTimes, readCpu, readFrames, readPixels, readPss,
+  responseBounds, rollFrames, runtimeSignals, runwayLayer, wallChanges,
 } from '../android/visual-evidence.mjs';
 
 test('capture rejects null focus, a stale app, other users, keyguard and unfocused overlays', () => {
@@ -83,6 +83,22 @@ test('key-response intervals include command and sample uncertainty, not earlier
   assert.equal(responseBounds(frames, analyzeFrames(frames.slice(0, 2), region).first, 10, 20), null);
 });
 
+test('a moving label or a stuck cap cannot pass the held and released wall check', () => {
+  const frame = () => ({ width: 48, height: 100, pixels: Buffer.alloc(48 * 100 * 4) });
+  const frames = [frame(), frame(), frame()];
+  const slots = [[0, 80], [1370, 1500], [3500, 3600]];
+  const check = (onset = [300, 390]) => keyFrames(slots, {
+    onset, changed: wallChanges(frames, { left: 12, right: 22, top: 70, bottom: 77 }),
+  });
+  frames[1].pixels.fill(200, 4 * 48 * 24, 4 * 48 * 70);
+  assert.equal(check(), null);
+  frames[1].pixels.fill(180, 4 * 48 * 70, 4 * 48 * 76);
+  assert.deepEqual(check(), { rest: '000-0-80.png', down: '001-1370-1500.png', up: '002-3500-3600.png' });
+  assert.equal(check([1550, 1580]), null);
+  frames[2].pixels.set(frames[1].pixels);
+  assert.equal(check(), null);
+});
+
 test('catch the 838ba7f reversal with the new cyan body, rejecting old mint, left ink, sparks and labels', () => {
   const samples = [[22.2, 169.4], [235.5, 408.6], [458.1, 895.9], [1021, 1339.7], [1420.3, 1770.7], [1846.1, 2010.1]];
   const region = { tiles: { top: 196, bottom: 558 }, trackX: 30 };
@@ -109,6 +125,13 @@ test('catch the 838ba7f reversal with the new cyan body, rejecting old mint, lef
   assert.equal(travel(), null);
   trace[4] = 358;
   assert.deepEqual(travel(), { from: '003-1021-1339.7.png', gates: ['005-1846.1-2010.1.png'] });
+  const roll = [0.96, 0, 0, 0, 1, 0, 0, -0.1 / 360, 1.1];
+  const camera = { ...region, roll, tiles: { ...region.tiles, left: 0, right: 48 } };
+  const tilted = trace.map((y, i) => body(196 + (y - 196) / (1.1 - 0.1 * (y - 196) / 360), i, [87, 217, 255]));
+  const measured = analyzeRoll(tilted, camera, [{ start: 233.4 }]);
+  assert.ok(measured.centers.every((center, i) => Math.abs(center - trace[i]) < 1));
+  assert.deepEqual(rollFrames('01-falling-notes', samples, measured), travel());
+  assert.equal(rollFrames('01-falling-notes', samples, analyzeRoll(tilted, region, [{ start: 233.4 }])), null);
   trace[4] = NaN;
   assert.equal(travel(), null);
 });
@@ -282,8 +305,9 @@ test('presentation variance uses distinct actual fences, not desired, ready, dup
 
 test('runtime diagnostics count shader fallback and runtime error lines without retaining their contents', () => {
   const output = runtimeSignals(`W/ReactNativeJS: [KeyFlow/Impacts] SkSL unavailable; using clipped erosion strips.
+    W/ReactNativeJS: [KeyFlow/Fluid] SkSL unavailable; using vector ribbons.
     W/ReactNativeJS: unrelated
 E/AndroidRuntime: FATAL EXCEPTION: render thread
 E/AndroidRuntime: details not for export`);
-  assert.deepEqual(output, { shaderFallbacks: 1, androidRuntimeErrors: 2, fatalExceptions: 1 });
+  assert.deepEqual(output, { shaderFallbacks: 2, androidRuntimeErrors: 2, fatalExceptions: 1 });
 });

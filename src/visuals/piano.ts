@@ -1,4 +1,5 @@
-import type { Preferences, SongNote } from '../contracts';
+import type { Matrix3 } from '@shopify/react-native-skia';
+import { looks, type Preferences, type SongNote, type VisualizerPreferences } from '../contracts';
 
 export type PianoRange = readonly [number, number];
 export type KeyLabels = 'off' | 'octaves' | 'all';
@@ -71,7 +72,61 @@ export function pianoGeometry(range: PianoRange, width: number, height: number) 
 
 export type PianoGeometry = ReturnType<typeof pianoGeometry>;
 
-export function hitKey(geometry: PianoGeometry, x: number, y: number): number | null {
+export function frontTrim(height: number) {
+  return Math.min(18, height * 0.085);
+}
+
+export function keyProfile({ x, width, height, black }: PianoKey, modeled: boolean, framed: boolean) {
+  const gap = Math.min(modeled ? 0.45 : 0.65, width * 0.055);
+  const w = width - 2 * gap;
+  const bottom = height - (framed && !black ? frontTrim(height) : 0);
+  const lip = modeled ? Math.min(black ? 21 : 16, height * (black ? 0.2 : 0.102)) : 0;
+  const r = Math.min(black ? 1.9 : 2.5, w * 0.12, bottom * 0.08);
+  return { x: x + gap, w, bottom, lip, rest: bottom - lip, r };
+}
+
+// Two planes hinged at the strike rail. The homogeneous divisor is exactly
+// one on *both* sides of the hinge. Changing the roll angle cannot retune it.
+export function pianoCamera({ width, height, whiteWidth }: PianoGeometry, runwayHeight: number, settings?: VisualizerPreferences) {
+  const rear = Math.min(width * 0.035, height * 0.12, whiteWidth * 0.7);
+  const front = Math.min(8, rear * 0.38);
+  const scale = 1 - 2 * rear / width;
+  const angle = settings ? settings.perspective ? looks[settings.preset].depth : 0 : 0.065;
+  function plane(length: number, start: number, end: number): Matrix3 {
+    const slope = (end - start) / Math.max(1, length);
+    return [
+      scale, width * slope / 2, width * (start - scale) / 2,
+      0, end, 0,
+      0, slope, start,
+    ];
+  }
+  return {
+    rear, front,
+    keys: plane(height, 1, scale / (1 - 2 * front / width)),
+    roll: plane(runwayHeight - 2, 1 + angle, 1),
+  };
+}
+
+export type PianoCamera = ReturnType<typeof pianoCamera>;
+
+// The native text overlay is outside Skia. Project its centre at the label's
+// depth instead of placing it at the key's (different) x on the strike rail.
+export function labelFrame(key: PianoKey, top: number, height: number, camera?: PianoCamera) {
+  if (!camera) return { left: key.x, width: key.width, top };
+  const m = camera.keys;
+  const y = top + height / 2;
+  const d = 1 + m[7] * y;
+  return { left: (m[0] * key.x + m[1] * y + m[2]) / d, width: m[0] * key.width / d, top: m[4] * y / d - height / 2 };
+}
+
+export function hitKey(geometry: PianoGeometry, x: number, y: number, camera?: PianoCamera): number | null {
+  if (camera) {
+    // Invert only the fixed key bed, never the moving caps or the note plane.
+    const m = camera.keys;
+    y = y / (m[4] - m[7] * y);
+    x = (x * (1 + m[7] * y) - m[1] * y - m[2]) / m[0];
+    if (y >= geometry.height - frontTrim(geometry.height)) return null;
+  }
   if (!(x >= 0 && x < geometry.width && y >= 0 && y < geometry.height)) return null;
   for (const key of geometry.blacks) {
     if (y < key.height && x >= key.x && x < key.x + key.width) return key.pitch;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { execFile, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { crc32, deflateSync } from 'node:zlib';
 import { adbPath, applicationId, findTestEmulator, requireReleaseContext } from './emulator.mjs';
 
-export const gallery = 'keyflow-premium-redesign';
+export const gallery = 'realistic-piano-vfx';
 export const stills = {
   'A-home': '01-home', 'A-learn': '02-learning-path', 'D-library': '03-library', 'B-details': '04-details',
   'E-instruments': '05-instruments', 'D-import-center': '06-import', 'E-target-C4': '07-portrait',
@@ -19,6 +19,12 @@ export const stills = {
   'T-midi-full': '17-midi-full', 'V-presets': '18-presets', 'V-notes': '19-material',
   'V-particles': '20-particles', 'V-scene': '21-scene', 'V-mixed': '22-custom',
   'P-seek': '23-seek', 'V-continuous': '24-continuous', 'V-minimal': '25-minimal',
+  'V-classic': '32-classic', 'V-cinematic': '33-cinematic', 'V-cosmic': '34-cosmic',
+  'V-performance': '35-performance', 'V-aurora': '36-aurora', 'V-quiet': '37-minimal', 'V-lights': '38-lights',
+};
+export const keyStudies = {
+  '17-ivory': { rest: '26-c4-rest', down: '27-c4-down', up: '28-c4-up' },
+  '18-ebony': { rest: '29-c-sharp-rest', down: '30-c-sharp-down', up: '31-c-sharp-up' },
 };
 export const recordings = {
   '01-falling-notes': 'Learn · Play through count-in to C4',
@@ -37,6 +43,9 @@ export const recordings = {
   '14-learn-background': 'Learn · waiting for C4 without input',
   '15-preview': 'Silent custom preview · Plasma on Fluid Dream',
   '16-continuous': 'Continuous Play · no input, four misses',
+  '17-ivory': 'Cinematic Concert · Fake MIDI C4 down, hold and release',
+  '18-ebony': 'Cinematic Concert · Fake MIDI C#4 down, hold and release',
+  '19-rapid': 'Stardust · Fake MIDI 50 attack/release pairs in one submission',
 };
 export const effectStudy = {
   '03-stardust': { look: 'Stardust', still: 'V-stardust' },
@@ -48,7 +57,7 @@ export const effectStudy = {
 };
 export const galleryFiles = [
   'debug.json', 'release.json',
-  ...Object.values(stills).map(name => `screenshots/${name}.png`),
+  ...[...Object.values(stills), ...Object.values(keyStudies).flatMap(Object.values)].map(name => `screenshots/${name}.png`),
   ...Object.keys(recordings).map(name => `recordings/${name}.apng`),
 ].map(file => `test-results/${gallery}/${file}`);
 const destination = join('test-results', gallery);
@@ -207,19 +216,50 @@ export function analyzeFrames(frames, { keys, x, spacing }) {
   return { first, peak, highlights };
 }
 
+// Only the exposed front wall below the resting cap. A changing target,
+// printed label or highlight on top of a stationary key cannot prove travel.
+export function wallChanges(frames, { left, top, right, bottom }) {
+  const [base] = frames;
+  assert(left >= 0 && top >= 0 && right <= base.width && bottom <= base.height && right - left > 3 && bottom - top > 3);
+  return frames.map(f => changes(base, f, left, top, right, bottom, 1).fraction);
+}
+
+export function keyFrames(samples, stroke) {
+  const { onset, changed } = stroke ?? {};
+  if (!Array.isArray(onset) || onset.length !== 2 || !onset.every(Number.isFinite) ||
+    onset[0] > onset[1] || !Array.isArray(changed) || changed.length !== samples.length ||
+    samples.length < 3 || changed[0] !== 0 || changed.at(-1) > 0.1 ||
+    !changed.every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+    samples[0][1] >= onset[0] || samples.at(-1)[0] <= onset[1] + 3000 ||
+    !samples.every(([start, end], i) => start < end && (!i || samples[i - 1][1] <= start))) return null;
+  const down = samples.findLastIndex(([a, b], i) => a > onset[1] + 200 && b < onset[0] + 2700 && changed[i] >= 0.45);
+  if (down < 1) return null;
+  return { rest: frameName(samples, 0), down: frameName(samples, down), up: frameName(samples, samples.length - 1) };
+}
+
+// X is measured on the rail. Invert the projected scanline before masking
+// neighbouring notes or comparing vertical travel in musical space.
+function laneX(x, row, { roll, tiles }) {
+  if (!roll) return x;
+  const middle = (tiles.left + tiles.right) / 2;
+  return middle + (x - middle) * (1 - roll[7] * (row - tiles.top)) / roll[8];
+}
+
 // A descending neighbour can outshine the effect in the broad rail count.
 // Look for isolated points, chips and strands above the light pool, masking
 // every tile column of the validation phrase, not just the struck note.
-export function analyzeImpact(frames, { keys, x, spacing, columns }) {
+export function analyzeImpact(frames, region) {
+  const { keys, x, spacing, columns } = region;
   const { pixels: base, width, height } = frames[0];
   const band = [keys.top - 214, keys.top - 30];
   assert(columns.includes(x) && spacing > 0 && x >= 72 && x + 72 < width && band[0] >= 3 && keys.top < height,
     'Expected a measurable validation phrase on the tablet runway');
   const counts = frames.map(({ pixels }) => {
     let count = 0;
-    for (let col = Math.floor(x - 68); col <= x + 68; col++) {
-      if (columns.some(center => Math.abs(col + 0.5 - center) <= 0.26 * spacing + 1)) continue;
-      for (let y = band[0]; y <= band[1]; y++) {
+    for (let y = band[0]; y <= band[1]; y++) {
+      const lanes = columns.map(center => laneX(center, y + 0.5, region));
+      for (let col = Math.floor(x - 68); col <= x + 68; col++) {
+        if (lanes.some(center => Math.abs(col + 0.5 - center) <= 0.26 * spacing + 1)) continue;
         const i = 4 * (y * width + col);
         const brightest = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
         const c = brightest === pixels[i] ? i : brightest === pixels[i + 1] ? i + 1 : i + 2;
@@ -304,13 +344,16 @@ export function clearSky(samples, sky) {
 
 // The hosted Stardust study has a warm sky. Count new cool, locally bright grains
 // in the dark flanks, not the key light, rail, tile body or the approaching D4.
-export function flankHighlights(base, frame, center, { keys, x, spacing }) {
+export function flankHighlights(base, frame, center, region) {
+  const { keys, x, spacing } = region;
   const { width, pixels } = frame;
   let count = 0;
   for (let y = keys.top - 137; y <= keys.top - 30; y++) {
-    for (let col = Math.floor(center - 21); col <= center + 21; col++) {
-      const distance = Math.abs(col + 0.5 - center);
-      if (distance < 10 || distance > 21 || Math.abs(col + 0.5 - (x + spacing)) <= spacing * 0.26 + 1) continue;
+    const focus = laneX(center, y + 0.5, region);
+    const next = laneX(x + spacing, y + 0.5, region);
+    for (let col = Math.floor(focus - 21); col <= focus + 21; col++) {
+      const distance = Math.abs(col + 0.5 - focus);
+      if (distance < 10 || distance > 21 || Math.abs(col + 0.5 - next) <= spacing * 0.26 + 1) continue;
       const i = 4 * (y * width + col);
       const green = pixels[i + 1], blue = pixels[i + 2];
       if (green < 160 || blue < 165 || pixels[i] > blue + 8 ||
@@ -330,15 +373,17 @@ function frameName(samples, index) {
 
 // G4 is the last note of the validation phrase. Its lane is clear of the
 // earlier strikes. Stop before its own press, not when its pixels disappear.
-export function analyzeRoll(frames, { tiles, trackX, ...region }, commands) {
+export function analyzeRoll(frames, region, commands) {
+  const { tiles, trackX, roll } = region;
   const inputs = commands.map(c => c.start);
   const rail = tiles.bottom - 2;
   const height = tiles.bottom - tiles.top;
   const beatPx = height / Math.max(2, Math.min(8, Math.round(height / 50)));
-  const x = Math.floor(trackX);
+  const depth = row => roll ? tiles.top + (row - tiles.top) * roll[8] / (1 - roll[7] * (row - tiles.top)) : row;
   const centers = frames.filter(f => inputs.length === 1 || ms(f.end) < inputs.at(-1)).map(({ width, pixels }) => {
     let first, last, run = 0, rows = 0;
     for (let y = tiles.top; y < rail; y++) {
+      const x = Math.floor(laneX(trackX, y + 0.5, region));
       let cyan = 0;
       for (let col = x - 5; col <= x + 5; col++) {
         const i = 4 * (y * width + col);
@@ -355,8 +400,9 @@ export function analyzeRoll(frames, { tiles, trackX, ...region }, commands) {
         rows += run === 5 ? 5 : 1;
       }
     }
-    const span = last - first + 1;
-    return rows >= beatPx * 0.4 && span >= beatPx * 0.8 && span <= beatPx * 1.1 ? (first + last + 1) / 2 : null;
+    const start = depth(first), end = depth(last + 1);
+    const span = end - start;
+    return rows >= beatPx * 0.4 && span >= beatPx * 0.8 && span <= beatPx * 1.1 ? (start + end) / 2 : null;
   });
   const proof = { x: trackX, rail, beatPx, inputs, centers };
   if (inputs.length === 6) {
@@ -562,7 +608,7 @@ export function readFrames(dump) {
 
 export function runtimeSignals(log) {
   return {
-    shaderFallbacks: log.match(/\[KeyFlow\/Impacts\] SkSL unavailable/g)?.length ?? 0,
+    shaderFallbacks: log.match(/\[KeyFlow\/(?:Impacts|Fluid)\] SkSL unavailable/g)?.length ?? 0,
     androidRuntimeErrors: log.match(/^[EF]\/AndroidRuntime\s*:/gm)?.length ?? 0,
     fatalExceptions: log.match(/FATAL EXCEPTION:/g)?.length ?? 0,
   };
@@ -651,7 +697,7 @@ export function hostedVisuals(serial, variant) {
     console.log('KEYFLOW_RESULT ' + JSON.stringify({
       name: `${variant} runtime diagnostics`, category: 'Android UI', input: 'Current KeyFlow study process',
       method: 'Maximum counts in UID + PID scoped logcat samples. No warning does not establish shader support.',
-      expected: 'Count [KeyFlow/Impacts] SkSL unavailable and AndroidRuntime errors',
+      expected: 'Count impact and Fluid SkSL fallback warnings and AndroidRuntime errors',
       actual: result ?? 'Scoped log unavailable', status: !result ? 'NOT RUN' :
         result.androidRuntimeErrors || result.fatalExceptions ? 'FAIL' : 'PASS',
     }));
@@ -743,7 +789,11 @@ export function hostedVisuals(serial, variant) {
       if (files.length) shell(`rm -f ${files.join(' ')}`);
       shell(`rmdir ${spool}`);
     });
-    const { first, peak, highlights } = region.x !== undefined ? analyzeFrames(frames, region) : {};
+    const keyStudy = keyStudies[name];
+    const changed = keyStudy && wallChanges(frames, region.wall);
+    const face = region.x !== undefined ? analyzeFrames(frames, region) : {};
+    const { peak, highlights } = face;
+    const first = changed ? changed.findIndex(fraction => fraction >= 0.45) : face.first;
     const samples = frames.map(f => [ms(f.start), ms(f.end)]);
     const roll = region.trackX !== undefined ? analyzeRoll(frames, region, commands) : undefined;
     const travel = roll && rollFrames(name, samples, roll);
@@ -755,7 +805,7 @@ export function hostedVisuals(serial, variant) {
     const clip = {
       name, scene: recordings[name], commands, width: frames[0].width, height: frames[0].height,
       bounds: { left, top, right, bottom },
-      samples, roll, travel, impact, transition, sky,
+      samples, projection: region.roll, roll, travel, impact, transition, sky,
       firstKeyChange: first, mostNewRailHighlights: peak, highlights,
       commandToKeyMs: region.x !== undefined && commands.length === 1 ?
         responseBounds(frames, first, commands.at(-1).start, commands.at(-1).end) : null,
@@ -788,6 +838,7 @@ export function hostedVisuals(serial, variant) {
     function reportSamples() {
       const selection = clip.chordFrames;
       const error = roll && !travel ? 'Missing, reversed or misaligned G4 or a burst at the wrong D4.' :
+        keyStudy && !clip.keyFrames ? 'No measured front-wall travel during the MIDI hold or no return after release.' :
         voices && !selection ? 'Missing a strict post-acceptance burst, decay or pre-acceptance held key.' :
           sky && !clearSky(samples, sky) ? 'Long grid lines or missing particle drift in the outer runway.' :
           impact && !impact.selection ? 'No isolated highlights outside the validation tile columns.' :
@@ -795,16 +846,17 @@ export function hostedVisuals(serial, variant) {
       console.log('KEYFLOW_RESULT ' + JSON.stringify({
         name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
         expected: roll ? 'Forward G4 body, aligned Wait gates, no success plume on a wrong note' :
+          keyStudy ? 'Front wall changes during the received hold and returns to rest on release' :
           voices ? 'Strict Stardust flank highlights after acceptance in all played lanes, then decay' :
             sky ? 'No long grid edges and moving isolated particles outside the notes' :
             impact ? 'New local highlights outside all note bodies; inspect the effect' :
               transition ? 'Learn runway changes to Ember Studio' : 'Distinct real samples; inspect the effect',
-        actual: travel ?? roll ?? selection ?? sky ?? impact ?? transition ??
+        actual: travel ?? roll ?? clip.keyFrames ?? selection ?? sky ?? impact ?? transition ??
           `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
-        status: error ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, roll, chord: clip.chord, error,
+        status: error ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, roll, chord: clip.chord, stroke: clip.stroke, error,
       }));
     }
-    if (!voices) reportSamples();
+    if (!voices && !keyStudy) reportSamples();
     return (onset, measured) => {
       clip.study = measured;
       // Bound clock mapping by the outer envelope of guest clock queries around this clip.
@@ -814,6 +866,14 @@ export function hostedVisuals(serial, variant) {
       clip.eventBracketMs = mapped?.map(ms) ?? null;
       clip.eventToKeyMs = mapped ? responseBounds(frames, first, ...mapped) : null;
       const acceptedMs = mapped?.map(t => ms(t + measured.attackToAcceptanceMs));
+      if (keyStudy) {
+        clip.stroke = { wall: region.wall, onset: clip.eventBracketMs, changed };
+        clip.keyFrames = keyFrames(samples, clip.stroke);
+        if (clip.keyFrames) for (const [state, file] of Object.entries(clip.keyFrames)) {
+          copyFileSync(join(folder, file), join(destination, 'screenshots', `${keyStudy[state]}.png`));
+        }
+        reportSamples();
+      }
       if (voices) {
         clip.chord = acceptedMs && measured.accepted === (voices === 3 ? '3' : '3+1')
           ? analyzeChord(frames, region, acceptedMs, voices) : null;

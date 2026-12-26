@@ -158,11 +158,13 @@ test('the preview and Apply keep a custom combination independent of the base lo
   await press('Decrease Fluid intensity');
   await press('Customize · Scene');
   await press('Background · Cosmic Nebula');
+  await press('Lighting · Golden Studio');
   await press('Strike line · White');
   await press('Low');
   const visualizer = {
     ...selectLook('crystal', 'low'), style: 'aurora', tileInk: 'rose', gradient: 'duet', texture: false, outline: false,
     effect: 'fluid', particles: 80, speed: 110, lifetimeMs: 900, trail: 70, fluid: 60, background: 'nebula', strikeLine: 'white',
+    lightPreset: 'golden',
   };
   expect(preview).toHaveBeenLastCalledWith(visualizer);
   await press('Apply controls');

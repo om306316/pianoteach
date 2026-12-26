@@ -1,9 +1,9 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Song } from '../contracts';
+import { presets, selectLook, type Song } from '../contracts';
 import { validationSong } from '../engine/validation';
-import { fitRange, hitKey, pianoGeometry, stageLayout, TouchNotes } from './piano';
+import { fitRange, hitKey, pianoCamera, pianoGeometry, stageLayout, TouchNotes } from './piano';
 import { projectFrame } from './playhead';
 import { layoutScore, nearestNote, notationPosition, scoreWindow } from './scoreLayout';
 import { makeTimeline } from './timeline';
@@ -41,6 +41,35 @@ test('fit includes both sides of black endpoints, all filtered targets and extre
     assert.equal(range[0], geometry.low);
     assert.equal(range[1], geometry.high);
     for (const n of pitches) assert.ok(geometry.byPitch.has(n));
+  }
+});
+
+test('every camera lands both semitone planes at one rail and hit-tests the projected cap, not a flat column', () => {
+  function point(m: readonly number[], x: number, y: number) {
+    const w = m[6] * x + m[7] * y + m[8];
+    return { x: (m[0] * x + m[1] * y + m[2]) / w, y: (m[3] * x + m[4] * y + m[5]) / w };
+  }
+  for (const [width, height, field] of [[1280, 186, 362], [411, 176, 331], [660, 84, 114]]) {
+    const piano = pianoGeometry([36, 96], width, height);
+    const line = field - 2;
+    const baseline = pianoCamera(piano, field);
+    for (const preset of presets) {
+      const camera = pianoCamera(piano, field, selectLook(preset));
+      for (const key of piano.byPitch.values()) {
+        const tile = point(camera.roll, key.center, line);
+        const hinge = point(baseline.keys, key.center, 0);
+        assert.ok(Math.abs(tile.x - hinge.x) < 1e-6 && Math.abs(tile.y - line) < 1e-6);
+        for (const f of [0.12, 0.5, 0.9]) {
+          const cap = point(camera.keys, key.center, key.height * f);
+          assert.equal(hitKey(piano, cap.x, cap.y, camera), key.pitch);
+        }
+      }
+      const far = point(camera.roll, 0, 0);
+      const near = point(camera.roll, 0, line * 0.8);
+      if (preset !== 'minimal') assert.ok(far.x > near.x && near.x > camera.rear);
+      assert.ok(near.y <= line * 0.8 && near.y > 0);
+      assert.equal(hitKey(piano, camera.front / 2, height / 2, camera), null);
+    }
   }
 });
 
