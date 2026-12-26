@@ -65,11 +65,12 @@ function shot(name) {
 }
 
 function failureShot(name) {
+  lastShot = undefined;
   try {
     shot(`${name}-failure`);
   } catch (error) {
     if (error instanceof UsbPaused) paused = error;
-    // Never capture a non-KeyFlow window.
+    if (visuals) console.warn(`${name}: ${error.message.startsWith('Capture refused:') ? error.message : 'No verified failure capture'}`);
   }
 }
 
@@ -303,6 +304,20 @@ async function checkVelocity(layout) {
   return `${evidence}, Velocity 100 → 101 → 100`;
 }
 
+export function labReady(nodes) {
+  return ['Close developer tools', 'Disconnected'].every(text =>
+    nodes.some(node => node.pkg === app && node.enabled && node.labels.includes(text)));
+}
+
+async function openSimulator(requested) {
+  await press('Developer tools');
+  if (!hostedDeploy) return press(requested);
+  // The cold debug modal owns another window. Wait through empty or stale
+  // hierarchies without scrolling Settings or repeating a connection.
+  await wait(node => node.labels.includes(requested) && labReady(screen), { enabled: true, tries: 15 });
+  await choose(requested);
+}
+
 async function simulator(requested) {
   await press('Progress');
   const before = await progress();
@@ -311,8 +326,7 @@ async function simulator(requested) {
     await wait('Developer tools');
     shot('A-settings');
   }
-  await press('Developer tools');
-  await press(requested);
+  await openSimulator(requested);
   await press('Connect simulator', 1);
   await wait('Disconnect simulator', { direction: 1 });
   const routes = [virtual, fake].filter(route => find(route));
@@ -953,8 +967,7 @@ async function tabletScreens() {
   await wait('Piece details', { direction: -1 });
   await press('Back');
   await press('Settings');
-  await press('Developer tools');
-  await press(fake);
+  await openSimulator(fake);
   await press('Connect simulator');
   await press('Start validation');
   await gate(0);
@@ -1096,7 +1109,8 @@ async function main() {
         paused = error;
         return result('NOT RUN', error.message);
       }
-      failureShot(id);
+      // Simulator failures were captured per route, before a later route navigated away.
+      if (id !== 'C') failureShot(id);
       return result('FAIL', 'Flow stopped at an unmet condition', error.message);
     }
   }
@@ -1133,7 +1147,10 @@ async function main() {
     }
     const results = [...routes.values()];
     const failure = results.find(row => row.status === 'FAIL');
-    if (failure) throw new Error(failure.error);
+    if (failure) {
+      lastShot = failure.screenshot;
+      throw new Error(failure.error);
+    }
     return results.map(row => row.actual).join('; ');
   }, !ready && 'Startup required');
   for (const route of [virtual, fake]) {

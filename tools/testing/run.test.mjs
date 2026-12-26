@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
-import { checkStageBounds, parseHierarchy, touchPoint } from '../android/flows.mjs';
+import { checkStageBounds, labReady, parseHierarchy, touchPoint } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
 import { effectStudy, gallery, galleryFiles, recordings } from '../android/visual-evidence.mjs';
 import { androidFlows, prefix, resultLines, jestResults, pythonResults } from './checks.mjs';
@@ -244,6 +244,18 @@ function stageHierarchy(display, tiles, keyboard, controls) {
     ${controls.map(([name, box]) => node(name, box, true)).join('')}
   </node></hierarchy>`;
 }
+
+test('the simulator waits for the disconnected KeyFlow modal, not an empty dump or a connected source heading', () => {
+  const lab = stageHierarchy('[0,0][1080,2400]', '[0,420][1080,880]', '[0,880][1080,1160]', [
+    ['Close developer tools', '[910,130][1040,260]'], ['Disconnected', '[50,130][870,260]'],
+    ['Android Virtual MIDI', '[50,1520][540,1650]'],
+  ]);
+  assert(!labReady(parseHierarchy('ERROR: null root node returned by UiTestAutomationBridge.')));
+  assert(!labReady(parseHierarchy(lab.replace('Close developer tools', 'Developer tools'))));
+  assert(!labReady(parseHierarchy(lab.replace('Disconnected', 'Android Virtual MIDI'))));
+  assert(!labReady(parseHierarchy(lab.replaceAll('app.keyflow.piano', 'android'))));
+  assert(labReady(parseHierarchy(lab)));
+});
 
 test('Android lab Velocity buttons stay below the phone keyboard and beside the tablet keyboard', () => {
   const phone = stageHierarchy('[0,0][1080,2400]', '[0,420][1080,880]', '[0,880][1080,1160]', [

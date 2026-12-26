@@ -73,7 +73,11 @@ from emulator evidence.
 ## Checks and evidence
 
 The sequence is **A → C → D → B → E → F**. D supplies the song for B; no
-hidden database edits or bundled validation entry are needed.
+hidden database edits or bundled validation entry are needed. The hosted
+driver waits for the disconnected lab window and an enabled route in the
+same UI hierarchy before selecting the route. It never retries a connection
+or credits Fake input to Android Virtual MIDI. A refused per-route capture
+leaves the screenshot absent rather than linking Settings or a later flow.
 
 | Flow | What to check |
 | --- | --- |
