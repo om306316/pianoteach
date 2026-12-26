@@ -95,6 +95,7 @@ export interface LessonSnapshot {
   moving: boolean;
   boundaryBeat: number;
   revision: number;
+  seekCount?: number;
   holdProgress?: number;
 }
 
@@ -105,6 +106,7 @@ export interface Lesson {
   start(nowMs: number): LessonSnapshot;
   pause(nowMs: number): LessonSnapshot;
   resume(nowMs: number): LessonSnapshot;
+  seekMeasure(measure: number): LessonSnapshot;
   tick(nowMs: number): LessonSnapshot;
   input(event: InputEvent): LessonSnapshot;
 }

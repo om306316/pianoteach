@@ -118,7 +118,7 @@ const Notation = memo(function Notation({ page, targetBeat, selectedNoteId }: {
         const { note, x, y, ledgers } = head;
         const selected = selectedNoteId === note.id;
         const target = targetBeat === note.startBeat;
-        const hand = note.hand === 'left' ? colors.violetText : note.hand === 'right' ? colors.teal : colors.text;
+        const hand = note.hand === 'left' ? colors.violetText : note.hand === 'right' ? colors.cyan : colors.text;
         const color = selected ? colors.amber : target ? hand : colors.text;
         const tie = Math.min(width - x, note.durationBeats * page.step);
         return (
@@ -190,7 +190,7 @@ export function ScorePane({
     >
       <View pointerEvents="none">
         <Notation page={page} targetBeat={targetBeat} selectedNoteId={selectedNoteId} />
-        <Animated.View style={[styles.cursor, { backgroundColor: colors.teal }, cursor]} />
+        <Animated.View style={[styles.cursor, { backgroundColor: colors.primary }, cursor]} />
       </View>
     </Pressable>
   );

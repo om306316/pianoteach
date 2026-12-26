@@ -23,6 +23,7 @@ jest.mock('react-native-worklets', () => jest.requireActual('react-native-workle
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
 jest.mock('react-native-reanimated', () => ({ __esModule: true, ...jest.requireActual('react-native-reanimated/mock') }));
 jest.mock('@shopify/react-native-skia', () => jest.requireActual('../../tests/skia'));
+jest.mock('../visuals/effects/draw', () => ({ ...jest.requireActual('../visuals/effects/draw'), compileMask: () => null }));
 jest.mock('../../modules/keyflow-audio', () => ({
   audioAvailable: true,
   audio: {
@@ -75,7 +76,7 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   expect(lab.sendSimulation.mock.calls.map(([bytes]) => bytes)).toEqual(
     [60, 62, 64, 67].flatMap(n => [[144, n, 100], [128, n, 0]]),
   );
-  expect(screen.getByText(/0\/4 · WAITING_FOR_INPUT/)).toBeTruthy();
+  expect(screen.getByLabelText(/0\/4 · WAITING_FOR_INPUT/)).toBeTruthy();
   // An input notification, not a button press, can move the production lesson.
   const [log, receive] = jest.mocked(audio.onInput).mock.calls;
   const event = {
@@ -84,13 +85,14 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   } as const;
   await act(() => { log[0](event); receive[0](event); });
   await advance(32);
-  expect(screen.getByText(/1\/4 · /)).toBeTruthy();
+  expect(screen.getByLabelText(/1\/4 · /)).toBeTruthy();
+  await press('Expand event history');
   expect(screen.getByText(/Fake MIDI NOTE_ON C4 60 v100 ch1/)).toBeTruthy();
   await press('Clear event history');
   expect(screen.queryByText(/Fake MIDI NOTE_ON/)).toBeNull();
   await press('Disconnect simulator');
   expect(useDevice.getState().status.simulation).toBeUndefined();
-  expect(screen.getByText(/1\/4 · PAUSED/)).toBeTruthy();
+  expect(screen.getByLabelText(/1\/4 · PAUSED/)).toBeTruthy();
   await ui.unmount();
   for (const off of jest.mocked(audio.onInput).mock.results) expect(off.value).toHaveBeenCalledTimes(1);
 });
@@ -141,7 +143,7 @@ test('the hosted silent study times out a partial chord and only accepts receive
   expect(screen.getByLabelText(/^Measure 1\. Hold Right C4\. Keyboard /)).toBeVisible();
   await advance(1400);
   expect(screen.getByText(/Accepted 3\+1 · timeouts 1/)).toBeVisible();
-  expect(screen.getByText(/2\/3 · WAITING_FOR_INPUT/)).toBeVisible();
+  expect(screen.getByLabelText(/2\/3 · WAITING_FOR_INPUT/)).toBeVisible();
   await press('Burst 100');
   await advance(96);
   expect(screen.getByText(/Study events 110\/110 · duplicate IDs 0 · mismatches 0 · held 0/)).toBeVisible();
@@ -157,6 +159,7 @@ test('the monitor separates sent bytes from received events and keeps logging wh
   await press('Connect simulator');
   await press('Send C4');
   await advance(256);
+  await press('Expand event history');
   expect(screen.getByText('No input received yet')).toBeVisible();
   await press('Sent bytes');
   expect(screen.getByText(/0:01\.000 Fake MIDI · 3 bytes\s+90 3C 64/)).toBeVisible();
@@ -180,6 +183,49 @@ test('the monitor separates sent bytes from received events and keeps logging wh
   await press('Sent bytes');
   expect(screen.getByText('No packets sent yet')).toBeVisible();
   await ui.unmount();
+});
+
+test('retracting the inspector preserves the live session and counts all input, not only retained rows', async () => {
+  const previous = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  await act(() => Dimensions.set({ window: { width: 1280, height: 800, scale: 1, fontScale: 1 } }));
+  const ui = await render(<DeveloperTools />);
+  try {
+    await press('Developer tools');
+    await press('Fake MIDI');
+    await press('Connect simulator');
+    await press('Start validation');
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 924, height: 560 });
+    expect(ui.getByTestId('lab-inspector')).toHaveStyle({ width: 356 });
+    await press('Increase Velocity');
+    await press('Collapse MIDI inspector');
+    expect(ui.queryByTestId('lab-commands')).toBeNull();
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1280, height: 560 });
+    expect(ui.getByLabelText(/^Measure 1\. Play Right C4\. Keyboard C2–C7/)).toBeVisible();
+    const [log, receive] = jest.mocked(audio.onInput).mock.calls;
+    const note = { source: 'midi', midiNote: 60, noteName: 'C4', channel: 0, confidence: 1,
+      id: 'proof', eventType: 'note_on', timestampMs: 1000, velocity: 101 } as const;
+    await act(() => {
+      for (let i = 0; i < 100; i++) log[0]({ ...note, id: `packet-${i}` });
+      receive[0](note);
+    });
+    await advance(50);
+    expect(ui.getByLabelText('100 events received, 0 packets sent. C4 · v101')).toBeVisible();
+    await press('Learn');
+    await act(() => Dimensions.set({ window: { width: 420, height: 800, scale: 1, fontScale: 1 } }));
+    expect(ui.getByLabelText('100 events received, 0 packets sent. C4 · v101')).toBeVisible();
+    await press('Expand MIDI inspector');
+    expect(ui.getByLabelText(/1\/4 · /)).toBeVisible();
+    expect(ui.getByText('101')).toBeVisible();
+    await press('Expand event history');
+    expect(ui.getAllByText(/Fake MIDI NOTE_ON/)).toHaveLength(80);
+    await press('Clear event history');
+    expect(ui.getByLabelText('0 events received, 0 packets sent. No input')).toBeVisible();
+    expect(lab.stopSimulation).not.toHaveBeenCalled();
+    expect(audio.onInput).toHaveBeenCalledTimes(2);
+  } finally {
+    await ui.unmount();
+    Dimensions.set(previous);
+  }
 });
 
 test('Velocity stays outside the scrolling commands and changes the MIDI bytes across a resize', async () => {
@@ -259,7 +305,8 @@ withJvm('Fake MIDI buttons through the Kotlin parser and production bridge drive
     await press(button);
     await advance(750);
   }
-  expect(ui.getByText(/0\/4 · WAITING_FOR_INPUT/)).toBeTruthy();
+  expect(ui.getByLabelText(/0\/4 · WAITING_FOR_INPUT/)).toBeTruthy();
+  await press('Expand event history');
   // Return the actual wire transcript as native notifications, not as effects of pressing buttons.
   const batches = parsePackets(sent);
   expect(batches).toHaveLength(10);
@@ -278,10 +325,10 @@ withJvm('Fake MIDI buttons through the Kotlin parser and production bridge drive
     await act(() => host.send(batches[2 * i + 1]));
     await advance(32);
     expect(lights()).toHaveLength(0);
-    expect(ui.getByText(new RegExp(`${i}/4 · `))).toBeTruthy();
+    expect(ui.getByLabelText(new RegExp(`${i}/4 · `))).toBeTruthy();
     expect(ui.getAllByText(new RegExp(`Fake MIDI NOTE_OFF ${pitch} `))).toHaveLength(i === 2 ? 2 : 1);
   }
-  expect(ui.getByText(/4\/4 · COMPLETED/)).toBeTruthy();
+  expect(ui.getByLabelText(/4\/4 · COMPLETED/)).toBeTruthy();
   expect(ui.queryByTestId('tile-runway')).toBeNull();
   await ui.unmount();
   expect(host.listeners()).toBe(0);

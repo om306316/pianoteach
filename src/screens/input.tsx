@@ -69,7 +69,7 @@ export function InstrumentChoices({ value, onChange, disabled, horizontal = fals
       {instruments.map(({ id, icon: Icon, ...option }) => (
         <ChoiceCard
           key={id} {...option} accessibilityLabel={inputs[id]} status={availability[id]} selected={value === id}
-          icon={<Icon size={24} color={value === id ? colors.teal : colors.secondary} />}
+          icon={<Icon size={24} color={value === id ? colors.primary : colors.secondary} />}
           onPress={() => onChange(id)} disabled={disabled} style={across && ui.grow}
         />
       ))}
@@ -134,8 +134,8 @@ export function MidiPorts() {
   return (
     <View style={ui.stack}>
       <View style={ui.row}>
-        {connected && !opening ? <CircleCheck color={colors.teal} size={22} /> : <Cable color={colors.blue} size={22} />}
-        <AppText variant="heading" style={ui.grow} color={connected && !opening ? colors.teal : colors.text}
+        {connected && !opening ? <CircleCheck color={colors.primary} size={22} /> : <Cable color={colors.blue} size={22} />}
+        <AppText variant="heading" style={ui.grow} color={connected && !opening ? colors.primary : colors.text}
           accessibilityLiveRegion="polite">
           {opening ? `Opening ${opening.name}…` : connected
             ? `Connected · ${connected.name}${status.port !== undefined ? ` · Port ${status.port}` : ''}`
@@ -180,7 +180,7 @@ export function MidiPorts() {
         <Caption>No MIDI devices found. Connect your keyboard and refresh.</Caption>
       )}
       <Button label="Refresh devices" variant={connected || devices.length ? 'ghost' : 'primary'} disabled={busy}
-        icon={<RefreshCw color={connected || devices.length ? colors.tealSoft : colors.bg} size={18} />} onPress={refresh} />
+        icon={<RefreshCw color={connected || devices.length ? colors.primarySoft : colors.bg} size={18} />} onPress={refresh} />
       {!connected && (
         <View style={ui.group}>
           <View style={ui.row}>
@@ -219,11 +219,11 @@ function LevelHistory({ levels }: { levels: readonly number[] }) {
       <View style={{ position: 'absolute', left: 12, right: 12, top: 40, height: 1, backgroundColor: colors.divider }} />
       {Array.from({ length: levelHistorySize - 1 }, (_, index) => (
         <View key={index} style={{
-          flex: 1, borderRadius: 8, backgroundColor: colors.tealSoft,
+          flex: 1, borderRadius: 8, backgroundColor: colors.primarySoft,
           transform: [{ scaleY: levels[levels.length - levelHistorySize + index] ?? 0 }],
         }} />
       ))}
-      <Animated.View style={[{ flex: 1, borderRadius: 8, backgroundColor: colors.teal }, style]} />
+      <Animated.View style={[{ flex: 1, borderRadius: 8, backgroundColor: colors.primary }, style]} />
     </View>
   );
 }
@@ -338,9 +338,9 @@ export function MicrophoneTest({ onSignal }: SignalObserver = {}) {
   return (
     <View style={ui.stack}>
       <View style={ui.row}>
-        {listening ? <Mic color={colors.teal} size={22} /> : <MicOff color={colors.secondary} size={22} />}
+        {listening ? <Mic color={colors.primary} size={22} /> : <MicOff color={colors.secondary} size={22} />}
         <View style={[ui.grow, ui.label]}>
-          <AppText color={listening ? colors.teal : colors.text} accessibilityLiveRegion="polite" variant="heading">
+          <AppText color={listening ? colors.primary : colors.text} accessibilityLiveRegion="polite" variant="heading">
             {listening ? 'Listening · Single notes only' : 'Microphone off'}
           </AppText>
           <Caption>{listening || granted ? 'Microphone permission granted' : granted === false

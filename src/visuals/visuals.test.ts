@@ -103,7 +103,9 @@ test('only moving transport advances from the native clock; boundaries and revis
   assert.equal(projectFrame({ ...sample, moving: false }, 560, late).beat, -0.1);
   const seek = { ...sample, beat: 7, boundaryBeat: 8, revision: 3 };
   assert.equal(projectFrame(seek, 580, late).beat, 7);
-  assert.equal(projectFrame(seek, 1000, projectFrame(seek, 580, late)).beat, 7.2);
+  const jumping = projectFrame(seek, 1000, projectFrame(seek, 580, late));
+  assert.equal(jumping.beat, 7.84);
+  assert.equal(projectFrame(seek, 3000, jumping).beat, 8);
 });
 
 test('a delayed sample cannot undo a projected beat crossing, but a new pass can rewind', () => {
@@ -113,8 +115,8 @@ test('a delayed sample cannot undo a projected beat crossing, but a new pass can
   // The next audio sample arrived more than 100 ms behind its predicted display time.
   const delayed = { ...sample, clockMs: 930, beat: 0.93 };
   const anchored = projectFrame(delayed, 1190, crossing);
-  assert.equal(anchored.beat, 1);
-  assert.equal(projectFrame(delayed, 1290, anchored).beat, 1.03);
+  assert.equal(anchored.beat, 1.09);
+  assert.equal(projectFrame(delayed, 1290, anchored).beat, 1.19);
   const gate = { ...delayed, boundaryBeat: 1 };
   assert.equal(projectFrame(gate, 1290, anchored).beat, 1);
   const paused = projectFrame({ ...sample, moving: false, beat: 0.8, revision: 4 }, 1300, anchored);
@@ -122,6 +124,19 @@ test('a delayed sample cannot undo a projected beat crossing, but a new pass can
   assert.equal(projectFrame({ ...sample, beat: 0.8, revision: 5 }, 5000, paused).beat, 0.8);
   for (const beat of [-2, 0, 0.25]) {
     assert.equal(projectFrame({ ...sample, beat, clockMs: 1200, revision: 4 }, 1500, anchored).beat, beat);
+  }
+});
+
+test('the same elapsed musical time projects identically at 60/90/120 Hz and after a JS stall', () => {
+  const sample = { clockMs: 300, moving: true, tempo: 72, beat: 3, revision: 1, boundaryBeat: 4 };
+  for (const rate of [60, 90, 120, 2]) {
+    let frame = projectFrame(sample, 1000, null);
+    for (let i = 1; i <= rate / 2; i++) frame = projectFrame(sample, 1000 + i * 1000 / rate, frame);
+    assert.equal(frame.beat, 3.6);
+    frame = projectFrame(sample, 2000, frame);
+    assert.equal(frame.beat, 4, 'never cross the tempo boundary on the previous BPM');
+    const change = { ...sample, clockMs: 1300, tempo: 144, beat: 4.4, boundaryBeat: 8 };
+    assert.ok(Math.abs(projectFrame(change, 2350, frame).beat - 5.24) < 1e-9);
   }
 });
 

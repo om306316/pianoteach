@@ -33,9 +33,13 @@ test('low quality, zero intensity and Minimal paint without sampling the live sc
   const palettes = new Set<string>();
   for (const background of backgrounds) {
     await ui.rerender(stage({ ...settings, background, quality: 'low' }));
-    const paints = ui.getByTestId('sky').queryAll(n => n.type === 'SkGradient' || n.type === 'SkRect');
+    const sky = ui.getByTestId('sky');
+    const paints = sky.queryAll(n => n.type === 'SkGradient' || n.type === 'SkRect');
     palettes.add(paints.map(n => n.props.colors ?? n.props.color).join());
+    expect(sky.queryAll(n => n.type === 'SkPoints').length > 0).toBe(background !== 'minimal');
     await ui.rerender(stage({ ...settings, background, intensity: 0 }));
+    expect(sky.queryAll(n => n.type === 'SkRect')).toHaveLength(1);
+    expect(sky.queryAll(n => n.type === 'SkPath')).toHaveLength(0);
   }
   expect(palettes.size).toBe(backgrounds.length);
   expect(read).not.toHaveBeenCalled();

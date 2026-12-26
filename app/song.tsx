@@ -119,10 +119,10 @@ function Details({ song }: { song: Song }) {
                   ) : (
                     <Button label="Start practice" style={[ui.cell, { flexBasis: 162 }]}
                       variant={session && !session.completed ? 'secondary' : 'primary'}
-                      icon={<Play size={18} color={session && !session.completed ? colors.teal : colors.bg} />}
+                      icon={<Play size={18} color={session && !session.completed ? colors.primary : colors.bg} />}
                       disabled={!!selection.error || polyphonicMic} onPress={() => start()} />
                   )}
-                  <Button label="Hear demo" variant="ghost" icon={<AudioLines size={18} color={colors.teal} />}
+                  <Button label="Hear demo" variant="ghost" icon={<AudioLines size={18} color={colors.primary} />}
                     onPress={() => start(true)} disabled={!!selection.error} />
                 </View>
               </>
@@ -130,7 +130,7 @@ function Details({ song }: { song: Song }) {
           </Reveal>
           <View style={ui.group}>
             <SectionHeader title="Score preview" />
-            <View style={{ height: 192, borderRadius: 16, overflow: 'hidden' }}>
+            <View style={{ height: 192, borderRadius: 24, overflow: 'hidden' }}>
               <ScoreView song={song} beat={info.first} />
             </View>
             {song.sourceType !== 'musicxml' && <Caption>Based on saved notes, not the original engraving.</Caption>}
@@ -193,7 +193,7 @@ function Details({ song }: { song: Song }) {
           {!!metadata.license && <Caption>{metadata.license}</Caption>}
           {!isLesson(song) && (
             <View style={ui.group}>
-              <Button label="Delete piece" variant="ghost" icon={<Trash2 size={18} color={colors.coral} />} busy={busy} onPress={remove} />
+              <Button label="Delete piece" variant="danger" icon={<Trash2 size={18} color={colors.bg} />} busy={busy} onPress={remove} />
               <ErrorNotice error={error} />
             </View>
           )}

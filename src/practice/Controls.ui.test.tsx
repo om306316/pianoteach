@@ -51,6 +51,20 @@ test('practice sheet preserves a checkpoint after resizing, changing labels and 
   );
 });
 
+test('jumping is distinct from restarting with a different selected section', async () => {
+  const apply = jest.fn().mockResolvedValue(undefined);
+  await render(<Controls page="playback" song={song} initial={options} display={display} measure={1}
+    mic={false} onApply={apply} onInput={jest.fn()} onClose={jest.fn()} />);
+  await press('Increase Jump to measure');
+  expect(apply).not.toHaveBeenCalled();
+  await press('Jump to bar 2');
+  expect(apply).toHaveBeenCalledWith(display, undefined, 2);
+  await tab('Section');
+  await press('Increase From measure');
+  await press('Apply and restart');
+  expect(apply).toHaveBeenLastCalledWith(display, expect.objectContaining({ fromMeasure: 2 }));
+});
+
 test('practice sheet stages a loop, hand, bar and tempo as one explicit restart', async () => {
   const apply = jest.fn().mockResolvedValue(undefined);
   await render(<Controls page="loop" song={song} initial={options} display={display}
@@ -106,7 +120,8 @@ test('advanced edits swap conflicting hand colours and survive mode changes only
   await press('Left hand · Cyan');
   expect(button('Right hand · Violet')).toBeSelected();
   await press('Note material · Plasma');
-  await press('Background · Ocean');
+  await press('Customize · Scene');
+  await press('Background · Fluid Dream');
   await press('Decrease Animation intensity');
   expect(screen.getByText(/static at 0% intensity/)).toBeVisible();
   await fireEvent.press(screen.getByRole('switch', { name: 'Keyboard lighting' }));
@@ -120,6 +135,38 @@ test('advanced edits swap conflicting hand colours and survive mode changes only
   expect(close).toHaveBeenCalledTimes(1);
   expect(apply).not.toHaveBeenCalled();
   expect(original).toEqual({ ...selectLook('crystal'), intensity: 10 });
+});
+
+test('the preview and Apply keep a custom combination independent of the base look and lesson', async () => {
+  const preview = jest.fn(() => null);
+  const apply = jest.fn().mockResolvedValue(undefined);
+  await render(<Controls page="visualizer" song={song} initial={options} mic={false} display={display}
+    onApply={apply} onInput={jest.fn()} onClose={jest.fn()} renderPreview={preview} />);
+  await press('Crystal');
+  await press('Advanced');
+  await press('Note material · Aurora Glass');
+  await press('Tile colour · Rose');
+  await press('Duet');
+  await fireEvent.press(screen.getByRole('switch', { name: 'Tile texture' }));
+  await fireEvent.press(screen.getByRole('switch', { name: 'Tile outline' }));
+  await press('Customize · Particles');
+  await press('Impact · Fluid');
+  await press('Decrease Density');
+  await press('Increase Particle speed');
+  await press('Decrease Particle lifetime');
+  await press('Increase Trail');
+  await press('Decrease Fluid intensity');
+  await press('Customize · Scene');
+  await press('Background · Cosmic Nebula');
+  await press('Strike line · White');
+  await press('Low');
+  const visualizer = {
+    ...selectLook('crystal', 'low'), style: 'aurora', tileInk: 'rose', gradient: 'duet', texture: false, outline: false,
+    effect: 'fluid', particles: 80, speed: 110, lifetimeMs: 900, trail: 70, fluid: 60, background: 'nebula', strikeLine: 'white',
+  };
+  expect(preview).toHaveBeenLastCalledWith(visualizer);
+  await press('Apply controls');
+  expect(apply).toHaveBeenCalledWith({ ...display, visualizer }, undefined);
 });
 
 test('Android reduced motion and contrast explain the fallback without replacing the preferred look', async () => {

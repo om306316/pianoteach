@@ -5,7 +5,7 @@ import { motionTokens, type theme, useTheme } from '../design';
 import type { PracticeFeedback } from '../practice/transport';
 
 export function handColor(colors: typeof theme.colors, hand?: Hand) {
-  return hand === 'left' ? colors.violet : hand === 'right' ? colors.teal : colors.secondary;
+  return hand === 'left' ? colors.violet : hand === 'right' ? colors.cyan : colors.secondary;
 }
 
 // A single decay for both canvases. Releasing a key or sampling another frame

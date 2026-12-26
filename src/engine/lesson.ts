@@ -78,6 +78,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
   let passEnd = normalEnd;
   let iteration = 1;
   let revision = 0;
+  let seekCount = 0;
 
   function offset(i: number) {
     // Negative calibration can use the count-in, but not time before Play.
@@ -148,7 +149,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       elapsedMs: priorElapsed + (status === 'COMPLETED' ? elapsedAtEnd : clock - started),
       iteration, clockMs: clock, moving,
       boundaryBeat: moving ? (counting ? entry : Math.min(limit, map.nextChange(beat))) : beat,
-      revision,
+      revision, ...(seekCount && { seekCount }),
     };
     if (proofs.size > 0) {
       let fraction = 1;
@@ -498,6 +499,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       started = clock = acceptFrom = now;
       index = startIndex;
       iteration = 1;
+      seekCount = 0;
       revision++;
       resetPass(entryMs - countMs);
       countUntil = now + countMs;
@@ -524,6 +526,26 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
         clearInput();
         revision++;
       }
+      return snapshot();
+    },
+    seekMeasure(measure) {
+      if (status !== 'IDLE' && status !== 'PAUSED') throw new Error('Pause before moving to another measure.');
+      const beat = score.bars[measure - 1];
+      if (!Number.isInteger(measure) || !(beat >= startBeat && beat < endBeat)) {
+        throw new RangeError('Choose a measure inside the current section.');
+      }
+      const target = upperBound(events, measure - 1, event => event.measure);
+      if (target >= events.length) throw new RangeError('There are no more notes in this part.');
+      // Move the time origin, never replay skipped events through grading.
+      clearInput();
+      status = 'PAUSED';
+      index = target;
+      countUntil = clock;
+      const position = map.millisecondsAt(beat);
+      origin = clock - position;
+      resetPass(position);
+      seekCount++;
+      revision++;
       return snapshot();
     },
     resume(now) {

@@ -102,9 +102,13 @@ export default function Onboarding() {
       <Meter animated label="Setup" value={position / titles.length} />
       <Columns key={step} first={(
         <Reveal style={ui.stack}>
-          <View style={split ? ui.stack : [ui.wrap, { gap: 16 }]}>
-            {(split || step === 0) && <Phraseprint song={first ?? undefined} size={split ? 168 : 72} />}
-            <AppText variant={split ? 'hero' : 'display'} style={!split && ui.cell}
+          <View style={ui.stack}>
+            {(split || step === 0) && (
+              <View style={{ borderRadius: 26, overflow: 'hidden' }}>
+                <Phraseprint song={first ?? undefined} variant="hero" />
+              </View>
+            )}
+            <AppText variant={split ? 'hero' : 'display'}
               accessibilityRole="header" accessibilityLiveRegion="polite">{titles[step]}</AppText>
           </View>
           <AppText color={colors.secondary}>{guidance[step]}</AppText>
@@ -117,7 +121,7 @@ export default function Onboarding() {
                 {experienceChoices.map(({ id, description, icon: Icon }) => (
                   <ChoiceCard
                     key={id} label={levels[id]} description={description} selected={draft.experience === id}
-                    icon={<Icon size={22} color={draft.experience === id ? colors.teal : colors.secondary} />}
+                    icon={<Icon size={22} color={draft.experience === id ? colors.primary : colors.secondary} />}
                     onPress={() => patch({ experience: id })}
                   />
                 ))}
@@ -176,7 +180,7 @@ export default function Onboarding() {
           )}
           {step === 5 && (
             <>
-              <Caption color={colors.teal}>Check {question + 1} of {skills.length} · {inputs[draft.source]}</Caption>
+              <Caption color={colors.primary}>Check {question + 1} of {skills.length} · {inputs[draft.source]}</Caption>
               {draft.source === 'microphone' && <MicrophoneTest />}
               {draft.source === 'midi' && !status.connected && <MidiPorts />}
               {ready ? (

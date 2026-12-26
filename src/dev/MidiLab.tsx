@@ -1,24 +1,30 @@
 import { requireOptionalNativeModule } from 'expo';
-import { AudioLines, Minus, Plus, X } from 'lucide-react-native';
+import { AudioLines, Minus, PanelRightClose, PanelRightOpen, Play, Plus, SlidersHorizontal, Unplug, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Modal, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AppState, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { audio } from '../../modules/keyflow-audio';
-import { noteName, selectLook, type DeviceStatus, type InputEvent, type Song } from '../contracts';
+import { noteName, selectLook, type DeviceStatus, type InputEvent, type LessonPhase, type Song, type VisualizerPreferences } from '../contracts';
 import { AppText, Button, PressTarget, useTheme } from '../design';
 import { validationSong } from '../engine/validation';
+import { VisualizerModes } from '../practice/VisualizerSettings';
 import { PracticeTransport } from '../practice/transport';
 import { hardware, useDevice } from '../runtime';
 import { diagnostic } from '../runtime/errors';
 import { Caption, Choices, ErrorNotice, IconAction, Meter, SectionHeader, Stepper, ui, useAction, useSplit } from '../screens/ui';
 import { PracticeStage } from '../visuals';
-import { createMidiHistory, MidiHistory } from './MidiHistory';
+import { createMidiHistory, MidiHistory, MidiMonitor } from './MidiHistory';
 import { chord, note, rapid, sequence, type DebugMidi, type Packet, type Source } from './packets';
 
 const lab = __DEV__ ? requireOptionalNativeModule<Partial<DebugMidi>>('KeyflowAudio') : null;
 const song = validationSong();
 const routes = { virtual: 'Android Virtual MIDI', fake: 'Fake MIDI' };
 const stardust = selectLook('stardust');
+const glass = selectLook('aurora');
+const phaseLabels: Record<LessonPhase, string> = {
+  IDLE: 'Ready', COUNTDOWN: 'Count in', APPROACHING: 'Coming up', WAITING_FOR_INPUT: 'Listening',
+  PARTIAL_CHORD: 'Chord', CORRECT: 'On target', WRONG_INPUT: 'Try again', RETRY: 'Retry', COMPLETED: 'Complete', PAUSED: 'Paused',
+};
 const studySong: Song = {
   ...song, id: 'silent-harmony-study', title: 'Silent harmony', tempo: 60,
   tracks: [{ ...song.tracks[0], notes: [
@@ -96,25 +102,29 @@ function validation() {
   return new PracticeTransport(song, { countInBeats: 0 }, audio);
 }
 
-function Field({ transport, send, connected, channel, velocity, piece }: {
+function Field({ transport, send, connected, channel, velocity, piece, mode }: {
   transport: PracticeTransport; send: (packet: Packet) => void;
-  connected: boolean; channel: number; velocity: number; piece: Song;
+  connected: boolean; channel: number; velocity: number; piece: Song; mode: VisualizerPreferences['mode'];
 }) {
   const { colors } = useTheme();
   const { height, fontScale } = useWindowDimensions();
-  const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
+  const frame = useSyncExternalStore(transport.subscribe, transport.displaySnapshot);
   const compact = height < 480 || fontScale >= 1.5;
-  const phase = `${frame.index}/${transport.lesson.events.length} · ${frame.phase}`;
-  const status = `${piece.title} · ${piece.tempo} BPM · ${phase}`;
+  const count = `${frame.index}/${transport.lesson.events.length}`;
+  const status = `${piece.title} · ${piece.tempo} BPM · ${count} · ${frame.phase}`;
+  const look = piece === studySong ? stardust : mode === 'concert' ? glass : undefined;
   return (
     <View style={ui.grow}>
-      <AppText variant="caption" color={colors.secondary} accessibilityLabel={status}
-        numberOfLines={compact ? 1 : 2} adjustsFontSizeToFit={compact} minimumFontScale={0.85}
-        style={[ui.numbers, { paddingHorizontal: 12, paddingVertical: 4 }]}>
-        {compact ? phase : status}
-      </AppText>
+      <View style={[ui.row, styles.piece]} accessible accessibilityLabel={status}>
+        {!compact && <AppText variant="caption" numberOfLines={1} style={ui.grow} color={colors.secondary}>
+          {piece === studySong ? 'Silent harmony' : 'Validation'} · {piece.tempo} BPM
+        </AppText>}
+        <AppText variant="label" numberOfLines={1} color={colors.primarySoft} style={[ui.numbers, { flexShrink: 1 }]}>
+          {count} · {phaseLabels[frame.phase]}
+        </AppText>
+      </View>
       <PracticeStage song={piece} events={transport.lesson.events} snapshot={frame} feedback={transport.feedback} view="tiles" labels="all"
-        transport={transport} visualizer={piece === studySong ? stardust : undefined}
+        transport={transport} visualizer={look}
         onKey={connected ? (pitch, down) => send(note(pitch, down, channel, velocity)) : undefined} />
     </View>
   );
@@ -130,14 +140,14 @@ function ValidationPads({ transport, disabled, tap }: {
     <View style={ui.wrap}>
       {song.tracks[0].notes.map(({ midiNote, id }, i) => {
         const current = i === index;
-        const ink = current ? colors.amber : i < index ? colors.teal : colors.text;
+        const ink = current ? colors.amber : i < index ? colors.primary : colors.text;
         return (
           <PressTarget key={id} accessibilityLabel={`Send ${noteName(midiNote)}`}
             accessibilityHint={`${current ? 'Next in sequence. ' : ''}Send MIDI note ${midiNote} and release it after 220 milliseconds.`}
             disabled={disabled} accessibilityState={{ disabled }} onPress={() => tap(midiNote)}
             style={{
               flexGrow: 1, flexBasis: 56 * fontScale, paddingVertical: 8, alignItems: 'center',
-              backgroundColor: i < index ? colors.tealWash : colors.raised, borderRadius: radii.sm,
+              backgroundColor: i < index ? colors.selection : colors.raised, borderRadius: radii.sm,
               borderWidth: 1, borderColor: current ? colors.amber : name === 'contrast' ? colors.outline : 'transparent',
             }}>
             <AppText variant="heading" color={ink}>{noteName(midiNote)}</AppText>
@@ -154,13 +164,11 @@ function ValidationPads({ transport, disabled, tap }: {
 function Velocity({ value, onChange }: { value: number; onChange: (value: number) => void }) {
   const { colors } = useTheme();
   return (
-    <View testID="lab-velocity" style={[ui.row, {
-      flexShrink: 0, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: colors.raised,
-    }]}>
+    <View testID="lab-velocity" style={[ui.row, styles.velocity, { borderColor: colors.divider }]}>
       <View style={[ui.grow, ui.label]}>
         <View style={ui.wrap}>
           <AppText variant="label">Velocity</AppText>
-          <AppText variant="heading" color={colors.tealSoft} style={ui.numbers} accessibilityLiveRegion="polite">{value}</AppText>
+          <AppText variant="heading" color={colors.primarySoft} style={ui.numbers} accessibilityLiveRegion="polite">{value}</AppText>
         </View>
         <Meter value={value / 127} label="Velocity relative to 127" />
       </View>
@@ -179,6 +187,11 @@ function Lab({ close }: { close: () => void }) {
   const largeText = fontScale >= 1.5;
   const compact = short || (largeText && usable < 520);
   const side = useSplit() || (usable >= 500 && short) || (usable >= 840 && usable >= height);
+  const wide = usable >= 850 * fontScale;
+  const [expanded, setExpanded] = useState(true);
+  const [mode, setMode] = useState<VisualizerPreferences['mode']>('concert');
+  const ToggleIcon = !side ? SlidersHorizontal : expanded ? PanelRightClose : PanelRightOpen;
+  const toggleLabel = expanded ? 'Collapse MIDI inspector' : 'Expand MIDI inspector';
   const status = useDevice(s => s.status);
   const [route, setRoute] = useState<Source>('virtual');
   const [transport, setTransport] = useState(validation);
@@ -198,9 +211,9 @@ function Lab({ close }: { close: () => void }) {
   const connected = !!status.simulation;
   const hosted = __DEV__ && process.env.EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY === '1';
   const allowStudy = hosted && status.simulation === 'fake' && !status.connected && !status.microphone;
-  const sourceColor = status.microphone ? colors.coral : status.simulation === 'fake' ? colors.amber
+  const sourceColor = status.microphone ? colors.coral : status.simulation === 'fake' ? colors.cyan
     : status.simulation === 'virtual' || status.connected?.transport === 'virtual' ? colors.violetText
-    : status.connected ? colors.teal : colors.secondary;
+    : status.connected ? colors.primary : colors.secondary;
   const fail = useCallback((reason: unknown) => {
     diagnostic('MIDI laboratory', reason);
     setError('Simulation stopped. Check the debug build and reconnect.');
@@ -351,14 +364,22 @@ function Lab({ close }: { close: () => void }) {
   }
   const disabled = !connected || busy;
   const exit = () => void disconnect().then(close, fail);
-  const commands = (
-    <ScrollView testID="lab-commands" style={ui.grow} contentContainerStyle={[ui.sections, { padding: 16 }]}>
+  const notices = (
+    <>
       <ErrorNotice error={error} />
       {!!notice && <Caption color={colors.amber}>{notice}</Caption>}
+    </>
+  );
+  const commands = (
+    <ScrollView testID="lab-commands" style={ui.grow} contentContainerStyle={[ui.stack, styles.commands]}>
+      {notices}
+      {!wide && (compact || largeText) && <MidiMonitor history={history} />}
       {connected ? (
         <View style={ui.wrap}>
-          <Button label="Start validation" style={ui.cell} disabled={busy} onPress={() => start()} />
-          <Button label="Disconnect simulator" style={ui.cell} variant="secondary" onPress={() => void disconnect().catch(fail)} />
+          <Button label="Start" accessibilityLabel="Start validation" icon={<Play size={18} color={colors.bg} />}
+            style={ui.cell} disabled={busy} onPress={() => start()} />
+          <Button label="Disconnect" accessibilityLabel="Disconnect simulator" icon={<Unplug size={18} color={colors.secondary} />}
+            style={ui.cell} variant="secondary" onPress={() => void disconnect().catch(fail)} />
         </View>
       ) : (
         <View style={ui.group}>
@@ -388,11 +409,12 @@ function Lab({ close }: { close: () => void }) {
             ])} />
             <Button label="Burst 100" style={ui.cell} disabled={busy} onPress={() => playKey(rapid(channel, velocity))} />
           </View>
-          {study.map(line => <AppText key={line} variant="mono" accessibilityLabel={line}>{line}</AppText>)}
+          {study.map(line => <AppText key={line} variant="caption" color={colors.secondary} style={ui.numbers}
+            accessibilityLabel={line}>{line}</AppText>)}
         </View>
       ) : <>
       <View style={ui.group}>
-        <SectionHeader title="Validation pads" subtitle="Only received notes advance the target. Nothing is written to Progress." />
+        <SectionHeader title="Validation pads" subtitle="Only received notes advance the phrase." />
         <ValidationPads transport={transport} disabled={disabled} tap={tap} />
         <View style={ui.wrap}>
           <Button label="Send wrong note" style={ui.cell} variant="secondary" disabled={disabled}
@@ -401,8 +423,10 @@ function Lab({ close }: { close: () => void }) {
             { packet: chord(true, channel, velocity), delay: 300 }, { packet: chord(false, channel, 0), delay: 0 },
           ])} />
         </View>
-        <Caption>Start validation to play the keyboard. Hold a key to send note-on and lift to release.</Caption>
+        <Caption>Press Start, then hold a key to send note-on. Lift to release. Nothing is saved to Progress.</Caption>
       </View>
+      {!wide && <VisualizerModes mode={mode} onChange={setMode} />}
+      <MidiHistory history={history} />
       <View style={ui.group}>
         <AppText variant="heading">Sequence & burst</AppText>
         <Stepper label="Sequence spacing" suffix=" ms" step={50} min={50} max={3000} value={gap} onChange={setGap} />
@@ -436,36 +460,64 @@ function Lab({ close }: { close: () => void }) {
         <Button label="Pitch bend" disabled={disabled} variant="ghost" onPress={() => playKey([224 + channel, 0, 88, 0, 64])} />
       </View>
       </>}
-      <MidiHistory history={history} />
+      {allowStudy && study && <MidiHistory history={history} />}
     </ScrollView>
   );
   return (
     <Modal visible onRequestClose={exit} animationType={motion === 'full' ? 'fade' : 'none'}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={[ui.row, { paddingHorizontal: 12, paddingVertical: compact ? 0 : 4, backgroundColor: colors.backdrop }]}>
-          <AudioLines size={24} color={sourceColor} />
+        <View style={[ui.row, styles.toolbar, { paddingVertical: compact ? 0 : 6, backgroundColor: colors.backdrop }]}>
+          {!largeText && <View style={[styles.mark, { backgroundColor: colors.selection }]}>
+            <AudioLines size={22} color={colors.primarySoft} />
+          </View>}
           <View style={[ui.grow, short && side && ui.row]}>
             <AppText variant="meta" color={colors.secondary} accessibilityLabel="Developer tools · not graded">
-              {compact ? largeText ? 'MIDI LAB' : 'MIDI LAB · UNGRADED' : 'DEVELOPER TOOLS · NOT GRADED'}
+              {compact && largeText ? 'MIDI LAB' : 'MIDI LAB · UNGRADED'}
             </AppText>
             <AppText variant={compact ? 'label' : 'heading'} color={sourceColor} style={short && side && ui.grow}
               accessibilityLabel={sourceName(status)} accessibilityLiveRegion="polite" numberOfLines={compact ? 1 : 2}>{sourceName(status)}</AppText>
           </View>
+          {wide && !study && <View style={styles.modes}><VisualizerModes mode={mode} onChange={setMode} /></View>}
+          {wide && <MidiMonitor history={history} />}
+          {wide ? (
+            <PressTarget accessibilityLabel={toggleLabel} accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
+              style={[ui.row, styles.inspectorAction, { backgroundColor: expanded ? colors.selection : colors.raised }]}>
+              <ToggleIcon size={20} color={colors.primarySoft} />
+              <AppText variant="label" color={colors.primarySoft}>Inspector</AppText>
+            </PressTarget>
+          ) : <IconAction label={toggleLabel} icon={<ToggleIcon color={colors.primarySoft} />} selected={expanded}
+            onPress={() => setExpanded(!expanded)} />}
           <IconAction label="Close developer tools" icon={<X color={colors.text} />} onPress={exit} />
         </View>
-        <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column', gap: 8 }]}>
-          <Field transport={transport} piece={study ? studySong : song}
+        {!expanded && !wide && <MidiMonitor history={history} />}
+        {!expanded && notices}
+        <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column' }]}>
+          <Field transport={transport} piece={study ? studySong : song} mode={mode}
             connected={connected && !study} send={playKey} channel={channel} velocity={velocity} />
-          <View style={[side ? { width: Math.min(400, Math.max(300, usable * 0.36)) } : { flex: compact ? 0.7 : 1 },
-            { backgroundColor: colors.surface }]}>
+          {expanded && <View testID="lab-inspector" style={[
+            side ? { width: Math.min(356, usable * 0.47, Math.max(280, usable * 0.32)), borderTopLeftRadius: 24 }
+              : { flex: compact ? 0.7 : 1, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+            { backgroundColor: colors.surface, overflow: 'hidden' },
+          ]}>
             <Velocity value={velocity} onChange={setVelocity} />
+            {!wide && !compact && !largeText && <MidiMonitor history={history} />}
             {commands}
-          </View>
+          </View>}
         </View>
       </SafeAreaView>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  toolbar: { paddingHorizontal: 12 },
+  mark: { width: 40, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  modes: { width: 210 },
+  inspectorAction: { paddingHorizontal: 14, borderRadius: 18 },
+  velocity: { flexShrink: 0, paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  commands: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 24 },
+  piece: { paddingHorizontal: 16, paddingVertical: 5 },
+});
 
 export default function DeveloperTools() {
   const [open, setOpen] = useState(false);

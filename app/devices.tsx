@@ -109,10 +109,10 @@ function InputTest({ source, monitor }: { source: InputSource; monitor?: SignalM
   const last = data.last ? `${data.last.noteName} · ${data.held.includes(data.last.midiNote) ? 'Pressed' : 'Released'}`
     : 'Waiting for a note';
   const test = (
-    <Card>
+    <Card tone="hero">
       <SectionHeader title="Input test" subtitle={`${inputs[source]} · Not graded`} action={(
         <Button variant="ghost" label="Reset" disabled={touch && held} onPress={reset}
-          icon={<RotateCcw color={colors.tealSoft} size={16} />} />
+          icon={<RotateCcw color={colors.primarySoft} size={16} />} />
       )} />
       {touch ? (
         <>
@@ -122,7 +122,7 @@ function InputTest({ source, monitor }: { source: InputSource; monitor?: SignalM
         </>
       ) : <InputPiano low={data.low} high={data.high} held={data.held} />}
       <View style={ui.label}>
-        <AppText variant="title" accessibilityRole="text" color={held ? colors.teal : colors.text}
+        <AppText variant="title" accessibilityRole="text" color={held ? colors.cyan : colors.text}
           accessibilityLiveRegion="polite">{last}</AppText>
         <Caption>{source === 'microphone' ? 'Current pitch' : 'Held'}: {data.held.map(noteName).join(' · ') || 'None'}</Caption>
         {source === 'microphone' && data.last && (
@@ -171,14 +171,14 @@ function InputTest({ source, monitor }: { source: InputSource; monitor?: SignalM
             <Heading title="Timing calibration" subtitle={inputs[source]} onBack={stop} />
             <Card tone="hero">
               <AppText variant="display" accessibilityLiveRegion="polite" style={ui.numbers}
-                color={beat <= 2 ? colors.amber : colors.teal}>
+                color={beat <= 2 ? colors.amber : colors.primary}>
                 {beat <= 2 ? `Ready · ${beat}` : `Play · ${beat - 2} of 6`}
               </AppText>
               <View style={ui.row}>
                 {Array.from({ length: 8 }, (_, i) => (
                   <View key={i} style={{
                     flex: 1, height: 12, borderRadius: 6,
-                    backgroundColor: beat !== i + 1 ? colors.bg : i < 2 ? colors.amber : colors.teal,
+                    backgroundColor: beat !== i + 1 ? colors.bg : i < 2 ? colors.amber : colors.primary,
                   }} />
                 ))}
               </View>

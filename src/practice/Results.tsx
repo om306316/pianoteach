@@ -45,7 +45,7 @@ function Score({ accuracy, celebrate }: { accuracy: number; celebrate: boolean }
   const size = Math.round(136 * Math.max(1, fontScale));
   if (fontScale > 1.5 || width < 320) {
     return (
-      <AppText variant="display" color={colors.teal} style={ui.numbers}
+      <AppText variant="display" color={colors.primary} style={ui.numbers}
         accessibilityRole="progressbar" accessibilityLabel={label}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(accuracy) }}>
         {label}
@@ -54,7 +54,7 @@ function Score({ accuracy, celebrate }: { accuracy: number; celebrate: boolean }
   }
   return (
     <View>
-      <ProgressRing size={size} stroke={8} value={accuracy / 100} label={label}>
+      <ProgressRing size={size} stroke={8} value={accuracy / 100} label={label} color={celebrate ? colors.success : colors.primary}>
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center' }}>
           {motion === 'full' ? (
             <Digits
@@ -62,14 +62,14 @@ function Score({ accuracy, celebrate }: { accuracy: number; celebrate: boolean }
               style={[type.hero, ui.numbers, styles.score, { width: size - 20, color: colors.text }]}
             />
           ) : <AppText variant="hero" style={ui.numbers}>{Math.round(accuracy)}%</AppText>}
-          <AppText variant="meta" color={colors.tealSoft}>note accuracy</AppText>
+          <AppText variant="meta" color={colors.primarySoft}>note accuracy</AppText>
         </View>
       </ProgressRing>
       {celebrate && motion === 'full' && (
         <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants"
           style={[StyleSheet.absoluteFill, sparks]}>
-          <Sparkle color={colors.teal} fill={colors.teal} size={16} style={{ position: 'absolute', right: 0 }} />
-          <Sparkle color={colors.tealSoft} size={12} style={{ position: 'absolute', left: 0, bottom: 8 }} />
+          <Sparkle color={colors.amber} fill={colors.amber} size={16} style={{ position: 'absolute', right: 0 }} />
+          <Sparkle color={colors.primarySoft} size={12} style={{ position: 'absolute', left: 0, bottom: 8 }} />
           <Sparkle color={colors.violetText} size={10} style={{ position: 'absolute', left: 8, top: 4 }} />
         </Animated.View>
       )}
@@ -177,7 +177,7 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
             <View style={[ui.wrap, styles.summary]}>
               {measured && <Score accuracy={metrics.accuracy} celebrate={success} />}
               <View style={[ui.cell, ui.group]}>
-                <Caption color={colors.tealSoft}>{modes[options.mode]} · {timeLabel(elapsedMs)}</Caption>
+                <Caption color={colors.primarySoft}>{modes[options.mode]} · {timeLabel(elapsedMs)}</Caption>
                 <AppText variant="display">{headline}</AppText>
               </View>
             </View>
@@ -209,7 +209,7 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
               </Reveal>
             )}
             {!diagnostic && <Button label="View progress" variant="ghost" disabled={busy}
-              icon={<ChartNoAxesColumn color={colors.tealSoft} size={18} />} onPress={onProgress} />}
+              icon={<ChartNoAxesColumn color={colors.primarySoft} size={18} />} onPress={onProgress} />}
           </View>
         </>
       )} second={<Breakdown snapshot={snapshot} run={run} />} />
@@ -218,6 +218,6 @@ export function Results({ song, run, snapshot, diagnostic, busy, onBack, onResta
 }
 
 const styles = StyleSheet.create({
-  score: { fontFamily: 'sans-serif', padding: 0, textAlign: 'center' },
+  score: { fontFamily: 'Manrope', padding: 0, textAlign: 'center' },
   summary: { justifyContent: 'center', gap: 16 },
 });

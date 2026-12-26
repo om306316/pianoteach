@@ -138,7 +138,7 @@ function Sync({ cloud, disabled, setWorking }: {
       ) : <SignIn busy={blocked} authenticate={authenticate} />}
       {(!!email || (email === undefined && !!error)) && <Button label="Sign out" variant="ghost" onPress={signOut} disabled={blocked} />}
       {busy && <AppText accessibilityLiveRegion="polite">Working on your account…</AppText>}
-      {!!message && <AppText color={colors.teal} accessibilityLiveRegion="polite">{message}</AppText>}
+      {!!message && <AppText color={colors.primary} accessibilityLiveRegion="polite">{message}</AppText>}
       <ErrorNotice error={error} />
     </View>
   );
@@ -195,7 +195,7 @@ export function Privacy() {
         </View>
         <Button label="Erase local data" variant="ghost" icon={<Trash2 size={18} color={colors.coral} />} onPress={erase} disabled={disabled} />
         {busy && <AppText accessibilityLiveRegion="polite">Updating local data…</AppText>}
-        {!!message && <AppText color={colors.teal} accessibilityLiveRegion="polite">{message}</AppText>}
+        {!!message && <AppText color={colors.primary} accessibilityLiveRegion="polite">{message}</AppText>}
         <ErrorNotice error={error} />
       </Section>
       <Section>

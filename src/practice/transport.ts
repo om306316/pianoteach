@@ -47,6 +47,7 @@ export class PracticeTransport {
   private sequence = 0;
   private frame: LessonSnapshot;
   private published: LessonSnapshot;
+  private displayed: LessonSnapshot;
   private presentation?: PracticeFeedback;
   microphoneReading?: { pitch: number; confidence: number };
 
@@ -59,7 +60,7 @@ export class PracticeTransport {
     this.demo = options.mode === 'demo';
     this.finishesOnAttack = (options.mode ?? 'wait') === 'wait' && !options.strictHold;
     if (this.demo) this.releases = sustainedReleases(song, this.bars[options.toMeasure ?? this.bars.length - 1]);
-    this.frame = this.published = this.lesson.snapshot();
+    this.frame = this.published = this.displayed = this.lesson.snapshot();
     this.nextVoice = this.frame.index;
   }
 
@@ -93,6 +94,7 @@ export class PracticeTransport {
 
   nowMs = () => this.audio.nowMs();
   snapshot = () => this.published;
+  displaySnapshot = () => this.displayed;
   phase = () => this.frame.phase;
   running = () => isRunning(this.frame.phase);
   finished = () => this.frame.phase === 'COMPLETED';
@@ -149,6 +151,15 @@ export class PracticeTransport {
   pause = () => {
     if (isRunning(this.frame.phase)) this.update(this.lesson.pause(this.audio.nowMs()));
   };
+
+  seekMeasure(measure: number) {
+    const next = this.lesson.seekMeasure(measure);
+    this.nextVoice = next.index;
+    this.voices.clear();
+    this.clickKey = '';
+    this.microphoneReading = undefined;
+    this.publish(next, true);
+  }
 
   private demoVoices(next: LessonSnapshot, resume: boolean) {
     const now = this.lesson.millisecondsAt(next.beat);
@@ -281,7 +292,19 @@ export class PracticeTransport {
       previous.index !== next.index || previous.holdProgress !== next.holdProgress ||
       next.iteration !== previous.iteration;
     if (changed || batch) this.presentation = this.feedbackFor(previous, next, batch?.at(-1), event);
-    if (changed) this.published = next;
+    if (changed) {
+      this.published = next;
+      // UI components describe musical changes; fractional travel runs on the display clock.
+      const drawn = this.displayed;
+      if (input || batch || next.phase !== drawn.phase || next.revision !== drawn.revision ||
+        next.moving !== drawn.moving || next.index !== drawn.index || next.tempo !== drawn.tempo ||
+        next.measure !== drawn.measure || Math.floor(next.beat) !== Math.floor(drawn.beat) ||
+        this.beatInBar(next) !== this.beatInBar(drawn) || next.held.length !== drawn.held.length ||
+        (next.holdProgress !== drawn.holdProgress && (next.holdProgress === undefined ||
+          drawn.holdProgress === undefined || next.clockMs - drawn.clockMs >= 64))) {
+        this.displayed = next;
+      }
+    }
     // Notify the current listeners once, even if the frame coalesces or a surface remounts during delivery.
     if (batch) {
       for (const notify of [...this.decisionObservers]) {

@@ -11,6 +11,7 @@ export interface TileBounds {
   width: number;
   height: number;
   r: number;
+  cut?: boolean;
 }
 
 export interface ImpactTile extends TileBounds {
@@ -48,6 +49,7 @@ export function concertSettings(
 }
 
 export function concertInk(settings: VisualizerPreferences, hand?: Hand) {
+  if (settings.tileInk !== 'hands') return handPalette[settings.tileInk];
   return handPalette[hand === 'left' ? settings.left : settings.right];
 }
 
@@ -60,13 +62,29 @@ export function runwayScale(height: number) {
 }
 
 // Use the same unrounded key centre and duration for the live body and its detached surface.
-export function tileBounds(note: SongNote, key: PianoKey, height: number, startBeat: number): TileBounds {
+export function tileBounds(
+  note: SongNote, key: PianoKey, height: number, startBeat: number, style?: VisualizerPreferences['style'],
+): TileBounds {
   const { pixels, line } = runwayScale(height);
   const bottom = line - (note.startBeat - startBeat) * pixels;
   const y = Math.max(-2 * height, line - (note.startBeat + note.durationBeats - startBeat) * pixels);
   const h = Math.max(0.5, bottom - y);
   const width = key.tileWidth;
-  return { x: key.center - width / 2, y, width, height: h, r: Math.min(width * 0.32, h / 2, 5) };
+  const cut = style === 'crystal' || style === 'golden';
+  const radius = style === 'stardust' ? 0.47 : style === 'golden' ? 0.16 :
+    style === 'crystal' ? 0.39 : style === 'plasma' ? 0.08 : style === 'classic' ? 0.18 : 0.32;
+  const r = Math.min(width * radius, h / 2, style ? 12 : 5);
+  return { x: key.center - width / 2, y, width, height: h, r, cut };
+}
+
+export function tileContour(bounds: TileBounds, inset = 0) {
+  const { x, y, width, height, r, cut } = bounds;
+  const left = x + inset, right = x + width - inset, top = y + inset, bottom = y + height - inset;
+  const d = Math.max(0, r - inset);
+  return `M${left + d} ${top}H${right - d}${cut ? 'L' : `Q${right} ${top} `}${right} ${top + d}
+    V${bottom - d}${cut ? 'L' : `Q${right} ${bottom} `}${right - d} ${bottom}
+    H${left + d}${cut ? 'L' : `Q${left} ${bottom} `}${left} ${bottom - d}
+    V${top + d}${cut ? 'L' : `Q${left} ${top} `}${left + d} ${top}Z`;
 }
 
 type Accepted = Extract<PracticeDecision, { kind: 'accepted' }>;
@@ -139,7 +157,7 @@ export function projectImpacts(
       // surface as it met the key, not the next note or an arbitrary fixed-size bar.
       const projection = beat >= event.startBeat + note.durationBeats ? event.startBeat : beat;
       const base = Math.floor(projection);
-      const bounds = tileBounds(note, key, height, base);
+      const bounds = tileBounds(note, key, height, base, settings.style);
       const top = bounds.y + (projection - base) * pixels;
       const y = Math.max(0, top);
       const h = Math.min(line, top + bounds.height) - y;

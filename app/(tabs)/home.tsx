@@ -18,14 +18,14 @@ function Today({ elapsed, streak }: { elapsed: number; streak: number }) {
   return (
     <View style={[ui.wrap, styles.between]}>
       <View style={[ui.row, styles.summary]}>
-        {elapsed > 0 && (
-          <ProgressRing label="Daily practice goal" value={progress} size={44} stroke={4}>
-            <Timer size={18} color={colors.teal} />
+        {elapsed > 0 ? (
+          <ProgressRing label="Daily practice goal" value={progress} size={44} stroke={4} color={progress >= 1 ? colors.success : colors.cyan}>
+            <Timer size={18} color={progress >= 1 ? colors.success : colors.cyan} />
           </ProgressRing>
-        )}
-        <View style={[streak ? ui.label : ui.wrap, styles.shrink]}>
+        ) : <Timer size={22} color={colors.cyan} />}
+        <View style={[ui.label, styles.shrink]}>
           <Caption>{!elapsed ? 'Daily practice goal' : progress >= 1 ? 'Goal reached' : 'Practice today'}</Caption>
-          <AppText variant={streak ? 'heading' : 'caption'} style={ui.numbers}>
+          <AppText variant="heading" style={ui.numbers}>
             {elapsed > 0 && `${timeLabel(elapsed)} / `}{goal} min
           </AppText>
         </View>
@@ -39,9 +39,12 @@ function Today({ elapsed, streak }: { elapsed: number; streak: number }) {
           </View>
         </View>
       ) : (
-        <View style={[ui.wrap, { gap: 4 }]}>
-          <Caption>Streak</Caption>
-          <Caption>starts when you play</Caption>
+        <View style={[ui.row, styles.shrink]}>
+          <Flame size={22} color={colors.amber} />
+          <View style={[ui.label, styles.shrink]}>
+            <Caption>Streak</Caption>
+            <AppText variant="label">Play to start</AppText>
+          </View>
         </View>
       )}
     </View>
@@ -66,23 +69,23 @@ function NextPiece({ song, checkpoint, first }: { song: Song; checkpoint?: Pract
     return ms > 0 ? `${measures} · ${timeLabel(ms)} at tempo` : measures;
   }, [song, checkpoint]);
   return (
-    <Card tone="hero" style={{ padding: 0, gap: 0, backgroundColor: colors.surface }}>
+    <Card tone="hero" style={{ padding: 0, gap: 0 }}>
       <Phraseprint song={song} variant="hero" />
       <View style={[ui.stack, { padding: spacious ? 24 : 16, paddingTop: 8 }]}>
         <View style={ui.group}>
           <View style={[ui.wrap, styles.between]}>
-            <AppText variant="label" color={colors.tealSoft}>
+            <AppText variant="meta" color={colors.cyan}>
               {checkpoint ? 'Pick up where you left off' : first ? 'Your first phrase' : 'Up next'}
             </AppText>
             <Caption>{section}</Caption>
           </View>
           <AppText variant={spacious ? 'hero' : 'display'} accessibilityRole="header">{song.title}</AppText>
-          <AppText>{song.metadata.objective ?? song.composer ?? sourceLabel(song)}</AppText>
+          <AppText color={colors.secondary}>{song.metadata.objective ?? song.composer ?? sourceLabel(song)}</AppText>
         </View>
         {checkpoint && (
           <View style={ui.row}>
             <View style={ui.grow}><Meter label="Phrase progress" value={checkpoint.progress} /></View>
-            <AppText variant="meta" color={colors.tealSoft} style={ui.numbers}>{Math.round(checkpoint.progress * 100)}%</AppText>
+            <AppText variant="meta" color={colors.primarySoft} style={ui.numbers}>{Math.round(checkpoint.progress * 100)}%</AppText>
           </View>
         )}
         <Button
@@ -108,14 +111,15 @@ function NextPiece({ song, checkpoint, first }: { song: Song; checkpoint?: Pract
   );
 }
 
-function Shortcut({ label, name, icon: Icon, inline, onPress }: {
-  label: string; name: string; icon: LucideIcon; inline: boolean; onPress: () => void;
+function Shortcut({ label, name, icon: Icon, ink, inline, onPress }: {
+  label: string; name: string; icon: LucideIcon; ink: string; inline: boolean; onPress: () => void;
 }) {
-  const { colors } = useTheme();
   return (
     <PressTarget accessibilityLabel={name} onPress={onPress}
       style={[ui.group, styles.shortcut, inline && styles.inlineShortcut]}>
-      <Icon size={22} strokeWidth={1.8} color={colors.tealSoft} />
+      <View style={[ui.icon, { backgroundColor: `${ink}1E` }]}>
+        <Icon size={23} strokeWidth={1.85} color={ink} />
+      </View>
       <AppText variant={inline ? 'label' : 'caption'} style={styles.shrink}>{label}</AppText>
     </PressTarget>
   );
@@ -141,7 +145,8 @@ export default function Home() {
   const tip = recommended?.metadata.explanation?.match(/^.*?[.!?](?:\s|$)/)?.[0].trim();
   const cue = different ? recommended?.title : tip ?? recommended?.metadata.objective;
   const suggestion = recommended && (
-    <PressTarget accessibilityLabel="Explore lesson" accessibilityHint={cue} onPress={() => openSong(recommended.id)} style={ui.group}>
+    <PressTarget accessibilityLabel="Explore lesson" accessibilityHint={cue} onPress={() => openSong(recommended.id)}
+      style={[ui.group, { borderLeftWidth: 3, borderLeftColor: colors.indigo, paddingLeft: 14 }]}>
       <View style={[ui.wrap, styles.between]}>
         <AppText variant="meta" color={colors.violetText}>{different ? 'RECOMMENDED LESSON' : 'PLAYING TIP'}</AppText>
         <View style={ui.row}>
@@ -156,7 +161,7 @@ export default function Home() {
     <Page tab wide={split}>
       <View style={ui.wrap}>
         <View style={[ui.row, ui.cell, { flexBasis: 152 * fontScale }]}>
-          {!rail && <BrandMark size={32} />}
+          {!rail && <BrandMark size={38} />}
           <View style={ui.grow}>
             <AppText variant="title">KeyFlow</AppText>
             <Caption>{level} · {prefs.goal}</Caption>
@@ -176,14 +181,14 @@ export default function Home() {
             <View style={ui.wrap}>
               {recommended && (
                 <>
-                  <Shortcut inline={inline} label="Practice" name="Wait for Me" icon={CirclePlay}
+                  <Shortcut inline={inline} label="Practice" name="Wait for Me" icon={CirclePlay} ink={colors.primary}
                     onPress={() => practice(recommended.id, { mode: 'wait' })} />
-                  <Shortcut inline={inline} label="Listen" name="Hear demo" icon={AudioLines}
+                  <Shortcut inline={inline} label="Listen" name="Hear demo" icon={AudioLines} ink={colors.cyan}
                     onPress={() => practice(recommended.id, { mode: 'demo' })} />
                 </>
               )}
-              <Shortcut inline={inline} label="Import" name="Import your music" icon={FolderInput} onPress={() => router.push('/import')} />
-              <Shortcut inline={inline} label="Connect" name="Choose instrument" icon={Piano} onPress={() => router.push('/devices')} />
+              <Shortcut inline={inline} label="Import" name="Import your music" icon={FolderInput} ink={colors.amber} onPress={() => router.push('/import')} />
+              <Shortcut inline={inline} label="Connect" name="Choose instrument" icon={Piano} ink={colors.blue} onPress={() => router.push('/devices')} />
             </View>
           </View>
           {!different && suggestion}
@@ -212,6 +217,6 @@ const styles = StyleSheet.create({
   feature: { flex: 3, minWidth: 0 },
   aside: { flex: 2, minWidth: 0 },
   widePlay: { alignSelf: 'flex-start', minWidth: 216, paddingHorizontal: 32 },
-  shortcut: { flexGrow: 1, flexBasis: '20%', alignItems: 'center', paddingVertical: 4 },
+  shortcut: { flexGrow: 1, flexBasis: '20%', alignItems: 'center', paddingVertical: 4, borderRadius: 20 },
   inlineShortcut: { flexBasis: '45%', flexDirection: 'row', gap: 12 },
 });

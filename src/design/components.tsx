@@ -1,4 +1,5 @@
 import { selectionAsync } from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
@@ -31,13 +32,18 @@ export type ScreenProps = {
 };
 
 export function Screen({ children, scroll = true, scrollRef, edges, style }: ScreenProps) {
-  const { colors, space } = useTheme();
+  const { colors, space, name } = useTheme();
   const { width } = useWindowDimensions();
   const content = [
     styles.page, { paddingHorizontal: width >= 600 ? space.xl : width < 360 ? space.lg : space.page }, style,
   ];
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.bg }}>
+      {name !== 'contrast' && (
+        <LinearGradient colors={['#191835', '#101328', colors.bg]} locations={[0, 0.39, 1]}
+          start={{ x: 0.05, y: 0 }} end={{ x: 0.6, y: 1 }} pointerEvents="none"
+          style={styles.horizon} />
+      )}
       {scroll ? (
         <ScrollView
           ref={scrollRef}
@@ -52,24 +58,39 @@ export function Screen({ children, scroll = true, scrollRef, edges, style }: Scr
   );
 }
 
-export function Card({ tone = 'surface', style, ...props }: ViewProps & { tone?: 'surface' | 'raised' | 'hero' }) {
+export function Card({ tone = 'surface', style, children, ...props }: ViewProps & { tone?: 'surface' | 'raised' | 'hero' }) {
   const { colors, name } = useTheme();
   return (
     <View
       {...props}
       style={[
         styles.card, { backgroundColor: tone === 'hero' ? colors.raised : colors[tone] },
-        tone === 'hero' && styles.hero, name === 'contrast' && { borderColor: colors.outline, borderWidth: 1 }, style,
+        tone === 'hero' && styles.hero,
+        name === 'contrast' ? { borderColor: colors.outline, borderWidth: 1 } : styles.shadow, style,
       ]}
-    />
+    >
+      {tone === 'hero' && name !== 'contrast' && (
+        <LinearGradient pointerEvents="none" colors={['#322861', '#201E41', colors.surface]}
+          start={{ x: 0.05, y: 0 }} end={{ x: 0.9, y: 0.94 }} style={StyleSheet.absoluteFill} />
+      )}
+      {children}
+    </View>
   );
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 type TargetProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; children: ReactNode };
 
+export function useTapFeedback() {
+  const { haptics } = useTheme();
+  return () => {
+    if (haptics) void selectionAsync().catch(() => console.warn('selectionAsync'));
+  };
+}
+
 export function PressTarget({ children, style, disabled, onPress, ...rest }: TargetProps) {
-  const { colors, motion, haptics } = useTheme();
+  const { colors, motion } = useTheme();
+  const feedback = useTapFeedback();
   const [focused, setFocused] = useState(false);
   const scale = useSharedValue(1);
   const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
@@ -83,7 +104,7 @@ export function PressTarget({ children, style, disabled, onPress, ...rest }: Tar
       {...rest}
       disabled={disabled}
       onPress={e => {
-        if (haptics) void selectionAsync().catch(() => console.warn('selectionAsync'));
+        feedback();
         onPress?.(e);
       }}
       style={[
@@ -109,7 +130,7 @@ export type ButtonProps = ActionProps & {
   icon?: ReactNode;
 };
 
-export type ChipProps = ActionProps & { selected?: boolean };
+export type ChipProps = ActionProps & { selected?: boolean; icon?: ReactNode };
 
 export function Chip({ selected = false, ...props }: ChipProps) {
   return <Action {...props} selected={selected} variant={selected ? 'primary' : 'secondary'} />;
@@ -126,10 +147,11 @@ function Action({
   const { colors, radii, name, motion } = useTheme();
   const chip = selected !== undefined;
   const inactive = disabled || busy;
-  const fill = selected ? colors.tealWash : variant === 'primary' ? colors.teal : variant === 'danger' ? colors.coral
+  const primary = !chip && variant === 'primary' && !inactive && name !== 'contrast';
+  const fill = selected ? colors.selection : variant === 'primary' ? colors.primary : variant === 'danger' ? colors.coral
     : variant === 'secondary' ? colors.raised : 'transparent';
-  const ink = selected ? colors.tealSoft : variant === 'primary' || variant === 'danger' ? colors.bg
-    : variant === 'ghost' ? colors.tealSoft : colors.text;
+  const ink = selected ? colors.primarySoft : variant === 'primary' || variant === 'danger' ? colors.bg
+    : variant === 'ghost' ? colors.primarySoft : colors.text;
   return (
     <PressTarget
       {...rest}
@@ -138,16 +160,21 @@ function Action({
       disabled={inactive}
       onPress={onPress}
       style={[
-        styles.action, { backgroundColor: fill, borderRadius: chip ? radii.lg : radii.md },
+        styles.action, { backgroundColor: fill, borderRadius: chip ? radii.pill : radii.md },
+        primary && styles.buttonLight,
         chip && styles.chip, name === 'contrast' && variant !== 'ghost' && { borderWidth: 1, borderColor: colors.outline },
         style,
       ]}
     >
+      {primary && (
+        <LinearGradient pointerEvents="none" colors={['#CEB6FF', '#AE94FF', '#95A2FF']}
+          start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.8 }} style={StyleSheet.absoluteFill} />
+      )}
       {busy ? motion === 'full' ? <ActivityIndicator color={ink} size="small" />
         : <AppText variant="heading" color={ink} accessible={false}>⋯</AppText> : icon}
       <AppText variant="label" color={ink} style={styles.label}>{label}</AppText>
       {selected && (
-        <Animated.View pointerEvents="none" style={[styles.selection, { backgroundColor: colors.teal }]}
+        <Animated.View pointerEvents="none" style={[styles.selection, { backgroundColor: colors.primary }]}
           entering={motion === 'full' ? StretchInX.duration(motionTokens.fast) : undefined} />
       )}
     </PressTarget>
@@ -173,20 +200,21 @@ export function ChoiceCard({
       accessibilityState={{ selected, disabled }}
       accessibilityHint={[description, status].filter(Boolean).join('. ')}
       style={[
-        styles.choice, { borderBottomColor: selected ? colors.teal : name === 'contrast' ? colors.outline : colors.divider }, style,
+        styles.choice, { borderColor: name === 'contrast' ? colors.outline : 'transparent',
+          backgroundColor: selected ? colors.selection : 'transparent' }, style,
       ]}
     >
-      <View style={[styles.badge, selected && { backgroundColor: colors.tealWash }]}>{icon}</View>
+      <View style={[styles.badge, { backgroundColor: selected ? colors.surface : colors.raised }]}>{icon}</View>
       <View style={styles.copy}>
-        <AppText variant="heading" color={selected ? colors.tealSoft : colors.text}>{label}</AppText>
+        <AppText variant="heading" color={selected ? colors.primarySoft : colors.text}>{label}</AppText>
         <AppText variant="caption" color={colors.secondary}>{description}</AppText>
-        {!!status && <AppText variant="meta" color={selected ? colors.tealSoft : colors.text}>{status}</AppText>}
+        {!!status && <AppText variant="meta" color={selected ? colors.primarySoft : colors.text}>{status}</AppText>}
       </View>
       {selected === undefined ? trailing : (
         <View style={{ width: 16 }}>
           {selected && (
             <Animated.View entering={motion === 'full' ? ZoomIn.duration(motionTokens.fast) : undefined}>
-              <Tick color={colors.teal} />
+              <Tick color={colors.primary} />
             </Animated.View>
           )}
         </View>
@@ -196,12 +224,15 @@ export function ChoiceCard({
 }
 
 const styles = StyleSheet.create({
-  sans: { fontFamily: 'sans-serif' },
+  sans: { fontFamily: 'Manrope' },
+  horizon: { position: 'absolute', top: 0, left: 0, right: 0, height: 330 },
   page: { flexGrow: 1, gap: 16, paddingTop: 16, paddingBottom: 32 },
-  card: { padding: 16, gap: 12, borderRadius: theme.radii.md },
+  card: { padding: 18, gap: 14, borderRadius: theme.radii.md },
+  shadow: { boxShadow: '0 7px 24px #02031240, 0 2px 6px #02031238' },
+  buttonLight: { boxShadow: '0 5px 16px #6C51EA3D' },
   hero: { padding: 20, gap: 16, borderRadius: theme.radii.lg, overflow: 'hidden' },
   target: { minWidth: 48, minHeight: 48, overflow: 'hidden' },
-  disabled: { opacity: 0.6 },
+  disabled: { opacity: 0.48 },
   action: {
     minHeight: 52, paddingHorizontal: 16, paddingVertical: 10,
     flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center',
@@ -209,7 +240,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 48, paddingHorizontal: 14, maxWidth: '100%' },
   selection: { position: 'absolute', left: 14, right: 14, bottom: 5, height: 2, borderRadius: 1 },
   label: { flexShrink: 1, textAlign: 'center' },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
-  badge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  copy: { flex: 1, minWidth: 0, gap: 4 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 10, borderWidth: 1, borderRadius: 22 },
+  badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
+  copy: { flex: 1, minWidth: 0, gap: 5 },
 });

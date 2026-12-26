@@ -20,16 +20,13 @@ export function projectFrame(
   let frameAnchorMs = timestamp;
   let minimum = beat;
   if (moving && previous?.moving && revision === previous.revision && clockMs >= previous.clockMs) {
-    // Re-anchoring a late sample can put it behind a frame already shown.
-    // Wait for the native clock to catch up, but never carry this floor across a seek.
+    // Transport and display timestamps have different epochs. Keep the earliest
+    // observed alignment within this pass, not the time JS delivered the sample.
     minimum = previous.beat;
-    // Audio and display timestamps may have different origins. Only transfer elapsed time.
-    const predicted = previous.frameAnchorMs + (clockMs - previous.clockMs);
-    if (clockMs === previous.clockMs || timestamp - predicted < 100) {
-      frameAnchorMs = Math.min(timestamp, predicted);
-    }
+    frameAnchorMs = Math.min(timestamp, previous.frameAnchorMs + (clockMs - previous.clockMs));
   }
-  const elapsed = Math.min(100, timestamp - frameAnchorMs);
+  // Only the lesson knows how far the current tempo and gate remain valid.
+  const elapsed = timestamp - frameAnchorMs;
   return {
     revision, clockMs, moving, frameAnchorMs,
     beat: moving && boundaryBeat > beat

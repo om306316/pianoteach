@@ -402,7 +402,7 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.equal(assemble(offline, [], files).exitCode, 0);
   assert.match(assemble({ ...offline, results: offline.results.slice(0, -1) }, [], files).violations.join(),
     /Offline PDF correction: missing required Android pass/);
-  const studies = [ui('Silent visual study', 'V-study'), ui('Offline Concert', 'V-wait')];
+  const studies = [ui('Silent visual study', 'V-study'), ui('Measure jump', 'P-seek'), ui('Offline Concert', 'V-misses')];
   const motion = Object.keys(recordings).map(name => pass(`Screen samples: ${name}`, { category: 'Android UI', frameCount: 2 }));
   const workloads = ['Concert · Stardust Medium', 'Learn'].map(mode => pass(`Unrecorded workload: ${mode} · Touch C4 D4 E4`, {
     category: 'Android UI', input: 'release', actual: { oneCorePercent: 67, hwui: { rendered: 90, janky: 0, p95Ms: 15 } },
@@ -413,7 +413,7 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   const full = new Set([...files, ...studies.map(row => row.screenshot), ...galleryFiles]);
   assert.match(assemble(visuals, [], full).violations.join(), /timestamped frames/);
   for (const clip of Object.keys(recordings)) {
-    if (clip === '05-chord') continue;
+    if (clip === '05-chord' || clip === '06-held-note') continue;
     const record = visuals.results.find(row => row.name === `Screen samples: ${clip}`);
     if (clip === '01-falling-notes' || clip === '02-wait-for-me') {
       const wait = clip === '02-wait-for-me';
@@ -427,6 +427,7 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
       for (let i = 0; i < record.frameCount; i++) full.add(`test-results/${gallery}/frames/${clip}/${frame(i)}`);
       record.input = 'release';
       record.roll = { rail: 556, beatPx: 362 / 7, inputs: wait ? [250, 2950, 5050, 6550, 8050, 9550] : [250], centers };
+      if (wait) record.roll.wrongFlanks = Array.from({ length: gates[1] - gates[0] + 1 }, () => [0, 0]);
       record.actual = { from: frame(wait ? 2 : 3), gates: gates.map(frame) };
       continue;
     }
@@ -435,6 +436,9 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
     if (Object.hasOwn(effectStudy, clip)) {
       record.input = 'release';
       record.actual = { counts: [0, 37], selection: { peak: 1, frame: '001-180.3-265.png', highlights: 37 } };
+    } else if (clip.endsWith('-background')) {
+      record.input = 'release';
+      record.actual = [{ rules: 0, glints: 0 }, { rules: 0, glints: 47 }];
     }
   }
   const transition = visuals.results.find(row => row.name === 'Screen samples: 08-learn-concert');
@@ -442,12 +446,19 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   transition.actual = { samples: 115840, changed: 48076, warm: 7298 };
   const chord = visuals.results.find(row => row.name === 'Screen samples: 05-chord');
   const times = ['31-312.3', '434.1-884.6', '989.4-1401.3', '1527.6-1950.3', '2054.9-2326.1', '2372-2936.9'];
-  times.forEach((time, i) => full.add(`test-results/${gallery}/frames/05-chord/00${i}-${time}.png`));
+  for (const clip of ['05-chord', '06-held-note']) {
+    times.forEach((time, i) => full.add(`test-results/${gallery}/frames/${clip}/00${i}-${time}.png`));
+  }
   chord.input = 'debug';
   chord.frameCount = times.length;
   chord.actual = {
     before: '002-989.4-1401.3.png', peak: '004-2054.9-2326.1.png', decay: '005-2372-2936.9.png', counts: [14, 19, 13],
   };
+  const held = visuals.results.find(row => row.name === 'Screen samples: 06-held-note');
+  held.input = 'debug';
+  held.frameCount = times.length;
+  held.chord = { before: 2, acceptedMs: [1736.2, 1772.5], flanks: [[0], [0], [0], [1], [14], [0]], firstKeyChanges: [1] };
+  held.actual = { ...chord.actual, counts: [14] };
   const missing = /05-chord joint C4\/E4\/G4/;
   assert.match(assemble(visuals, [], full).violations.join(), missing);
   // All six originals had moving pixels and a passing receipt, but zero bright flanks.
@@ -457,6 +468,17 @@ test('the Android job requires a real deploy, both observed MIDI routes and link
   assert.match(assemble(visuals, [], full).violations.join(), missing);
   chord.chord.flanks[4] = [14, 19, 13];
   assert.equal(assemble(visuals, [], full).exitCode, 0);
+  held.chord.firstKeyChanges = [4];
+  assert.match(assemble(visuals, [], full).violations.join(), /06-held-note key/);
+  held.chord.firstKeyChanges = [1];
+  const sky = visuals.results.find(row => row.name === 'Screen samples: 14-learn-background');
+  sky.actual[0].rules = 1;
+  assert.match(assemble(visuals, [], full).violations.join(), /14-learn-background clear field/);
+  sky.actual[0].rules = 0;
+  const wrong = visuals.results.find(row => row.name === 'Screen samples: 02-wait-for-me').roll.wrongFlanks;
+  wrong[2][1] = 6;
+  assert.match(assemble(visuals, [], full).violations.join(), /02-wait-for-me forward/);
+  wrong[2][1] = 0;
   // Each archived 51872515485 reversal must fail by itself, despite an
   // unchanged PASS receipt, complete frame set and correct eventual gates.
   for (const [clip, index, reversed] of [

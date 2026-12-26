@@ -60,8 +60,8 @@ function RenderedPage({ document, page, region }: PreviewProps) {
     <Reveal style={ui.group}>
       <View style={ui.row}>
         <AppText style={ui.grow} variant="label">Original · page {page} of {document.pages}</AppText>
-        <ZoomIn size={18} color={colors.teal} />
-        <AppText variant="caption" color={colors.tealSoft} style={{ flexShrink: 1 }}>Tap to magnify</AppText>
+        <ZoomIn size={18} color={colors.primary} />
+        <AppText variant="caption" color={colors.primarySoft} style={{ flexShrink: 1 }}>Tap to magnify</AppText>
       </View>
       <PressTarget accessibilityRole="imagebutton" accessibilityLabel={`Original page ${page}, magnify`}
         accessibilityHint="Choose a passage for a three-times magnified view below the page."
@@ -92,7 +92,7 @@ function RenderedPage({ document, page, region }: PreviewProps) {
               left: -width * offset(focus.x), top: -height * offset(focus.y),
             }} />
             {region && !crop && <View testID="source-notehead" pointerEvents="none" style={{
-              position: 'absolute', borderColor: colors.teal, borderWidth: 2, borderRadius: 4,
+              position: 'absolute', borderColor: colors.primary, borderWidth: 2, borderRadius: 4,
               outlineColor: colors.bg, outlineWidth: 1,
               left: width * (3 * region.x - offset(focus.x)) - 3, top: height * (3 * region.y - offset(focus.y)) - 3,
               width: 3 * width * region.width + 6, height: 3 * height * region.height + 6,

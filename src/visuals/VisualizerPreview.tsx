@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react-native';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { looks, type Song, type VisualizerPreferences } from '../contracts';
+import { looks, particleLifetime, type Song, type VisualizerPreferences } from '../contracts';
 import { useTheme } from '../design';
 import { PracticeTransport } from '../practice/transport';
 import { PracticeStage } from './PracticeStage';
@@ -29,7 +29,8 @@ function isolatedPreview() {
 function Take({ settings, animated }: { settings: VisualizerPreferences; animated: boolean }) {
   const [sample] = useState(isolatedPreview);
   const [transport, setTransport] = useState(sample);
-  const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
+  const frame = useSyncExternalStore(transport.subscribe, transport.displaySnapshot);
+  const duration = settings.dissolveMs + particleLifetime(settings);
 
   useEffect(() => {
     if (!animated) return;
@@ -37,13 +38,13 @@ function Take({ settings, animated }: { settings: VisualizerPreferences; animate
     const hit = setTimeout(() => {
       for (const note of chord.tracks[0].notes) sample.touch(note.midiNote, true);
     }, 550);
-    const settle = setTimeout(() => setTransport(isolatedPreview()), 550 + settings.dissolveMs + 1200);
+    const settle = setTimeout(() => setTransport(isolatedPreview()), 550 + duration);
     return () => {
       clearTimeout(hit);
       clearTimeout(settle);
       sample.pause();
     };
-  }, [animated, sample, settings.dissolveMs]);
+  }, [animated, sample, duration]);
 
   return (
     <PracticeStage embeddedPreview song={chord} events={transport.lesson.events} transport={transport}

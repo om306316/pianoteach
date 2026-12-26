@@ -89,7 +89,7 @@ export function checkpoint(
     updatedAt: Math.max(updatedAt, (run.checkpoint?.updatedAt ?? 0) + 1),
     elapsedMs: snapshot.elapsedMs, index: snapshot.index, measure: snapshot.measure,
     progress: snapshot.progress, completed: snapshot.phase === 'COMPLETED',
-    selection, fullSong: completeSelection && run.checkpoint?.fullSong !== false,
+    selection, fullSong: !snapshot.seekCount && completeSelection && run.checkpoint?.fullSong !== false,
     metrics: snapshot.metrics,
   };
 }

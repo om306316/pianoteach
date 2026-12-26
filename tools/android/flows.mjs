@@ -88,7 +88,8 @@ export function parseHierarchy(output) {
       const labels = [node['content-desc'], node.text].filter(Boolean);
       if (right > left && bottom > top) {
         nodes.push({ labels, left, top, right, bottom, pkg: node.package, type: node.class, clickable: node.clickable === 'true',
-          enabled: node.enabled !== 'false', selected: node.selected === 'true', scrollable: node.scrollable === 'true' });
+          enabled: node.enabled !== 'false', selected: node.selected === 'true', scrollable: node.scrollable === 'true',
+          checked: node.checkable === 'true' ? node.checked === 'true' : undefined });
       }
     }
     for (const child of [node.node ?? []].flat()) visit(child);
@@ -341,10 +342,12 @@ async function simulator(requested) {
   await press('Send wrong note', 1);
   await gate(0);
   // A 220 ms note may have released before UI Automator becomes idle. Verify the real event log.
+  await press('Expand event history', 1);
   await wait(new RegExp(`${source} NOTE_ON D4 62 `), { direction: 1 });
   await wait(new RegExp(`${source} NOTE_OFF D4 62 `), { direction: -1 });
   await gate(0);
   capture('wrong-still-C4');
+  await press('Collapse event history', -1);
   for (const [i, pitch] of phrase.entries()) {
     await press(`Send ${pitch}`, i === 0 ? -1 : 1);
     await gate(i + 1);
@@ -773,6 +776,32 @@ async function offlinePrint() {
     'four bars, 13 correct, 1 wrong, 0 missed, 0 extra. No recognition service used.';
 }
 
+async function seekPrintedMeasure() {
+  await press('Play again', 1);
+  await press('Play');
+  await wait('Pause');
+  await playKey('G4');
+  await stage('A4');
+  await wait('8% through · 100% accurate');
+  await press('Practice controls');
+  await press('Playback');
+  const track = await wait('Practice position');
+  // Four bars: the second stop is one third of the way across, not the middle.
+  input('tap', track.left + (track.right - track.left) / 3, (track.top + track.bottom) / 2);
+  await press('Jump to bar 2');
+  await wait(/^Measure 2\. Paused · (?:Right )?D5\. Keyboard /);
+  await wait('Bar 2 · Beat 1 · 60 BPM');
+  await wait('31% through · 100% accurate');
+  shot('P-seek');
+  await press('Resume');
+  await wait('Pause');
+  await playKey('D5', 2);
+  await stage('C5', 2);
+  await wait('38% through · 100% accurate');
+  await press('Pause');
+  return 'G4 graded; scrubbed from A4 to paused bar 2 at D5. Resumed D5 → C5, 38% through, 100% accurate.';
+}
+
 async function preset(name) {
   await press('Practice controls');
   await press('Visualizer');
@@ -781,6 +810,90 @@ async function preset(name) {
   await wait('Switch to Learn');
   await press('Resume');
   await wait('Pause');
+}
+
+async function customLook() {
+  await press('Practice controls');
+  await press('Visualizer');
+  await choose('Aurora Dream');
+  shot('V-presets');
+  await press('Advanced', 1);
+  await choose('Note material · Plasma');
+  await wait('Tile colour', { direction: 1 });
+  shot('V-notes');
+  await press('Customize · Particles', -1);
+  await choose('Impact · Fluid');
+  await press('Increase Fluid intensity', 1);
+  await wait('70%');
+  shot('V-particles');
+  await press('Customize · Scene', -1);
+  await choose('Background · Fluid Dream');
+  await choose('Strike line · Gold');
+  shot('V-scene');
+  for (const checked of [false, true]) {
+    await press('Perspective', 1);
+    await wait(node => node.labels.includes('Perspective') && node.checked === checked);
+  }
+  await choose('High');
+  const replay = 'Replay silent Aurora Dream preview';
+  const preview = await wait(replay);
+  await visuals.record('15-preview', [await tapStep(replay, 3200)], { tiles: preview });
+  screen = [];
+  await press('Apply controls');
+  await wait('Switch to Learn');
+  await press('Resume');
+  await wait('Pause');
+  await stage('D4');
+  await wait('25% through · 100% accurate');
+  shot('V-mixed');
+
+  // Re-open the saved draft. Composing a second look must not move the gate.
+  await press('Practice controls');
+  await press('Visualizer');
+  await press('Advanced', 1);
+  await wait(node => node.selected && node.labels.includes('Note material · Plasma'), { direction: 1 });
+  await press('Customize · Particles', -1);
+  await wait(node => node.selected && node.labels.includes('Impact · Fluid'), { direction: 1 });
+  await press('Customize · Scene', -1);
+  await wait(node => node.selected && node.labels.includes('Background · Fluid Dream'), { direction: 1 });
+  await wait(node => node.selected && node.labels.includes('Strike line · Gold'), { direction: 1 });
+  await wait(node => node.selected && node.labels.includes('High'), { direction: 1 });
+  await choose('Low');
+  await press('Customize · Notes', -1);
+  await choose('Note material · Stardust');
+  await press('Customize · Scene', -1);
+  await choose('Background · Minimal Black');
+  await press('Apply controls');
+  await press('Resume');
+  await wait('Pause');
+  await stage('D4');
+  shot('V-minimal');
+}
+
+async function continuousEvidence() {
+  await press('Practice controls');
+  await press('Playback');
+  await choose('Continuous Play');
+  await press('Apply and restart', 1);
+  await wait('Continuous Play');
+  const { tiles } = await stage('C4');
+  shot('V-continuous');
+  await visuals.record('16-continuous', [await tapStep('Play', 4000), { duration: 2200 }], { tiles });
+  screen = [];
+  await wait('Practice complete');
+  await wait('0 correct · 0 wrong · 4 missed · 0 extra');
+  await wait(/^Continuous Play · /);
+
+  // Profile count-in and forward travel separately from the mostly stationary Wait gates.
+  await press('Play again', 1);
+  await wait('Continuous Play');
+  const replay = await stage('C4');
+  await visuals.profile('Concert · Low · Continuous Play', [await tapStep('Play', 2400)], replay.tiles);
+  screen = [];
+  await wait('Practice complete');
+  await wait('0 correct · 0 wrong · 4 missed · 0 extra');
+  await wait(/^Continuous Play · /);
+  shot('V-misses');
 }
 
 async function acceptedEffects(clips) {
@@ -814,6 +927,7 @@ async function concertEvidence() {
   await wait('Pause');
   await stage('C4');
   shot('V-learn');
+  await visuals.record('14-learn-background', [{ duration: 2400 }], { tiles });
   await visuals.record('08-learn-concert', [await tapStep('Switch to Concert', 4000), { duration: 1200 }], { tiles });
   screen = [];
   await wait('Switch to Learn');
@@ -830,7 +944,7 @@ async function concertEvidence() {
   await visuals.record('02-wait-for-me', [
     await tapStep('Play', 3000), keyStep(start, 'D4', 1900),
     ...phrase.map(key => keyStep(start, key, key === 'G4' ? 3200 : 1800)),
-  ], { tiles: start.tiles, trackX: touchPoint(start, 'G4')[0] });
+  ], { ...region(start, 'C4'), trackX: touchPoint(start, 'G4')[0] });
   screen = [];
   await wait('Practice complete');
   await wait('80% accuracy');
@@ -852,7 +966,7 @@ async function concertEvidence() {
     await wait('Pause');
     await wait(mode === 'Learn' ? 'Switch to Concert' : 'Switch to Learn');
     const field = await stage('C4');
-    await visuals.profile(`${mode} · Touch C4 D4 E4`, phrase.slice(0, 3).map(pitch => keyStep(field, pitch)));
+    await visuals.profile(`${mode} · Touch C4 D4 E4`, phrase.slice(0, 3).map(pitch => keyStep(field, pitch)), field.tiles);
     screen = [];
     await stage('G4');
     await wait('75% through · 100% accurate');
@@ -869,9 +983,13 @@ async function concertEvidence() {
   screen = [];
   await stage('D4');
   await press('Pause');
+  await customLook();
+  await continuousEvidence();
   await verifyOffline(serial);
   return 'Offline Silent Touch: live Learn → Concert; independent Stardust, Golden, Crystal, Plasma, Ember and Fluid gates; ' +
-    'full Wait: wrong D4, then C4 D4 E4 G4 to 80% completion. Three gates per unrecorded comparison. Inspect pixels before judging effects.';
+    'full Wait: wrong D4, then C4 D4 E4 G4 to 80% completion. Three gates per unrecorded comparison. ' +
+    'Plasma on Fluid Dream with Gold rail and High quality, then Low Stardust on Minimal Black at D4. ' +
+    'Continuous Play without input: 4 misses on both the captured and unrecorded passes.';
 }
 
 async function offlineRelease() {
@@ -885,8 +1003,11 @@ async function offlineRelease() {
     ['Offline PDF correction', 'Original clean.pdf and deliberately imperfect page 1 XML',
       'Local preview, corrected opening and all 13 printed notes playable offline', offlinePrint],
   ];
-  if (visualJob) exercises.push(['Offline Concert', title, 'Switch modes, change looks and verify real Wait gates',
-    () => atTabletSize(concertEvidence).finally(visuals.runtime)]);
+  if (visualJob) exercises.push(
+    ['Measure jump', 'Corrected four-bar PDF lesson', 'Scrub to bar 2 without restarting or losing grades', seekPrintedMeasure],
+    ['Offline Concert', title, 'Switch modes, change looks and verify real Wait gates',
+      () => atTabletSize(concertEvidence).finally(visuals.runtime)],
+  );
   for (const [name, fixture, expected, exercise] of exercises) {
     lastShot = undefined;
     try {
@@ -996,6 +1117,19 @@ async function tabletScreens() {
   await wait(fake);
   const lab = await checkVelocity('tablet-lab');
   shot('T-midi-lab');
+  const expanded = await stage('C4');
+  await press('Collapse MIDI inspector');
+  await wait('Expand MIDI inspector');
+  await gate(0);
+  const collapsed = await stage('C4');
+  assert(collapsed.keys.right - collapsed.keys.left > expanded.keys.right - expanded.keys.left + 200,
+    'Collapsing the inspector did not return space to the piano');
+  assert(!find('Disconnect simulator') && !find('Increase Velocity'), 'Collapsed controls are still interactive');
+  shot('T-midi-full');
+  await press('Expand MIDI inspector');
+  await wait('Disconnect simulator');
+  await gate(0);
+  assert.equal((await stage('C4')).keys.right, expanded.keys.right);
   const point = touchPoint(await stage('C4'), 'C4');
   input('swipe', ...point, ...point, 200);
   await gate(1);

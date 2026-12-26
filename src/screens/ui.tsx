@@ -2,13 +2,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { ArrowLeft, CircleAlert, Minus, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Alert, AppState, Pressable, StyleSheet, Switch, TextInput, View, useWindowDimensions,
-  type TextInputProps,
+  Alert, AppState, Pressable, StyleSheet, View, useWindowDimensions,
 } from 'react-native';
+import { IconButton, Switch, TextInput, type TextInputProps } from 'react-native-paper';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Chip, motionTokens, PressTarget, Screen, type ScreenProps, useTheme } from '@/design';
+import { AppText, Chip, motionTokens, Screen, type ScreenProps, useTheme, useTapFeedback } from '@/design';
 import { useStudio } from '@/runtime';
 import { activity } from './model';
 
@@ -22,8 +22,7 @@ export const ui = StyleSheet.create({
   stack: { gap: 16 },
   sections: { gap: 24 },
   numbers: { fontVariant: ['tabular-nums'] },
-  icon: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 12 },
-  field: { minHeight: 52, paddingHorizontal: 16, borderWidth: 1, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 18 },
   meter: { height: 6, borderRadius: 4, overflow: 'hidden' },
 });
 
@@ -77,14 +76,18 @@ export function IconAction({ label, icon, onPress, disabled, selected }: {
   label: string; icon: ReactNode; onPress: () => void; disabled?: boolean; selected?: boolean;
 }) {
   const { colors } = useTheme();
+  const feedback = useTapFeedback();
+  const [focused, setFocused] = useState(false);
   return (
-    <PressTarget
-      accessibilityLabel={label} accessibilityState={{ disabled, selected }}
-      disabled={disabled} onPress={onPress}
-      style={[ui.icon, selected && { backgroundColor: colors.tealWash }]}
-    >
-      {icon}
-    </PressTarget>
+    <IconButton
+      icon={() => icon} mode="contained-tonal" selected={selected} disabled={disabled}
+      accessibilityLabel={label} accessibilityState={{ disabled, selected }} hitSlop={0}
+      containerColor={selected ? colors.selection : colors.surface}
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      onPress={() => { feedback(); onPress(); }}
+      style={{ width: 48, height: 48, borderRadius: 18, margin: 0, opacity: disabled ? 0.48 : 1,
+        outlineWidth: focused ? 2 : 0, outlineColor: colors.text }}
+    />
   );
 }
 
@@ -137,25 +140,19 @@ export function SectionHeader({ title, action, subtitle }: { title: string; acti
 
 export function Field({ label, leading, ...props }: TextInputProps & { label: string; leading?: ReactNode }) {
   const { colors, name } = useTheme();
-  const [focused, setFocused] = useState(false);
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={ui.label}>
       <AppText variant="label">{label}</AppText>
-      <View style={[ui.field, {
-        borderColor: focused ? colors.teal : name === 'contrast' ? colors.outline : colors.divider,
-        backgroundColor: colors.backdrop,
-      }]}>
-        {leading}
-        <TextInput
-          accessibilityLabel={label} placeholderTextColor={colors.muted} selectionColor={colors.teal}
-          {...props}
-          onFocus={e => { setFocused(true); props.onFocus?.(e); }}
-          onBlur={e => { setFocused(false); props.onBlur?.(e); }}
-          style={[ui.grow, {
-            fontFamily: 'sans-serif', color: colors.text, fontSize: 16, minHeight: 50, paddingVertical: 12,
-          }, props.style]}
-        />
-      </View>
+      <TextInput
+        mode="outlined" accessibilityLabel={label} placeholderTextColor={colors.muted}
+        left={leading ? <TextInput.Icon icon={() => leading} accessible={false} /> : undefined}
+        textColor={colors.text} outlineColor={name === 'contrast' ? colors.outline : colors.divider}
+        activeOutlineColor={colors.primary} outlineStyle={{ borderRadius: 19 }}
+        selectionColor={colors.primary} cursorColor={colors.primary}
+        {...props}
+        style={[{ fontSize: 16, height: Math.max(56, 28 + 24 * fontScale), backgroundColor: colors.surface }, props.style]}
+      />
     </View>
   );
 }
@@ -191,8 +188,7 @@ export function Toggle({ label, hint, value, onChange, disabled }: {
       </View>
       <Switch
         accessible={false} pointerEvents="none" value={value} disabled={disabled}
-        trackColor={{ false: colors.outline, true: colors.teal }}
-        thumbColor={value ? colors.bg : colors.text}
+        color={colors.primary}
       />
     </Pressable>
   );
@@ -232,7 +228,7 @@ export function Meter({ value, label, color, animated = false }: {
 }) {
   const { colors, motion } = useTheme();
   const fraction = Math.max(0, Math.min(1, value));
-  const ink = color ?? colors.teal;
+  const ink = color ?? colors.primary;
   return (
     <View
       accessible accessibilityRole="progressbar" accessibilityLabel={label}

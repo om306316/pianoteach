@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { AudioLines, ChevronRight, Mic, Piano, SlidersHorizontal, Touchpad } from 'lucide-react-native';
+import { Accessibility, AudioLines, ChevronRight, Mic, Piano, SlidersHorizontal, Target, Touchpad } from 'lucide-react-native';
 import { lazy, Suspense } from 'react';
 import { View } from 'react-native';
 
@@ -34,13 +34,14 @@ export default function Settings() {
             <SectionHeader title="Instrument & sound" action={<AudioLines color={colors.blue} size={22} />} />
             <ChoiceCard label={`Input · ${inputs[prefs.source]}`} onPress={() => router.push('/devices')}
               description={`Devices & calibration · ${prefs.latencyMs} ms`}
-              icon={<InputIcon size={24} color={colors.teal} />} trailing={<ChevronRight color={colors.tealSoft} size={20} />} />
+              icon={<InputIcon size={24} color={colors.primary} />} trailing={<ChevronRight color={colors.primarySoft} size={20} />} />
             <Choices label="Sound" options={soundOptions} value={prefs.sound} onChange={sound => save({ sound })} disabled={busy} />
             <Toggle label="Metronome" value={prefs.metronome} onChange={metronome => save({ metronome })} disabled={busy} />
             <ErrorNotice error={error} />
           </View>
           <Section>
-            <SectionHeader title="Learning preferences" subtitle={`${levels[prefs.experience]} · ${prefs.goal}`} />
+            <SectionHeader title="Learning preferences" subtitle={`${levels[prefs.experience]} · ${prefs.goal}`}
+              action={<Target color={colors.amber} size={22} />} />
             {!!prefs.genres.length && <Caption>{prefs.genres.join(' · ')}</Caption>}
             <Stepper label="Daily goal" suffix=" min" min={1} max={240} value={prefs.dailyMinutes}
               onChange={dailyMinutes => save({ dailyMinutes })} disabled={busy} />
@@ -62,7 +63,7 @@ export default function Settings() {
       )} second={(
         <Reveal delay={60} style={ui.sections}>
           <View style={ui.stack}>
-            <SectionHeader title="Accessibility" />
+            <SectionHeader title="Accessibility" action={<Accessibility color={colors.cyan} size={22} />} />
             <Toggle label="High contrast" value={prefs.theme === 'contrast'} disabled={busy}
               onChange={value => save({ theme: value ? 'contrast' : 'midnight' })} />
             <Choices label="Motion & effects" options={motionOptions} value={prefs.motion} disabled={busy}

@@ -24,13 +24,26 @@ function surface(
 ) {
   'worklet';
   const { tile, field, energy } = lane;
-  const rounded = { rect: tile, rx: tile.r, ry: tile.r };
+  const rounded = { rect: tile, rx: tile.cut ? 0 : tile.r, ry: tile.cut ? 0 : tile.r };
+  if (tile.cut) {
+    const { x, y, width, height, r } = tile;
+    const builder = Skia.PathBuilder.Make();
+    builder.moveTo(x + r, y).lineTo(x + width - r, y).lineTo(x + width, y + r)
+      .lineTo(x + width, y + height - r).lineTo(x + width - r, y + height).lineTo(x + r, y + height)
+      .lineTo(x, y + height - r).lineTo(x, y + r).close();
+    const path = builder.detach();
+    canvas.save();
+    canvas.clipPath(path, ClipOp.Intersect, true);
+    path.dispose();
+    builder.dispose();
+  }
   if (mask) {
     const shader = mask.makeShader(maskUniforms(tile, field, progress, plan.style, plan.mode === 'crystal', energy, plan.glow));
     paint.setShader(shader);
     canvas.drawRRect(rounded, paint);
     paint.setShader(null);
     shader.dispose();
+    if (tile.cut) canvas.restore();
     return;
   }
   canvas.save();
@@ -68,6 +81,7 @@ function surface(
   }
   builder.dispose();
   canvas.restore();
+  if (tile.cut) canvas.restore();
 }
 
 const palette = {
@@ -75,7 +89,7 @@ const palette = {
   golden: ['#CF6619', '#FFB324', '#FFD260', '#FFF8C9'],
   crystal: ['#5D7DFF', '#81CAFF', '#99EEFF', '#EAFBFF'],
   plasma: ['#6437F7', '#9946FF', '#D699FF', '#FBE6FF'],
-  fluid: ['#1687BC', '#15CBE2', '#5BEDE2', '#CAFFFA'],
+  fluid: ['#5748D2', '#7169FF', '#69CBFF', '#D6FCFF'],
   ember: ['#BF3112', '#FC5C18', '#FF8A22', '#FFDC73'],
 } satisfies Record<ImpactMode, string[]>;
 
@@ -88,7 +102,7 @@ interface Batch {
 
 function shard(batch: Batch, p: Particle, tip: SkPoint, age: number, glass: boolean) {
   'worklet';
-  const angle = p.phase + age * (p.vx < 0 ? -1 : 1) * (glass ? 0.006 : 0.014);
+  const angle = p.phase + age * p.spin;
   const span = p.size * (glass ? 2.35 : 1.55);
   const dx = span * Math.cos(angle);
   const dy = span * Math.sin(angle);
@@ -116,7 +130,7 @@ function filament(batch: Batch, head: SkPoint, middle: SkPoint, tail: SkPoint, w
 
 function spray(batches: Batch[], lane: Emitter, elapsed: number, plan: ImpactPlan, width: number, height: number) {
   'worklet';
-  const { mode, trailMs } = plan;
+  const { mode } = plan;
   for (let i = 0; i < lane.samples.length; i++) {
     const p = lane.samples[i];
     const age = elapsed - p.birthMs;
@@ -124,9 +138,9 @@ function spray(batches: Batch[], lane: Emitter, elapsed: number, plan: ImpactPla
     const head = positionAt(mode, lane, p, age);
     if (head.x < -24 || head.x > width + 24 || head.y < -40 || head.y > height + 12) continue;
     const flicker = mode === 'stardust' || mode === 'ember' ? 0.88 + 0.17 * Math.sin(age * 0.023 + p.phase) : 1;
-    const light = (0.4 + 0.81 * lane.energy) * flicker * Math.min(1, 2 * (1 - age / p.lifeMs));
+    const light = p.opacity * flicker * Math.min(1, 2 * (1 - age / p.lifeMs));
     if (light < 0.07) continue;
-    const batch = batches[Math.min(3, Math.floor(4 * light))];
+    const batch = batches[Math.min(p.colorBand, Math.floor(4 * light))];
     if (mode === 'crystal' || (mode === 'golden' && !p.ray)) {
       shard(batch, p, head, age, mode === 'crystal');
       continue;
@@ -139,11 +153,12 @@ function spray(batches: Batch[], lane: Emitter, elapsed: number, plan: ImpactPla
         { x: head.x, y: head.y - r * 1.5 }, { x: head.x, y: head.y + r * 1.5 },
       );
     }
-    if (!trailMs || !age || (mode === 'stardust' && i % 5 !== 0)) continue;
-    const tailAge = Math.max(0, age - trailMs * (0.52 + p.size * 0.32));
+    if (!p.trailMs || !age || (mode === 'stardust' && i % 5 !== 0)) continue;
+    const tailAge = Math.max(0, age - p.trailMs);
     const tail = positionAt(mode, lane, p, tailAge);
     if (mode === 'plasma' || mode === 'fluid') {
-      filament(batch, head, positionAt(mode, lane, p, (age + tailAge) / 2), tail, mode === 'fluid' ? 4.6 * p.size : 0);
+      filament(batch, head, positionAt(mode, lane, p, (age + tailAge) / 2), tail,
+        mode === 'fluid' ? (1.35 + plan.fluid * 3.65) * p.size : 0);
     } else {
       batch.lines.push(tail, head);
     }
@@ -206,10 +221,11 @@ function drawBatch(canvas: SkCanvas, paint: SkPaint, batch: Batch, band: number,
 function haze(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number) {
   'worklet';
   const smoke = plan.mode === 'ember';
-  if (!plan.glow || (!smoke && plan.mode !== 'stardust')) return;
+  const fluid = plan.mode === 'fluid' && plan.fluid > 0;
+  if (!plan.glow || (!smoke && !fluid && plan.mode !== 'stardust')) return;
   const mist = Skia.Shader.MakeRadialGradient({ x: 0, y: 0 }, 1, [
-    Skia.Color(smoke ? '#E5BBA8' : '#4DE6FF'),
-    Skia.Color(smoke ? '#AB738872' : '#1488ED72'),
+    Skia.Color(smoke ? '#E5BBA8' : fluid ? '#A489FF' : '#4DE6FF'),
+    Skia.Color(smoke ? '#AB738872' : fluid ? '#6540E672' : '#1488ED72'),
     Skia.Color('#00000000'),
   ], [0, 0.45, 1], TileMode.Clamp);
   paint.setShader(mist);
@@ -223,6 +239,21 @@ function haze(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number) {
       remaining--;
       const { tile, wind, energy } = lane;
       const radius = Math.min(24, 6 + tile.width * 0.65);
+      if (fluid) {
+        for (let i = 0; i < Math.min(3, lane.samples.length); i++) {
+          const p = lane.samples[i];
+          const life = age - p.birthMs;
+          if (life < 0 || life >= p.lifeMs) continue;
+          const spot = positionAt('fluid', lane, p, life * 0.74);
+          paint.setAlphaf(0.46 * plan.fluid * plan.glow * energy * (1 - life / p.lifeMs));
+          canvas.save();
+          canvas.translate(spot.x, spot.y);
+          canvas.scale(radius + 34 * t, radius * 1.8 + 42 * t);
+          canvas.drawCircle(0, 0, 1, paint);
+          canvas.restore();
+        }
+        continue;
+      }
       const front = tile.y + tile.height * Math.max(0, 1 - age / plan.dissolveMs);
       for (let i = 0; i < (smoke ? 2 : 1); i++) {
         const drift = Math.sin(wind + 6 * t + 1.7 * i) * t * (smoke ? 23 : 11);

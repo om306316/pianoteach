@@ -21,11 +21,11 @@ export function Impacts(props: ImpactsProps) {
 
 function BurstPicture({ width, height, scene }: ImpactsProps) {
   const { sceneMs, bursts, effect, settings } = scene;
-  const { quality, intensity, particles, glow, trail, dissolveMs, style } = settings;
+  const { quality, intensity, particles, glow, trail, dissolveMs, style, speed, lifetimeMs, fluid } = settings;
   const mask = useMemo(() => compileMask(), []);
   const empty = useMemo(() => createPicture(() => {}, { width: 1, height: 1 }), []);
   const plan = useDerivedValue(() => prepareImpacts(bursts.get(), effect, {
-    quality, intensity, particles, glow, trail, dissolveMs, style,
+    quality, intensity, particles, glow, trail, dissolveMs, style, speed, lifetimeMs, fluid,
   }));
   const picture = useDerivedValue(() => {
     const frame = plan.get();

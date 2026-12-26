@@ -57,7 +57,7 @@ export function crossing(field: Field, across: number, up: number) {
 export function surfacePoint(tile: ImpactTile, field: Field, across: number, up: number) {
   'worklet';
   const corner = Math.max(0, tile.r - Math.min(up, 1 - up) * tile.height);
-  const inset = tile.r - Math.sqrt(Math.max(0, tile.r * tile.r - corner * corner));
+  const inset = tile.cut ? corner : tile.r - Math.sqrt(Math.max(0, tile.r * tile.r - corner * corner));
   const localX = inset + across * (tile.width - 2 * inset);
   return {
     x: tile.x + localX,

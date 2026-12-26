@@ -1,8 +1,10 @@
-import type { Effect, VisualizerPreferences } from '../../contracts/visualizer';
+import { particleLifetime, type Effect, type VisualizerPreferences } from '../../contracts/visualizer';
 import type { Burst, ImpactTile } from '../scene';
 import { erosionField, surfacePoint, type Field, type ImpactMode } from './erosion';
 
-type Controls = Pick<VisualizerPreferences, 'quality' | 'intensity' | 'particles' | 'glow' | 'trail' | 'dissolveMs' | 'style'>;
+type Controls = Pick<VisualizerPreferences,
+  'quality' | 'intensity' | 'particles' | 'glow' | 'trail' | 'dissolveMs' | 'style' | 'speed' | 'lifetimeMs' | 'fluid'
+>;
 
 const flight = {
   stardust: { budget: 1, spread: 108, speed: 310, drag: 2.6, lift: 65, curl: 14, frequency: 10, trailMs: 85 },
@@ -20,9 +22,16 @@ export interface Particle {
   lifeMs: number;
   vx: number;
   vy: number;
+  ax: number;
+  ay: number;
   phase: number;
+  spin: number;
+  opacity: number;
+  colorBand: number;
+  trailMs: number;
   size: number;
   ray: boolean;
+  flow?: { x: number; y: number }[];
 }
 
 export interface Emitter {
@@ -48,13 +57,38 @@ function scatter(key: number) {
   return (Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 0) / 4294967296;
 }
 
-function emitter(tile: ImpactTile, mode: ImpactMode, quota: number, power: number, dissolveMs: number, lifeMs: number) {
+// Integrate a short spatial flow map once at emission, never one step per frame.
+// The two scales of curl are shared in runway space. A decaying vortex is local to the key.
+function advect(p: Particle, tile: ImpactTile, amount: number, steps: number) {
   'worklet';
+  const knots = [{ x: 0, y: 0 }];
+  const dt = p.lifeMs / (1000 * steps);
+  let dx = 0, dy = 0;
+  for (let i = 1; i <= steps; i++) {
+    const age = dt * (i - 0.5);
+    const t = age + p.birthMs / 1000;
+    const travel = (1 - Math.exp(-flight.fluid.drag * age)) / flight.fluid.drag;
+    const x = p.x + p.vx * travel + dx, y = p.y - p.vy * travel + dy;
+    const u = (x - tile.x - tile.width / 2) / 30;
+    const v = (y - tile.y - tile.height + 36) / 30;
+    const swirl = 188 * Math.exp(-2.6 * age) / (1 + u * u + v * v);
+    const river = Math.sin(y * 0.057 - t * 3) + 0.46 * Math.sin(x * 0.13 + y * 0.09 + t * 5);
+    const eddy = Math.cos(x * 0.063 + t * 2.2) - 0.32 * Math.sin(x * 0.13 + y * 0.09 + t * 5);
+    dx += dt * amount * (79 * river - v * swirl);
+    dy += dt * amount * (46 * eddy + u * swirl);
+    knots.push({ x: dx, y: dy });
+  }
+  return knots;
+}
+
+function emitter(tile: ImpactTile, mode: ImpactMode, quota: number, settings: Controls, lifeMs: number) {
+  'worklet';
+  const { dissolveMs, quality } = settings;
   const field = erosionField(tile, mode);
   const spec = flight[mode];
   const force = Math.min(1, Math.max(0, tile.velocity / 127));
-  const energy = (0.48 + 0.52 * force) * power;
-  const drive = 0.38 + 0.82 * energy;
+  const energy = (0.48 + 0.52 * force) * settings.intensity / 100;
+  const drive = (0.38 + 0.82 * energy) * settings.speed / 100;
   const samples: Particle[] = [];
   const count = Math.min(Math.round(quota * (0.65 + force * 0.35)), Math.ceil(18 * tile.width + 5 * tile.height));
   const startX = scatter(tile.seed);
@@ -68,15 +102,25 @@ function emitter(tile: ImpactTile, mode: ImpactMode, quota: number, power: numbe
     const up = i % 16 === 0 ? 0 : i % 32 === 15 ? 1 : i % 8 === 0 ? v * 0.08 : v;
     const point = surfacePoint(tile, field, across, up);
     const ray = mode === 'golden' && i % 3 === 0;
-    samples.push({
+    const size = (0.48 + scatter(key + 6)) * (0.38 + 0.82 * energy);
+    const p: Particle = {
       x: point.x, y: point.y, birthMs: point.fraction * dissolveMs,
       lifeMs: lifeMs * (0.61 + 0.39 * scatter(key + 2)) * (0.85 + 0.15 * force),
       vx: spec.spread * drive * (2 * scatter(key + 3) - 1) * (ray ? 0.035 : 1),
       vy: spec.speed * drive * (0.34 + 0.66 * scatter(key + 4)) * (ray ? 1.35 : 1),
+      ax: ray ? 0 : (scatter(key + 1) - 0.5) * 32 * drive,
+      ay: -2 * spec.lift * (0.38 + energy),
       phase: 2 * Math.PI * scatter(key + 5),
-      size: (0.48 + scatter(key + 6)) * drive,
-      ray,
-    });
+      spin: (scatter(key + 3) < 0.5 ? -1 : 1) * (mode === 'crystal' ? 0.006 : 0.014),
+      opacity: Math.min(1, 0.4 + 0.81 * energy),
+      colorBand: i % 5 === 1 ? 2 : 3,
+      trailMs: spec.trailMs * settings.trail / 100 * (0.52 + size * 0.32),
+      size, ray,
+    };
+    if (mode === 'fluid' && settings.fluid > 0) {
+      p.flow = advect(p, tile, settings.fluid / 100 * energy, quality === 'low' ? 4 : quality === 'high' ? 10 : 7);
+    }
+    samples.push(p);
   }
   return { tile, field, samples, energy, wind: startY * Math.PI * 2 };
 }
@@ -87,10 +131,9 @@ export function prepareImpacts(bursts: readonly Burst[], mode: Effect, settings:
   if (!bursts.length || mode === 'none') return null;
   const { quality, dissolveMs, style } = settings;
   const power = settings.intensity / 100;
-  const trail = settings.trail / 100;
   const limit = quality === 'low' ? 128 : quality === 'high' ? 768 : 384;
   const available = Math.floor(limit * Math.sqrt(power) * settings.particles / 100);
-  const lifeMs = available ? 550 + trail * 600 : 0;
+  const lifeMs = available ? particleLifetime(settings) : 0;
   // The scene keeps the longest possible tail. Don't charge a shorter one
   // against the next attack after it can no longer contribute any pixels.
   const cutoff = bursts[bursts.length - 1].atMs - dissolveMs - lifeMs;
@@ -110,7 +153,7 @@ export function prepareImpacts(bursts: readonly Burst[], mode: Effect, settings:
     let energy = 0;
     const lanes: Emitter[] = [];
     for (const tile of burst.tiles) {
-      const lane = emitter(tile, mode, share + (extra-- > 0 ? 1 : 0), power, dissolveMs, lifeMs);
+      const lane = emitter(tile, mode, share + (extra-- > 0 ? 1 : 0), settings, lifeMs);
       lanes.push(lane);
       left = Math.min(left, tile.x);
       right = Math.max(right, tile.x + tile.width);
@@ -124,7 +167,7 @@ export function prepareImpacts(bursts: readonly Burst[], mode: Effect, settings:
   }
   return {
     mode, style, quality, dissolveMs, chords, glow: power * settings.glow / 100,
-    lifetimeMs: dissolveMs + lifeMs, trailMs: flight[mode].trailMs * trail,
+    lifetimeMs: dissolveMs + lifeMs, fluid: settings.fluid / 100,
   };
 }
 
@@ -137,13 +180,21 @@ export function positionAt(mode: ImpactMode, lane: Emitter, p: Particle, ageMs: 
   const spec = flight[mode];
   const t = ageMs / 1000;
   const travel = (1 - Math.exp(-spec.drag * t)) / spec.drag;
-  const wind = spec.curl ? spec.curl * (0.35 + lane.energy) * (
+  let dx = 0, dy = 0;
+  if (p.flow) {
+    const end = p.flow.length - 1;
+    const f = end * Math.max(0, Math.min(1, ageMs / p.lifeMs));
+    const i = Math.min(end - 1, Math.floor(f));
+    dx = p.flow[i].x + (f - i) * (p.flow[i + 1].x - p.flow[i].x);
+    dy = p.flow[i].y + (f - i) * (p.flow[i + 1].y - p.flow[i].y);
+  }
+  const wind = spec.curl && mode !== 'fluid' ? spec.curl * (0.35 + lane.energy) * (
     t * Math.sin(lane.wind + 5 * t) + Math.min(0.53, t) * Math.sin(p.phase + spec.frequency * t)
   ) : 0;
   const rise = mode === 'fluid' ? p.vy * travel * (1 - Math.exp(-10 * t)) - 17 * Math.sin(10 * t) * Math.exp(-6 * t)
     : p.vy * travel;
   return {
-    x: p.x + p.vx * travel + wind,
-    y: p.y - rise - spec.lift * t * t * (0.38 + lane.energy),
+    x: p.x + p.vx * travel + wind + 0.5 * p.ax * t * t + dx,
+    y: p.y - rise + 0.5 * p.ay * t * t + dy,
   };
 }

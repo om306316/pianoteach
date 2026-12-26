@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { AppText, Button, Chip, motionTokens, Phraseprint, PressTarget, Reveal, useTheme } from '@/design';
+import { AppText, Button, Card, Chip, motionTokens, Phraseprint, PressTarget, Reveal, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
 import { attempts, levels, masteredSkill, percent, timeLabel } from '@/screens/model';
 import { FocusPractice, openSong, SkillBar, usePath } from '@/screens/pieces';
@@ -55,7 +55,7 @@ function TrendBar({ bar, fraction, selected, onPress }: {
   }, [fill, fraction, motion]);
   const level = useAnimatedStyle(() => ({ transform: [{ scaleY: fill.get() }] }));
   const single = bar.date.getTime() === bar.end.getTime();
-  const ink = selected ? colors.teal : colors.violet;
+  const ink = selected ? colors.cyan : colors.primary;
   return (
     <PressTarget accessibilityLabel={detail(bar)} accessibilityState={{ selected }} onPress={onPress}
       style={[styles.column, selected && { backgroundColor: colors.surface }]}>
@@ -64,7 +64,7 @@ function TrendBar({ bar, fraction, selected, onPress }: {
           : fraction === 0 ? <View style={[styles.dot, { backgroundColor: ink }]} />
             : <Animated.View style={[styles.fill, { backgroundColor: ink }, level]} />}
       </View>
-      <AppText variant="meta" color={selected ? colors.tealSoft : colors.secondary}>
+      <AppText variant="meta" color={selected ? colors.primarySoft : colors.secondary}>
         {single ? bar.date.toLocaleDateString(undefined, { weekday: 'short' }) : dateLabel(bar.date)}
       </AppText>
       <AppText variant="label" style={ui.numbers}>
@@ -89,7 +89,7 @@ function Trends({ period, onRange }: { period: Period; onRange: (range: Range) =
   const scale = accuracy ? `${daily ? 'Daily' : '5-day'} note accuracy · 0–100%`
     : `${daily ? 'Daily' : '5-day'} high: ${timeLabel(maximum)}`;
   return (
-    <View style={ui.stack}>
+    <Card tone="hero" style={{ padding: 16 }}>
       <View style={ui.wrap}>
         <View style={[ui.cell, ui.label]}>
           <AppText variant="title">Last {span} days</AppText>
@@ -101,7 +101,7 @@ function Trends({ period, onRange }: { period: Period; onRange: (range: Range) =
         </View>
       </View>
       <View style={ui.wrap}>
-        <AppText variant={hasData ? 'hero' : 'title'} color={colors.tealSoft} style={[ui.numbers, { flexGrow: 1, flexShrink: 1 }]}>
+        <AppText variant={hasData ? 'hero' : 'title'} color={colors.primarySoft} style={[ui.numbers, { flexGrow: 1, flexShrink: 1 }]}>
           {accuracy ? percent(current.total) : timeLabel(current.duration)}
         </AppText>
         <View style={ui.wrap}>
@@ -138,7 +138,7 @@ function Trends({ period, onRange }: { period: Period; onRange: (range: Range) =
         <Caption>{current.duration ? 'Play a scored note to measure accuracy.'
           : `No practice saved in the last ${span} days. Try a lesson to start a new trend.`}</Caption>
       )}
-    </View>
+    </Card>
   );
 }
 
@@ -154,7 +154,7 @@ function Evidence({ stats, period }: { stats: Activity; period: Period }) {
         return (
           <View key={skill} style={ui.label}>
             <SkillBar label={skills[skill]} hits={stats[skill]} color={skill === 'left' ? colors.violet
-              : skill === 'right' ? colors.teal : colors.blue} />
+              : skill === 'right' ? colors.cyan : colors.blue} />
             {difference && (
               <Caption>Last {span} days · {percent(current[skill])} · {difference.toLowerCase()} vs previous {span} days</Caption>
             )}
@@ -217,9 +217,9 @@ function Milestones({ stats }: { stats: Activity }) {
       </View>
       <View style={ui.label}>
         <AppText variant="label">Skills mastered · {skillKeys.some(key => stats[key].attempts) ? mastered.length : 'Not measured'}</AppText>
-        {!!mastered.length && <Caption color={colors.tealSoft}>{mastered.map(key => skills[key]).join(' · ')}</Caption>}
+        {!!mastered.length && <Caption color={colors.primarySoft}>{mastered.map(key => skills[key]).join(' · ')}</Caption>}
         <AppText variant="label">Notes mastered · {stats.pitches.length ? stats.mastered.length : 'Not measured'}</AppText>
-        {!!stats.mastered.length && <Caption color={colors.tealSoft}>{stats.mastered.join(' · ')}</Caption>}
+        {!!stats.mastered.length && <Caption color={colors.primarySoft}>{stats.mastered.join(' · ')}</Caption>}
         <Caption>At least 90% correct over five or more attempts per skill or local note.</Caption>
       </View>
       {next && (
@@ -230,7 +230,7 @@ function Milestones({ stats }: { stats: Activity }) {
             {level && <Caption>Current lesson level · {levels[level]}</Caption>}
             <AppText variant="label">{next.title}</AppText>
           </View>
-          <ChevronRight color={colors.teal} size={18} />
+          <ChevronRight color={colors.primary} size={18} />
         </PressTarget>
       )}
     </Section>

@@ -21,7 +21,7 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
   const save = useCallback(() => {
     if (!record) return Promise.resolve(true);
     const frame = transport.lesson.snapshot();
-    const stamp = `${frame.elapsedMs}:${frame.index}:${frame.phase}:${frame.iteration}`;
+    const stamp = `${frame.elapsedMs}:${frame.index}:${frame.phase}:${frame.iteration}:${frame.seekCount ?? 0}`;
     if (last.current?.stamp === stamp) return last.current.result;
     const session = checkpoint(song, run, frame, Math.max(Date.now(), historyTime.current + 1));
     if (!session) return Promise.resolve(true);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { preferencesSchema, selectLook } from '../contracts';
+import { particleLifetime, preferencesSchema, selectedEffect, selectLook, type VisualizerPreferences } from '../contracts';
 import { MAX_BACKUP_BYTES, type Backup } from './backup';
 import { checkpoint, database, song } from './fixtures';
 import { migrations } from './sqlite';
@@ -49,7 +49,11 @@ test('legacy backups start in Learn and custom Concert settings survive local re
   const repo = await openTestRepository(db, ['lesson']);
   await repo.saveSession(checkpoint());
   const before = await repo.load();
-  const visualizer = { ...selectLook('golden', 'low'), particles: 35, lighting: false, dissolveMs: 700 };
+  const visualizer: VisualizerPreferences = {
+    ...selectLook('golden', 'low'), particles: 35, lighting: false, dissolveMs: 700, tileInk: 'rose',
+    background: 'nebula', outline: false, texture: false, gradient: 'duet', strikeLine: 'white',
+    effect: 'fluid', speed: 175, fluid: 90, lifetimeMs: 375,
+  };
   await repo.savePreferences({ ...before.preferences, visualizer });
   const reopened = await openTestRepository(db, ['lesson']);
   assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
@@ -60,10 +64,22 @@ test('legacy backups start in Learn and custom Concert settings survive local re
   assert.equal(legacy.preferences.visualizer.preset, 'stardust');
   assert.equal(legacy.preferences.visualizer.background, 'ember');
   assert.deepEqual(legacy.sessions, before.sessions);
+  const studio = {
+    mode: 'concert', preset: 'aurora', style: 'crystal', background: 'ocean', glow: 95, particles: 60, dissolveMs: 700,
+    trail: 35, perspective: false, lighting: true, left: 'violet', right: 'mint', intensity: 55, quality: 'medium',
+  };
+  await reopened.restore(JSON.stringify({ ...saved, preferences: { ...saved.preferences, visualizer: studio } }));
+  const migrated = (await reopened.load()).preferences.visualizer;
+  assert.deepEqual(migrated, { ...studio, tileInk: 'hands', gradient: 'material', texture: true, outline: true,
+    strikeLine: 'match', effect: 'preset', speed: 100, fluid: 65 });
+  assert.equal(particleLifetime(migrated), 760);
+  assert.equal(selectedEffect(migrated), 'stardust');
   await reopened.restore(JSON.stringify(saved));
   assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
-  saved.preferences.visualizer.particles = 101;
-  await assert.rejects(reopened.restore(JSON.stringify(saved)), /backup/i);
+  for (const patch of [{ particles: 101 }, { speed: 201 }, { lifetimeMs: 0 }, { fluid: -1 }, { effect: 'rain' }, { unknown: true }]) {
+    const bad = { ...saved, preferences: { ...saved.preferences, visualizer: { ...visualizer, ...patch } } };
+    await assert.rejects(reopened.restore(JSON.stringify(bad)), /backup/i);
+  }
   assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
 });
 

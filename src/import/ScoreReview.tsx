@@ -172,10 +172,10 @@ export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
               onPress={() => select(notes[index + 1].note.id)} />
           </View>
           <View style={ui.wrap}>
-            <Button label="Edit note" variant="ghost" style={ui.cell} disabled={busy} icon={<Pencil size={18} color={colors.tealSoft} />}
+            <Button label="Edit note" variant="ghost" style={ui.cell} disabled={busy} icon={<Pencil size={18} color={colors.primarySoft} />}
               onPress={() => setEditing(true)} />
             <Button label="Hear note" variant="ghost" style={ui.cell} disabled={!available || busy}
-              icon={<Volume2 size={18} color={colors.tealSoft} />}
+              icon={<Volume2 size={18} color={colors.primarySoft} />}
               onPress={() => run(async () => {
                 const clock = tempoMap(song, tempo);
                 const ms = clock.millisecondsAt(note.startBeat + note.durationBeats) - clock.millisecondsAt(note.startBeat);
@@ -201,7 +201,7 @@ export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
                 onPress={() => run(async () => change(measureEdit(song, note.measure)))} />
             </>
           )}
-          {edits.length > 0 && <Button label="Undo correction" variant="ghost" disabled={busy} icon={<Undo2 size={18} color={colors.tealSoft} />}
+          {edits.length > 0 && <Button label="Undo correction" variant="ghost" disabled={busy} icon={<Undo2 size={18} color={colors.primarySoft} />}
             onPress={() => run(async () => change(inverseEdit(edits[edits.length - 1]), true))} />}
         </>
       )}
@@ -240,7 +240,7 @@ export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
           <AppText variant="meta" color={colors.violetText}>{source}</AppText>
           <AppText variant="heading">{title.trim() || song.title}</AppText>
           <Caption>{count(info.measures, 'measure')} · {count(song.tracks.length, 'track')} · {count(notes.length, 'note')} · {info.range}</Caption>
-          {edits.length > 0 && <Caption color={colors.tealSoft}>{count(edits.length, 'correction')} in this draft</Caption>}
+          {edits.length > 0 && <Caption color={colors.primarySoft}>{count(edits.length, 'correction')} in this draft</Caption>}
         </View>
       </Reveal>
       {pdf && page && (

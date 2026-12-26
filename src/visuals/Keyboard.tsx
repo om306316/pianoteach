@@ -1,4 +1,4 @@
-import { Canvas, Circle, createPicture, Group, LinearGradient, Path, Picture, Rect, RoundedRect, select, Skia, TileMode } from '@shopify/react-native-skia';
+import { Canvas, Circle, createPicture, Group, LinearGradient, Path, Picture, RadialGradient, Rect, RoundedRect, select, Skia, TileMode } from '@shopify/react-native-skia';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View,
@@ -90,7 +90,7 @@ export function Keyboard({ onKey, ...props }: KeyboardProps) {
               accessibilityRole="button"
               accessibilityLabel={`${down ? 'Release' : 'Play'} ${noteName(pitch)}`}
               accessibilityState={{ selected: down }}
-              style={[styles.accessibleKey, { backgroundColor: down ? colors.teal : colors.raised }]}
+              style={[styles.accessibleKey, { backgroundColor: down ? colors.primary : colors.raised }]}
               onPress={() => {
                 owner.change(down ? 'end' : 'start', [{ id: pitch, pitch }], emit);
                 setPressed(owner.pressed);
@@ -143,12 +143,12 @@ function keyBed(keys: readonly PianoKey[], width: number, bevel: boolean) {
     const gradient = (x: number, y: number, endX: number, endY: number, colors: string[], stops: number[] | null = null) =>
       Skia.Shader.MakeLinearGradient({ x, y }, { x: endX, y: endY }, colors.map(c => Skia.Color(c)), stops, TileMode.Clamp);
     const shadow = black && gradient(-shade, 0, w + shade, 0,
-      ['#04081400', '#04081478', '#0408149A', '#04081400'], [0, 0.19, 0.81, 1]);
+      ['#07082300', '#07082375', '#070823AA', '#07082300'], [0, 0.19, 0.81, 1]);
     const lip = gradient(0, rest, 0, height,
-      black ? ['#21283A', '#070B15', '#01030A'] : ['#A8B4C9', '#8392AB', '#697891']);
+      black ? ['#363650', '#0E0E24', '#040413'] : ['#CBD2E8', '#929AB4', '#636A86']);
     const face = gradient(0, 0, 0, rest,
-      black ? ['#060B17', '#1B2537', '#303C52', '#101827'] : ['#ABBCD4', '#D6E0EF', '#FCFDFF', '#E0E7F4'],
-      black ? [0, 0.26, 0.94, 1] : [0, 0.15, 0.8, 1]);
+      black ? ['#050612', '#17172D', '#2D3049', '#101224'] : ['#8D96B9', '#D1D9ED', '#FDFEFF', '#E9ECFA'],
+      black ? [0, 0.32, 0.935, 1] : [0, 0.18, 0.76, 1]);
     const sides = bevel && rest > 2 * r && gradient(0, 0, w, 0, black
       ? ['#09101D95', '#B0D5FF48', '#09101D00', '#09101D00', '#FFFFFF25', '#050B17B0']
       : ['#405C8038', '#FFFFFF9C', '#FFFFFF00', '#FFFFFF00', '#ADC3DF32', '#31487366'],
@@ -203,7 +203,7 @@ const KeySurface = memo(function KeySurface({ pianoKey, down, velocity, concert,
   return (
     <Group>
       <Group clip={{ x, y: rest - r, width: w, height: r + lip }}>
-        <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={black ? '#101827' : '#E0E7F4'} />
+        <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={black ? '#101224' : '#E9ECFA'} />
       </Group>
       {tint && (
         <RoundedRect x={x} y={0} width={w} height={edge} r={r} color={tint}
@@ -255,7 +255,7 @@ const KeyFaces = memo(function KeyFaces({
     const marker = partial ? colors.blue : waiting ? colors.amber : tint;
     const miss = motion === 'full' && strike?.error?.pitch === pitch;
     const hit = motion === 'full' && !error && !strike?.error && strike?.accepted?.notes.some(n => n.midiNote === pitch);
-    const inkColor = settings ? concertInk(settings, attack?.hand ?? expected?.hand) : expected ? tint : colors.teal;
+    const inkColor = settings ? concertInk(settings, attack?.hand ?? expected?.hand) : expected ? tint : colors.primary;
     const accent = error || miss ? colors.coral : partial ? colors.blue : inkColor;
     const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity :
       error || miss ? undefined : attack?.velocity;
@@ -269,9 +269,9 @@ const KeyFaces = memo(function KeyFaces({
     const mark = down ? ring * 0.6 : ring;
     const y = top + room / 2;
     const edge = Math.max(1, mark * 0.34);
-    const ringInk = black || !depth ? ink : '#215D70';
+    const ringInk = black || !depth ? ink : '#353168';
     const reflection = Math.max(1, (label?.top ?? h * 0.92) - 2);
-    const gleam = w * (black ? 0.24 : 0.15);
+    const gleam = w * (black ? 0.18 : 0.12);
     const symbol = error || miss
       ? `M${center - mark} ${y - mark}l${2 * mark} ${2 * mark}M${center + mark} ${y - mark}l${-2 * mark} ${2 * mark}`
       : `M${center - mark} ${y}l${mark * 0.7} ${mark * 0.7}l${mark * 1.4} ${-mark * 1.5}`;
@@ -310,7 +310,7 @@ const KeyFaces = memo(function KeyFaces({
         )}
         {(miss || (hit && !scene)) && (
           <Group opacity={strike?.fade}>
-            <Rect x={x} y={0} width={w} height={h} color={miss ? colors.coral : colors.teal} opacity={scene ? 0.42 : 0.75} />
+            <Rect x={x} y={0} width={w} height={h} color={miss ? colors.coral : colors.primary} opacity={scene ? 0.42 : 0.75} />
           </Group>
         )}
         {down && <Circle cx={center} cy={y} r={ring} color={ringInk}
@@ -322,7 +322,7 @@ const KeyFaces = memo(function KeyFaces({
         {(error || miss || hit) && (
           <Group opacity={error ? 1 : strike?.fade}>
             <Path path={symbol} style="stroke" strokeWidth={edge + 2} strokeCap="round" color={down && !black ? ringInk : colors.bg} />
-            <Path path={symbol} style="stroke" strokeWidth={edge} strokeCap="round" color={error || miss ? colors.coral : colors.teal} />
+            <Path path={symbol} style="stroke" strokeWidth={edge} strokeCap="round" color={error || miss ? colors.coral : colors.primary} />
           </Group>
         )}
         {pitch === 60 && labels !== 'off' && !down && !expected && (
@@ -339,6 +339,19 @@ const KeyFaces = memo(function KeyFaces({
         {faces.slice(0, geometry.whites.length).map(face)}
         {beds?.black && <Picture picture={beds.black} />}
         {faces.slice(geometry.whites.length).map(face)}
+        {detailed && voices.map(({ pitch, force }) => {
+          const key = geometry.byPitch.get(pitch);
+          if (!key || wrong.includes(pitch) || (strike?.error && (strike.error.pitch === undefined || strike.error.pitch === pitch))) return null;
+          const tint = concertInk(settings, scene?.attacks.get(pitch)?.hand ?? targets.find(n => n.midiNote === pitch)?.hand);
+          const radius = Math.min(58, key.width * (1.08 + 0.52 * force), key.height * 0.45);
+          return (
+            <Rect key={pitch} x={key.center - radius} y={0} width={2 * radius} height={radius}
+              opacity={select(levels, String(pitch))}>
+              <RadialGradient c={{ x: key.center, y: 0 }} r={radius}
+                colors={['#FFFFFF', tint, `${tint}66`, `${tint}00`]} positions={[0, 0.085, 0.35, 1]} />
+            </Rect>
+          );
+        })}
       </Canvas>
       {faces.map(({ key, expected, label }) => {
         if (!label) return null;

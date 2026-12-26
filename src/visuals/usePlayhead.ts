@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { useFrameCallback, useSharedValue, type FrameInfo } from 'react-native-reanimated';
-import { looks, type LessonSnapshot, type Preferences, type VisualizerPreferences } from '../contracts';
+import { selectedEffect, type LessonSnapshot, type Preferences, type VisualizerPreferences } from '../contracts';
 import type { PracticeTransport } from '../practice/transport';
 import type { PianoGeometry } from './piano';
 import { projectFrame, type PlayheadFrame } from './playhead';
@@ -26,7 +26,7 @@ export function usePlayhead(
   snapshot: LessonSnapshot,
   motion: Preferences['motion'],
   timeline: Timeline, geometry: PianoGeometry, height: number,
-  settings?: VisualizerPreferences, transport?: PracticeTransport, finishing = false,
+  settings?: VisualizerPreferences, transport?: PracticeTransport, finishing = false, ambient = false,
 ) {
   const { beat, clockMs, moving, tempo, boundaryBeat, revision, phase, iteration } = snapshot;
   const visible = useAppActive();
@@ -49,8 +49,9 @@ export function usePlayhead(
   const hold = useSharedValue(0);
   const active = visible && phase !== 'IDLE' && phase !== 'PAUSED' && (phase !== 'COMPLETED' || finishing);
   const concert = active && height > 0 && !!settings && settings.intensity > 0;
-  const animate = active && moving && motion === 'full';
-  const runClock = animate || concert;
+  const animate = active && moving && motion !== 'reduced';
+  const drift = active && height > 0 && ambient && !settings && motion === 'full';
+  const runClock = animate || concert || drift;
   const lastRevision = useRef(revision);
   const callback = useFrameCallback(useCallback(({ timestamp, timeSincePreviousFrame }: FrameInfo) => {
     'worklet';
@@ -61,7 +62,7 @@ export function usePlayhead(
       playhead.set(frame.beat);
     }
     const duration = dissolve.get();
-    if (!duration) return;
+    if (!duration && !drift) return;
     const scheduled = pending.get();
     const fresh = scheduled.seq > through.get();
     const live = bursts.get();
@@ -73,6 +74,10 @@ export function usePlayhead(
     }
     idleMs.set(0);
     const previousMs = sceneMs.get();
+    if (!duration) {
+      sceneMs.set(previousMs + elapsed);
+      return;
+    }
     const newest = live[live.length - 1];
     const allowance = sweepAllowance.get();
     const step = !fresh && newest
@@ -90,7 +95,7 @@ export function usePlayhead(
     if (next !== live) bursts.set(next);
     const energy = impactEnergy(next[next.length - 1], now);
     if (impact.get() !== energy) impact.set(energy);
-  }, [sample, previous, playhead, dissolve, sweepAllowance, sceneMs, idleMs, pending, through, bursts, impact]), false);
+  }, [sample, previous, playhead, dissolve, drift, sweepAllowance, sceneMs, idleMs, pending, through, bursts, impact]), false);
 
   useLayoutEffect(() => {
     sample.set({ beat, clockMs, moving, tempo, boundaryBeat, revision });
@@ -100,6 +105,22 @@ export function usePlayhead(
     }
     lastRevision.current = revision;
   }, [animate, sample, playhead, previous, motion, beat, clockMs, moving, tempo, boundaryBeat, revision]);
+
+  useLayoutEffect(() => {
+    if (!animate || !transport) return;
+    // Refresh clock calibration without rebuilding the React tree for every pulse.
+    // A revision or gate first needs its new recording and exact position above.
+    const refresh = () => {
+      const next = transport.snapshot();
+      if (next.moving && next.revision === revision) {
+        sample.set({ beat: next.beat, clockMs: next.clockMs, moving: true, tempo: next.tempo,
+          boundaryBeat: next.boundaryBeat, revision });
+      }
+    };
+    const off = transport.subscribe(refresh);
+    refresh();
+    return off;
+  }, [animate, transport, revision, sample]);
 
   useLayoutEffect(() => {
     through.set(feed.initialSeq);
@@ -132,8 +153,8 @@ export function usePlayhead(
     return () => callback.setActive(false);
   }, [callback, runClock]);
   const scene = useMemo<ConcertScene | undefined>(() => settings && projection && ({
-    settings, effect: looks[settings.preset].effect, sceneMs, bursts, commitImpacts, impact, hold, moving,
+    settings, effect: selectedEffect(settings), sceneMs, bursts, commitImpacts, impact, hold, moving,
     consumed: latest?.iteration === iteration ? consumed : empty, attacks: projection.attacks, held,
   }), [settings, projection, sceneMs, bursts, commitImpacts, impact, hold, moving, latest, iteration, consumed, held]);
-  return { playhead, scene };
+  return { playhead, scene, sceneMs };
 }

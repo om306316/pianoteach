@@ -1,8 +1,9 @@
-import { Group, LinearGradient, Path, Rect, RoundedRect } from '@shopify/react-native-skia';
+import { Group, LinearGradient, Path, Points, Rect, RoundedRect } from '@shopify/react-native-skia';
 import { memo, useMemo } from 'react';
 import { useDerivedValue, type DerivedValue } from 'react-native-reanimated';
 import type { VisualizerPreferences } from '../contracts';
-import type { ConcertScene, TileBounds } from './scene';
+import { handPalette } from '../design/palette';
+import { tileContour, type ConcertScene, type TileBounds } from './scene';
 
 export function pressure(velocity?: number) {
   return velocity === undefined ? 0.65 : Math.max(0, Math.min(1, velocity / 127));
@@ -65,20 +66,28 @@ interface Surface {
   settings: VisualizerPreferences;
   tint: string;
   active: boolean;
+  flow?: DerivedValue<{ translateY: number }[]>;
 }
 
 interface MaterialProps extends Surface {
   past: boolean;
-  flow: DerivedValue<{ translateY: number }[]>;
 }
 
 // Paint light behind the whole chord so a neighbouring semitone's label stays clear.
-export const NoteWake = memo(function NoteWake({ bounds, settings, tint, active }: Surface) {
+export const NoteWake = memo(function NoteWake({ bounds, settings, tint, active, flow }: Surface) {
   const { x, y, width: w, height: h, r } = bounds;
   const low = settings.quality === 'low';
-  const halo = !low && settings.lighting && settings.style !== 'classic' && (active || settings.quality === 'high');
+  const halo = !low && settings.style !== 'classic' && (active || settings.quality === 'high');
   const shine = settings.glow * settings.intensity / 10000;
   const trail = Math.min(32, w * 1.6, h * 0.62) * settings.trail / 100;
+  const flecks = useMemo(() => {
+    if (!flow || trail < 5 || settings.style === 'classic' || !settings.particles) return [];
+    const n = Math.ceil((settings.style === 'stardust' ? 12 : 6) * settings.particles / 100);
+    return Array.from({ length: n }, (_, i) => ({
+      x: x + w * (0.08 + 0.84 * ((i * 0.618 + x * 0.1) % 1)),
+      y: y - trail * (0.1 + 0.9 * (i / n)),
+    }));
+  }, [flow, trail, settings.style, settings.particles, x, y, w]);
   if ((!active && low) || (!trail && !halo)) return null;
   return (
     <Group>
@@ -94,6 +103,12 @@ export const NoteWake = memo(function NoteWake({ bounds, settings, tint, active 
             colors={[`${tint}00`, `${tint}60`]} />
         </Rect>
       )}
+      {flecks.length > 0 && (
+        <Points points={flecks} strokeWidth={active ? 1.45 : 1} strokeCap="round" opacity={active ? 0.8 : 0.52}>
+          <LinearGradient start={{ x, y: y - trail }} end={{ x, y }} mode="mirror" transform={flow}
+            colors={[`${tint}00`, tint, '#FFFFFF', `${tint}22`]} />
+        </Points>
+      )}
     </Group>
   );
 });
@@ -102,10 +117,16 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
   const { x, y, width: w, height: h } = bounds;
   const start = { x, y };
   const end = { x: x + w, y };
+  if (settings.gradient === 'solid') return null;
+  if (settings.gradient === 'duet') {
+    const other = tint === handPalette[settings.left] ? settings.right : settings.left;
+    return <LinearGradient start={start} end={{ x: x + w, y: y + Math.min(h, 92) }} mode="mirror" transform={flow}
+      colors={[handPalette[other], tint, tint, '#E5EDFF', tint]} positions={[0, 0.34, 0.74, 0.86, 1]} />;
+  }
   switch (settings.style) {
     case 'stardust':
       return <LinearGradient start={start} end={end}
-        colors={[`${tint}A0`, '#E4FFFF', tint, `${tint}DE`, tint, '#C0FBFF']}
+        colors={[`${tint}A0`, '#F0FFFF', tint, `${tint}D0`, tint, '#C0FBFF']}
         positions={[0, 0.09, 0.23, 0.68, 0.9, 1]} />;
     case 'golden':
       return <LinearGradient start={start} end={end}
@@ -113,11 +134,11 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
         positions={[0, 0.075, 0.16, 0.46, 0.84, 0.93, 1]} />;
     case 'crystal':
       return <LinearGradient start={start} end={{ x: x + w, y: y + Math.min(64, h) }}
-        colors={[tint, '#E9F9FF', tint, '#C6E8FF', tint]} positions={[0, 0.17, 0.54, 0.81, 1]} mode="mirror" />;
+        colors={[`${tint}DB`, '#E9F9FF', `${tint}B8`, '#C6E8FF', tint]} positions={[0, 0.17, 0.54, 0.81, 1]}
+        mode="mirror" transform={flow} />;
     case 'aurora':
       return <LinearGradient start={start} end={{ x: x + w * 0.65, y: y + Math.min(h, 46) }}
-        colors={[tint, '#89FFDF', tint, '#B7A2FF', tint]} mode="mirror"
-        transform={settings.quality === 'low' ? undefined : flow} />;
+        colors={[`${tint}B8`, '#A4E9FF', `${tint}EA`, '#BC9EFF', tint]} mode="mirror" transform={flow} />;
     case 'plasma':
       return <LinearGradient start={start} end={end}
         colors={[tint, '#F3FFFF', '#252458', '#10112D', '#281B56', '#F1FAFF', tint]}
@@ -127,7 +148,7 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
   }
 }
 
-function facets({ bounds, settings, tint }: MaterialProps) {
+function facets({ bounds, settings, tint, flow }: MaterialProps) {
   const { x, y, width: w, height: h, r } = bounds;
   const inset = Math.min(1.6, w * 0.085, h * 0.09);
   const left = x + inset;
@@ -135,11 +156,15 @@ function facets({ bounds, settings, tint }: MaterialProps) {
   const top = y + inset;
   const bottom = y + h - inset;
   const bevel = Math.min(w * 0.58, h * 0.28);
+  const streak = (colors: string[]) => (
+    <LinearGradient start={{ x, y }} end={{ x: x + w * 0.54, y: y + Math.min(25, h) }}
+      mode="mirror" colors={colors} transform={flow} />
+  );
   switch (settings.style) {
     case 'golden':
-      return <Path path={`M${left} ${y + r}Q${left} ${top} ${x + r} ${top}H${x + w - r}Q${right} ${top} ${right} ${y + r}
-        M${left} ${y + h - r}Q${left} ${bottom} ${x + r} ${bottom}H${x + w - r}Q${right} ${bottom} ${right} ${y + h - r}`}
-        color={tint} style="stroke" strokeWidth={inset * 1.8} />;
+      return <Path path={`M${left} ${y + r}L${x + r} ${top}H${x + w - r}L${right} ${y + r}V${bottom - r}
+        L${x + w - r} ${bottom}H${x + r}L${left} ${y + h - r}Z`}
+        style="stroke" strokeWidth={inset * 1.4}>{streak([tint, '#FFFBDE', '#FFA439', tint])}</Path>;
     case 'crystal':
       return (
         <Group>
@@ -152,13 +177,22 @@ function facets({ bounds, settings, tint }: MaterialProps) {
       );
     case 'aurora':
       return <Path path={`M${left} ${y + r}C${right} ${y + h * 0.3} ${left} ${y + h * 0.7} ${right} ${y + h - r}`}
-        color="#FFFFFF" opacity={0.23} style="stroke" strokeWidth={inset * 2} />;
+        opacity={0.75} style="stroke" strokeWidth={inset * 2}>
+        {streak(['#E2EEFF00', '#FFFFFF', '#E9DDFF11', '#B9EAFF'])}
+      </Path>;
     case 'plasma':
       return <Path path={`M${left} ${y + r}l${inset} ${h * 0.16}l${-inset} ${h * 0.09}V${y + h - r}
         M${right} ${y + h - r}l${-inset} ${-h * 0.18}l${inset} ${-h * 0.12}V${y + r}
         M${x + r} ${top}L${x + w * 0.48} ${top + inset}L${x + w - r} ${top}`}
-        color={tint} style="stroke" strokeWidth={inset} strokeJoin="round" />;
+        style="stroke" strokeWidth={inset * 1.45} strokeJoin="round">
+        {streak([tint, '#F3F4FF', '#634FFF', '#FFFFFC', tint])}
+      </Path>;
     case 'stardust':
+      return <Points strokeCap="round" strokeWidth={Math.min(1.75, inset * 1.5)}
+        points={Array.from({ length: 16 }, (_, i) => ({
+          x: x + w * (0.12 + ((i + 2) * 0.75487 % 1) * 0.76),
+          y: y + h * (0.07 + (i * 0.56984 % 1) * 0.86),
+        }))}>{streak(['#FFFFFF00', '#FFFFFF', '#FFFFFF11'])}</Points>;
     case 'classic':
       return null;
   }
@@ -166,14 +200,21 @@ function facets({ bounds, settings, tint }: MaterialProps) {
 
 export const NoteMaterial = memo(function NoteMaterial(props: MaterialProps) {
   const { bounds, settings, tint, active, past } = props;
-  const { width: w, height: h } = bounds;
+  const { x, y, width: w, height: h, r, cut } = bounds;
   const detailed = settings.quality !== 'low' && settings.style !== 'classic';
+  const inset = Math.min(0.75, w * 0.05, h * 0.06);
   return (
-    <Group>
-      <RoundedRect {...bounds} color={tint} opacity={active ? 1 : past ? 0.37 : 0.93}>
+    <Group clip={cut ? tileContour(bounds) : undefined}>
+      <RoundedRect x={x} y={y} width={w} height={h} r={cut ? 0 : r} color={tint} opacity={active ? 1 : past ? 0.37 : 0.93}>
         {finish(props)}
       </RoundedRect>
-      {detailed && !past && h >= 7 && w >= 5 && facets(props)}
+      {detailed && !past && settings.texture && h >= 7 && w >= 5 && facets(props)}
+      {settings.outline && !past && (
+        <Path path={tileContour(bounds, inset)} style="stroke" strokeWidth={inset * 1.75} opacity={active ? 0.94 : 0.72}>
+          <LinearGradient start={{ x, y }} end={{ x: x + w, y: y + Math.min(40, h) }} mode="mirror"
+            colors={['#FFFFFF', `${tint}A6`, '#EDF7FF', tint]} />
+        </Path>
+      )}
     </Group>
   );
 });

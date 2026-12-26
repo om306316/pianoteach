@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Terminal } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronUp, ListMusic } from 'lucide-react-native';
 import { memo, useState } from 'react';
 import { View } from 'react-native';
 import { createStore, useStore } from 'zustand';
@@ -16,23 +16,27 @@ function stamp(ms: number) {
 }
 
 // Buffer on the input path. Only the visible transcript subscribes to the lab's batched updates.
-function buffer<T>(format: (item: T) => string) {
+function buffer<T>(format: (item: T) => string, summarize?: (item: T) => string) {
   const pending: T[] = [];
-  const rows = createStore<{ id: number; text: string }[]>(() => []);
-  let id = 0;
+  const rows = createStore<{ id: number; text: string; summary: string | undefined }[]>(() => []);
+  let count = 0;
   return {
     rows,
     push(item: T) {
+      count++;
       if (pending.length === limit) pending.shift();
       pending.push(item);
     },
     flush() {
       if (!pending.length) return;
-      const batch = pending.splice(0).map(item => ({ id: ++id, text: format(item) }));
+      const offset = count - pending.length;
+      const batch = pending.splice(0).map((item, i) => ({
+        id: offset + i + 1, text: format(item), summary: summarize?.(item),
+      }));
       rows.setState(previous => batch.reverse().concat(previous).slice(0, limit), true);
     },
     clear() {
-      pending.length = 0;
+      count = pending.length = 0;
       rows.setState([], true);
     },
   };
@@ -44,7 +48,8 @@ export function createMidiHistory() {
       const action = event.eventType === 'pedal' ? `CC64 ${event.down ? 'down' : 'up'}`
         : `${event.eventType.toUpperCase()} ${event.noteName} ${event.midiNote} v${event.velocity}`;
       return `${stamp(event.timestampMs)} ${source} ${action}${event.channel === undefined ? '' : ` ch${event.channel + 1}`}`;
-    }),
+    }, ({ event }) => event.eventType === 'pedal' ? `Pedal ${event.down ? 'down' : 'up'}`
+      : `${event.noteName} · ${event.eventType === 'note_on' ? `v${event.velocity}` : 'off'}`),
     sent: buffer(({ time, source, packet }: { time: number; source: string; packet: Packet }) => {
       const bytes = packet.map(value => value.toString(16).padStart(2, '0')).join(' ').toUpperCase();
       return `${stamp(time)} ${source} · ${packet.length} bytes\n${bytes}`;
@@ -54,10 +59,28 @@ export function createMidiHistory() {
 
 type History = ReturnType<typeof createMidiHistory>;
 
+export const MidiMonitor = memo(function MidiMonitor({ history }: { history: History }) {
+  const { colors } = useTheme();
+  const last = useStore(history.received.rows, rows => rows[0]);
+  const sent = useStore(history.sent.rows, rows => rows[0]?.id ?? 0);
+  const total = last?.id ?? 0;
+  return (
+    <View style={[ui.row, { paddingHorizontal: 12, paddingVertical: 6, flexShrink: 1 }]} accessible
+      accessibilityLabel={`${total} events received, ${sent} packets sent. ${last?.summary ?? 'No input'}`}>
+      <ArrowDownLeft size={17} color={colors.cyan} />
+      <AppText variant="caption" style={ui.numbers}>{total} in</AppText>
+      <ArrowUpRight size={17} color={colors.primary} />
+      <AppText variant="caption" style={ui.numbers}>{sent} sent</AppText>
+      <AppText variant="label" color={last ? colors.cyan : colors.muted} numberOfLines={1}
+        style={{ minWidth: 88, textAlign: 'right', flexShrink: 1 }}>{last?.summary ?? 'No input'}</AppText>
+    </View>
+  );
+});
+
 const Message = memo(function Message({ text, newest }: { text: string; newest: boolean }) {
   const { colors } = useTheme();
   return (
-    <AppText variant="mono" selectable color={newest ? colors.tealSoft : colors.text}
+    <AppText variant="mono" selectable color={newest ? colors.primarySoft : colors.text}
       style={{ borderTopWidth: 1, borderColor: colors.divider, paddingVertical: 8 }}>{text}</AppText>
   );
 });
@@ -77,7 +100,7 @@ function Transcript({ history, stream }: { history: History; stream: keyof typeo
 
 export function MidiHistory({ history }: { history: History }) {
   const { colors, radii } = useTheme();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [stream, setStream] = useState<keyof typeof streams>('received');
   const Chevron = open ? ChevronUp : ChevronDown;
   return (
@@ -85,8 +108,8 @@ export function MidiHistory({ history }: { history: History }) {
       <PressTarget accessibilityLabel={open ? 'Collapse event history' : 'Expand event history'}
         accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
         style={[ui.row, { borderRadius: radii.sm, paddingHorizontal: 12, backgroundColor: colors.backdrop }]}>
-        <Terminal size={18} color={colors.teal} />
-        <AppText variant="label" style={ui.grow}>{stream === 'received' ? 'Live input' : 'Sent bytes'} · newest first</AppText>
+        <ListMusic size={20} color={colors.primary} />
+        <AppText variant="label" style={ui.grow}>Event history</AppText>
         <Chevron size={20} color={colors.secondary} />
       </PressTarget>
       {open && (

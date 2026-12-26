@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { defaultVisualizer, noteName, type Preferences, type Song, type VisualizerPreferences } from '@/contracts';
@@ -60,7 +60,7 @@ export function OctaveButton({ low, up, onChange }: {
   const Icon = up ? ChevronRight : ChevronLeft;
   return (
     <IconAction
-      label={up ? 'Higher octave' : 'Lower octave'} icon={<Icon color={colors.tealSoft} />}
+      label={up ? 'Higher octave' : 'Lower octave'} icon={<Icon color={colors.primarySoft} />}
       disabled={up ? low >= 108 : low <= 0} onPress={() => onChange(low + (up ? 12 : -12))}
     />
   );
@@ -72,9 +72,10 @@ interface Props {
   initial: PlayOptions;
   display: Display;
   mic: boolean;
+  measure?: number;
   onClose: () => void;
   onInput: () => void;
-  onApply: (display: Display, options?: PlayOptions) => Promise<void>;
+  onApply: (display: Display, options?: PlayOptions, measure?: number) => Promise<void>;
   renderPreview?: (settings: VisualizerPreferences) => ReactNode;
 }
 
@@ -97,12 +98,12 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
                 key={key} accessibilityLabel={label} accessibilityHint={`${title}. ${hint}`}
                 accessibilityState={{ selected }} onPress={() => change({ labels: key })}
                 style={[styles.level, {
-                  flexBasis: 88 * Math.max(1, fontScale), backgroundColor: selected ? colors.tealWash : colors.raised,
+                  flexBasis: 88 * Math.max(1, fontScale), backgroundColor: selected ? colors.selection : colors.raised,
                 }]}
               >
-                <AppText variant="label" color={selected ? colors.tealSoft : colors.text}>{title}</AppText>
-                <AppText variant="caption" color={selected ? colors.teal : colors.secondary}>{label}</AppText>
-                {selected && <View style={[styles.indicator, { backgroundColor: colors.teal }]} />}
+                <AppText variant="label" color={selected ? colors.primarySoft : colors.text}>{title}</AppText>
+                <AppText variant="caption" color={selected ? colors.primary : colors.secondary}>{label}</AppText>
+                {selected && <View style={[styles.indicator, { backgroundColor: colors.primary }]} />}
               </PressTarget>
             );
           })}
@@ -132,7 +133,7 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
   );
 }
 
-export function Controls({ page, song, initial, display, mic, onClose, onInput, onApply, renderPreview }: Props) {
+export function Controls({ page, song, initial, display, mic, measure, onClose, onInput, onApply, renderPreview }: Props) {
   const { colors, motion, radii } = useTheme();
   const { width, height, scale: fontScale } = usePracticeSize();
   const side = width >= 680 && width > height;
@@ -142,6 +143,8 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
   const [tab, setTab] = useState<keyof typeof pages>(page === 'loop' ? 'section' : page);
   const [options, setOptions] = useState(page === 'loop' ? { ...initial, loop: !initial.loop } : initial);
   const [settings, setSettings] = useState(display);
+  const [destination, setDestination] = useState(measure);
+  const seekWidth = useRef(0);
   const visualizer = settings.visualizer ?? defaultVisualizer;
   const [bars] = useState(() => describeSong(song).measures);
   const { run, busy, error, setError } = useAction();
@@ -156,6 +159,11 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
     o.tempo ?? song.tempo, o.countInBeats, !!o.loop, !!o.strictHold, !!o.tolerateOctave, o.penalizeExtras ?? true,
   ]);
   const changed = selection(initial) !== selection(options);
+  const jump = !changed && destination !== undefined && destination !== measure;
+  function move(value: number) {
+    setError(null);
+    setDestination(Math.max(from, Math.min(to, value)));
+  }
   const listening = mic && options.mode !== 'demo';
   const restricted = clickRestriction(mic, options.mode, settings.sound);
   function change(patch: Partial<PlayOptions>) {
@@ -170,6 +178,25 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
   );
   const playback = tab === 'playback' && (
     <>
+      {destination !== undefined && from < to && !changed && (
+        <View style={ui.label}>
+          <Stepper label="Jump to measure" value={destination} min={from} max={to} onChange={move} />
+          <Pressable accessibilityRole="adjustable" accessibilityLabel="Practice position"
+            accessibilityValue={{ min: from, max: to, now: destination }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={e => move(destination + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
+            style={{ minHeight: 48, justifyContent: 'center' }}
+            onLayout={e => { seekWidth.current = e.nativeEvent.layout.width; }}
+            onPress={e => {
+              if (seekWidth.current) move(from + Math.round((to - from) * e.nativeEvent.locationX / seekWidth.current));
+            }}>
+            <View pointerEvents="none" style={[ui.meter, { backgroundColor: colors.divider }]}>
+              <View style={{ height: '100%', backgroundColor: colors.cyan, width: `${(destination - from) / (to - from) * 100}%` }} />
+            </View>
+          </Pressable>
+          <Caption>Tap the timeline to move within this section. Jumping keeps your attempts and pauses playback. It won’t count as a full song.</Caption>
+        </View>
+      )}
       <View style={ui.group}>
         <Stepper label="Tempo" suffix=" BPM" min={Math.min(song.tempo / 2, 20)} max={Math.max(song.tempo, 260)}
           value={Number(tempo.toFixed(2)) || tempo} step={5} onChange={adjust} />
@@ -238,8 +265,9 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
       {changed && <Caption color={colors.amber}>This starts a new run from the selected section.</Caption>}
       <View style={fontScale > 1.3 ? ui.group : ui.row}>
         <Button label="Cancel" variant="ghost" disabled={busy} onPress={onClose} />
-        <Button label={changed ? 'Apply and restart' : 'Apply controls'} style={fontScale <= 1.3 && ui.grow}
-          busy={busy} disabled={!ids.length} onPress={() => run(() => onApply(settings, changed ? options : undefined))} />
+        <Button label={changed ? 'Apply and restart' : jump ? `Jump to bar ${destination}` : 'Apply controls'}
+          style={fontScale <= 1.3 && ui.grow} busy={busy} disabled={!ids.length}
+          onPress={() => run(() => jump ? onApply(settings, undefined, destination) : onApply(settings, changed ? options : undefined))} />
       </View>
     </View>
   );
@@ -260,13 +288,13 @@ export function Controls({ page, song, initial, display, mic, onClose, onInput, 
             </View>
             <IconAction label="Close practice controls" icon={<X color={colors.text} />} disabled={busy} onPress={onClose} />
           </View>
-          <View style={styles.tabRow}>
+          <View style={[styles.tabRow, { backgroundColor: colors.backdrop }]}>
             {(Object.keys(pages) as (keyof typeof pages)[]).map(key => (
               <PressTarget key={key} accessibilityRole="tab" accessibilityLabel={pages[key]}
                 accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)}
-                style={[styles.tab, { width: wrapTabs ? '50%' : '25%' }]}>
-                <AppText variant="label" color={tab === key ? colors.teal : colors.secondary}>{pages[key]}</AppText>
-                {tab === key && <View style={[styles.indicator, { backgroundColor: colors.teal }]} />}
+                style={[styles.tab, { width: wrapTabs ? '50%' : '25%' }, tab === key && { backgroundColor: colors.selection }]}>
+                <AppText variant="label" color={tab === key ? colors.primarySoft : colors.secondary}>{pages[key]}</AppText>
+                {tab === key && <View style={[styles.indicator, { backgroundColor: colors.primary }]} />}
               </PressTarget>
             ))}
           </View>
@@ -292,9 +320,9 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: { width: '100%', maxWidth: sheetWidth, height: '100%', alignSelf: 'center', overflow: 'hidden' },
   heading: { paddingHorizontal: 16, paddingTop: 8 },
-  tabRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8 },
-  tab: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 6 },
-  indicator: { position: 'absolute', bottom: 0, left: 12, right: 12, height: 3, borderRadius: 3 },
+  tabRow: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: 8, borderRadius: 20 },
+  tab: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 6, borderRadius: 20 },
+  indicator: { position: 'absolute', bottom: 5, width: 20, height: 2, borderRadius: 2 },
   previewInset: { paddingHorizontal: 16, paddingTop: 12 },
   preview: { borderRadius: 16, overflow: 'hidden' },
   body: { padding: 16, gap: 20 },

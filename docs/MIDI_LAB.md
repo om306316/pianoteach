@@ -5,6 +5,21 @@ The release source set registers no lab methods. The simulation classes,
 service, manifest entry and device XML live only in the debug source set;
 the JVM command-line adapter lives outside the Android source sets.
 
+Open **Settings → Developer tools**, select the route and connect. **Start**
+resets the ungraded phrase; **Disconnect** stops sending and closes the test
+route. On a wide display, **Inspector** returns its space to the instrument
+without disconnecting, changing velocity or restarting. On a phone, use the
+sliders button. Learn and Concert are local to this instrument, not a change
+to the learner's saved look.
+
+The monitor counts received events and submitted packets independently.
+Open **Event history** for the last 80 rows in either stream. A single
+packet can contain several events or none. Closing the history or the
+inspector does not clear the buffers. **Clear event history** resets both
+streams and totals, not the current gate. Velocity stays above the scrolling
+commands; the manual note, channel, pedal, bend, sequence and burst controls
+remain available below validation.
+
 ## What each route tests
 
 The transport boundary is in Kotlin because Android owns the ports and

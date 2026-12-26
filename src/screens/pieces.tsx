@@ -48,11 +48,11 @@ export function DeviceLink({ prominent = false }: { prominent?: boolean }) {
     ? status.connected ? `${midi} connected` : 'Connect MIDI'
     : status.microphone ? 'Mic listening' : 'Mic off';
   const ready = source === 'touch' || (source === 'midi' ? !!status.connected : status.microphone);
-  const color = ready ? colors.teal : colors.amber;
+  const color = !ready ? colors.amber : source === 'touch' ? colors.cyan : colors.success;
   return (
     <PressTarget
       accessibilityLabel={`${label}. Input settings`} onPress={() => router.push('/devices')}
-      style={[ui.row, { paddingHorizontal: 12, maxWidth: '60%', borderRadius: 24, backgroundColor: colors.surface }]}
+      style={[ui.row, { paddingHorizontal: 13, maxWidth: '60%', borderRadius: 24, backgroundColor: `${color}14` }]}
     >
       <Icon size={prominent ? 22 : 19} color={color} />
       <AppText variant={prominent ? 'label' : 'caption'} color={color} style={{ flexShrink: 1 }}>{label}</AppText>
@@ -83,10 +83,14 @@ export function PieceHeading({ song, eyebrow, byline, artwork = true }: {
   const { width, fontScale } = useWindowDimensions();
   const { left, right } = useSafeAreaInsets();
   const usable = width - left - right;
-  const size = usable < 360 || fontScale > 1.3 ? 76 : usable >= 960 ? 144 : 100;
+  const size = usable < 360 || fontScale > 1.3 ? 72 : usable >= 960 ? 140 : 96;
   return (
     <View style={[ui.wrap, { gap: 16 }]}>
-      {artwork && <Phraseprint song={song} size={size} />}
+      {artwork && (
+        <View style={{ borderRadius: size * 0.26, boxShadow: '0 8px 16px #03041950' }}>
+          <Phraseprint song={song} size={size} />
+        </View>
+      )}
       <View style={[ui.cell, ui.group, { flexBasis: 190 * fontScale, maxWidth: '100%' }]}>
         <AppText variant="meta" color={colors.violetText}>{eyebrow}</AppText>
         <AppText accessibilityRole="header" variant="display">{song.title}</AppText>
@@ -118,10 +122,10 @@ export function SongRow({ song, session, locked, featured }: {
         accessibilityHint="Open song details" onPress={() => openSong(song.id)}
         style={[ui.grow, ui.row, { paddingVertical: 8, gap: large ? 20 : 12 }]}
       >
-        <Phraseprint song={song} size={compact ? 48 : large ? 120 : 72} />
+        <Phraseprint song={song} size={compact ? 48 : large ? 120 : 68} />
         <View style={[ui.grow, ui.label]}>
-          <AppText variant={large ? 'display' : compact ? 'heading' : 'title'}>{song.title}</AppText>
-          <Caption color={colors.violetText}>
+          <AppText variant={large ? 'display' : 'heading'}>{song.title}</AppText>
+          <Caption color={isLesson(song) ? colors.violetText : colors.cyan}>
             {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
             {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
           </Caption>
@@ -192,7 +196,7 @@ export function FocusPractice({ lessonsOnly = false }: { lessonsOnly?: boolean }
             <AppText variant="heading">{song.title}</AppText>
             <Caption>{[...reasons].map(([name, count]) => `${name} × ${count}`).join(' · ')}</Caption>
             <Button
-              label="Practice these measures" variant="ghost" icon={<ChevronRight size={18} color={colors.tealSoft} />}
+              label="Practice these measures" variant="ghost" icon={<ChevronRight size={18} color={colors.primarySoft} />}
               style={{ alignSelf: 'flex-start', paddingHorizontal: 4 }}
               disabled={busy} onPress={() => run(async () => {
                 const drill = makeDrill(song, metrics);

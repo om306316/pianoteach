@@ -208,7 +208,7 @@ export function compile(song: Song, options: LessonOptions) {
     };
   });
   return {
-    events, map, windows, startIndex, startBeat, endBeat, startMs, endMs,
+    events, map, windows, bars, startIndex, startBeat, endBeat, startMs, endMs,
     measureAt: (beat: number) => Math.max(from, Math.min(to, upperBound(bars, beat, b => b))),
   };
 }

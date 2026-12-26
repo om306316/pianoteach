@@ -54,6 +54,57 @@ function host() {
   };
 }
 
+test('moving the paused playhead keeps the part, graded attempts and elapsed time, not full-song credit', () => {
+  const audio = host();
+  const piece = referenceScore();
+  piece.tempoChanges = [{ startBeat: 4, tempo: 120 }];
+  const options = { mode: 'wait', countInBeats: 0 } as const;
+  const run = new PracticeTransport(piece, options, audio.port);
+  const play = { source: 'midi', metronome: false, sound: 'silent' } as const;
+  run.play(play);
+  assert.throws(() => run.seekMeasure(2), /Pause/);
+  audio.note(100, 60);
+  audio.at(200);
+  run.pulse();
+  const before = run.displaySnapshot();
+  audio.at(420);
+  run.pulse();
+  assert.equal(run.snapshot().beat, 0.32);
+  assert.equal(run.displaySnapshot(), before, 'no component update required inside the same moving beat');
+  run.pause();
+  assert.throws(() => run.seekMeasure(3), /section/);
+  run.seekMeasure(2);
+  const jumped = run.snapshot();
+  assert.equal(jumped.phase, 'PAUSED');
+  assert.deepEqual([jumped.measure, jumped.beat, jumped.tempo, jumped.index], [2, 4, 120, 4]);
+  assert.deepEqual([jumped.metrics.correct, jumped.metrics.missed, jumped.elapsedMs], [1, 0, 420]);
+  assert.equal(checkpoint(piece, { id: 'seek', options }, jumped, 5000)?.fullSong, false);
+  assert.deepEqual(run.decisionsSince(0), []);
+  audio.at(900);
+  run.play(play);
+  for (const pitch of [60, 64, 67]) audio.note(901, pitch);
+  assert.equal(run.snapshot().metrics.correct, 4);
+  run.pause();
+  run.seekMeasure(1);
+  assert.equal(run.snapshot().beat, 0);
+  assert.equal(run.snapshot().current?.notes[0].midiNote, 60);
+  assert.ok(run.snapshot().revision > jumped.revision);
+});
+
+test('seeking in a demo does not queue past voices or replay them on resume', () => {
+  const audio = host();
+  const run = new PracticeTransport(referenceScore(), { mode: 'demo' }, audio.port);
+  run.seekMeasure(2);
+  run.play({ source: 'touch', metronome: false, sound: 'app' });
+  run.pulse();
+  assert.deepEqual(audio.attacks.map(([pitch]) => pitch), [60, 64, 67]);
+  run.pause();
+  run.seekMeasure(1);
+  run.play({ source: 'touch', metronome: false, sound: 'app' });
+  run.pulse();
+  assert.deepEqual(audio.attacks.map(([pitch]) => pitch), [60, 64, 67, 60]);
+});
+
 test('import → bridge → Wait → SQLite reopen → resume preserves a wrong D4 and requires a fresh D4', async t => {
   const db = new DatabaseSync(':memory:');
   const reopened = new DatabaseSync(':memory:');

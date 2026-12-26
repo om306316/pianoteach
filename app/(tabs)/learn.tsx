@@ -47,7 +47,7 @@ function Stop({ song, index, duration, locked, done, current, unlocked }: {
   song: Song; index: number; duration: string; locked: boolean; done: boolean; current: boolean; unlocked: boolean;
 }) {
   const { colors, motion } = useTheme();
-  const accent = current ? colors.teal : done ? colors.tealSoft : colors.secondary;
+  const accent = current ? colors.cyan : done ? colors.success : colors.muted;
   const state = locked ? 'Locked' : done ? 'Complete' : 'Available';
   const status = unlocked ? 'Just unlocked' : current ? done ? 'Review' : 'Next for you' : state;
   return (
@@ -58,14 +58,14 @@ function Stop({ song, index, duration, locked, done, current, unlocked }: {
           style={{
             minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 40,
             paddingHorizontal: 8, paddingVertical: 4,
-            backgroundColor: current ? colors.teal : done ? colors.tealWash : colors.surface,
+            backgroundColor: current ? colors.cyan : done ? `${colors.success}20` : colors.surface,
           }}>
           {locked ? <LockKeyhole size={16} color={accent} />
             : done ? <Check size={20} color={current ? colors.bg : accent} />
               : <AppText variant="label" color={current ? colors.bg : accent}>{index + 1}</AppText>}
         </Animated.View>
         {index < curriculum.length - 1 && (
-          <View style={{ width: 2, flex: 1, backgroundColor: done ? colors.teal : colors.divider }} />
+          <View style={{ width: 2, flex: 1, backgroundColor: done ? colors.success : colors.divider }} />
         )}
       </View>
       <View style={[ui.grow, { paddingBottom: 16 }]}>
@@ -73,13 +73,13 @@ function Stop({ song, index, duration, locked, done, current, unlocked }: {
           accessibilityLabel={`Lesson ${index + 1}: ${song.title}. ${state}`}
           accessibilityHint={locked ? `First, complete ${curriculum[index - 1].title}.` : song.metadata.objective}
           accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => openSong(song.id)}
-          style={[ui.label, { opacity: 1 }]}
+          style={[ui.label, { opacity: 1 }, current && { borderRadius: 18, padding: 18, backgroundColor: colors.raised }]}
         >
           <AppText variant="meta" color={accent} accessibilityLiveRegion={unlocked ? 'polite' : 'none'}>
             {status} · {duration} at tempo
           </AppText>
           <View style={ui.row}>
-            <AppText style={ui.grow} color={current ? colors.tealSoft : locked ? colors.secondary : colors.text}
+            <AppText style={ui.grow} color={current ? colors.primarySoft : locked ? colors.secondary : colors.text}
               variant="heading">{song.title}</AppText>
             {!locked && <ChevronRight size={18} color={accent} />}
           </View>
@@ -104,7 +104,7 @@ export default function Learn() {
     <Page tab wide>
       <Heading title="Learning path" subtitle={`${count} of ${curriculum.length} lessons complete`} action={(
         <ProgressRing value={count / curriculum.length} label="Completed lessons" size={56} stroke={5}>
-          {count ? <Check size={20} color={colors.teal} /> : <Route size={20} color={colors.secondary} />}
+          {count ? <Check size={20} color={colors.primary} /> : <Route size={20} color={colors.secondary} />}
         </ProgressRing>
       )} />
       <Columns tab first={(
@@ -129,7 +129,12 @@ export default function Learn() {
         <Reveal delay={60}>
           {stops.map(({ song, index, duration, module }) => (
             <View key={song.id}>
-              {module && <AppText variant="title" style={{ marginBottom: 16, marginTop: index ? 8 : 0 }}>{module}</AppText>}
+              {module && (
+                <View style={[ui.label, { marginBottom: 16, marginTop: index ? 16 : 0 }]}>
+                  <AppText variant="meta" color={colors.primary}>CHAPTER {modules.findIndex(([, name]) => name === module) + 1}</AppText>
+                  <AppText variant="title">{module}</AppText>
+                </View>
+              )}
               <Stop
                 song={song} index={index} duration={duration} done={completed.has(song.id)}
                 locked={locked.has(song.id)} current={index === current} unlocked={song.id === unlocked}

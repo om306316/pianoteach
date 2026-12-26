@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
-  backgrounds, handInks, looks, noteStyles, presets, selectLook,
+  backgrounds, effects, handInks, looks, noteStyles, particleLifetime, presets, selectedEffect, selectLook, strikeLines,
   type HandInk, type Preset, type VisualizerPreferences,
 } from '@/contracts';
 import { AppText, Chip, PressTarget, useTheme } from '@/design';
@@ -14,6 +14,14 @@ type Mode = VisualizerPreferences['mode'];
 const modes = { learn: 'Learn', concert: 'Concert' };
 const qualities = { low: 'Low', medium: 'Medium', high: 'High' };
 const title = (id: string) => id[0].toUpperCase() + id.slice(1);
+const materials = {
+  aurora: 'Aurora Glass', stardust: 'Stardust', golden: 'Golden Energy', plasma: 'Plasma', crystal: 'Crystal', classic: 'Minimal',
+};
+const environments = {
+  nebula: 'Cosmic Nebula', aurora: 'Aurora', golden: 'Golden Cosmos', ocean: 'Fluid Dream',
+  neon: 'Neon Studio', minimal: 'Minimal Black', ember: 'Ember Studio',
+};
+const panels = { notes: 'Notes', particles: 'Particles', scene: 'Scene' };
 
 export function VisualizerModes({ mode, onChange, live, disabled }: {
   mode: Mode; onChange: (mode: Mode) => void; live?: boolean; disabled?: boolean;
@@ -24,7 +32,7 @@ export function VisualizerModes({ mode, onChange, live, disabled }: {
       {(Object.keys(modes) as Mode[]).map(key => {
         const selected = mode === key;
         const Icon = key === 'learn' ? BookOpen : Sparkles;
-        const ink = !selected ? colors.secondary : key === 'learn' ? colors.tealSoft : colors.violetText;
+        const ink = !selected ? colors.secondary : key === 'learn' ? colors.primarySoft : colors.violetText;
         return (
           <PressTarget key={key} accessibilityLabel={live && !selected ? `Switch to ${modes[key]}` : modes[key]}
             accessibilityState={{ selected, disabled }} disabled={disabled}
@@ -64,7 +72,7 @@ function LookCard({ id, selected, width, onPress }: { id: Preset; selected: bool
       style={[styles.card, {
         flexBasis: width, borderRadius: radii.sm,
         backgroundColor: selected ? colors.elevated : colors.backdrop,
-        borderColor: selected ? colors.teal : name === 'contrast' ? colors.outline : colors.divider,
+        borderColor: selected ? colors.primary : name === 'contrast' ? colors.outline : colors.divider,
       }]}>
       <Svg width="100%" height={26} viewBox="0 0 88 28" accessible={false}>
         {signatures[id].map((d, i) => (
@@ -72,9 +80,9 @@ function LookCard({ id, selected, width, onPress }: { id: Preset; selected: bool
             strokeLinecap="round" strokeLinejoin="round" />
         ))}
       </Svg>
-      <AppText variant="label" color={selected ? colors.tealSoft : colors.text} style={styles.label}>{label}</AppText>
+      <AppText variant="label" color={selected ? colors.primarySoft : colors.text} style={styles.label}>{label}</AppText>
       {selected && (
-        <View style={[styles.tick, { backgroundColor: colors.teal }]}>
+        <View style={[styles.tick, { backgroundColor: colors.primary }]}>
           <Check color={colors.bg} size={13} strokeWidth={3} />
         </View>
       )}
@@ -82,19 +90,22 @@ function LookCard({ id, selected, width, onPress }: { id: Preset; selected: bool
   );
 }
 
-function Swatches({ label, color, onChange }: { label: string; color: HandInk; onChange: (ink: HandInk) => void }) {
+function Swatches({ label, color, onChange, byHand }: {
+  label: string; color: HandInk | 'hands'; onChange: (ink: HandInk) => void; byHand?: () => void;
+}) {
   const { colors, name, radii } = useTheme();
   return (
     <View style={ui.group}>
       <AppText variant="label">{label}</AppText>
       <View style={ui.wrap}>
+        {byHand && <Chip label="By hand" accessibilityLabel="Tile colour · By hand" selected={color === 'hands'} onPress={byHand} />}
         {handInks.map(ink => {
           const selected = ink === color;
           return (
             <PressTarget key={ink} accessibilityLabel={`${label} · ${title(ink)}`} accessibilityState={{ selected }}
               onPress={() => onChange(ink)} style={[ui.row, styles.swatch, {
                 borderRadius: radii.pill, backgroundColor: colors.raised,
-                borderColor: selected ? colors.teal : name === 'contrast' ? colors.outline : 'transparent',
+                borderColor: selected ? colors.primary : name === 'contrast' ? colors.outline : 'transparent',
               }]}>
               <View style={[styles.ink, { backgroundColor: handPalette[ink] }]}>
                 {selected && <Check color={colors.bg} size={14} strokeWidth={3} />}
@@ -108,54 +119,83 @@ function Swatches({ label, color, onChange }: { label: string; color: HandInk; o
   );
 }
 
+function Options<T extends string>({ label, options, value, onChange, describe }: {
+  label: string; options: readonly T[]; value: T; onChange: (id: T) => void; describe: (id: T) => string;
+}) {
+  return (
+    <View style={ui.group}>
+      <AppText variant="label">{label}</AppText>
+      <View style={ui.wrap}>
+        {options.map(id => <Chip key={id} label={describe(id)} selected={value === id}
+          accessibilityLabel={`${label} · ${describe(id)}`} onPress={() => onChange(id)} />)}
+      </View>
+    </View>
+  );
+}
+
 function Advanced({ value, change }: {
   value: VisualizerPreferences; change: (patch: Partial<VisualizerPreferences>) => void;
 }) {
+  const [panel, setPanel] = useState<keyof typeof panels>('notes');
+  const effect = selectedEffect(value);
   function recolor(hand: 'left' | 'right', ink: HandInk) {
     const other = hand === 'left' ? 'right' : 'left';
     change({ [hand]: ink, [other]: ink === value[other] ? value[hand] : value[other] });
   }
   return (
-    <View style={ui.sections}>
-      {(['style', 'background'] as const).map(field => {
-        const label = field === 'style' ? 'Note material' : 'Background';
-        return (
-          <View key={field} style={ui.group}>
-            <AppText variant="label">{label}</AppText>
-            <View style={ui.wrap}>
-              {(field === 'style' ? noteStyles : backgrounds).map(option => (
-                <Chip key={option} label={title(option)} selected={value[field] === option}
-                  accessibilityLabel={`${label} · ${title(option)}`} onPress={() => change({ [field]: option })} />
-              ))}
-            </View>
-          </View>
-        );
-      })}
-      <View style={ui.group}>
-        <Toggle label="Perspective" value={value.perspective} onChange={perspective => change({ perspective })} />
+    <View style={ui.stack}>
+      <Options label="Customize" options={['notes', 'particles', 'scene'] as const} value={panel}
+        describe={key => panels[key]} onChange={setPanel} />
+      {panel === 'notes' && <>
+        <Options label="Note material" options={noteStyles} value={value.style} describe={id => materials[id]}
+          onChange={style => change({ style })} />
+        <Swatches label="Tile colour" color={value.tileInk} onChange={tileInk => change({ tileInk })}
+          byHand={() => change({ tileInk: 'hands' })} />
+        <Choices label="Tile gradient" options={{ material: 'Material', duet: 'Duet', solid: 'Solid' }}
+          value={value.gradient} onChange={gradient => change({ gradient })} />
+        <Toggle label="Tile texture" value={value.texture} onChange={texture => change({ texture })}
+          hint="Moving finishes need a textured material and Medium or High quality." />
+        <Toggle label="Tile outline" value={value.outline} onChange={outline => change({ outline })}
+          hint="The next target always has a marker." />
         <Stepper label="Glow" value={value.glow} min={0} max={100} step={5} suffix="%" onChange={glow => change({ glow })} />
-        <Stepper label="Particles" value={value.particles} min={0} max={100} step={5} suffix="%"
-          onChange={particles => change({ particles })} />
-        <Stepper label="Dissolve time" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
-          onChange={dissolveMs => change({ dissolveMs })} />
-        <Caption>{looks[value.preset].effect === 'none'
-          ? `${looks[value.preset].label} has no particle burst. Choose another preset to see one.`
-          : 'Shorter times make notes dissolve faster.'}</Caption>
-        <Stepper label="Trail" value={value.trail} min={0} max={100} step={5} suffix="%" onChange={trail => change({ trail })} />
-      </View>
-      <View style={ui.stack}>
-        <Toggle label="Keyboard lighting" value={value.lighting} onChange={lighting => change({ lighting })}
-          hint="Correct notes stay marked even with lighting off." />
         <Swatches label="Left hand" color={value.left} onChange={ink => recolor('left', ink)} />
         <Swatches label="Right hand" color={value.right} onChange={ink => recolor('right', ink)} />
-        <Caption>Choosing the other hand’s colour swaps the two.</Caption>
-      </View>
-      <View style={ui.group}>
+        <Caption>Choose By hand to colour each part separately. Choosing the other hand’s colour swaps the two.</Caption>
+      </>}
+      {panel === 'particles' && <>
+        <Options label="Impact" options={['preset', ...effects] as const} value={value.effect}
+          describe={id => id === 'preset' ? `Preset (${title(looks[value.preset].effect)})` : title(id)}
+          onChange={effect => change({ effect })} />
+        {effect === 'none' && <Caption>Choose an impact to dissolve accepted notes.</Caption>}
+        {effect !== 'none' && !value.particles && <Caption>Increase density to see sparks and fragments.</Caption>}
+        <Stepper label="Density" value={value.particles} min={0} max={100} step={5} suffix="%"
+          onChange={particles => change({ particles })} />
+        <Stepper label="Particle speed" value={value.speed} min={50} max={200} step={10} suffix="%"
+          onChange={speed => change({ speed })} />
+        <Stepper label="Particle lifetime" value={particleLifetime(value)} min={200} max={1200} step={50} suffix=" ms"
+          onChange={lifetimeMs => change({ lifetimeMs })} />
+        {effect === 'fluid' && <Stepper label="Fluid intensity" value={value.fluid} min={0} max={100} step={5} suffix="%"
+          onChange={fluid => change({ fluid })} />}
+        <Stepper label="Dissolve time" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
+          onChange={dissolveMs => change({ dissolveMs })} />
+        <Stepper label="Trail" value={value.trail} min={0} max={100} step={5} suffix="%"
+          onChange={trail => change({ trail, lifetimeMs: particleLifetime(value) })} />
+        <Caption>Speed and lifetime change the particles, not the tempo or timing of your notes.</Caption>
+      </>}
+      {panel === 'scene' && <>
+        <Options label="Background" options={backgrounds} value={value.background} describe={id => environments[id]}
+          onChange={background => change({ background })} />
+        <Options label="Strike line" options={strikeLines} value={value.strikeLine} describe={title}
+          onChange={strikeLine => change({ strikeLine })} />
+        <Toggle label="Perspective" value={value.perspective} onChange={perspective => change({ perspective })}
+          hint="Adds depth to the background. Notes stay aligned to their keys." />
+        <Toggle label="Keyboard lighting" value={value.lighting} onChange={lighting => change({ lighting })}
+          hint="Correct notes stay marked even with lighting off." />
         <Stepper label="Animation intensity" value={value.intensity} min={0} max={100} step={10} suffix="%"
           onChange={intensity => change({ intensity })} />
         <Caption>At 0% the effects are static. Note timing stays visible.</Caption>
         <Choices label="Quality" options={qualities} value={value.quality} onChange={quality => change({ quality })} />
-      </View>
+      </>}
     </View>
   );
 }
@@ -186,8 +226,11 @@ export function VisualizerSettings({ value, onChange }: {
       </View>
       <PressTarget accessibilityLabel="Advanced" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
         style={[ui.row, styles.disclosure, { backgroundColor: colors.raised, borderRadius: radii.sm }]}>
-        <SlidersHorizontal size={18} color={colors.tealSoft} />
-        <AppText variant="label" style={ui.grow}>Advanced</AppText>
+        <SlidersHorizontal size={18} color={colors.primarySoft} />
+        <View style={ui.grow}>
+          <AppText variant="label">Advanced</AppText>
+          <Caption>{materials[value.style]} · {environments[value.background]} · {title(selectedEffect(value))}</Caption>
+        </View>
         <Chevron size={20} color={colors.secondary} />
       </PressTarget>
       {expanded && <Advanced value={value} change={patch => onChange({ ...value, ...patch, mode: 'concert' })} />}
@@ -205,5 +248,5 @@ const styles = StyleSheet.create({
   tick: { position: 'absolute', right: 5, top: 5, padding: 2, borderRadius: 10 },
   swatch: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
   ink: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  disclosure: { paddingHorizontal: 12 },
+  disclosure: { paddingHorizontal: 12, paddingVertical: 10 },
 });

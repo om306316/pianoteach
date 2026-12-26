@@ -44,7 +44,7 @@ export function InputDiagnostics({ source, trace, monitor }: {
       <PressTarget accessibilityLabel="Developer tools · Input diagnostics" accessibilityState={{ expanded: open }}
         onPress={() => setOpen(value => !value)}
         style={[ui.row, { borderRadius: radii.sm, paddingHorizontal: 12, backgroundColor: colors.backdrop }]}>
-        <Terminal size={18} color={colors.teal} />
+        <Terminal size={18} color={colors.primary} />
         <AppText variant="label" style={ui.grow}>Developer tools · Input diagnostics</AppText>
         <Chevron size={20} color={colors.secondary} />
       </PressTarget>

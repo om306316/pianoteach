@@ -86,8 +86,11 @@ export function PracticeStage({
     },
   }).panHandlers, [low, onOctave]);
   const settings = concertSettings(visualizer, motion, name);
-  const { playhead, scene } = usePlayhead(
-    snapshot, view === 'keyboard' ? 'low' : motion, timeline, geometry, tiles?.height ?? 0, settings, transport, finishing,
+  const ambient = !settings && motion === 'full' && name === 'midnight' &&
+    visualizer?.intensity !== 0 && visualizer?.quality !== 'low';
+  const { playhead, scene, sceneMs } = usePlayhead(
+    snapshot, view === 'keyboard' ? 'reduced' : motion, timeline, geometry, tiles?.height ?? 0, settings, transport, finishing,
+    ambient,
   );
   const { phase, current, held, wrong, matched, holdProgress } = snapshot;
   const stopped = phase === 'PAUSED' || phase === 'COMPLETED';
@@ -109,7 +112,7 @@ export function PracticeStage({
   // A longer error or chord prompt must not resize the piano under held touches.
   const cueHeight = Math.max(wide ? 52 : 44, Math.ceil(type[variant].lineHeight * lines * fontScale) + 8);
   const ink = wrong.length ? colors.coral : holding || matched.length ? colors.blue :
-    phase === 'CORRECT' ? colors.teal : waiting ? colors.amber : colors.text;
+    phase === 'CORRECT' ? colors.primary : waiting ? colors.amber : colors.text;
   const hasSpace = field.width > 0 && field.height > 0;
   return (
     <View style={[styles.stage, { backgroundColor: colors.bg }]}>
@@ -156,6 +159,7 @@ export function PracticeStage({
               geometry={geometry} timeline={timeline} height={tiles.height}
               windowBeat={Math.floor(snapshot.beat / runwayStride) * runwayStride}
               fixedBeat={snapshot.moving ? undefined : snapshot.beat} playhead={playhead}
+              learnClock={ambient ? sceneMs : undefined}
               current={target} waiting={waiting} matched={matched} strike={strike} scene={scene}
               sustain={holding && matched.length ? sustain : undefined}
             />

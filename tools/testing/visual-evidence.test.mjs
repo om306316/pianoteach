@@ -3,8 +3,9 @@ import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import { crc32, inflateSync } from 'node:zlib';
 import {
-  analyzeChord, analyzeFrames, analyzeImpact, analyzeRoll, captureReady, chordFrames, concertTransition, concertVisible,
-  encodeFrames, flankHighlights, impactFrame, readCpu, readFrames, readPixels, readPss, responseBounds, rollFrames, runtimeSignals,
+  analyzeChord, analyzeFrames, analyzeImpact, analyzeRoll, captureReady, chordFrames, clearSky, concertTransition, concertVisible,
+  encodeFrames, flankHighlights, impactFrame, measureSky, presentationTimes, readCpu, readFrames, readPixels, readPss,
+  responseBounds, rollFrames, runtimeSignals, runwayLayer,
 } from '../android/visual-evidence.mjs';
 
 test('capture rejects null focus, a stale app, other users, keyguard and unfocused overlays', () => {
@@ -82,12 +83,12 @@ test('key-response intervals include command and sample uncertainty, not earlier
   assert.equal(responseBounds(frames, analyzeFrames(frames.slice(0, 2), region).first, 10, 20), null);
 });
 
-test('838ba7f Learn 003-005: measure the future G4 body through its label, not stray sparks or the C4 strike', () => {
+test('catch the 838ba7f reversal with the new cyan body, rejecting old mint, left ink, sparks and labels', () => {
   const samples = [[22.2, 169.4], [235.5, 408.6], [458.1, 895.9], [1021, 1339.7], [1420.3, 1770.7], [1846.1, 2010.1]];
   const region = { tiles: { top: 196, bottom: 558 }, trackX: 30 };
-  const body = (center, i) => {
+  const body = (center, i, ink) => {
     const width = 48, pixels = Buffer.alloc(4 * width * 560);
-    const draw = (x, y) => pixels.set([64, 225, 196], 4 * (width * y + x));
+    const draw = (x, y) => pixels.set(ink, 4 * (width * y + x));
     for (let y = 220; y < 556; y++) {
       if (Math.abs(y + 0.5 - center) <= 25 && Math.abs(y - center) > 7) {
         for (let x = 22; x <= 38; x++) draw(x, y);
@@ -98,14 +99,37 @@ test('838ba7f Learn 003-005: measure the future G4 body through its label, not s
     return { width, pixels, end: samples[i][1] };
   };
   const trace = [375, 375, 375, 343, 323.5, 375];
-  const measure = () => analyzeRoll(trace.map(body), region, [{ start: 233.4 }]);
+  const measure = (ink = [87, 217, 255]) => analyzeRoll(trace.map((y, i) => body(y, i, ink)), region, [{ start: 233.4 }]);
   const travel = () => rollFrames('01-falling-notes', samples, measure());
   assert.deepEqual(measure().centers, trace);
+  assert.deepEqual(measure([66, 164, 193]).centers, trace);
+  for (const wrong of [[64, 225, 196], [149, 135, 255], [240, 255, 255]]) {
+    assert(measure(wrong).centers.every(y => y === null));
+  }
   assert.equal(travel(), null);
   trace[4] = 358;
   assert.deepEqual(travel(), { from: '003-1021-1339.7.png', gates: ['005-1846.1-2010.1.png'] });
   trace[4] = NaN;
   assert.equal(travel(), null);
+});
+
+test('moving fine points on a gradient pass, but grid edges, a filled lane and a still field fail', () => {
+  const width = 320, height = 180;
+  const field = { left: 0, top: 0, right: width, bottom: height };
+  const base = Buffer.alloc(4 * width * height);
+  for (let y = 0; y < height; y++) base.fill(10 + (y >> 2), 4 * y * width, 4 * (y + 1) * width);
+  const pixels = Buffer.from(base);
+  const frames = [{ pixels: base, width }, { pixels, width }];
+  const passes = () => clearSky(frames, measureSky(frames, field));
+  assert(!passes());
+  for (let y = 25; y < 130; y += 10) pixels.set([130, 158, 184], 4 * (width * y + 295));
+  assert(passes());
+  pixels.fill(160, 4 * width * 112, 4 * width * 113);
+  assert(!passes());
+  base.copy(pixels, 4 * width * 112, 4 * width * 112, 4 * width * 113);
+  assert(passes());
+  for (let y = 0; y < height; y++) pixels.fill(64, 4 * (y * width + 10), 4 * (y * width + 36));
+  assert(!passes());
 });
 
 test('the effect still comes from the plume, not the brighter descending D4 or its label', () => {
@@ -202,8 +226,58 @@ test('workload samples use task ticks, total PSS and one HWUI summary, never a s
   assert.equal(readCpu('33.4 21.3'), null);
   assert.equal(readPss('TOTAL PSS: 123456 TOTAL RSS: 654321'), 123456);
   const hwui = '\nTotal frames rendered: 33\nJanky frames: 12 (36%)\n50th percentile: 24ms\n95th percentile: 105ms\n';
-  assert.deepEqual(readFrames(hwui.repeat(2)), { rendered: 33, janky: 12, p50Ms: 24, p95Ms: 105, p99Ms: null });
+  assert.deepEqual(readFrames(hwui.repeat(2)), {
+    rendered: 33, janky: 12, p50Ms: 24, p95Ms: 105, p99Ms: null, completion: null, gpuP95Ms: null,
+  });
+  assert.equal(readFrames(hwui + '95th gpu percentile: 11ms').gpuP95Ms, 11);
+  const section = `---PROFILEDATA---
+Flags,FrameTimelineVsyncId,IntendedVsync,Vsync,FrameCompleted,
+0,1,5000000,8000000,25000000,
+1,2,15000000,15000000,25000000,
+0,3,20000000,22000000,60000000,
+0,4,100000000,120000000,9223372036854775807,
+---PROFILEDATA---\n`;
+  assert.deepEqual(readFrames((hwui + section).repeat(2)).completion, {
+    count: 2, meanMs: 30, p50Ms: 20, p95Ms: 40, maxMs: 40, varianceMs2: 100, stdDevMs: 10,
+  });
   assert.equal(readFrames('Total frames rendered: 0'), null);
+});
+
+test('profile the one matching app runway crop, not the adjacent keys, a parent or a foreign surface', () => {
+  const tiles = { left: 0, top: 196, right: 1280, bottom: 558 };
+  const name = 'a1ce322 SurfaceView[app.keyflow.piano/app.keyflow.piano.MainActivity](BLAST)#1234';
+  const keys = name.replace('#1234', '#1235');
+  const parent = name.replace('(BLAST)#1234', '#1233');
+  const other = name.replace('app.keyflow.piano/', 'another.app/');
+  const list = [name, keys, parent, other].join('\n');
+  const row = (layer, h) => `  ${layer}\n  9 | 0 | CLIENT | ROT_90 |  360  0  977  2120 |  0.0 0.0 1280.0 ${h}.0 | \n`;
+  const wrong = row(keys, 186) + row(parent, 362) + row(other, 362);
+  assert.equal(runwayLayer(wrong, tiles, list), null);
+  const short = `${name.slice(0, 36)}[...]${name.slice(-36)}`;
+  assert.equal(runwayLayer(wrong + row(short, 362), tiles, list).name, name);
+  assert.equal(runwayLayer(row(name, 362) + row(keys, 362), tiles, list), null);
+  assert.equal(runwayLayer(row(name, 362), tiles, list.replace(name, '')), null);
+});
+
+test('presentation variance uses distinct actual fences, not desired, ready, duplicate or pending values', () => {
+  const log = `16666667
+0 0 0
+999 10000000 550
+1999 10000000 1550
+2999 30000000 2550
+3999 70000000 3550
+4999 9223372036854775807 4550`;
+  assert.deepEqual(presentationTimes(log), {
+    vsyncNs: 16666667, pending: 1, presentNs: [10000000, 30000000, 70000000], spanMs: 60,
+    intervals: { count: 2, meanMs: 30, p50Ms: 20, p95Ms: 40, maxMs: 40, varianceMs2: 100, stdDevMs: 10 },
+  });
+  assert.equal(presentationTimes(log.replace('70000000', '29000000')), null);
+  assert.equal(presentationTimes(log, { startNs: 20000000, endNs: 80000000 }), null);
+  assert.deepEqual(presentationTimes(log + '\n5999 80000000 5550', {
+    startNs: 20000000, endNs: 80000000,
+  }).presentNs, [30000000, 70000000, 80000000]);
+  assert.equal(presentationTimes('16666667\n0 0 0'), null);
+  assert.equal(presentationTimes(log + '\nPermission denied'), null);
 });
 
 test('runtime diagnostics count shader fallback and runtime error lines without retaining their contents', () => {

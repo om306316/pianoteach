@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audio } from '../modules/keyflow-audio';
-import { looks, noteName, type PracticeSession, type Song } from '@/contracts';
+import { noteName, selectedEffect, type PracticeSession, type Song } from '@/contracts';
 import { AppText, Button, useTheme } from '@/design';
 import { usbTools } from '@/dev/diagnostics';
 import { Controls, visibleRange, type ControlPage, type Display } from '@/practice/Controls';
@@ -43,7 +43,7 @@ function KeepAwake() {
 function PlayingField({ song, transport, run, display, onOctave, finishing }: Attempt & {
   song: Song; display: Display; onOctave: (low: number) => void; finishing: boolean;
 }) {
-  const frame = useSyncExternalStore(transport.subscribe, transport.snapshot);
+  const frame = useSyncExternalStore(transport.subscribe, transport.displaySnapshot);
   const source = useStudio(s => s.preferences.source);
   const range = useMemo(() => visibleRange(display), [display]);
   const bar = useMemo(() => measureLabel(song, frame.measure), [song, frame.measure]);
@@ -61,6 +61,7 @@ function PlayingField({ song, transport, run, display, onOctave, finishing }: At
         low={display.range === 'window' ? display.low : undefined} onOctave={onOctave}
       />
       <PracticeStage
+        key={frame.seekCount ?? 0}
         song={song} events={transport.lesson.events} snapshot={frame} range={range}
         view={display.view} labels={display.labels} feedback={transport.feedback}
         transport={transport} visualizer={display.visualizer} finishing={finishing}
@@ -77,7 +78,7 @@ function useFinalImpact(transport: PracticeTransport, display: Display, finished
   const [ended, setEnded] = useState(false);
   // Saving and detaching the input happen at completion. Only the original surface lingers.
   let remaining = 0;
-  if (finished && !ended && settings?.intensity && looks[settings.preset].effect !== 'none' &&
+  if (finished && !ended && settings?.intensity && selectedEffect(settings) !== 'none' &&
     (display.view === 'tiles' || display.view === 'both')) {
     const last = transport.decisionsSince(0).at(-1);
     if (last?.kind === 'accepted') {
@@ -173,18 +174,25 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
         onOctave={low => setDisplay({ ...display, low })} />
       {controls && (
         <Controls page={controls} initial={run.options} display={display} song={song} mic={source === 'microphone'}
+          measure={diagnostic ? undefined : transport.snapshot().measure}
           renderPreview={settings => <VisualizerPreview settings={settings} />}
           onClose={() => setControls(null)}
           onInput={() => {
             setControls(null);
             router.push('/devices');
           }}
-          onApply={async (settings, options) => {
+          onApply={async (settings, options, measure) => {
             if (settings.visualizer && settings.visualizer !== display.visualizer) {
               await studio.preferences({ visualizer: settings.visualizer });
             }
             if (options) await restart(options, settings);
-            else setDisplay(settings);
+            else {
+              if (measure !== undefined) {
+                if (!await pause()) throw new Error('Save the current run before moving.');
+                transport.seekMeasure(measure);
+              }
+              setDisplay(settings);
+            }
             setControls(null);
           }} />
       )}

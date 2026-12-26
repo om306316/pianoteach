@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { FolderInput, Heart, Search } from 'lucide-react-native';
+import { FolderInput, Heart, Search, SlidersHorizontal } from 'lucide-react-native';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
@@ -95,8 +95,10 @@ export default function Library() {
       </View>
       <View style={ui.wrap}>
         <Chip label={showFilters ? 'Hide filters' : count ? `Filters (${count})` : 'Filters'}
+          icon={<SlidersHorizontal size={17} color={colors.primarySoft} />}
           selected={showFilters} onPress={() => setShowFilters(!showFilters)} />
-        <Chip label="Favorites" selected={favoritesOnly} onPress={() => setFavoritesOnly(!favoritesOnly)} />
+        <Chip label="Favorites" selected={favoritesOnly} onPress={() => setFavoritesOnly(!favoritesOnly)}
+          icon={<Heart size={17} color={colors.coral} fill={favoritesOnly ? colors.coral : 'none'} />} />
         {(favoritesOnly || !!query || count > 0) && <Button label="Clear" variant="ghost" onPress={clear} />}
         {!showFilters && (
           <View style={ui.wrap}>
@@ -141,7 +143,7 @@ export default function Library() {
           style={[ui.grow, { maxWidth: 680 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: 32 }} data={filtered} keyExtractor={song => song.id}
           initialNumToRender={7}
-          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.divider }} />}
+          ItemSeparatorComponent={() => <View style={{ marginLeft: 80, height: 1, backgroundColor: colors.divider }} />}
           renderItem={({ item }) => (
             <SongRow song={item} session={latest.get(item.id)} locked={locked.has(item.id)}
               featured={split && filtered.length === 1} />

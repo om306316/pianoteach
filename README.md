@@ -19,11 +19,18 @@ window resizing without locking orientation.
 
 **Learn** keeps the labels and target clear. Switch to **Concert** on the
 practice toolbar without restarting the piece. In **Practice controls →
-Visualizer**, tap a look to preview it silently, then apply and resume.
+Visualizer**, tap a look to preview it silently. **Advanced** lets you mix
+note materials, particles, lighting and backgrounds before applying. Tap
+the preview to replay it. Choose **Minimal Black** for a plain stage.
 Stardust is the initial Concert look. Only an accepted note or chord
 triggers a successful impact. Contrast, reduced motion and Low effects
-keep the [instrument](docs/VISUALIZER_RENDERING_ARCHITECTURE.md) in Learn
+keep the [instrument](docs/KEYFLOW_VISUALIZER_ENGINE.md) in Learn
 visuals without losing your Concert settings.
+
+In a multi-bar piece, open **Practice controls → Playback** to jump to a
+measure and resume there. A jump keeps your attempts, skips no notes as
+misses and does not earn full-song credit. Changing the section instead
+starts a new run.
 
 The [acceptance checklist](DEVELOPMENT_STATUS.md#functional-acceptance-checklist)
 separates Android phone, tablet, emulator and host results. Laptop-to-tablet

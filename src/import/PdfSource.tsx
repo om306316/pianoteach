@@ -178,7 +178,7 @@ export function PdfSource({ document, onReady, discard }: {
               onPress={() => setPages(Array.from({ length: document.pages }, (_, i) => i + 1))} />}
           </View>
           <View style={ui.label}>
-            <AppText variant="label" color={pages.length ? colors.tealSoft : colors.amber} accessibilityLiveRegion="polite">
+            <AppText variant="label" color={pages.length ? colors.primarySoft : colors.amber} accessibilityLiveRegion="polite">
               Pages: {pages.join(', ') || 'None selected'}
             </AppText>
             <Caption>{pages.length === 8
@@ -190,7 +190,7 @@ export function PdfSource({ document, onReady, discard }: {
         <View style={ui.stack}>
           <SectionHeader title="How to read the print"
             subtitle="Compare the draft with the original before saving. Scans can miss octaves, rhythms or entire measures." />
-          <ChoiceCard label="Desktop exports" icon={<Laptop color={colors.teal} size={22} />}
+          <ChoiceCard label="Desktop exports" icon={<Laptop color={colors.primary} size={22} />}
             description="Pair MusicXML files on this device. No upload or recognition here."
             selected={route === 'local'} disabled={busy} onPress={() => selectRoute('local')} />
           <ChoiceCard label="My recognition host" icon={<Server color={colors.blue} size={22} />}

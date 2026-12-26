@@ -104,12 +104,31 @@ test('velocity, density, trail and dissolve act independently, including a silen
   assert.ok(lane({ ...defaults, intensity: 25 }).energy < normal.energy);
   assert.equal(lane({ ...defaults, particles: 0 }).samples.length, 0);
   assert.equal(lane({ ...defaults, intensity: 0 }).samples.length, 0);
-  const brief = lane({ ...defaults, trail: 0, dissolveMs: 500 }).samples[1];
+  const brief = lane({ ...defaults, lifetimeMs: 500, trail: 0, dissolveMs: 500 }).samples[1];
   const slow = lane({ ...defaults, dissolveMs: 1000 }).samples[1];
   assert.ok(brief.lifeMs < slow.lifeMs);
+  assert.equal(brief.trailMs, 0);
+  assert.equal(lane({ ...defaults, trail: 0 }).samples[1].lifeMs, slow.lifeMs);
+  const legacy = (trail: number) => lane({ ...defaults, trail, lifetimeMs: undefined }).samples[1];
+  assert.ok(legacy(0).lifeMs < legacy(100).lifeMs);
   assert.equal(brief.birthMs * 2, slow.birthMs);
   assert.equal(prepareImpacts([], 'stardust', defaults), null);
   assert.equal(prepareImpacts([solo], 'none', defaults), null);
+});
+
+test('speed changes travel without shifting the erosion front; fluid bends the same bounded spray', () => {
+  const sample = (speed: number, fluid: number) => {
+    const settings = { ...selectLook('fluid'), speed, fluid };
+    return prepareImpacts([solo], 'fluid', settings)!.chords[0].lanes[0];
+  };
+  const slow = sample(50, 0), fast = sample(200, 0), curled = sample(200, 100);
+  assert.ok(fast.samples.every((p, i) => p.birthMs === slow.samples[i].birthMs &&
+    p.size === slow.samples[i].size && p.vy === 4 * slow.samples[i].vy && !p.flow));
+  assert.equal(curled.samples.length, fast.samples.length);
+  assert.ok(curled.samples.every(p => p.flow && p.flow.length <= 11));
+  const at = (lane: typeof fast) => positionAt('fluid', lane, lane.samples[0], 240);
+  assert.ok(at(fast).y < at(slow).y);
+  assert.notDeepEqual(at(curled), at(fast));
 });
 
 test('Medium filaments and ribbons fan out beyond the tile without spending more particle slots', () => {

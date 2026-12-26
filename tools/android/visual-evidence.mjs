@@ -16,6 +16,9 @@ export const stills = {
   'T-practice': '08-landscape', 'V-learn': '09-learn', 'V-concert': '10-concert',
   'V-stardust': '11-stardust', 'V-golden': '12-golden', 'V-crystal': '13-crystal',
   'E-complete': '14-completion', 'T-progress': '15-progress', 'T-midi-lab': '16-midi-lab',
+  'T-midi-full': '17-midi-full', 'V-presets': '18-presets', 'V-notes': '19-material',
+  'V-particles': '20-particles', 'V-scene': '21-scene', 'V-mixed': '22-custom',
+  'P-seek': '23-seek', 'V-continuous': '24-continuous', 'V-minimal': '25-minimal',
 };
 export const recordings = {
   '01-falling-notes': 'Learn · Play through count-in to C4',
@@ -29,8 +32,11 @@ export const recordings = {
   '09-crystal': 'Crystal · E4 accepted',
   '10-plasma': 'Plasma · C4 accepted',
   '11-ember': 'Ember · D4 accepted',
-  '12-fluid': 'Fluid · E4 accepted',
+  '12-fluid': 'Fluid Flow · E4 accepted',
   '13-learn-key': 'Learn · Touch C4 pressed and released',
+  '14-learn-background': 'Learn · waiting for C4 without input',
+  '15-preview': 'Silent custom preview · Plasma on Fluid Dream',
+  '16-continuous': 'Continuous Play · no input, four misses',
 };
 export const effectStudy = {
   '03-stardust': { look: 'Stardust', still: 'V-stardust' },
@@ -38,7 +44,7 @@ export const effectStudy = {
   '09-crystal': { look: 'Crystal', still: 'V-crystal' },
   '10-plasma': { look: 'Plasma' },
   '11-ember': { look: 'Ember' },
-  '12-fluid': { look: 'Fluid' },
+  '12-fluid': { look: 'Fluid Flow' },
 };
 export const galleryFiles = [
   'debug.json', 'release.json',
@@ -261,6 +267,41 @@ export function concertVisible(measurement) {
     changed > samples * 0.2 && warm > samples * 0.02;
 }
 
+// Both outer wings of the 61-key validation piece are clear of notes, contact
+// light and touch targets. Look for long aligned edges, not isolated points.
+export function measureSky(frames, { left, right, top, bottom }) {
+  const width = Math.floor((right - left) * 0.28);
+  const height = bottom - top - 32;
+  assert(width >= 40 && height >= 40);
+  const base = frames[0].pixels;
+  return frames.map(({ pixels, width: stride }) => {
+    let rules = 0, glints = 0;
+    for (const start of [left + 4, right - width - 4]) {
+      const columns = new Uint16Array(width);
+      for (let row = 0; row < height; row++) {
+        let edge = 0;
+        for (let col = 0; col < width; col++) {
+          const i = 4 * ((row + top + 8) * stride + start + col);
+          const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+          const up = i - 4 * stride;
+          if (Math.max(Math.abs(r - pixels[up]), Math.abs(g - pixels[up + 1]), Math.abs(b - pixels[up + 2])) >= 8) edge++;
+          if (Math.max(Math.abs(r - pixels[i - 4]), Math.abs(g - pixels[i - 3]), Math.abs(b - pixels[i - 2])) >= 8) columns[col]++;
+          if (Math.max(r - base[i], g - base[i + 1], b - base[i + 2]) >= 25 &&
+            (r - Math.max(pixels[i - 12], pixels[i + 12]) >= 25 || b - Math.max(pixels[i - 10], pixels[i + 14]) >= 25)) glints++;
+        }
+        if (edge >= width * 0.65) rules++;
+      }
+      for (const n of columns) if (n >= height * 0.65) rules++;
+    }
+    return { rules, glints };
+  });
+}
+
+export function clearSky(samples, sky) {
+  return Array.isArray(sky) && sky.length === samples.length && sky[0]?.glints === 0 &&
+    sky.every(s => s?.rules === 0 && Number.isSafeInteger(s.glints) && s.glints >= 0) && sky.some(s => s.glints >= 6);
+}
+
 // The hosted Stardust study has a warm sky. Count new cool, locally bright grains
 // in the dark flanks, not the key light, rail, tile body or the approaching D4.
 export function flankHighlights(base, frame, center, { keys, x, spacing }) {
@@ -289,33 +330,43 @@ function frameName(samples, index) {
 
 // G4 is the last note of the validation phrase. Its lane is clear of the
 // earlier strikes. Stop before its own press, not when its pixels disappear.
-export function analyzeRoll(frames, { tiles, trackX }, commands) {
+export function analyzeRoll(frames, { tiles, trackX, ...region }, commands) {
   const inputs = commands.map(c => c.start);
   const rail = tiles.bottom - 2;
-  const beatPx = (tiles.bottom - tiles.top) / 7; // seven visible beats on the hosted tablet
+  const height = tiles.bottom - tiles.top;
+  const beatPx = height / Math.max(2, Math.min(8, Math.round(height / 50)));
   const x = Math.floor(trackX);
   const centers = frames.filter(f => inputs.length === 1 || ms(f.end) < inputs.at(-1)).map(({ width, pixels }) => {
     let first, last, run = 0, rows = 0;
     for (let y = tiles.top; y < rail; y++) {
-      let mint = 0;
+      let cyan = 0;
       for (let col = x - 5; col <= x + 5; col++) {
         const i = 4 * (y * width + col);
         const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
-        if (g > 115 && b > 89 && g > r + 45 && g > b + 9) mint++;
+        // Right-hand ink (#57D9FF) through the two translucent finishes.
+        if (g > 115 && b > 140 && g > r + 48 && b > g + 10 && b > r + 72) cyan++;
       }
       // Require broad, contiguous ink above and below the text. A label,
-      // spark, thin grid line or short glow cannot establish a note center.
-      run = mint >= 6 ? run + 1 : 0;
+      // spark, short glow or a neighbouring note cannot establish a center.
+      run = cyan >= 6 ? run + 1 : 0;
       if (run >= 5) {
         first ??= y - 4;
         last = y;
         rows += run === 5 ? 5 : 1;
       }
     }
-    const height = last - first + 1;
-    return rows >= beatPx * 0.4 && height >= beatPx * 0.8 && height <= beatPx * 1.1 ? (first + last + 1) / 2 : null;
+    const span = last - first + 1;
+    return rows >= beatPx * 0.4 && span >= beatPx * 0.8 && span <= beatPx * 1.1 ? (first + last + 1) / 2 : null;
   });
-  return { x: trackX, rail, beatPx, inputs, centers };
+  const proof = { x: trackX, rail, beatPx, inputs, centers };
+  if (inputs.length === 6) {
+    const before = frames.findLastIndex(f => ms(f.end) < inputs[1]);
+    const end = frames.findLastIndex(f => ms(f.end) < inputs[2]);
+    const lanes = [region.x, region.x + region.spacing];
+    if (before >= 0) proof.wrongFlanks = frames.slice(before, end + 1).map(frame =>
+      lanes.map(center => flankHighlights(frames[before], frame, center, region)));
+  }
+  return proof;
 }
 
 export function rollFrames(name, samples, proof) {
@@ -332,6 +383,12 @@ export function rollFrames(name, samples, proof) {
   if (centers.length !== gates.at(-1) + 1 || Math.abs(centers[0] - idle) > 3 ||
     gates.some((index, i) => index < 1 || samples[index][0] < inputs[i] ||
       Math.abs(centers[index] - (idle + Math.max(0, i - 1) * beatPx)) > 3)) return null;
+  if (wait) {
+    const counts = proof.wrongFlanks;
+    if (!Array.isArray(counts) || counts.length < 2 || counts.length !== gates[1] - gates[0] + 1 ||
+      !counts.every((pair, i) => Array.isArray(pair) && pair.length === 2 &&
+        pair.every(n => Number.isSafeInteger(n) && n >= 0 && n < (i ? 6 : 1)))) return null;
+  }
   // Play intentionally rewinds the preview for count-in. From the first
   // displaced body onward, even a single reverse step fails the recording.
   const from = centers.findIndex(y => Math.abs(y - centers[0]) > 2);
@@ -346,15 +403,16 @@ export function rollFrames(name, samples, proof) {
 
 // Run again in the report against the actual timestamped filenames. A receipt,
 // three independent maxima or a single peak with no later decay cannot pass.
-export function chordFrames(samples, proof) {
+export function chordFrames(samples, proof, voices = 3) {
   const { acceptedMs, flanks, before } = proof ?? {};
   if (!Array.isArray(acceptedMs) || acceptedMs.length !== 2 || !acceptedMs.every(Number.isFinite) ||
     acceptedMs[0] > acceptedMs[1] || !Array.isArray(flanks) || flanks.length !== samples.length ||
-    !flanks.every(lanes => Array.isArray(lanes) && lanes.length === 3 &&
+    !flanks.every(lanes => Array.isArray(lanes) && lanes.length === voices &&
       lanes.every(n => Number.isSafeInteger(n) && n >= 0)) ||
     !samples.every(([start, end], i) => start < end && (!i || samples[i - 1][1] <= start)) ||
     before < 0 || before !== samples.findLastIndex(([, end]) => end < acceptedMs[0]) ||
     flanks[before].some(n => n !== 0)) return null;
+  if (voices === 1 && !(proof.firstKeyChanges?.[0] > 0 && proof.firstKeyChanges[0] <= before)) return null;
   let peak = -1;
   for (const [i, counts] of flanks.entries()) {
     if (samples[i][0] <= acceptedMs[1] || Math.min(...counts) < 6) continue;
@@ -368,11 +426,11 @@ export function chordFrames(samples, proof) {
   };
 }
 
-export function analyzeChord(frames, region, acceptedMs) {
+export function analyzeChord(frames, region, acceptedMs, voices = 3) {
   const before = frames.findLastIndex(f => ms(f.end) < acceptedMs[0]);
   if (before < 0) return null;
   const { x, spacing, keys } = region;
-  const centers = [x, x + 2 * spacing, x + 4 * spacing];
+  const centers = [x, x + 2 * spacing, x + 4 * spacing].slice(0, voices);
   const flanks = frames.map(frame => centers.map(center => flankHighlights(frames[before], frame, center, region)));
   const firstKeyChanges = centers.map(center => analyzeFrames(frames, { ...region, x: center }).first);
   return { acceptedMs, before, centers, band: [keys.top - 137, keys.top - 30], flanks, firstKeyChanges };
@@ -399,6 +457,79 @@ export function readPss(meminfo) {
   return text ? Number(text[1]) : null;
 }
 
+function distribution(times) {
+  if (!times.length) return null;
+  const ordered = [...times].sort((a, b) => a - b);
+  const mean = times.reduce((sum, value) => sum + value, 0) / times.length;
+  const variance = times.reduce((sum, value) => sum + (value - mean) ** 2, 0) / times.length;
+  const percentile = p => ms(ordered[Math.ceil(times.length * p) - 1]);
+  return {
+    count: times.length, meanMs: ms(mean), p50Ms: percentile(0.5), p95Ms: percentile(0.95),
+    maxMs: percentile(1), varianceMs2: ms(variance), stdDevMs: ms(Math.sqrt(variance)),
+  };
+}
+
+// Both the keyboard and the runway are opaque Skia SurfaceViews. Match the exact
+// foreground crop, not the busiest layer, a parent window or the first BLAST id.
+export function runwayLayer(dump, tiles, list, diagnostics) {
+  const lines = dump.split(/\r?\n/);
+  const names = new Map();
+  for (const name of list.split(/\r?\n/).map(s => s.trim())) {
+    if (!/^(?:[\da-f]+ )?SurfaceView\[app\.keyflow\.piano\/(?:app\.keyflow\.piano)?\.MainActivity\] ?\(BLAST\)#\d+$/.test(name)) continue;
+    // AOSP shortens long HWC debug names. --latency needs the full --list name.
+    names.set(name, name);
+    names.set(`${name.slice(0, 36)}[...]${name.slice(-36)}`, name);
+  }
+  const candidates = [];
+  if (diagnostics) {
+    diagnostics.surfaces = [...new Set(names.values())];
+    diagnostics.composition = [];
+  }
+  for (const [i, line] of lines.entries()) {
+    const name = names.get(line.trim());
+    if (!name) continue;
+    const fields = lines[i + 1]?.split('|');
+    if (!fields || fields.length < 6) continue;
+    const bounds = fields[4].trim().split(/\s+/).map(Number);
+    const crop = fields[5].trim().split(/\s+/).map(Number);
+    if (diagnostics) diagnostics.composition.push({ name, bounds, crop });
+    const matches = (actual, expected) => actual.length === 4 && actual.every((n, j) => Math.abs(n - expected[j]) <= 1);
+    if (bounds.length === 4 && bounds.every(Number.isFinite) && bounds[2] > bounds[0] && bounds[3] > bounds[1] &&
+      matches(crop, [0, 0, tiles.right - tiles.left, tiles.bottom - tiles.top])) {
+      candidates.push({ name, bounds, crop });
+    }
+  }
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+// SurfaceFlinger --latency: desired, actual presentation fence, buffer ready (ns).
+// A pending fence or missing frame cannot be substituted with a desired vsync.
+export function presentationTimes(dump, window) {
+  const [period, ...rows] = dump.trim().split(/\r?\n/);
+  if (!Number.isSafeInteger(Number(period)) || Number(period) <= 0) return null;
+  const times = [];
+  let pending = 0;
+  for (const row of rows) {
+    const cells = row.trim().split(/\s+/);
+    if (cells.length !== 3 || !cells.every(value => /^-?\d+$/.test(value))) return null;
+    const time = Number(cells[1]);
+    if (!Number.isSafeInteger(time) || time <= 0) {
+      if (time !== 0) pending++;
+      continue;
+    }
+    // Only retain this run, not old buffers if the device ignored --latency-clear.
+    if (window && (time < window.startNs || time > window.endNs)) continue;
+    if (time < times.at(-1)) return null;
+    if (time !== times.at(-1)) times.push(time);
+  }
+  if (times.length < 3) return null;
+  const intervals = times.slice(1).map((value, i) => (value - times[i]) / 1e6);
+  return {
+    vsyncNs: Number(period), pending, presentNs: times,
+    intervals: distribution(intervals), spanMs: ms((times.at(-1) - times[0]) / 1e6),
+  };
+}
+
 export function readFrames(dump) {
   // gfxinfo repeats the process summary for each window. Do not sum those counters.
   const block = dump.split(/^\s*Total frames rendered:\s*/m)[1];
@@ -407,10 +538,25 @@ export function readFrames(dump) {
     const found = pattern.exec(block);
     return found ? Number(found[1]) : null;
   };
+  const samples = new Map();
+  for (const section of dump.split('---PROFILEDATA---').filter((_, i) => i % 2)) {
+    const [header, ...rows] = section.trim().split(/\r?\n/);
+    const fields = header.split(',');
+    const start = fields.indexOf('IntendedVsync'), end = fields.indexOf('FrameCompleted');
+    if (fields[0] !== 'Flags' || start < 1 || end < 1) continue;
+    for (const row of rows) {
+      const frame = row.split(',').map(Number);
+      if (!frame[0] && frame[start] > 0 && frame[end] > frame[start] &&
+        Number.isSafeInteger(frame[start]) && Number.isSafeInteger(frame[end])) {
+        samples.set(`${frame[start]}:${frame[end]}`, (frame[end] - frame[start]) / 1e6);
+      }
+    }
+  }
   return {
     rendered: parseInt(block, 10), janky: value(/^\s*Janky frames:\s*(\d+)/m),
     p50Ms: value(/50th percentile:\s*(\d+)ms/), p95Ms: value(/95th percentile:\s*(\d+)ms/),
-    p99Ms: value(/99th percentile:\s*(\d+)ms/),
+    p99Ms: value(/99th percentile:\s*(\d+)ms/), completion: distribution([...samples.values()]),
+    gpuP95Ms: value(/95th gpu percentile:\s*(\d+)ms/i),
   };
 }
 
@@ -459,7 +605,9 @@ export function hostedVisuals(serial, variant) {
     timing: 'Samples bracket capture, not display presentation. Key-face change is not particle onset. ' +
       'Command bounds include injection; event bounds map native attack time via guest clock queries. ' +
       'Strict acceptance includes the required hold. Null means not measurable. No physical timing.',
-    quality: 'Default Medium; Concert motion requires manual pixel inspection.',
+    pacing: 'Unrecorded Release: distinct actual-present timestamps for the exact runway SurfaceView crop. ' +
+      'The finite layer history may only cover the tail. HWUI completion times are separate, not Skia frame intervals.',
+    quality: 'Medium except where noted; motion requires manual pixel inspection.',
     clips: [], workloads: [], runtime: null,
   };
   function save() {
@@ -602,12 +750,17 @@ export function hostedVisuals(serial, variant) {
     const impact = effect && analyzeImpact(frames, region);
     if (impact) impact.selection = impactFrame(samples, impact.counts);
     const transition = name === '08-learn-concert' ? concertTransition(frames, region.tiles) : undefined;
+    const sky = name.endsWith('-background') ? measureSky(frames, region.tiles) : undefined;
+    const { left, top, right, bottom } = region.tiles;
     const clip = {
       name, scene: recordings[name], commands, width: frames[0].width, height: frames[0].height,
-      samples, roll, travel, impact, transition,
+      bounds: { left, top, right, bottom },
+      samples, roll, travel, impact, transition, sky,
       firstKeyChange: first, mostNewRailHighlights: peak, highlights,
-      commandToKeyMs: region.x !== undefined && commands.length ?
+      commandToKeyMs: region.x !== undefined && commands.length === 1 ?
         responseBounds(frames, first, commands.at(-1).start, commands.at(-1).end) : null,
+      commandToPlumeMs: impact ? responseBounds(frames, impact.counts.findIndex(n => n >= 6),
+        commands[0].start, commands[0].end) : undefined,
     };
     details.clips.push(clip);
     const { tiles } = region;
@@ -631,25 +784,27 @@ export function hostedVisuals(serial, variant) {
     if (moving) writeFileSync(join(destination, 'recordings', `${name}.apng`), apng);
     clip.recorded = moving;
     save();
-    const triad = name === '05-chord';
+    const voices = name === '05-chord' ? 3 : name === '06-held-note' ? 1 : 0;
     function reportSamples() {
       const selection = clip.chordFrames;
-      const error = roll && !travel ? 'Missing, reversed or misaligned G4 travel to the validation gates.' :
-        triad && !selection ? 'Could not verify a simultaneous post-acceptance burst and decay in all three lanes.' :
+      const error = roll && !travel ? 'Missing, reversed or misaligned G4 or a burst at the wrong D4.' :
+        voices && !selection ? 'Missing a strict post-acceptance burst, decay or pre-acceptance held key.' :
+          sky && !clearSky(samples, sky) ? 'Long grid lines or missing particle drift in the outer runway.' :
           impact && !impact.selection ? 'No isolated highlights outside the validation tile columns.' :
             transition && !concertVisible(transition) ? 'Did not capture the Concert runway after the switch.' : undefined;
       console.log('KEYFLOW_RESULT ' + JSON.stringify({
         name: `Screen samples: ${name}`, category: 'Android UI', method: details.method, input: variant,
-        expected: roll ? 'G4 body moves forward from count-in and aligns at each Wait gate' :
-          triad ? 'Joint C4/E4/G4 Stardust flank highlights after strict acceptance, then decay' :
+        expected: roll ? 'Forward G4 body, aligned Wait gates, no success plume on a wrong note' :
+          voices ? 'Strict Stardust flank highlights after acceptance in all played lanes, then decay' :
+            sky ? 'No long grid edges and moving isolated particles outside the notes' :
             impact ? 'New local highlights outside all note bodies; inspect the effect' :
               transition ? 'Learn runway changes to Ember Studio' : 'Distinct real samples; inspect the effect',
-        actual: travel ?? roll ?? selection ?? impact ?? transition ??
+        actual: travel ?? roll ?? selection ?? sky ?? impact ?? transition ??
           `${frames.length} samples in ${ms(frames.at(-1).end)} ms; ${moving ? 'review APNG' : 'static, no clip'}`,
         status: error ? 'FAIL' : moving ? 'PASS' : 'NOT RUN', frameCount: frames.length, roll, chord: clip.chord, error,
       }));
     }
-    if (!triad) reportSamples();
+    if (!voices) reportSamples();
     return (onset, measured) => {
       clip.study = measured;
       // Bound clock mapping by the outer envelope of guest clock queries around this clip.
@@ -658,23 +813,36 @@ export function hostedVisuals(serial, variant) {
       ] : null;
       clip.eventBracketMs = mapped?.map(ms) ?? null;
       clip.eventToKeyMs = mapped ? responseBounds(frames, first, ...mapped) : null;
-      if (triad) {
-        const acceptedMs = mapped?.map(t => ms(t + measured.attackToAcceptanceMs));
-        clip.chord = acceptedMs && measured.accepted === '3' ? analyzeChord(frames, region, acceptedMs) : null;
-        clip.chordFrames = chordFrames(clip.samples, clip.chord);
+      const acceptedMs = mapped?.map(t => ms(t + measured.attackToAcceptanceMs));
+      if (voices) {
+        clip.chord = acceptedMs && measured.accepted === (voices === 3 ? '3' : '3+1')
+          ? analyzeChord(frames, region, acceptedMs, voices) : null;
+        clip.chordFrames = chordFrames(clip.samples, clip.chord, voices);
+        if (clip.chord) {
+          const plume = clip.chord.flanks.findIndex((counts, i) => samples[i][1] >= acceptedMs[0] && Math.min(...counts) >= 6);
+          clip.eventToPlumeMs = responseBounds(frames, plume, ...mapped);
+          clip.acceptanceToPlumeMs = responseBounds(frames, plume, ...acceptedMs);
+        }
         reportSamples();
       }
       save();
     };
   }
-  async function profile(quality, steps) {
+  async function profile(quality, steps, tiles) {
     const pid = scopedProcess();
     foreground();
     const ticksPerSecond = Number(shell('getconf CLK_TCK 2>/dev/null || true')) || null;
     const cpu = () => readCpu(shell(`cat /proc/uptime; cat /proc/${pid}/stat 2>/dev/null || true`));
     const pss = () => readPss(shell(`dumpsys meminfo ${pid}`));
+    // An HWC display frame can be rotated and scaled. Keep only app-owned
+    // surface names and numeric bounds for independent crop verification.
+    const layers = {};
+    const layer = diagnostics => runwayLayer(shell('dumpsys SurfaceFlinger --hwclayers'), tiles,
+      shell('dumpsys SurfaceFlinger --list'), diagnostics);
+    const surface = variant === 'release' ? layer(layers) : null;
     const before = pss();
     shell(`dumpsys gfxinfo ${applicationId} reset`);
+    if (surface) shell(`dumpsys SurfaceFlinger --latency-clear '${surface.name}'`);
     const begin = cpu();
     const start = performance.now();
     for await (const { input, duration } of steps) {
@@ -686,6 +854,9 @@ export function hostedVisuals(serial, variant) {
     }
     const wallMs = ms(performance.now() - start);
     const end = cpu();
+    const window = begin && end ? { startNs: begin.seconds * 1e9, endNs: (end.seconds + 0.01) * 1e9 } : null;
+    const latency = surface && window && presentationTimes(shell(`dumpsys SurfaceFlinger --latency '${surface.name}'`), window);
+    const runway = latency && layer()?.name === surface.name ? { ...surface, ...latency } : null;
     const hwui = readFrames(shell(`dumpsys gfxinfo ${applicationId} framestats`));
     const after = pss();
     foreground();
@@ -695,14 +866,19 @@ export function hostedVisuals(serial, variant) {
     const oneCorePercent = ticks !== null && ticksPerSecond && cpuWindowMs ?
       ms(100 * (ticks / ticksPerSecond) / (cpuWindowMs / 1000)) : null;
     const measured = {
-      quality, wallMs, cpuWindowMs, ticks, ticksPerSecond, oneCorePercent, hwui,
+      quality, wallMs, cpuWindowMs, ticks, ticksPerSecond, oneCorePercent, hwui, runway,
+      layerStudy: variant === 'release' ? {
+        ...layers, window, expectedCrop: [tiles.right - tiles.left, tiles.bottom - tiles.top],
+      } : undefined,
+      runwayUnavailable: variant === 'release' && !runway ? !surface ? 'No unique KeyFlow runway SurfaceView crop' :
+        !latency ? 'Insufficient actual-present fences' : 'Surface changed' : undefined,
       pssKiB: { before, after, delta: before && after ? after - before : null },
     };
     details.workloads.push(measured);
     save();
     console.log('KEYFLOW_RESULT ' + JSON.stringify({
       name: `Unrecorded workload: ${quality}`, category: 'Android UI',
-      method: 'Same PID; /proc ticks, meminfo and reset HWUI (not Skia or physical timing)' +
+      method: 'Same PID; /proc ticks, meminfo and reset HWUI; release runway separately via SurfaceFlinger when identifiable' +
         (variant === 'debug' ? '; includes UI receipt checks between sends' : ''), input: variant,
       expected: 'Collect scoped diagnostics, not a performance threshold',
       actual: measured, status: ticks !== null && hwui && before && after ? 'PASS' : 'NOT RUN',

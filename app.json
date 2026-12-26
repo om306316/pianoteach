@@ -7,14 +7,14 @@
     "platforms": ["android"],
     "orientation": "default",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#080D18",
+    "backgroundColor": "#080A14",
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.keyflow.piano",
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/mark.png",
-        "backgroundColor": "#080D18"
+        "backgroundColor": "#080A14"
       },
       "permissions": ["android.permission.RECORD_AUDIO", "android.permission.INTERNET", "android.permission.VIBRATE"],
       "blockedPermissions": [
@@ -31,10 +31,24 @@
       "expo-dev-client",
       "expo-sqlite",
       "expo-secure-store",
+      ["expo-font", {
+        "android": {
+          "fonts": [{
+            "fontFamily": "Manrope",
+            "fontDefinitions": [
+              { "weight": 400, "path": "./node_modules/@expo-google-fonts/manrope/400Regular/Manrope_400Regular.ttf" },
+              { "weight": 600, "path": "./node_modules/@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf" },
+              { "weight": 700, "path": "./node_modules/@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf" },
+              { "weight": 800, "path": "./node_modules/@expo-google-fonts/manrope/800ExtraBold/Manrope_800ExtraBold.ttf" }
+            ]
+          }]
+        }
+      }],
+      "./tools/android/withFontNotice.cjs",
       ["expo-splash-screen", {
         "image": "./assets/mark.png",
         "imageWidth": 184,
-        "backgroundColor": "#080D18"
+        "backgroundColor": "#080A14"
       }]
     ]
   }

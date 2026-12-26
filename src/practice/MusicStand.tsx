@@ -59,7 +59,7 @@ export function MusicStand({
   const concert = visualMode === 'concert';
   const destination = concert ? 'Learn' : 'Concert';
   const ModeIcon = concert ? BookOpen : Sparkles;
-  const modeInk = concert ? colors.tealSoft : colors.violetText;
+  const modeInk = concert ? colors.primarySoft : colors.violetText;
   const heading = inline ? Math.max(144, 100 + modeWidth) + (input ? (wide ? 248 : 160) * scale : 0) : 0;
   const room = width - padding * 2 - heading;
   const showPlay = room >= 300 * scale;
@@ -124,7 +124,7 @@ export function MusicStand({
       <View style={[styles.row, styles.actions, { backgroundColor: colors.surface, borderRadius: radii.pill }]}>
         <PressTarget
           accessibilityLabel={playLabel} accessibilityState={{ busy, disabled: busy }} disabled={busy}
-          onPress={onPlay} style={[styles.play, { width: playWidth, backgroundColor: colors.teal, borderRadius: radii.pill }]}
+          onPress={onPlay} style={[styles.play, { width: playWidth, backgroundColor: colors.primary, borderRadius: radii.pill }]}
         >
           {busy ? <ActivityIndicator color={colors.bg} /> : <PlayIcon color={colors.bg} fill={colors.bg} size={18} />}
           {showPlay && <AppText variant="label" color={colors.bg}>{playLabel}</AppText>}
@@ -138,10 +138,10 @@ export function MusicStand({
           <PressTarget
             accessibilityRole="switch" accessibilityLabel="Metronome" accessibilityHint={restricted}
             accessibilityState={{ checked: click, disabled: !!restricted || busy }} disabled={!!restricted || busy}
-            style={[ui.icon, click && { backgroundColor: colors.tealWash }]} onPress={() => onMetronome(!click)}
+            style={[ui.icon, click && { backgroundColor: colors.selection }]} onPress={() => onMetronome(!click)}
           >
-            <Metronome size={22} color={click ? colors.teal : colors.text} />
-            {click && <View style={[styles.on, { backgroundColor: colors.teal }]} />}
+            <Metronome size={22} color={click ? colors.primary : colors.text} />
+            {click && <View style={[styles.on, { backgroundColor: colors.primary }]} />}
           </PressTarget>
         )}
         {slots >= 3 && (
@@ -163,9 +163,9 @@ export function MusicStand({
             accessibilityLabel="Repeat section" accessibilityState={{ selected: !!options.loop }}
             accessibilityHint={options.loop ? 'Confirm a new run without repetition.' : 'Choose measures and confirm a new loop.'}
             disabled={busy} onPress={() => onControls('loop')}
-            style={[styles.tool, captions && styles.captioned, options.loop && { backgroundColor: colors.tealWash }]}
+            style={[styles.tool, captions && styles.captioned, options.loop && { backgroundColor: colors.selection }]}
           >
-            <Repeat size={21} color={options.loop ? colors.teal : colors.text} />
+            <Repeat size={21} color={options.loop ? colors.primary : colors.text} />
             {captions && <AppText variant="label">Loop</AppText>}
           </PressTarget>
         )}
@@ -213,7 +213,7 @@ export const PositionStrip = memo(function PositionStrip({
     pulse.set(withTiming(0, { duration: motionTokens.normal }));
   }, [active, bar, beat, loop, motion, pulse]);
   const halo = useAnimatedStyle(() => ({ opacity: pulse.get() * 0.4, transform: [{ scale: 2 - pulse.get() }] }));
-  const ink = !active ? colors.muted : beat < 0 ? colors.amber : beat === 1 ? colors.teal : colors.blue;
+  const ink = !active ? colors.muted : beat < 0 ? colors.amber : beat === 1 ? colors.primary : colors.blue;
   return (
     <View style={{ backgroundColor: colors.backdrop }}>
       <View style={[styles.row, !windowed && styles.inset]}>
@@ -230,7 +230,7 @@ export const PositionStrip = memo(function PositionStrip({
               </AppText>
               {loop !== undefined && <AppText variant={type} color={colors.violetText}>Loop {loop}</AppText>}
             </View>
-            <AppText variant={type} color={colors.tealSoft} style={ui.numbers}>
+            <AppText variant={type} color={colors.primarySoft} style={ui.numbers}>
               {Math.round(progress * 100)}% through{accuracy !== undefined && ` · ${accuracy}% accurate`}
             </AppText>
           </View>

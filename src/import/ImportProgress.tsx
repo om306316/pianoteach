@@ -18,10 +18,10 @@ export function ImportSteps({ current }: { current: typeof steps[number] }) {
           <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.divider }}>
             {i <= position && (
               <Animated.View entering={i === position && motion === 'full' ? StretchInX.duration(motionTokens.normal) : undefined}
-                style={{ height: 4, borderRadius: 2, transformOrigin: 'left', backgroundColor: colors.teal }} />
+                style={{ height: 4, borderRadius: 2, transformOrigin: 'left', backgroundColor: colors.primary }} />
             )}
           </View>
-          <AppText variant="meta" color={i === position ? colors.tealSoft : colors.secondary}>{step}</AppText>
+          <AppText variant="meta" color={i === position ? colors.primarySoft : colors.secondary}>{step}</AppText>
         </View>
       ))}
     </View>
@@ -35,7 +35,7 @@ export function Processing({ stage, progress }: {
   return (
     <View style={ui.group}>
       <View style={ui.row}>
-        {motion === 'full' ? <ActivityIndicator color={colors.teal} /> : <Clock3 size={20} color={colors.teal} />}
+        {motion === 'full' ? <ActivityIndicator color={colors.primary} /> : <Clock3 size={20} color={colors.primary} />}
         <AppText variant="label" accessibilityLiveRegion="polite" style={ui.grow}>{stage}</AppText>
       </View>
       {progress && (

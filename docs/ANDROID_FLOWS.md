@@ -161,8 +161,11 @@ The job rechecks learner Progress after the ungraded lab.
 
 The offline release switches from Learn to Concert at the same C4 gate,
 exercises the six impact families and plays the validation phrase through
-completion with a deliberate wrong D4. Separate, unrecorded runs exercise
-three identical Touch gates in each mode. Read
+completion with a deliberate wrong D4. It also jumps to bar 2 on the
+corrected printed lesson, resumes at D5, and exercises independent
+materials, effects, lighting, quality controls and the silent preview.
+Separate, unrecorded runs exercise three identical Touch gates in each
+mode and Low quality Continuous Play without input. Read
 `test-results/keyflow-premium-redesign/{debug,release}.json` alongside
 `screenshots/*.png`, `recordings/*.apng` and `frames/<clip>/*.png` in the
 `keyflow-x86_64` artifact. APNGs preserve sampled Android frames at their
@@ -180,14 +183,16 @@ The filenames and APNG delays measure the capture commands, not transfers.
 For `01-falling-notes` and `02-wait-for-me`, `release.json` records
 `roll.centers` from the unstruck G4 lane through the last complete sample
 before its own press. The lane comes from the announced key range. The
-sampler requires broad mint rows spanning a one-beat body, not lettering,
+sampler requires broad cyan rows spanning a one-beat body, not lettering,
 sparkles or a nearby key light. It allows the initial Play rewind from
 preview into count-in. From that first displaced body onward, a missing
 center or a rise of more than 2 px from the furthest descent fails.
 `travel` names that first frame and the last sample before each input.
 G4 must align to within 3 px of its expected position at C4, again at C4
 after the wrong D4, then at D4, E4 and finally G4. Learn checks its final
-C4 gate. The report rechecks the measurements against timestamped files.
+C4 gate. Both C4 and D4 flanks must remain below the success threshold
+from the last pre-error frame up to the correct input. The report
+rechecks the measurements against timestamped files.
 These samples cannot exclude motion between captures or establish frame rate.
 
 For `05-chord`, `debug.json` records the estimated strict acceptance
@@ -201,6 +206,14 @@ interval. Select the strongest minimum across lanes; the last sample
 must fall to at most a quarter of that peak in each lane. `chordFrames`
 names the exact before, peak and decay PNGs. Counts are pixels, not a
 particle count. The report checks the selection against the filenames.
+`06-held-note` repeats this for the two-beat C4, requiring key-face
+change before the acceptance interval as well as a later burst and decay.
+
+`07-background` and `14-learn-background` hold the first gate without
+input. In each outer 28% of the runway, clear of the notes and rail,
+a straight edge spanning 65% of a row or column fails the clip. Require
+new, isolated bright points, not just a moving wash of colour. Inspect
+the full captures for the center, diffuse light and drifting motion.
 
 Each of the six Release effects has `impact.counts` and an
 `impact.selection` in `release.json`. The sampler looks for new, locally
@@ -218,8 +231,13 @@ Workload records use one app process, CPU ticks, PSS snapshots and reset
 HWUI counters without screencap. The two release windows use the same
 C4, D4 and E4 presses without UI hierarchy polling. `oneCorePercent` compares process time with guest
 uptime elapsed (`cpuWindowMs`), not host `wallMs`. `13-learn-key` is
-captured only after these windows. HWUI counters are **not** native Skia
-presentation timestamps. `eventToKeyMs` bounds a sampled key-face change,
+captured only after these windows. HWUI counters and frame completion
+times are **not** native Skia presentation timestamps. A separate
+SurfaceFlinger sample requires one KeyFlow SurfaceView with the runway
+source crop, its unchanged layer identity after the workload and distinct,
+ordered actual-present fences within the guest interval. Do not substitute
+desired vsync, a parent window or the keyboard. The ring may cover only
+the tail of a run. `eventToKeyMs` bounds a sampled key-face change,
 not first-particle latency. Strict acceptance time includes the written
 hold. A null measurement is unavailable; a short PSS delta is not a leak
 test. Scoped log counts can reveal a shader fallback or runtime error but

@@ -5,6 +5,64 @@ setup is an Android tablet in landscape with a piano. Phases 0-9 below are
 dated development history, including failures and checks that were unavailable
 at the time. Hardware results predate the Studio redesign.
 
+## Nocturne - new visual direction
+
+- **Phase 1, audit:** [Observed Android screens, Liquid references and
+  design choices](docs/KEYFLOW_NEW_DESIGN_SYSTEM.md). The previous Studio
+  gallery is retained. `08cddac` is the sequencing and roll baseline,
+  not evidence for the new look. Physical and acoustic testing stay paused.
+- **Phase 2, system:** Lavender/indigo actions, tonal depth, high-contrast
+  alternatives and local Manrope. Offline Android prebuild registered all
+  four weights and copied the exact OFL notice. The first shared-component
+  and Home checks passed.
+- **Phase 3, student screens:** A phrase-derived sky on Home and setup,
+  color-coded covers in the library, a floating dock/rail, a chapter path,
+  focused import, calibration and progress layouts and a quieter control
+  sheet. The path clipping guard caught insufficient corner clearance on
+  the current lesson; its content now sits inside the full radius.
+- **Phase 4, timing:** Low effects now follows the same frame clock as
+  Full. Reduced motion remains deliberate. Projection stops at the next
+  lesson or tempo boundary rather than an arbitrary 100 ms. The transport
+  publishes musical changes separately from fractional samples. A paused
+  measure jump is distinct from changing a section, resets held input and
+  cannot earn full-song credit. Targeted timing, transport and player tests
+  passed. [Old-look motion baseline](https://github.com/om306316/pianoteach/actions/runs/51886693537)
+  completed successfully; it does not validate these changes.
+- **Phase 5, instrument:** Separate frosted, glass, energy, crystal,
+  plasma and minimal silhouettes, moving finishes, selectable contact rail,
+  illuminated key fronts and layered scenery including Cosmic Nebula.
+  The same rounded or chamfered shape bounds particle launches. Checked
+  the mounted drawing commands, geometry, low-quality path and SkSL mask
+  on the host. Android evidence is pending.
+- **Phase 6, light and particles:** Removed the rectangular grid, long
+  target fills, floor lines and skyline from the shared runway. One clock
+  moves two sparse layers above diffuse light. Added bounded advection,
+  local vortices and mist for Fluid, per-particle spin, acceleration,
+  color bands, speed and independent trail and lifetime. The host verifies
+  quality ceilings, unchanged gate geometry, emission, time skips and
+  the grid-free field. No Android performance inference from these tests.
+- **Phase 7, integration:** Notes, Particles and Scene edit one draft
+  with an isolated silent preview. The effect override also governs the
+  last accepted note. Legacy hand colors and trailing lifetimes survive
+  restore. Confirmed SQLite reopen, old/malformed backup handling, staged
+  edits, mode switching, pause and real transport decisions on the host.
+  React Native Paper now supplies Material 3 fields, switches and icon
+  actions, themed by KeyFlow; Android export bundled them offline.
+- **Phase 8, developer instrument:** A retractable inspector keeps Velocity
+  pinned and groups validation pads, sequences, manual packets and pedal
+  controls. The live totals continue when the transcript is closed. The
+  mounted tests exercised rotation, collapse during an active lesson,
+  overflow, release cancellation and the validation phrase through the
+  production Kotlin parser. Device builds and captures remain separate.
+- **Phase 9, preflight:** TypeScript, ESLint, 201 Node checks, 103 mounted
+  checks (2 skipped) and the offline Android export passed locally. The
+  new sampler rejects the archived Learn and Concert grid, and the
+  report rejects wrong-note highlights, missing hold evidence and
+  measured reversals even when the final grade is correct. The hosted
+  journeys now distinguish scrubbing from section changes and exercise
+  the expanded and collapsed inspector, silent preview, independent
+  settings and Continuous Play. These are not yet Android results.
+
 ## Cinematic practice and Studio refinement
 
 **Previous result:** [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)

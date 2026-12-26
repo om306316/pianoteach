@@ -27,7 +27,7 @@ test('intensity scales drift and impact without introducing an independent beat'
 });
 
 test('sky fields are bounded, repeat without reseeding, and leave the center free of bright sparks', () => {
-  for (const sky of ['ember', 'aurora', 'golden'] as const) {
+  for (const sky of ['learn', 'ember', 'aurora', 'golden', 'ocean', 'neon', 'nebula'] as const) {
     const field = skyPoints(sky, 1280, 360, 'medium');
     assert.deepEqual(field, skyPoints(sky, 1280, 360, 'medium'));
     assert.ok(field.near.every(p => p.x < 0.35 * 1280 || p.x > 0.65 * 1280));
@@ -37,6 +37,8 @@ test('sky fields are bounded, repeat without reseeding, and leave the center fre
       assert.deepEqual(batch.filter(p => p.y >= 360), first.map(p => ({ x: p.x, y: p.y + 360 })));
     }
     const low = skyPoints(sky, 1280, 360, 'low');
+    assert.ok(low.far.length + low.near.length <= 72);
+    assert.ok(field.far.length + field.near.length <= 2 * 280);
     assert.ok(low.far.length < field.far.length && low.far.every(p => p.y < 360));
     assert.equal(skyPoints(sky, 8192, 4096, 'high').far.length, skyPoints(sky, 1920, 1080, 'high').far.length);
   }

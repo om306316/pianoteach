@@ -83,7 +83,7 @@ export function ProgressRing({ value, label, size = 64, stroke = 6, children, co
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.divider} strokeWidth={stroke} fill="none" />
         {fraction > 0 && (
           <AnimatedCircle
-            cx={size / 2} cy={size / 2} r={r} stroke={color ?? colors.teal} strokeWidth={stroke}
+            cx={size / 2} cy={size / 2} r={r} stroke={color ?? colors.primary} strokeWidth={stroke}
             fill="none" strokeLinecap="round" strokeDasharray={[length, length]}
             rotation={-90} originX={size / 2} originY={size / 2} animatedProps={arc}
           />

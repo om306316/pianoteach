@@ -82,7 +82,7 @@ export function Check({ skill, source, onNext }: {
             return (
               <View key={i} style={{
                 minWidth: 44, padding: 8, alignItems: 'center', borderRadius: 8,
-                backgroundColor: active ? colors.teal : colors.raised,
+                backgroundColor: active ? colors.primary : colors.raised,
               }}>
                 <AppText variant="heading" color={active ? colors.bg : colors.text}>
                   {rhythm ? i + 1 : chord && cue === undefined && !pass ? '•' : noteName(pitch)}
@@ -98,7 +98,7 @@ export function Check({ skill, source, onNext }: {
       {source === 'touch' && cue === undefined && !trial.outcome && (
         <NotePads key={attempt} pitches={keys} held={trial.held} onEvent={onEvent} latch={chord} />
       )}
-      <AppText accessibilityLiveRegion="polite" color={pass ? colors.teal : trial.outcome ? colors.amber : colors.secondary}>
+      <AppText accessibilityLiveRegion="polite" color={pass ? colors.primary : trial.outcome ? colors.amber : colors.secondary}>
         {pass ? 'You got it.' : trial.outcome ? 'Not quite. Try again, or skip this check.'
           : cue !== undefined ? `Watch · ${cue + 1}` : `Your turn · ${chord ? trial.held.length : trial.step} of ${pitches.length}`}
       </AppText>

@@ -35,7 +35,7 @@ export function NoteButton({ pitch, active, onKey, latch, face }: {
           zIndex: face.black ? 1 : 0,
         } : {
           minWidth: 48, minHeight: 80, flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center',
-          paddingVertical: 12, borderRadius: 8, backgroundColor: active ? colors.teal : colors.text,
+          paddingVertical: 12, borderRadius: 8, backgroundColor: active ? colors.primary : colors.text,
         },
         focused && { outlineColor: face?.black ? colors.amber : colors.bg, outlineWidth: 3, outlineOffset: -4 },
       ]}

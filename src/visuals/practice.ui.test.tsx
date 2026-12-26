@@ -53,6 +53,30 @@ const snapshot: LessonSnapshot = {
 };
 const common = { song, events: [current], snapshot, range: [60, 64] as const };
 
+test('Learn and Concert have no key columns, target bands or beat rules behind the labelled chord', async () => {
+  const stage = (mode: 'learn' | 'concert', motion: 'full' | 'reduced' = 'full') => (
+    <DesignProvider motion={motion}>
+      <PracticeStage {...common} view="tiles" visualizer={{ ...selectLook('plasma'), mode }} />
+    </DesignProvider>
+  );
+  const ui = await render(stage('learn'));
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 700, height: 600 });
+  const runway = () => ui.getByTestId('tile-runway');
+  for (const mode of ['learn', 'concert'] as const) {
+    await ui.rerender(stage(mode));
+    const rects = runway().queryAll(n => n.type === 'SkRect').map(n => n.props);
+    const [base] = rects.filter(p => p.width === 700 && p.y === 0);
+    expect(base).toBeDefined();
+    expect(rects.filter(p => p.height === base.height)).toEqual([base]);
+    expect(rects.filter(p => p.width === 700 && p.y !== 0).every(p => p.y >= base.height - 21)).toBe(true);
+    expect(runway().queryAll(n => n.type === 'SkPoints' && n.props.transform?.get).length).toBeGreaterThan(0);
+    expect(runway().queryAll(n => n.type === 'SkText').map(n => n.props.text).join('')).toBe('C4E4');
+    expect(ui.getByLabelText(/Measure 1. Play Right C4 E4/)).toBeTruthy();
+  }
+  await ui.rerender(stage('concert', 'reduced'));
+  expect(runway().queryAll(n => n.type === 'SkPoints')).toHaveLength(0);
+});
+
 const withJvm = process.env.KEYFLOW_JVM_READY === '1' ? test : test.skip;
 const sources = process.env.KEYFLOW_STEINWAY === '1' ? ['fixtures', 'steinway'] as const : ['fixtures'] as const;
 withJvm.each(sources)('PCM %s through Kotlin and the microphone bridge drive only the correct Wait tiles', async source => {
@@ -166,7 +190,7 @@ test('Wait aligns actual tile drawing, labels and active lights across octaves, 
     expect(x + width / 2).toBeCloseTo(center);
     expect(y + height).toBeCloseTo(strike.props.y - (pitch === 72 ? 50 : 0));
     expect(height).toBeCloseTo(pitch === 61 ? 25 : 50);
-    expect(color).toBe(pitch === 48 ? theme.colors.violet : theme.colors.teal);
+    expect(color).toBe(pitch === 48 ? theme.colors.violet : theme.colors.cyan);
   }
   expect(lights()).toEqual([]);
   await ui.rerender(stage(lesson.input(key(61, 10_010))));
@@ -254,13 +278,43 @@ test('an older Skia recording still puts G4 at the correct height while the next
   }
 });
 
+test('Low effects keeps synchronized sub-beat travel without publishing React frames; Reduced opts out', async () => {
+  const host = replayPort();
+  const piece = validationSong();
+  const run = new PracticeTransport(piece, { countInBeats: 2 }, host.port);
+  const timeline = makeTimeline(piece, run.lesson.events);
+  const geometry = pianoGeometry([36, 96], 1280, 180);
+  const control = { isActive: false, callbackId: 1, setActive: jest.fn() };
+  let frame: Parameters<typeof Reanimated.useFrameCallback>[0];
+  const driver = jest.spyOn(Reanimated, 'useFrameCallback').mockImplementation(step => { frame = step; return control; });
+  try {
+    run.play({ source: 'touch', sound: 'silent', metronome: false });
+    const { result, rerender } = await renderHook((motion: 'low' | 'reduced') => {
+      const sample = useSyncExternalStore(run.subscribe, run.displaySnapshot);
+      return usePlayhead(sample, motion, timeline, geometry, 400, undefined, run);
+    }, { initialProps: 'low' as const });
+    expect(control.setActive).toHaveBeenLastCalledWith(true);
+    const draw = (ms: number) => frame({ timestamp: ms, timeSinceFirstFrame: ms, timeSincePreviousFrame: 16 });
+    draw(0);
+    draw(450);
+    expect(result.current.playhead.get()).toBeCloseTo(-1.25);
+    draw(1700);
+    expect(result.current.playhead.get()).toBe(0);
+    await rerender('reduced');
+    expect(control.setActive).toHaveBeenLastCalledWith(false);
+    expect(result.current.playhead.get()).toBe(-2);
+  } finally {
+    driver.mockRestore();
+  }
+});
+
 test('the display clock never grades Wait, repeats a batched tap, or replays it after pause or resize', async () => {
   const host = replayPort();
   const piece = validationSong();
   const run = new PracticeTransport(piece, { countInBeats: 0 }, host.port);
   const timeline = makeTimeline(piece, run.lesson.events);
   const geometry = pianoGeometry([36, 96], 1280, 180);
-  const settings = selectLook('stardust');
+  const settings = { ...selectLook('crystal'), effect: 'stardust', tileInk: 'rose' } as const;
   const playback = { source: 'midi', sound: 'silent', metronome: false } as const;
   const tap = (pitch: number, at: number) => host.send([
     { ...key(pitch, at), source: 'midi' },
@@ -305,6 +359,8 @@ test('the display clock never grades Wait, repeats a batched tap, or replays it 
     expect(renders).toBe(rendered);
     expect(bursts()).toHaveLength(1);
     expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([60]);
+    expect(result.current.scene?.effect).toBe('stardust');
+    expect(bursts()[0].tiles[0]).toMatchObject({ cut: true, rgb: [1, 147 / 255, 174 / 255] });
     await rerender(310);
     await roll.rerender(surface(310));
     draw(2336);
@@ -446,7 +502,7 @@ test('Concert changes materials without moving a chord, then removes only its ac
   expect(labels()).toBe('C4');
   expect(links()).toHaveLength(0);
   expect(runway().queryAll(n => n.type === 'SkGradient' && n.props.end.y === 373)).toHaveLength(0);
-  expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.tealSoft)).toHaveLength(0);
+  expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.primarySoft)).toHaveLength(0);
   run.pause();
 });
 
@@ -640,7 +696,7 @@ test('batched releases keep the error flash, but only a proven chord lights the 
   await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 700, height: 600 });
   const keys = () => ui.getByTestId('piano-keys');
   const runway = () => ui.getByTestId('tile-runway');
-  const lights = () => runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.tealSoft);
+  const lights = () => runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.primarySoft);
   const edge = (center: number) => keys().queryAll(n => n.type === 'SkRoundedRect' &&
     n.props.x + n.props.width / 2 === center && typeof n.props.height?.get === 'function')[0].props.height.get();
   const tiles = () => runway().queryAll(n => n.type === 'SkRoundedRect');

@@ -1,7 +1,7 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { isDeepStrictEqual, stripVTControlCharacters } from 'node:util';
 import {
-  chordFrames, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, recordings, rollFrames,
+  chordFrames, clearSky, concertVisible, effectStudy, gallery, galleryFiles, impactFrame, recordings, rollFrames,
 } from '../android/visual-evidence.mjs';
 import { androidFlows, invalidEvidence, statuses, validateRecord } from './checks.mjs';
 
@@ -164,6 +164,7 @@ export function assemble(run, external = [], files = new Set()) {
     }
     if (run.requireVisuals) {
       requirePass('flows', 'Silent visual study');
+      requirePass('flows', 'Measure jump');
       requirePass('flows', 'Offline Concert');
       for (const clip of Object.keys(recordings)) {
         const name = `Screen samples: ${clip}`;
@@ -183,12 +184,15 @@ export function assemble(run, external = [], files = new Set()) {
           if (record.input !== 'release' || !travel || !isDeepStrictEqual(record.actual, travel)) {
             violations.push(`Hosted visual study: missing ${clip} forward G4 body travel and gate alignment.`);
           }
-        } else if (clip === '05-chord') {
-          const selection = chordFrames(samples, record.chord);
+        } else if (clip === '05-chord' || clip === '06-held-note') {
+          const selection = chordFrames(samples, record.chord, clip === '05-chord' ? 3 : 1);
           if (record.input !== 'debug' || !selection || !isDeepStrictEqual(record.actual, selection) ||
             ![selection.before, selection.peak, selection.decay].every(file => files.has(folder + file))) {
-            violations.push('Hosted visual study: missing 05-chord joint C4/E4/G4 flank emission and decay.');
+            violations.push(clip === '05-chord' ? 'Hosted visual study: missing 05-chord joint C4/E4/G4 flank emission and decay.'
+              : 'Hosted visual study: missing 06-held-note key and post-acceptance emission and decay.');
           }
+        } else if (clip.endsWith('-background') && (record.input !== 'release' || !clearSky(samples, record.actual))) {
+          violations.push(`Hosted visual study: missing ${clip} clear field and floating particles.`);
         } else if (Object.hasOwn(effectStudy, clip)) {
           const selection = impactFrame(samples, record.actual?.counts);
           if (record.input !== 'release' || !selection || !isDeepStrictEqual(record.actual.selection, selection) ||

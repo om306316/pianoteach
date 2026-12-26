@@ -25,20 +25,22 @@ function Destination({ selected, label, icon: Icon, rail, onPress }: {
   const indicator = useAnimatedStyle(() => ({
     opacity: position.get(), transform: [{ scaleX: 0.55 + position.get() * 0.45 }],
   }));
-  const mark = useAnimatedStyle(() => ({ transform: [{ scale: 1 + position.get() * 0.08 }] }));
-  const color = selected ? colors.teal : colors.secondary;
+  const mark = useAnimatedStyle(() => ({ transform: [{ scale: 1 + position.get() * 0.08 }, { translateY: -position.get() }] }));
+  const color = selected ? colors.primarySoft : colors.muted;
   return (
     <PressTarget
       accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }}
       onPress={onPress} style={[styles.tab, { flexGrow: rail ? 0 : 1 }]}
     >
       <View style={styles.mark}>
-        <Animated.View style={[styles.indicator, { backgroundColor: colors.tealWash }, indicator]} />
+        <Animated.View style={[styles.indicator, { backgroundColor: colors.selection }, indicator]}>
+          <View style={[styles.light, { backgroundColor: colors.primary }]} />
+        </Animated.View>
         <Animated.View style={mark}>
           <Icon size={21} color={color} strokeWidth={selected ? 2.4 : 1.9} />
         </Animated.View>
       </View>
-      <AppText variant="meta" style={{ textAlign: 'center', fontWeight: selected ? '700' : '500' }} color={color}>
+      <AppText variant="meta" style={{ textAlign: 'center', fontWeight: selected ? '800' : '600' }} color={color}>
         {label}
       </AppText>
     </PressTarget>
@@ -46,18 +48,19 @@ function Destination({ selected, label, icon: Icon, rail, onPress }: {
 }
 
 function Navigation({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
-  const { colors } = useTheme();
+  const { colors, name } = useTheme();
   const rail = useRail();
   return (
     <View style={[
-      { backgroundColor: colors.backdrop, borderColor: colors.divider, paddingBottom: insets.bottom,
-        paddingLeft: insets.left },
-      rail ? { borderRightWidth: 1, paddingTop: insets.top, width: railWidth + insets.left }
-        : { borderTopWidth: 1, paddingRight: insets.right },
+      { backgroundColor: colors.bg, paddingBottom: insets.bottom + 8, paddingLeft: insets.left + 8 },
+      rail ? { paddingTop: insets.top + 8, paddingRight: 4, width: railWidth + insets.left }
+        : { paddingRight: insets.right + 8, paddingTop: 4 },
     ]}>
       <ScrollView
-        horizontal={!rail} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}
-        contentContainerStyle={{ flexGrow: 1, alignItems: 'stretch', padding: 4, gap: rail ? 8 : 2 }}
+        horizontal={!rail} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}
+        style={[styles.dock, { backgroundColor: colors.surface, flexGrow: rail ? 1 : 0 },
+          name === 'contrast' ? { borderColor: colors.outline, borderWidth: 1 } : styles.shadow]}
+        contentContainerStyle={{ flexGrow: 1, alignItems: 'stretch', padding: 4, gap: rail ? 10 : 2 }}
       >
         {rail && <View style={{ alignItems: 'center', marginVertical: 16 }}><BrandMark size={36} /></View>}
         {state.routes.map((route, index) => {
@@ -112,7 +115,10 @@ export default function StudentTabs() {
 }
 
 const styles = StyleSheet.create({
+  dock: { borderRadius: 28, overflow: 'hidden' },
+  shadow: { boxShadow: '0 -6px 24px #06061560, 0 1px 8px #03030B66' },
   tab: { alignItems: 'center', justifyContent: 'center', minHeight: 62, paddingVertical: 6, gap: 4, borderRadius: 16 },
-  mark: { alignItems: 'center', justifyContent: 'center', width: 56, height: 30 },
-  indicator: { ...StyleSheet.absoluteFill, borderRadius: 16 },
+  mark: { alignItems: 'center', justifyContent: 'center', width: 52, height: 32 },
+  indicator: { ...StyleSheet.absoluteFill, borderRadius: 16, alignItems: 'center' },
+  light: { position: 'absolute', bottom: 0, width: 16, height: 2, borderRadius: 2 },
 });

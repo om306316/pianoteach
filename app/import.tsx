@@ -15,7 +15,7 @@ import { back, Caption, Columns, confirm, ErrorNotice, Heading, Page, Section, S
 
 const formats = [
   {
-    kind: 'midi', label: 'MIDI file', icon: Piano, color: 'teal', status: 'MID or MIDI · 8 MiB max',
+    kind: 'midi', label: 'MIDI file', icon: Piano, color: 'cyan', status: 'MID or MIDI · 8 MiB max',
     description: 'Keep the timing, velocity and sustain of a performance. Choose tracks and hands before practice.',
   },
   {
@@ -27,7 +27,7 @@ const formats = [
     description: 'Preview the pages and pair desktop exports or use your own recognition host. No handwriting.',
   },
   {
-    kind: 'audio', label: 'Audio recording', icon: AudioLines, color: 'violetText', status: '16-bit PCM WAV · 8–48 kHz · 8 MiB max',
+    kind: 'audio', label: 'Audio recording', icon: AudioLines, color: 'amber', status: '16-bit PCM WAV · 8–48 kHz · 8 MiB max',
     description: 'Experimental. Choose up to 30 seconds of one clear melody. No chords, MP3 or M4A.',
   },
 ] as const;
@@ -146,10 +146,10 @@ export default function ImportCenter() {
           {sources.slice(2)}
         </View>
       )} />
-      <View style={ui.row}>
+      <View style={[ui.row, { backgroundColor: colors.surface, borderRadius: 22, padding: 14, gap: 14 }]}>
         <Phraseprint size={56} />
         <View style={[ui.grow, ui.label]}>
-          <AppText variant="label" color={colors.tealSoft}>Local by default</AppText>
+          <AppText variant="label" color={colors.primarySoft}>Local by default</AppText>
           <Caption>KeyFlow only uploads selected PDF page images if you approve a recognition host.</Caption>
         </View>
       </View>
