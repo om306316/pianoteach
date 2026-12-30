@@ -28,15 +28,21 @@ subscriptions, lifecycle, session IDs and persistence; UI owns presentation.
   rests and bar lengths. Select inclusive `fromMeasure`…`toMeasure` and
   `trackIds` before hand selection. Reject empty selections and invalid ranges;
   never silently play all tracks or substitute another song.
-- Resolve hand by `note.hand`, then a single-hand `track.hand`, otherwise
-  pitches below C4 left, C4 and above right. This is a heuristic, not evidence
-  of which hand played. `both` keeps all; `melody` takes the highest selected
-  pitch at each onset, not a claim to have separated voices.
+- Resolve hand by `note.hand`, then a single-hand `track.hand`. With
+  `metadata.midi` or `metadata.handPolicy: 'assigned'` (derived drills),
+  leave the remaining notes unassigned. They count toward overall practice,
+  not either hand's results. Suggestions are not assignments. Older scores
+  and checkpoints retain the below-C4 left, C4-and-above right fallback.
+  `both` keeps all; `melody` takes the highest selected pitch at each onset,
+  not a claim to have separated voices. Pass the song to `resolveHand` so
+  that the correct policy applies.
 - Stable-sort by beat, pitch, descending duration and ID. Group equal score onsets; do not use the
   player's chord tolerance to merge written arpeggios. At one onset, unison
-  duplicates require one key, with the longest duration. Keep the source score
-  intact. Clip durations at the section end. A tie must arrive as one sounding
-  span, not a second attack.
+  duplicates require one key, with the longest duration. `selectedVoices(target)`
+  exposes every selected note for rendering, including equal-length unisons;
+  do not expand them into separate grades. Keep the source score intact.
+  Clip durations at the section end and Melody holds at the next onset.
+  A tie must arrive as one sounding span, not a second attack.
 - `startIndex` addresses the filtered event list, not a note in the file.
   Start a resumed run at that target; otherwise begin at the section boundary.
   Progress is the fraction of selected onset groups passed, not accuracy.
@@ -59,6 +65,16 @@ engine measures holds independently but commits successful notes and chords
 in onset order, so replaying a melody over an interrupted bass cannot earn
 the melody twice. Actual velocity and duration observations remain evidence
 of the original attempt. Elapsed practice time does not rewind.
+
+For assessed exercises `studyRun` takes the authored mode and hold rules,
+not a route-provided selection or the learner's relaxed octave preferences.
+Only a full attempt is resumable. A delivered decision saves its cumulative
+grade and the next target to SQLite. If the same input both confirms a
+Continuous hold and opens another, `pendingHold` points to the first
+unproved onset, not past it. An interruption replays that onset without
+claiming a release. Demo, ungraded rehearsal, skipped sections and idle
+Wait cannot replace that checkpoint. An in-flight transaction may still
+be lost on abrupt process termination; reopen uses the last committed one.
 
 To reopen the **same** session, recreate the same event selection, set
 `startIndex` to the saved index and pass `previous: { metrics, elapsedMs }`
@@ -126,6 +142,17 @@ Recreating at the event count means there are no attacks left to play.
   plays the selected score, not simulated correct input. `index` advances at
   each due onset, including on `start` when count-in is zero. A late callback
   must not replay a burst of expired notes.
+- **Hear other hand:** this optional playback setting is not part of a
+  checkpoint or global preferences. In Left or Right practice with Touch
+  or MIDI and App piano, select the opposite assigned part from the same
+  tracks and measures. Never infer a missing hand from pitch. The existing
+  transport schedules its notes from mapped `beat`, not learner `index`.
+  A closed gate admits no new onsets. A sound already playing, including
+  a CC64 tail, can finish while waiting; resume restores only its unspent
+  duration using active elapsed time. A jump starts at the new bar without
+  earlier pedal tails. Completion silences the backing. The [independent
+  audio owner](AUDIO_ENGINE.md#playback-and-cleanup) never adds input,
+  key travel, decisions or credit. Demo retains its own selected part.
 - **Rendering:** sample `beat` at `clockMs`. Interpolate only while `moving`,
   at `tempo`, no farther than `boundaryBeat`: the next gate, tempo-change
   boundary or section end. During count-in use the entry beat as the limit.
@@ -192,6 +219,13 @@ Recreating at the event count means there are no attacks left to play.
   attacks, use Continuous to grade simultaneous independent durations; strict
   Wait deliberately serializes gates. An interrupted/unobserved release is
   not evidence of a short hold.
+- An authored `assessRelease` exercise instead needs an actual release
+  within a quarter of the mapped duration on either side of the target,
+  capped at 250 ms each way. Keys sustained by CC64 resolve on pedal lift.
+  Crossing the upper limit after the same source delivery allowance fails
+  once as `overhold`; a tick can never earn credit. The cue identifies the
+  due key(s), including different lengths within one chord. The ordinary
+  Strict hold setting still means a minimum duration only.
 
 ## Evidence and adaptation
 
@@ -206,6 +240,9 @@ defaults or inferred microphone dynamics. Non-strict durations use observed
 releases during practice; successful strict holds record the duration proven,
 not an assumed later release. Keep counters and the last 128 `Mistake`s with
 target note ID and beat, not an unbounded input stream.
+When at least two attacks have complete local timing evidence, Results
+shows the population standard deviation of signed onset errors. It measures
+steadiness, not accuracy: consistently late playing can have zero spread.
 
 `makeDrill` ranks repeated errors by measure, hand and kind, breaking ties by
 recency. It copies the weak bar and, if available for that hand, the preceding

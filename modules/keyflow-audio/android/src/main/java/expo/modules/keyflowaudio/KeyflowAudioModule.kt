@@ -118,6 +118,12 @@ class KeyflowAudioModule : Module() {
       output.play(note, velocity, durationMs)
     }
     Function("stop") { note: Int -> output.play(note, 0, 0.0) }
+    Function("playBacking") { note: Int, velocity: Int, durationMs: Double ->
+      requireForeground()
+      require(durationMs > 0)
+      output.play(note, velocity, durationMs, backing = true)
+    }
+    Function("stopBacking") { output.stopBacking() }
     Function("click") { accent: Boolean ->
       requireForeground()
       output.click(accent)

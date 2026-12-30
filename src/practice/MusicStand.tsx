@@ -1,17 +1,18 @@
 import {
   ArrowLeft, BookOpen, Gauge, Hand, Metronome, PanelsTopLeft, Pause, Play, Repeat, RotateCcw, SlidersHorizontal, Sparkles,
 } from 'lucide-react-native';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { defaultVisualizer, type Song, type VisualizerPreferences } from '@/contracts';
 import { AppText, PressTarget, motionTokens, useTheme } from '@/design';
+import { practiceParts } from '@/repertoire';
 import { measureLabel, views } from '@/screens/model';
 import { DeviceLink } from '@/screens/pieces';
 import { IconAction, Meter, ui } from '@/screens/ui';
 import { OctaveButton, clickRestriction, hands, modes, usePracticeSize, type ControlPage, type Display } from './Controls';
 import { VisualizerModes } from './VisualizerSettings';
-import type { PlayOptions } from './session';
+import type { PlayOptions, Run } from './session';
 
 const nextView = { tiles: 'score', score: 'both', both: 'keyboard', keyboard: 'tiles' } as const;
 
@@ -26,6 +27,7 @@ interface StandProps {
   song: Song;
   options: PlayOptions;
   display: Display;
+  study?: Run['study'];
   mic: boolean;
   playLabel: 'Play' | 'Pause' | 'Resume';
   busy: boolean;
@@ -39,7 +41,7 @@ interface StandProps {
 }
 
 export function MusicStand({
-  song, options, display, mic, playLabel, busy, onBack, onPlay, onRestart, onView, onVisualizerModeChange,
+  song, options, display, study, mic, playLabel, busy, onBack, onPlay, onRestart, onView, onVisualizerModeChange,
   onMetronome, onControls,
 }: StandProps) {
   const { colors, radii, name } = useTheme();
@@ -72,8 +74,9 @@ export function MusicStand({
   const next = nextView[display.view];
   const restricted = clickRestriction(mic, options.mode, display.sound);
   const click = !restricted && display.metronome;
-  const hand = hands[options.hand ?? 'both'];
-  const mode = demo ? 'Demo · not graded' : modes[options.mode];
+  const { fullPart } = useMemo(() => practiceParts(song), [song]);
+  const hand = options.hand && options.hand !== 'both' ? hands[options.hand] : fullPart;
+  const mode = demo ? 'Demo · not graded' : study === 'rehearsal' ? 'Free practice · not graded' : modes[options.mode];
   const section = sectionName(song, options);
   return (
     <View testID="player-toolbar" style={[
@@ -144,21 +147,21 @@ export function MusicStand({
             {click && <View style={[styles.on, { backgroundColor: colors.primary }]} />}
           </PressTarget>
         )}
-        {slots >= 3 && (
+        {slots >= 3 && study !== 'graded' && (
           <PressTarget accessibilityLabel="Tempo" onPress={() => onControls('playback')} disabled={busy}
             style={[styles.tool, captions && styles.captioned]}>
             <Gauge size={21} color={colors.text} />
             {captions && <AppText variant="label">Tempo</AppText>}
           </PressTarget>
         )}
-        {slots >= 4 && (
+        {slots >= 4 && study !== 'graded' && (
           <PressTarget accessibilityLabel={`Part · ${hand}`} onPress={() => onControls('section')} disabled={busy}
             style={[styles.tool, captions && styles.captioned]}>
             <Hand size={20} color={colors.text} />
             {captions && <AppText variant="label">{hand}</AppText>}
           </PressTarget>
         )}
-        {slots >= 5 && (
+        {slots >= 5 && study !== 'graded' && (
           <PressTarget
             accessibilityLabel="Repeat section" accessibilityState={{ selected: !!options.loop }}
             accessibilityHint={options.loop ? 'Confirm a new run without repetition.' : 'Choose measures and confirm a new loop.'}

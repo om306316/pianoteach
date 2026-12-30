@@ -9,8 +9,9 @@ import { curriculum } from '../src/engine';
 import { parseMusicFile } from '../src/music';
 import { checkpoint, lessonOptions, newRun } from '../src/practice/session';
 import { PracticeTransport } from '../src/practice/transport';
+import { loadBundledArrangement } from '../src/repertoire/arrangements';
 import { replayPort } from './midi/replay';
-import { midi } from './music-fixtures';
+import { layeredMidi, midi } from './music-fixtures';
 import { key, referenceScore } from './reference-score';
 
 // Supply the native edge queue and a controllable monotonic clock, not a MIDI device.
@@ -18,6 +19,8 @@ function host() {
   const signals = new EventEmitter();
   const edges: ReturnType<NativeAudio['readInput']> = [];
   const attacks: [number, number][] = [];
+  const backing: [number, number, number][] = [];
+  const backingResets: number[] = [];
   const stops: number[] = [];
   const clicks: boolean[] = [];
   let now = 0;
@@ -34,12 +37,14 @@ function host() {
     connect: async () => {}, disconnect: async () => {},
     startMicrophone: async () => {}, stopMicrophone: async () => {},
     play: (pitch, _, duration) => attacks.push([pitch, duration]),
+    playBacking: (pitch, velocity, duration) => backing.push([pitch, velocity, duration]),
+    stopBacking: () => backingResets.push(now),
     stop: pitch => stops.push(pitch),
     click: accent => clicks.push(accent),
     silence: () => { silences++; },
   });
   return {
-    port, attacks, stops, clicks,
+    port, attacks, backing, backingResets, stops, clicks,
     get silences() { return silences; },
     get subscriptions() { return signals.listenerCount('onInputReady'); },
     at(ms: number) { now = ms; },
@@ -53,6 +58,211 @@ function host() {
     },
   };
 }
+
+const accompany = { source: 'midi', sound: 'app', metronome: false, hearOtherHand: true } as const;
+
+test('Aria: the left hand follows Wait once per gate without playing, grading or releasing a held right-hand unison', () => {
+  const song = loadBundledArrangement('bach-aria-bwv-515--score');
+  const audio = host();
+  const options = { mode: 'wait', hand: 'right', countInBeats: 1, tempo: 120 } as const;
+  const run = new PracticeTransport(song, options, audio.port);
+  run.play(accompany);
+  const pulse = (time: number) => { audio.at(time); run.pulse(); };
+  pulse(499);
+  assert.deepEqual(audio.backing, []);
+  pulse(500);
+  pulse(5300);
+  assert.deepEqual(audio.backing, [[50, 90, 500]]);
+  assert.deepEqual(audio.attacks, []);
+  assert.deepEqual(run.snapshot().held, []);
+  assert.deepEqual(run.keyTracks, {});
+  assert.equal(run.feedback, undefined);
+  assert.equal(run.snapshot().index, 0);
+  assert.deepEqual(run.decisionsSince(0), []);
+  audio.note(5500, 62);
+  pulse(5999);
+  assert.equal(audio.backing.length, 1);
+  pulse(6000);
+  pulse(7800);
+  assert.deepEqual(audio.backing, [[50, 90, 500], [62, 90, 500]]);
+  assert.deepEqual(audio.attacks, [[62, 0]]);
+  assert.deepEqual(audio.stops, []);
+  assert.deepEqual(run.snapshot().pressed, [62]);
+  assert.equal(run.snapshot().index, 1);
+  assert.equal(run.keyTracks[62].length, 1);
+  assert.equal(run.decisionsSince(0).length, 1);
+  audio.note(7900, 62, false);
+  audio.note(8000, 62);
+  pulse(8500);
+  assert.deepEqual(audio.backing.at(-1), [60, 90, 500]);
+  assert.deepEqual(audio.stops, [62]);
+  assert.equal(run.snapshot().metrics.correct, 2);
+  assert.equal(run.snapshot().metrics.left.attempts, 0);
+  assert.equal(run.snapshot().metrics.observations?.velocityCount, 2);
+  run.pause();
+  const saved = checkpoint(song, { id: 'solo', options }, run.snapshot(), 8500)!;
+  assert.equal(saved.fullSong, false);
+  assert.equal(saved.selection?.hand, 'right');
+  assert.equal('hearOtherHand' in saved.selection!, false);
+  run.seekMeasure(2);
+  audio.at(10_000);
+  run.play(accompany);
+  assert.deepEqual(audio.backing.slice(3), [[58, 90, 500]]);
+  run.pause();
+  assert.equal(audio.subscriptions, 0);
+  assert.equal(audio.silences, 2);
+});
+
+test('touch backing follows MIDI CC64, pause and remaining score duration; a jump does not replay the pedal tail', () => {
+  const piece = parseMusicFile({ id: 'duet', name: 'duet.mid', bytes: layeredMidi });
+  const audio = host();
+  const settings = { ...accompany, source: 'touch' } as const;
+  const run = new PracticeTransport(piece, { hand: 'right', mode: 'continuous', countInBeats: 0 }, audio.port);
+  run.play(settings);
+  assert.deepEqual(audio.backing, [[67, 73, 1500]]);
+  assert.deepEqual(run.snapshot().held, []);
+  for (const pitch of [60, 64, 67]) run.touch(pitch, true);
+  assert.deepEqual(audio.attacks, [[60, 0], [64, 0], [67, 0]]);
+  audio.at(600);
+  run.pause();
+  assert.equal(audio.silences, 1);
+  audio.at(5000);
+  run.play(settings);
+  run.pulse();
+  assert.deepEqual(audio.backing.slice(1), [[67, 73, 900]]);
+  run.pause();
+  run.seekMeasure(2);
+  run.play(settings);
+  assert.equal(audio.backing.length, 2);
+  audio.at(10_000);
+  run.pulse();
+  assert.equal(run.finished(), true);
+  assert.equal(audio.silences, 3);
+  assert.equal(run.snapshot().metrics.correct, 3);
+  assert.equal(run.snapshot().metrics.left.attempts, 0);
+});
+
+test('pausing at a closed Wait gate resumes only the unspent sound, never a finished backing attack', () => {
+  const song = parseMusicFile({ id: 'duet', name: 'duet.mid', bytes: layeredMidi });
+  const audio = host();
+  const run = new PracticeTransport(song, { hand: 'right', countInBeats: 0 }, audio.port);
+  run.play(accompany);
+  audio.at(400);
+  run.pause();
+  audio.at(10_000);
+  run.play(accompany);
+  assert.deepEqual(audio.backing, [[67, 73, 1500], [67, 73, 1100]]);
+  audio.at(12_000);
+  run.pause();
+  audio.at(15_000);
+  run.play(accompany);
+  assert.equal(audio.backing.length, 2);
+  assert.equal(run.snapshot().beat, 0);
+  assert.deepEqual(run.decisionsSince(0), []);
+  run.pause();
+});
+
+test('Continuous samples the opposite chord across a stall and tempo change, clips at the section and resets only backing on loop', () => {
+  const piece = parseMusicFile({ id: 'duet', name: 'duet.mid', bytes: layeredMidi });
+  const audio = host();
+  const run = new PracticeTransport(piece, {
+    hand: 'left', mode: 'continuous', countInBeats: 0, toMeasure: 1, tempo: 60, loop: true,
+  }, audio.port);
+  run.play(accompany);
+  const first = [[60, 90, 125], [64, 89, 1000], [67, 88, 2000]];
+  assert.deepEqual(audio.backing, first);
+  audio.note(0, 67);
+  audio.at(3250);
+  run.pulse();
+  assert.equal(run.snapshot().tempo, 30);
+  assert.deepEqual(audio.backing.slice(3), [[69, 86, 1750]]);
+  audio.at(5000);
+  run.pulse();
+  run.pulse();
+  assert.deepEqual(audio.backingResets, [5000]);
+  assert.deepEqual(audio.backing.slice(4), first);
+  assert.equal(audio.silences, 0);
+  assert.deepEqual(audio.stops, []);
+  assert.deepEqual(run.snapshot().held, [67]);
+  assert.equal(run.snapshot().iteration, 2);
+  assert.equal(run.snapshot().metrics.correct, 1);
+  assert.equal(run.snapshot().metrics.right.attempts, 0);
+  run.pause();
+});
+
+test('backing never guesses a split or plays in an incompatible selection, sound or input mode', () => {
+  const song = loadBundledArrangement('bach-aria-bwv-515--score');
+  const solo = { hand: 'right', countInBeats: 0 } as const;
+  for (const settings of [
+    { ...accompany, hearOtherHand: undefined }, { ...accompany, source: 'microphone' },
+    { ...accompany, sound: 'silent' }, { ...accompany, sound: 'external' },
+  ] as const) {
+    const audio = host();
+    const run = new PracticeTransport(song, solo, audio.port);
+    run.play(settings);
+    assert.deepEqual(audio.backing, []);
+    run.pause();
+  }
+  for (const options of [
+    { ...solo, hand: 'melody' }, { ...solo, hand: 'both' }, { ...solo, mode: 'demo' }, { ...solo, trackIds: ['t2'] },
+  ] as const) {
+    const audio = host();
+    const run = new PracticeTransport(song, { ...options, trackIds: 'trackIds' in options ? [...options.trackIds] : undefined }, audio.port);
+    run.play(accompany);
+    assert.deepEqual(audio.backing, []);
+    assert.deepEqual(audio.attacks, 'mode' in options ? [[62, run.lesson.millisecondsAt(1)]] : []);
+    run.pause();
+  }
+  const mixed = referenceScore();
+  const track = mixed.tracks[0];
+  track.hand = 'both';
+  track.notes[0].hand = 'left';
+  track.notes[1].hand = 'right';
+  const audio = host();
+  const run = new PracticeTransport(mixed, solo, audio.port);
+  run.play(accompany);
+  assert.deepEqual(audio.backing, [], 'some notes are unassigned despite both hands being present');
+  run.pause();
+  const layered = parseMusicFile({ id: 'duet', name: 'duet.mid', bytes: layeredMidi });
+  const second = new PracticeTransport(layered, { ...solo, fromMeasure: 2 }, audio.port);
+  second.play(accompany);
+  assert.deepEqual(audio.backing, []);
+  second.pause();
+});
+
+test('a failed backing attack pauses and detaches the learner without issuing an assessment', () => {
+  const piece = parseMusicFile({ id: 'duet', name: 'duet.mid', bytes: layeredMidi });
+  const audio = host();
+  const failure = new Error('Output lost');
+  const run = new PracticeTransport(piece, { hand: 'right', countInBeats: 0 }, {
+    ...audio.port, playBacking() { throw failure; },
+  });
+  assert.throws(() => run.play(accompany), cause => cause === failure);
+  assert.equal(run.phase(), 'PAUSED');
+  assert.equal(audio.subscriptions, 0);
+  assert.equal(audio.silences, 1);
+  assert.deepEqual(run.decisionsSince(0), []);
+});
+
+test('Demo sounds one unison until the shorter voice’s pedal-up but releases the physical key at the longer key-up', () => {
+  const piece = parseMusicFile({ id: 'layered', name: 'layered.mid', bytes: layeredMidi });
+  for (const trackIds of [undefined, ['t1']]) {
+    const audio = host();
+    const run = new PracticeTransport(piece, { mode: 'demo', trackIds, countInBeats: 0 }, audio.port);
+    run.play({ source: 'touch', metronome: false, sound: 'app' });
+    assert.deepEqual(audio.attacks, [[60, 62.5], [64, 500], [67, trackIds ? 1000 : 1500]]);
+    audio.at(1000);
+    run.pulse();
+    assert.deepEqual(run.snapshot().pressed, [69]);
+    assert.deepEqual(run.snapshot().held, trackIds ? [69] : [67, 69]);
+    assert.deepEqual(audio.attacks.at(-1), [69, 2500]);
+    audio.at(1500);
+    run.pulse();
+    assert.deepEqual(run.snapshot().held, [69]);
+    assert.deepEqual(run.decisionsSince(0), []);
+    run.pause();
+  }
+});
 
 test('moving the paused playhead keeps the part, graded attempts and elapsed time, not full-song credit', () => {
   const audio = host();

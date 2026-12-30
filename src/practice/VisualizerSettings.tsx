@@ -13,7 +13,7 @@ import { Caption, Choices, Stepper, Toggle, ui } from '@/screens/ui';
 
 type Mode = VisualizerPreferences['mode'];
 const modes = { learn: 'Learn', concert: 'Concert' };
-const qualities = { low: 'Low', medium: 'Medium', high: 'High' };
+export const qualities = { low: 'Low', medium: 'Medium', high: 'High' };
 const title = (id: string) => id[0].toUpperCase() + id.slice(1);
 const materials = {
   aurora: 'Aurora Glass', stardust: 'Stardust', golden: 'Golden Energy', plasma: 'Plasma',
@@ -185,11 +185,11 @@ function Advanced({ value, change }: {
           onChange={lifetimeMs => change({ lifetimeMs })} />
         {(effect === 'fluid' || value.style === 'fluid') && <Stepper label="Fluid intensity" value={value.fluid} min={0} max={100} step={5} suffix="%"
           onChange={fluid => change({ fluid })} />}
-        <Stepper label="Dissolve time" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
+        <Stepper label="Edge shimmer period" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
           onChange={dissolveMs => change({ dissolveMs })} />
         <Stepper label="Trail" value={value.trail} min={0} max={100} step={5} suffix="%"
           onChange={trail => change({ trail, lifetimeMs: particleLifetime(value) })} />
-        <Caption>Speed and lifetime change the particles, not the tempo or timing of your notes.</Caption>
+        <Caption>Shimmer and particle controls change the light at the keys. Each tile lasts for its written note.</Caption>
       </>}
       {panel === 'scene' && <>
         <Options label="Background" options={backgrounds} value={value.background} describe={id => environments[id]}

@@ -15,6 +15,8 @@ export interface LessonOptions {
   toMeasure?: number;
   loop?: boolean;
   strictHold?: boolean;
+  /** Require a release near the written end, not just a minimum sounding time. */
+  assessRelease?: boolean;
   tolerateOctave?: boolean;
   penalizeExtras?: boolean;
   chordWindowMs?: number;
@@ -24,15 +26,24 @@ export interface LessonOptions {
   previous?: { metrics: SkillMetrics; elapsedMs: number };
 }
 
+// One physical key at one onset. Only unisons need a separate list of
+// selected voices; the target itself carries the longest required hold.
+export type LessonTarget = SongNote & { readonly voices?: readonly SongNote[] };
+
+export function selectedVoices(target: LessonTarget): readonly SongNote[] {
+  return target.voices ?? [target];
+}
+
 export interface LessonEvent {
   id: string;
   startBeat: number;
   measure: number;
-  notes: SongNote[];
+  notes: LessonTarget[];
 }
 
 export interface DecisionHit {
-  readonly note: SongNote;
+  readonly attackId: string;
+  readonly note: LessonTarget;
   readonly actual: number;
   readonly velocity: number;
   readonly source: InputSource;
@@ -43,7 +54,7 @@ export interface DecisionHit {
 export type LessonDecision = Readonly<{ iteration: number; clockMs: number }> & (
   | { kind: 'accepted'; event: LessonEvent; hits: readonly DecisionHit[]; beat: number }
   | { kind: 'missed'; event: LessonEvent; missing: readonly SongNote[] }
-  | { kind: 'muted'; event: LessonEvent; actual?: number; reason: 'wrong' | 'extra' | 'late' | 'timeout' | 'short' }
+  | { kind: 'muted'; event: LessonEvent; actual?: number; reason: 'wrong' | 'extra' | 'late' | 'timeout' | 'short' | 'long' }
   | { kind: 'missedPasses'; count: number }
 );
 
@@ -52,7 +63,7 @@ export type PracticeDecision = LessonDecision & { readonly seq: number };
 const count = z.int().nonnegative();
 const hits = z.object({ correct: count, attempts: count });
 export const mistakeSchema = z.object({
-  kind: z.enum(['pitch', 'octave', 'timing', 'miss', 'extra', 'hold', 'chord']),
+  kind: z.enum(['pitch', 'octave', 'timing', 'miss', 'extra', 'hold', 'overhold', 'chord']),
   measure: z.int().positive(),
   expected: z.array(z.int().min(0).max(127)).max(128),
   actual: z.int().min(0).max(127).optional(),
@@ -72,7 +83,9 @@ export const metricsSchema = z.object({
     velocityCount: count, velocitySum: count,
     velocityMin: count, velocityMax: count,
     timingSumMs: z.number(), timingAbsoluteMs: z.number().nonnegative(),
+    timingSquaredMs: z.number().nonnegative().optional(),
     holdCount: count, holdMs: z.number().nonnegative(), shortfallMs: z.number().nonnegative(),
+    overholds: count.optional(),
   }).optional(),
 });
 export type SkillMetrics = z.infer<typeof metricsSchema>;
@@ -98,7 +111,10 @@ export interface LessonSnapshot {
   boundaryBeat: number;
   revision: number;
   seekCount?: number;
+  /** Earliest open Continuous hold. Only the prefix before it has committed. */
+  pendingHold?: { index: number; measure: number; progress: number };
   holdProgress?: number;
+  releaseDue?: number[];
 }
 
 export interface Lesson {

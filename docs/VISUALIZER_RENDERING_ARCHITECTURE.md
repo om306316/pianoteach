@@ -3,8 +3,8 @@
 **A tile touching the strike line is not a correct answer.** Learn and
 Concert are two presentations of the same attempt. Neither is a new
 lesson mode. Wait for Me, Continuous and Demo still belong to the
-[lesson engine](LESSON_ENGINE.md). In particular, the next target can be
-active while the previous tile is still breaking apart.
+[lesson engine](LESSON_ENGINE.md). The keyboard clips every note as it
+passes the rail. Only the evaluator can turn that crossing into a success.
 
 ## From input to a visible strike
 
@@ -17,60 +17,96 @@ active while the previous tile is still breaking apart.
    deferred hold proofs. One call can settle several earlier events. The
    `LessonDecision` in `src/contracts/lesson.ts` carries the event and
    iteration, not an inferred `index - 1`. A success includes the evaluation
-   beat and per-note identity, actual pitch, velocity, source and attack time.
+   beat and per-note identity, input attack ID, actual pitch, velocity,
+   source and attack time.
 3. `src/practice/transport.ts` assigns increasing sequence numbers and
    delivers the entire ordered batch to live listeners, even when a
    snapshot coalesces. `decisionsSince` retains at most 256 decisions for
    independent readers. Pause and resume clear replay. The single
    `feedback` sample still drives immediate key and error accents; it
    is not a queue. Neither feed is stored in the learner's history.
-4. `decisionWindow` in `src/visuals/scene.ts` advances its cursor past
-   **all** decisions but detaches surfaces only for `accepted`. A new
-   reader records its initial cursor, subscribes and closes the read/subscribe
-   gap without replaying old bursts. The consumed note IDs for this pass
-   suppress long tails that would otherwise reappear in the moving roll.
-   The active window retains at most 24 groups and projects at most 128
-   visible tiles, dropping older groups whole rather than splitting a chord.
-5. `usePlayhead` prepares plain projected tiles and relative event times.
-   `Impacts` submits the batch when the Skia tree that removes the live
-   tiles commits, not when the native cue first updates. One frame callback
-   drives the shared beat, scene time, burst lifetime and impact energy.
-   Skia consumes the shared values.
-   Drawing has no route back to `lesson.input`, `tick`, save or navigation.
+4. `decisionWindow` in `src/visuals/scene.ts` advances past **all** decisions.
+   It tracks accepted note IDs by sequence, key attacks by actual pitch,
+   and missed or short notes separately. Neither consuming a decision nor
+   moving to a new target removes a note from the roll. A new reader starts
+   at the existing cursor, without replaying a success.
+5. `usePlayhead` subscribes to the transport and its accepted batches.
+   Demo has no decisions: `projectDemo` prepares the selected source voices
+   and `dueSequence` admits each written onset once per pass. One display
+   callback supplies the score beat, runway position, key travel, contact
+   times, particle ages and lighting. Drawing has no route back to
+   `lesson.input`, `tick`, save or navigation.
 
 | Situation | What the student sees |
 | --- | --- |
 | Waiting for C4 | The note stops on the rail. Scenery may move, but the score cannot run ahead. |
-| Wrong D4, expired chord, early release or miss | Error or retry cue, not an accepted burst. A timed miss is not silently reclassified as a hit. |
+| Wrong D4, expired chord, early release or miss | Error or retry cue, never a success edge. In Continuous, a missed tile passes through in muted ink. |
 | Part of C4, E4, G4 | Matched keys and a cue for the remainder. No success for provisional or partial credit. |
-| Accepted chord | One timed group with a separate origin for each visible note, retaining its own width, height, hand tint and velocity. |
-| Strict hold | The held key, trail and hold indicator follow the snapshot. Proof, not the attack or a full-looking meter, admits the impact. A late proof refers to its original tile. |
-| Demo | Transport-driven sounding keys and score movement. No invented student grades or successful student strikes. |
+| Accepted chord | One timed group. Each visible note keeps its width, duration, tint and velocity. Its own leading and trailing edges start and stop emission. |
+| Strict hold | The physical key and hold indicator follow input. Only proof admits a contact. A Continuous proof after note end cannot recreate a tile over a repeated pitch. |
+| Demo | Scheduled contact and key travel without input, assessment or history. App piano plays the score; Silent still shows the performance. |
 
 ## Geometry and layer order
 
 `PracticeStage` measures the space left after safe insets, toolbar and cue.
 `stageLayout` allocates the score, roll and keyboard. `makeTimeline` indexes
-the selected events once, resolving the same note IDs and hands for the
-roll and staff. `fitRange` considers both the score and available key
+the selected events for the roll. `makeScoreTimeline` separately estimates
+MIDI notation for the same selection. `fitRange` considers both the score and available key
 width. A full C2-C7 keyboard has 36 white and 25 black keys. The optional
 window moves by octaves; the cue indicates targets outside the window.
 
-`pianoGeometry` supplies centers, key bounds and tile widths to the key
-faces, `hitKey`, live notes and effect projection. Black keys take hit-test
-priority. The speaker-independent pitch label comes from `noteName`, not
-an artwork coordinate or MIDI event string. `tileBounds` uses the actual
-beat duration at `runwayScale`; drawing clips to the viewport. A proof
-after the whole note has passed uses its surface at contact. Projection
-uses the target pitch; the input record retains the played pitch even when
-octave tolerance is enabled.
+One graded key can have several written voices. `makeTimeline` expands
+`selectedVoices` **after** the section, track, hand and Melody filters.
+Overlapping notes of the same pitch occupy separate slots within that
+key's lane. Each keeps its own label, duration, hand tint and contact.
+Released slots can be reused by later attacks. Unassigned hands use
+neutral ink with the hand palette. A shared unison hit or miss affects
+all its voices; a late proof cannot revive a voice that already ended.
+Only the longest selected key-down is required for grading. Pedal tails
+affect Demo sound, never tile length.
 
-During travel, `Tiles` lays out a window every two beats, including enough
-future rows for the entire shift. Each window and scale gets its own
-`NoteTrack` inside the Canvas. An outgoing Skia recording can still read
-its translation while the next one commits, so the mapper must keep the
-same beat origin as its recorded bodies and labels. A stopped frame uses
-the exact snapshot beat directly, without a pending translation.
+`pianoGeometry` supplies centers, key bounds and tile widths to the key
+faces, `hitKey`, live notes and effect projection. The
+[piano camera](KEYFLOW_VISUALIZER_ENGINE.md#two-planes-one-contact-edge)
+projects the key bed and roll around the same strike edge. `hitKey`
+inverts the bed matrix before giving black keys priority. The
+speaker-independent pitch label comes from `noteName`, not an artwork
+coordinate or MIDI event string. Projection uses the target pitch; the
+input record retains the played pitch even when octave tolerance is enabled.
+
+### One distance scale and one contact line
+
+`makeTimeline` integrates the **original** tempo map at the start and
+end of each selected note. `runwayScale` supplies one `pixelsPerMs` for
+the layout. In the roll plane, before perspective:
+
+```text
+durationMs = time(startBeat + durationBeats) - time(startBeat)
+height     = durationMs * pixelsPerMs
+leadingY   = railY + (positionMs - startMs) * pixelsPerMs
+top        = leadingY - height
+bottom     = min(leadingY, railY)
+progress   = clamp((positionMs - startMs) / durationMs, 0, 1)
+```
+
+There is no minimum or maximum tile length. The viewport can hide part
+of a long note. Playback speed changes the rate of `positionMs`, not
+the recorded dimensions. A 250 ms note and a one-second note therefore
+keep their 1:4 length ratio even at half speed. During a crossing the
+visible height is `height * (1 - progress)` until `top` reaches the rail.
+The fixed clip is the **only** operation that consumes the body. Previously
+`ContactCut` removed a band that the irregular shader only partly repainted.
+The projected position was continuous but the painted edge moved away.
+The reaction now draws inside the intact material; no effect, cue or change
+of evaluator focus can alter base opacity. Missed notes change ink instead.
+
+`Tiles` culls notes in two-beat windows, including enough future rows for
+the entire shift. The window is not an origin or a React key. `NoteTrack`
+keeps a single translation from score time zero; each source ID keeps its
+own body through approach, contact, consumption and window turnover.
+Labels and wakes share that transform. Neither acceptance nor Demo onset
+wraps, scales or replaces the tile. Even while waiting, the existing
+recording can move before React commits the next cue.
 
 The runway and keyboard paint opaque backgrounds over their entire
 bounds. Both declare that coverage to Skia so Android can use its
@@ -78,15 +114,20 @@ bounds. Both declare that coverage to Skia so Android can use its
 
 - **Runway:** `Tiles` paints an unruled particle field, held energy and
   local light, then moves chord links, wakes, bodies and pitch labels
-  as a group. The strike line and the single `Impacts` picture are
-  fixed in runway space. Once accepted, the live tile and label no longer
-  compete with its detached material. Scenery may suggest perspective;
-  note centers and touch bounds never move sideways to create depth.
-- **Keyboard:** `Keyboard` records the fixed face gradients, shadows and
-  bevels once per geometry and detail level. Separate Skia pictures keep
-  sharp keys above the moving natural keys and their lights. Front-edge
-  travel is independent of hit testing. `usePitchLights` combines a short
-  sequence-matched pulse with sustained levels from held pitches. The
+  as a group. `Impacts` places spray behind the material and its narrow
+  reaction edge above it. Bodies, labels and trails share a clip ending
+  at the rail. Neither the shader nor its strip fallback repaints the
+  whole body. The fixed roll projection wraps all these layers, not the
+  drifting background.
+- **Keyboard:** `KeyModel` records sockets, beveled caps and rounded cast
+  shadows. Sharps are drawn over the naturals. `keyDepth` samples each
+  pitch's timed attacks from the transport, not from a grade. Demo uses
+  the same IDs and score positions as the tiles. Practice observes valid
+  physical edges after duplicate-ID filtering, separately from grading.
+  Same-pitch MIDI releases pair FIFO within each channel; distinct overlapping
+  downs do not earn new credit while a key is already down. The deepest live
+  envelope holds the shared lever. `usePitchLights` distinguishes a held
+  key from dimmer CC64 resonance. Neither changes the touch map. The
   alternative screen-reader controls can hold and release distinct notes.
 - **Score:** `ScorePane` consumes the same beat, current event and timeline.
   Both view gives sheet and roll separate regions. Score-only and
@@ -96,21 +137,29 @@ bounds. Both declare that coverage to Skia so Android can use its
 
 `projectFrame` transfers elapsed intervals, never absolute timestamps,
 between audio and display clocks. It projects up to `boundaryBeat`, not
-to a fixed time horizon. In the same moving revision it uses the earliest
-observed alignment and never backs up for a late sample. Stops and new
-revisions re-anchor it, including a fresh
-count-in, repeat, seek or resume. `sceneMs` is visual
-time: it can finish a plume while the musical beat is stationary. A
-bounded opening sweep limits visual jumps on slow frames, never the
-musical beat or the next accepted strike.
-`startBursts` preserves timing differences within a batch; `keepBursts`
-expires groups by age. A delayed display can skip old decoration, not
-an evaluator decision. There is no React state update per particle or
-per display frame.
+to a fixed time horizon. It retains the earliest observed alignment
+through gate changes on the same clock. Within a revision a late sample
+cannot move the roll backwards. In Wait, a new gate freezes any overlapping
+long tile too. A strict Wait proof can spend a gap instantly for grading:
+`confirmedGate` records the proof position and active elapsed time so the
+roll traverses that gap at the chosen speed, never past the new gate.
+It is cleared on seek and repeat. Continuous has no such hold offset.
+
+`startBursts` schedules accepted lanes at or after their onsets.
+`keepBursts` records each lane's actual crossing end, including when a
+late frame lands beyond a stopped gate. Previously emitted particles can
+finish on `sceneMs` without moving the score. The active window holds at
+most 24 groups and 128 lanes. Both the pending queue and the display
+window reserve space for chords with a note still crossing the rail
+before keeping spent particle tails. Within each class the newest whole
+chords fit first. Sequence order and the original attack times survive
+even if the first display frame arrives late. The limits do not cull
+tile bodies or key travel. There is no React state update per particle
+or per display frame.
 
 The [impact renderer](PARTICLE_EFFECTS_ENGINE.md) samples a seeded erosion
-front shared by SkSL and the strip fallback. It batches points and paths
-into one picture, with a scene-wide quota rather than a quota per note.
+front shared by SkSL and the strip fallback. It reuses point buffers and
+batches paths with a scene-wide quota rather than a quota per note.
 The [motion system](ANIMATION_SYSTEM.md) describes the background batches,
 musical response and static paths. Low graphics quality simplifies Concert.
 Low effects, reduced motion and Contrast take priority over Concert without
@@ -123,11 +172,33 @@ port; it cannot record progress. Applying appearance alone does not restart
 the passage. Local `visualizerSchema` preferences default older saves to
 Learn, with Stardust over Ember Studio ready for the first Concert switch.
 
-Pause, inactivity, surface changes and unmount clear or stop visual work.
-The player can leave the original surface noninteractive for a final
-accepted impact (dissolve plus 450 ms, capped at 1.5 s, less elapsed age).
+Pause freezes the position and decoration. Resume re-anchors without
+charging paused time. Seek, restart and loop discard old contacts.
+At completion the original surface can remain noninteractive for the
+longest remaining visible note, its available particle tail and key return.
+Non-strict Wait can complete on a final note-on before its note-off arrives.
+Only still-down attacks matched by that final decision use the written
+duration for visual retirement (`retireMs`). This does not fill in `endMs`,
+send an input or assert that a hardware key was released.
+Learn and zero-density settings still show the tile crossing, without
+adding a particle tail. Reduced motion and a hidden roll add no wait.
 Input detachment and the completion save do **not** wait for that tail.
 See `tests/transport.test.ts`, `src/visuals/scene.test.ts` and
 `src/visuals/practice.ui.test.tsx` for coalesced input, stalled clocks,
 overlapping holds, geometry, pause and live mode changes. Only the
 [Android journeys](ANDROID_FLOWS.md) can establish native rendering.
+
+### Checking for a contact gap
+
+Sample consecutive frames across onset, a two-beat window boundary, a
+pause and release. For each source ID record the lifecycle, contact time,
+`positionMs`, `sceneMs`, progress, top, visible bottom, rail and instance.
+Rasterize the actual transformed, clipped material on a transparent surface,
+without rail, glow, labels or particles. Then include the reaction edge.
+Measure `bottom - railY` and gaps in the projected center column for each
+pass; a bright rail is not evidence of contact. The top may advance toward
+the rail or freeze, never reverse during uninterrupted playback. Check the
+final antialiased sliver at the raster's sampling precision. Compare the
+same frames with effects disabled and with Low's strip fallback.
+Keep frame probes outside production and inspect slowed footage using
+original samples, without frame interpolation.

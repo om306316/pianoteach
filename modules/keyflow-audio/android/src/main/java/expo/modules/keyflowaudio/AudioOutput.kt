@@ -9,6 +9,7 @@ import android.media.AudioTrack
 import android.os.Build
 import android.os.Handler
 import android.os.Process
+import expo.modules.keyflowaudio.core.PianoCommands
 import expo.modules.keyflowaudio.core.Synth
 
 internal class AudioOutput(
@@ -16,27 +17,25 @@ internal class AudioOutput(
   private val handler: Handler,
   private val failed: (String) -> Unit
 ) {
-  // At most one command per key between audio blocks, plus a separate click.
-  private val velocity = IntArray(128) { -1 }
-  private val duration = DoubleArray(128)
+  private val piano = PianoCommands()
   private var tick: Boolean? = null
   private var dirty = false
   private var running = false
   @Volatile private var generation = 0L
   @Volatile private var track: AudioTrack? = null
 
-  @Synchronized fun play(note: Int, value: Int, durationMs: Double) {
+  @Synchronized fun play(note: Int, value: Int, durationMs: Double, backing: Boolean = false) {
     require(note in 0..127 && value in 0..127 && durationMs.isFinite() && durationMs >= 0)
     if (!running && value == 0) return
-    if (value == 0 && velocity[note] > 0) {
-      // A quick tap can end before the route has started. Preserve its attack.
-      duration[note] = if (duration[note] == 0.0) 6.0 else minOf(duration[note], 6.0)
-    } else {
-      velocity[note] = value
-      duration[note] = durationMs
-    }
+    piano.play(note, value, durationMs, backing)
     dirty = true
     wake()
+  }
+
+  @Synchronized fun stopBacking() {
+    if (!running) return
+    piano.stopBacking()
+    dirty = true
   }
 
   @Synchronized fun click(accent: Boolean) {
@@ -49,7 +48,7 @@ internal class AudioOutput(
     generation++
     dirty = false
     tick = null
-    velocity.fill(-1)
+    piano.clear()
     val playing = track ?: return
     handler.post { if (track === playing) cleanup { playing.pause() } }
   }
@@ -63,10 +62,7 @@ internal class AudioOutput(
 
   @Synchronized private fun commands(token: Long, synth: Synth) {
     if (generation != token || !dirty) return
-    for (note in velocity.indices) {
-      if (velocity[note] >= 0) synth.play(note, velocity[note], duration[note])
-    }
-    velocity.fill(-1)
+    piano.drain(synth)
     tick?.let(synth::click)
     tick = null
     dirty = false
@@ -149,7 +145,7 @@ internal class AudioOutput(
       abandon?.let { cleanup(it) }
       synchronized(this) {
         running = false
-        if (dirty && (tick != null || velocity.any { it > 0 })) wake()
+        if (dirty && (tick != null || piano.hasAttack)) wake()
       }
     }
   }

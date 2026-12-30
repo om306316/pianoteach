@@ -72,6 +72,7 @@ test('debug controls subscribe before connecting, fall back visibly and never gr
   expect(useDevice.getState().status).toEqual({ microphone: false, simulation: 'fake' });
   expect(screen.queryByText('Start silent study')).toBeNull();
   expect(screen.queryByText('Key travel study')).toBeNull();
+  expect(screen.queryByText('Study scene')).toBeNull();
   await press('Run full sequence');
   await advance(3000);
   expect(lab.sendSimulation.mock.calls.map(([bytes]) => bytes)).toEqual(
@@ -112,6 +113,7 @@ test('the hosted silent study times out a partial chord and only accepts receive
   await press('Fake MIDI');
   await press('Connect simulator');
   await press('Start silent study');
+  expect(screen.getByText('Ungraded · strict holds · Stardust · medium')).toBeVisible();
   await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 872, height: 604 });
   expect(screen.getByLabelText(/^Measure 1\. Play Right C4 E4 G4\. Keyboard /)).toBeVisible();
   let sequence = 0;
@@ -149,6 +151,7 @@ test('the hosted silent study times out a partial chord and only accepts receive
   await advance(96);
   expect(screen.getByText(/Study events 110\/110 · duplicate IDs 0 · mismatches 0 · held 0/)).toBeVisible();
   await press('Key travel study');
+  expect(screen.getByText('Ungraded · Cinematic Concert · medium')).toBeVisible();
   for (const [i, label] of ['Hold C4', 'Hold C#4'].entries()) {
     await press(label);
     await advance(2450);
@@ -164,6 +167,28 @@ test('the hosted silent study times out a partial chord and only accepts receive
   expect(audio.play).not.toHaveBeenCalled();
   await ui.unmount();
   expect(listeners.size).toBe(0);
+});
+
+test('an explicit lab look follows the silent study and can change at the same ungraded target', async () => {
+  jest.replaceProperty(jest.requireMock('expo/virtual/env').env, 'EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY', '1');
+  const ui = await render(<DeveloperTools />);
+  await press('Developer tools');
+  await press('Fake MIDI');
+  await press('Connect simulator');
+  await press('Fluid Flow');
+  await press('Low');
+  await press('Key travel study');
+  expect(screen.getByText('Ungraded · Fluid Flow · low')).toBeVisible();
+  await press('High');
+  await press('Golden Performance');
+  expect(screen.getByText('Ungraded · Golden Performance · high')).toBeVisible();
+  expect(screen.getByLabelText('Key travel · 60 BPM · 0/3 · WAITING_FOR_INPUT')).toBeVisible();
+  expect(screen.getByText(/Study events 0\/0/)).toBeVisible();
+  await press('Start silent study');
+  expect(screen.getByText('Ungraded · strict holds · Golden Performance · high')).toBeVisible();
+  expect(lab.sendSimulation).not.toHaveBeenCalled();
+  expect(audio.play).not.toHaveBeenCalled();
+  await ui.unmount();
 });
 
 test('the monitor separates sent bytes from received events and keeps logging while collapsed', async () => {

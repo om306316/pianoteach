@@ -23,7 +23,7 @@ function isolatedPreview() {
   const unavailable = (): never => { throw new Error('The visualizer preview has no audio or device input.'); };
   return new PracticeTransport(chord, { mode: 'wait', countInBeats: 0 }, {
     nowMs: () => performance.now(), onInput: unavailable, silence() {},
-    play: unavailable, stop: unavailable, click: unavailable,
+    play: unavailable, stop: unavailable, playBacking: unavailable, stopBacking: unavailable, click: unavailable,
   });
 }
 
@@ -31,7 +31,9 @@ function Take({ settings, animated }: { settings: VisualizerPreferences; animate
   const [sample] = useState(isolatedPreview);
   const [transport, setTransport] = useState(sample);
   const frame = useSyncExternalStore(transport.subscribe, transport.displaySnapshot);
-  const duration = (settings.mode === 'concert' && finalImpactMs(settings, 0)) || 300;
+  const duration = finalImpactMs(settings, Math.max(...chord.tracks[0].notes.map(
+    note => sample.lesson.millisecondsAt(note.startBeat + note.durationBeats),
+  )));
 
   useEffect(() => {
     if (!animated) return;

@@ -64,7 +64,7 @@ export function replayPort(source: 'midi' | 'microphone' = 'midi') {
     devices: async () => [], connect: unsupported, disconnect: unsupported,
     pairedBluetoothDevices: unsupported, connectBluetooth: unsupported,
     startMicrophone: unsupported, stopMicrophone: unsupported,
-    play() {}, silence() {}, stop() {}, click() {},
+    play() {}, playBacking() {}, stopBacking() {}, silence() {}, stop() {}, click() {},
   });
   return {
     port,

@@ -10,6 +10,7 @@ export const preferencesSchema = z.object({
   ownsKeyboard: z.boolean().default(false),
   source: sourceSchema.default('touch'),
   style: z.enum(['tiles', 'score', 'both', 'keyboard']).default('tiles'),
+  keyboardSize: z.enum(['small', 'medium', 'large']).default('medium'),
   goal: z.string().max(256).default('Learn songs'),
   genres: z.array(z.string().max(128)).max(20).default([]),
   dailyMinutes: z.int().min(1).max(240).default(10),
@@ -37,6 +38,7 @@ export const selectionSchema = z.object({
   loop: z.boolean().optional(),
   countInBeats: z.int().min(0).max(8).optional(),
   strictHold: z.boolean().optional(),
+  assessRelease: z.boolean().optional(),
   tolerateOctave: z.boolean().optional(),
   penalizeExtras: z.boolean().optional(),
   startIndex: z.int().nonnegative().optional(),
@@ -63,10 +65,17 @@ export interface Library {
   favorites: string[];
   sessions: PracticeSession[];
 }
+
+export class DuplicateMidiError extends Error {
+  constructor() {
+    super('This MIDI file is already in My Library. Open the saved piece there. No duplicate was saved.');
+  }
+}
+
 export interface Repository {
   load(): Promise<Library>;
   savePreferences(preferences: Preferences): Promise<void>;
-  saveSong(song: Song, corrections?: string[]): Promise<void>;
+  saveSong(song: Song, corrections?: string[], originalMidi?: Uint8Array): Promise<void>;
   deleteSong(id: string): Promise<void>;
   favorite(songId: string, enabled: boolean): Promise<void>;
   saveSession(session: PracticeSession): Promise<void>;

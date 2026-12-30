@@ -6,6 +6,7 @@ import {
   type Song, type SongNote,
 } from '../contracts';
 import { createLesson } from './lesson';
+import { timingSpread } from './feedback';
 import { validationSong } from './validation';
 
 function note(midiNote: number, startBeat: number, durationBeats = 1, hand?: SongNote['hand']): SongNote {
@@ -40,6 +41,80 @@ function pedal(down: boolean, timestampMs: number, channel = 0): PedalEvent {
 
 const phrase = song([note(60, 0), note(62, 1), note(64, 2), note(67, 3)]);
 const triad = song([note(60, 0), note(64, 0), note(67, 0), note(69, 1)]);
+
+test('release assessment needs a real lift in the inclusive window; a stuck or short key cannot clear Wait', () => {
+  const decisions: LessonDecision[] = [];
+  const lesson = createLesson(song([note(60, 0)]), { countInBeats: 0, assessRelease: true }, decisions);
+  lesson.start(0);
+  lesson.input(on(60, 0));
+  const short = lesson.input(off(60, 749));
+  assert.equal(short.metrics.earlyReleases, 1);
+  assert.equal(short.index, 0);
+  lesson.input(on(60, 1000));
+  assert.deepEqual(lesson.tick(2000).releaseDue, [60]);
+  assert.equal(lesson.tick(2314).metrics.wrong, 1, 'allow 64 ms for MIDI delivery');
+  const long = lesson.tick(2315);
+  assert.equal(long.metrics.observations?.overholds, 1);
+  assert.equal(long.metrics.mistakes.at(-1)?.kind, 'overhold');
+  assert.equal(long.index, 0);
+  assert.deepEqual(long.pressed, [60]);
+  assert.equal(lesson.input(off(60, 4000)).metrics.wrong, 2);
+  lesson.input(on(60, 5000));
+  const finished = lesson.input(off(60, 5750));
+  assert.equal(finished.phase, 'COMPLETED');
+  assert.equal(finished.elapsedMs, 5750, 'a slightly short but valid release cannot earn future practice time');
+  assert.equal(finished.metrics.correct, 1);
+  assert.equal(finished.metrics.observations?.holdCount, 3);
+  assert.deepEqual(decisions.map(d => d.kind === 'muted' ? d.reason : d.kind), ['short', 'long', 'accepted']);
+});
+
+test('a late-but-in-flight pedal lift can prove a chord, and interruption never invents a release', () => {
+  const score = song([note(48, 0, 2), note(60, 0)]);
+  const options = { mode: 'continuous', countInBeats: 0, assessRelease: true } as const;
+  const lesson = createLesson(score, options);
+  lesson.start(0);
+  lesson.input(on(48, 0));
+  lesson.input(on(60, 0));
+  lesson.input(off(60, 1000));
+  const paused = lesson.pause(1200);
+  assert.equal(paused.index, 0);
+  assert.equal(paused.metrics.correct + paused.metrics.wrong, 0);
+  const resumed = createLesson(score, { ...options, previous: paused, startIndex: paused.index });
+  resumed.start(5000);
+  resumed.input(on(48, 5000, 60, 1));
+  resumed.input(on(60, 5080));
+  resumed.input(pedal(true, 5400, 1));
+  resumed.input(off(48, 5600, 1));
+  resumed.input(off(60, 6080));
+  assert.equal(resumed.tick(7300).metrics.correct, 0);
+  const end = resumed.input(pedal(false, 7250, 1));
+  assert.equal(end.phase, 'COMPLETED');
+  assert.deepEqual(end.metrics.chords, { attempts: 1, correct: 1 });
+  assert.equal(end.metrics.correct, 2);
+  assert.equal(timingSpread(metricsSchema.parse(end.metrics)), 40);
+});
+
+test('Continuous separates late releases, missed chord tones and early/late attacks without double scoring', () => {
+  const decisions: LessonDecision[] = [];
+  const run = createLesson(triad, { countInBeats: 1, mode: 'continuous', assessRelease: true }, decisions);
+  run.start(0);
+  run.input(on(60, 1050));
+  run.input(on(64, 1100));
+  run.input(off(60, 1650));
+  run.input(on(69, 1700));
+  run.input(off(69, 1770));
+  run.input(off(64, 2355));
+  run.input(on(69, 2360));
+  const end = run.tick(4000);
+  assert.deepEqual(end.metrics.chords, { attempts: 1, correct: 0 });
+  assert.equal(end.metrics.correct, 0);
+  assert.equal(end.metrics.missed, 2);
+  assert.equal(end.metrics.wrong, 3);
+  assert.equal(end.metrics.earlyReleases, 1);
+  assert.equal(end.metrics.observations?.overholds, 1);
+  assert.deepEqual(end.metrics.mistakes.filter(m => m.kind === 'timing').map(m => m.deviationMs), [-300, 360]);
+  assert.ok(!decisions.some(d => d.kind === 'accepted'));
+});
 
 test('observing decisions never changes grades, snapshots or clocks, and Demo never emits them', () => {
   const trace = (lesson: Lesson) => [

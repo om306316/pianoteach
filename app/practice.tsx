@@ -5,22 +5,27 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audio } from '../modules/keyflow-audio';
+import { academyExercise, academyLesson, isAcademyId, resolveExercise, type ResolvedExercise } from '@/academy/content';
+import { courseProgress } from '@/academy/progress';
 import { noteName, type PracticeSession, type Song } from '@/contracts';
 import { AppText, Button, useTheme } from '@/design';
 import { usbTools } from '@/dev/diagnostics';
 import { Controls, visibleRange, type ControlPage, type Display } from '@/practice/Controls';
 import { MusicStand, PositionStrip } from '@/practice/MusicStand';
 import { Results } from '@/practice/Results';
-import { lessonOptions, newRun, type PlayOptions, type Run } from '@/practice/session';
+import { academyRun, lessonOptions, newRun, restartRun, type PlayOptions, type Run } from '@/practice/session';
 import { PracticeTransport } from '@/practice/transport';
 import { usePractice } from '@/practice/usePractice';
 import { studio, useDevice, useStudio } from '@/runtime';
+import { practiceParts } from '@/repertoire';
+import { lockReason } from '@/screens/academy';
 import { attempts, measureLabel } from '@/screens/model';
 import { usePath } from '@/screens/pieces';
+import { useLibrarySong } from '@/screens/repertoire';
 import { back, Caption, ErrorNotice, Heading, messageOf, Page, ui, useAction } from '@/screens/ui';
 import { PracticeStage } from '@/visuals';
 import { VisualizerPreview } from '@/visuals/VisualizerPreview';
-import { concertSettings, finalImpactMs } from '@/visuals/scene';
+import { concertSettings, remainingContactMs } from '@/visuals/scene';
 
 const checks = usbTools?.studies ?? [];
 
@@ -63,8 +68,9 @@ function PlayingField({ song, transport, run, display, onOctave, finishing }: At
       <PracticeStage
         key={frame.seekCount ?? 0}
         song={song} events={transport.lesson.events} snapshot={frame} range={range}
-        view={display.view} labels={display.labels} feedback={transport.feedback}
+        view={display.view} labels={display.labels} keyboardSize={display.keyboardSize} feedback={transport.feedback}
         transport={transport} visualizer={display.visualizer} finishing={finishing}
+        fingers={run.academy && academyLesson(run.academy.exercise.lesson)?.demo.fingers}
         onOctave={display.range === 'window' ? onOctave : undefined}
         onKey={!demo && source === 'touch' ? transport.touch : undefined}
       />
@@ -78,13 +84,8 @@ function useFinalImpact(transport: PracticeTransport, display: Display, finished
   const [ended, setEnded] = useState(false);
   // Saving and detaching the input happen at completion. Only the original surface lingers.
   let remaining = 0;
-  if (finished && !ended && settings && (display.view === 'tiles' || display.view === 'both')) {
-    const last = transport.decisionsSince(0).at(-1);
-    const range = visibleRange(display);
-    if (last?.kind === 'accepted' && (!range || last.hits.some(({ note }) =>
-      note.midiNote >= range[0] && note.midiNote <= range[1]))) {
-      remaining = finalImpactMs(settings, transport.snapshot().clockMs - last.clockMs);
-    }
+  if (finished && !ended && motion !== 'reduced' && (display.view === 'tiles' || display.view === 'both')) {
+    remaining = remainingContactMs(transport, settings, visibleRange(display));
   }
   useEffect(() => {
     if (remaining <= 0) return;
@@ -101,12 +102,15 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   const { source } = preferences;
   const { colors } = useTheme();
   const focused = useIsFocused();
+  const example = run.academy && academyLesson(run.academy.exercise.lesson)?.demo;
   const [currentDisplay, setDisplay] = useState<Display>(previousDisplay ?? {
-    labels: 'octaves', range: 'fit', low: 48, layout: 'auto', view: run.view ?? preferences.style,
+    labels: example?.noteNames ? 'all' : 'octaves', range: 'fit', low: 48, layout: 'auto',
+    view: example ? (example.score ? 'both' : 'tiles') : run.view ?? preferences.style,
+    keyboardSize: preferences.keyboardSize,
     sound: run.options.mode === 'demo' && preferences.sound === 'external' ? 'app' : preferences.sound,
     metronome: preferences.metronome,
   });
-  const display = { ...currentDisplay, visualizer: preferences.visualizer };
+  const display = { ...currentDisplay, keyboardSize: preferences.keyboardSize, visualizer: preferences.visualizer };
   const [controls, setControls] = useState<ControlPage | null>(null);
   const diagnostic = checks.some(check => check.song === song);
   const session = usePractice(song, run, transport, source, !diagnostic);
@@ -118,7 +122,7 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   const { active, finished, busy, pause, leave } = session;
   const finishing = useFinalImpact(transport, display, finished && focused);
   const restart = async (options: PlayOptions, settings: Display = display) => {
-    const next = prepare(song, { id: randomUUID(), options: { ...options, startIndex: 0 } });
+    const next = prepare(song, restartRun(randomUUID(), run, options));
     if (!await pause()) throw new Error('Save the current run before starting again.');
     replace({ ...next, display: settings });
   };
@@ -139,6 +143,13 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
         song={song} run={run} snapshot={transport.snapshot()} diagnostic={diagnostic}
         busy={action.busy} onBack={leave} onRestart={options => action.run(() => restart(options))}
         onProgress={() => action.run(async () => { if (await session.save()) router.dismissTo('/progress'); })}
+        onCourse={destination => action.run(async () => {
+          if (!await session.save()) return;
+          if (destination === 'path') router.dismissTo('/learn');
+          else if ('lesson' in destination) router.replace({ pathname: '/lesson', params: { id: destination.lesson } });
+          else if ('edition' in destination) router.replace({ pathname: '/song', params: { id: destination.edition } });
+          else router.replace({ pathname: '/practice', params: { id: destination.exercise } });
+        })}
       >
         {retrySave}
         {problem}
@@ -150,10 +161,10 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
       importantForAccessibility={finishing ? 'no-hide-descendants' : 'auto'}>
       {focused && <KeepAwake />}
       <MusicStand
-        song={song} options={run.options} display={display} mic={source === 'microphone'}
+        song={song} options={run.options} display={display} study={run.study} mic={source === 'microphone'}
         playLabel={active || finishing ? 'Pause' : run.checkpoint || transport.phase() === 'PAUSED' ? 'Resume' : 'Play'}
         busy={busy || action.busy} onBack={leave}
-        onPlay={() => active ? pause() : session.play(display.sound, display.metronome)}
+        onPlay={() => active ? pause() : session.play(display.sound, display.metronome, display.hearOtherHand)}
         onRestart={() => action.run(() => restart(run.options))}
         onView={view => setDisplay({ ...display, view })}
         onVisualizerModeChange={mode => {
@@ -174,6 +185,7 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
         onOctave={low => setDisplay({ ...display, low })} />
       {controls && (
         <Controls page={controls} initial={run.options} display={display} song={song} mic={source === 'microphone'}
+          graded={run.study === 'graded'}
           measure={diagnostic ? undefined : transport.snapshot().measure}
           renderPreview={settings => <VisualizerPreview settings={settings} />}
           onClose={() => setControls(null)}
@@ -182,8 +194,15 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
             router.push('/devices');
           }}
           onApply={async (settings, options, measure) => {
-            if (settings.visualizer && settings.visualizer !== display.visualizer) {
-              await studio.preferences({ visualizer: settings.visualizer });
+            if (run.study === 'graded' && (options || measure !== undefined)) {
+              throw new Error('Use Free practice to change the exercise or jump to a different measure.');
+            }
+            const saveLook = settings.visualizer && settings.visualizer !== display.visualizer;
+            if (saveLook || settings.keyboardSize !== display.keyboardSize) {
+              await studio.preferences({
+                ...(saveLook && { visualizer: settings.visualizer }),
+                ...(settings.keyboardSize !== display.keyboardSize && { keyboardSize: settings.keyboardSize }),
+              });
             }
             if (options) await restart(options, settings);
             else {
@@ -200,18 +219,27 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   );
 }
 
-function Selection({ song, params, last }: { song: Song; params: unknown; last?: PracticeSession }) {
+function Selection({ song, params, last, exercise }: {
+  song: Song; params: unknown; last?: PracticeSession; exercise?: ResolvedExercise;
+}) {
   const [state, setState] = useState<Attempt | string>(() => {
     try {
+      if (exercise) return prepare(song, academyRun(randomUUID(), exercise, params, last));
       const check = checks.find(item => item.song === song);
       if (check) {
         const status = useDevice.getState().status;
         if (useStudio.getState().preferences.source !== 'midi' || status.connected?.transport !== 'usb' ||
           status.microphone || status.simulation) throw new Error('Connect a USB MIDI port to start this check.');
         return { ...prepare(song, { id: randomUUID(), options: check.options }),
-          display: { labels: 'octaves', range: 'full', low: 36, layout: 'auto', view: 'tiles', sound: 'silent', metronome: false } };
+          display: { labels: 'octaves', range: 'full', low: 36, layout: 'auto', view: 'tiles', sound: 'silent',
+            keyboardSize: useStudio.getState().preferences.keyboardSize, metronome: false } };
       }
-      return prepare(song, newRun(randomUUID(), params, useStudio.getState().preferences, last));
+      const run = newRun(randomUUID(), params, useStudio.getState().preferences, last);
+      const { parts, handInfo } = practiceParts(song);
+      if (!parts.includes(run.options.hand ?? 'both')) {
+        throw new Error(handInfo ?? 'This part is not available for this piece.');
+      }
+      return prepare(song, run);
     } catch (cause) {
       return messageOf(cause);
     }
@@ -220,13 +248,44 @@ function Selection({ song, params, last }: { song: Song; params: unknown; last?:
   return <Player key={state.run.id} {...state} song={song} replace={setState} />;
 }
 
-export default function Practice() {
+function AcademySelection({ id, params }: { id: string; params: unknown }) {
+  const [entry] = useState(() => {
+    try {
+      const exercise = academyExercise(id);
+      if (!exercise) throw new Error('Select an exercise in the Academy.');
+      const path = courseProgress(useStudio.getState().sessions);
+      const lesson = academyLesson(exercise.lesson)!;
+      if (!path.available.has(lesson.id)) throw new Error(lockReason(lesson, path));
+      return { resolved: resolveExercise(id), last: path.latest.get(id) };
+    } catch (cause) {
+      return messageOf(cause);
+    }
+  });
+  if (typeof entry === 'string') return (
+    <Page>
+      <Heading title="Exercise unavailable" onBack={back} />
+      <ErrorNotice error={entry} />
+      <Button label="Open Academy" onPress={() => router.dismissTo('/learn')} />
+    </Page>
+  );
+  return <Selection song={entry.resolved.song} params={params} last={entry.last} exercise={entry.resolved} />;
+}
+
+function LibraryPractice() {
   const params = useLocalSearchParams();
-  const song = useStudio(s => s.songs.find(item => item.id === params.id));
+  const { song, loading, error } = useLibrarySong(typeof params.id === 'string' ? params.id : undefined);
   const { latest, locked } = usePath();
   if (__DEV__) {
     const check = checks.find(item => item.id === params.usbCheck);
     if (check) return <Selection key={check.song.id} song={check.song} params={params} />;
+  }
+  if (!song && (loading || error)) {
+    return (
+      <Page>
+        <Heading title={loading ? 'Opening arrangement' : 'Practice unavailable'} onBack={back} />
+        {loading ? <Caption>Preparing the notes.</Caption> : <ErrorNotice error={error} />}
+      </Page>
+    );
   }
   if (!song || song.metadata.recognition === 'review' || (params.mode !== 'demo' && locked.has(song.id))) {
     return (
@@ -239,4 +298,11 @@ export default function Practice() {
     );
   }
   return <Selection key={song.id} song={song} params={params} last={latest.get(song.id)} />;
+}
+
+export default function Practice() {
+  const params = useLocalSearchParams();
+  return typeof params.id === 'string' && isAcademyId(params.id)
+    ? <AcademySelection key={JSON.stringify(params)} id={params.id} params={params} />
+    : <LibraryPractice />;
 }

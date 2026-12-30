@@ -2,7 +2,7 @@ import type {
   InputEvent, Lesson, LessonDecision, LessonEvent, LessonOptions, LessonPhase, LessonSnapshot,
   PianoNoteEvent, Song, SongNote,
 } from '../contracts';
-import { Feedback, type Strike } from './feedback';
+import { Feedback, releaseWindow, type Strike } from './feedback';
 import { clockEpsilonMs, compile, upperBound } from './timeline';
 
 interface Key {
@@ -29,13 +29,17 @@ type Status = 'IDLE' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 const pulseMs = 32;
 const releaseLookbackMs = { touch: 0, midi: 2 * pulseMs, microphone: 32 + 4 * 12 + pulseMs };
 
-export function createLesson(song: Song, options: LessonOptions = {}, outbox?: LessonDecision[]): Lesson {
+export function createLesson(
+  song: Song, options: LessonOptions = {}, outbox?: LessonDecision[],
+  observeKey?: (event: PianoNoteEvent, repeatedDown: boolean) => void,
+): Lesson {
   const score = compile(song, options);
   const { events, map, windows, startIndex, startMs, endMs, startBeat, endBeat } = score;
   const wait = !options.mode || options.mode === 'wait';
   const demo = options.mode === 'demo';
   const loop = options.loop ?? false;
-  const strict = options.strictHold ?? false;
+  const assessRelease = !!options.assessRelease;
+  const strict = options.strictHold || assessRelease;
   const penalize = options.penalizeExtras ?? true;
   const octave = options.tolerateOctave ?? false;
   const latency = options.latencyMs ?? 0;
@@ -102,8 +106,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
   // Copy only the presentation fields, in target order even when proofs resolve out of order.
   function accepted(event: LessonEvent, strikes: Iterable<Strike>) {
     if (!outbox) return;
-    const hits = Array.from(strikes, ({ note, actual, velocity, source, time }) =>
-      Object.freeze({ note, actual, velocity, source, attackMs: time }));
+    const hits = Array.from(strikes, ({ attackId, note, actual, velocity, source, time }) =>
+      Object.freeze({ attackId, note, actual, velocity, source, attackMs: time }));
     hits.sort((a, b) => a.note.midiNote - b.note.midiNote);
     outbox.push({
       kind: 'accepted', iteration, clockMs: clock, event, hits: Object.freeze(hits),
@@ -155,8 +159,18 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       revision, ...(seekCount && { seekCount }),
     };
     if (proofs.size > 0) {
+      const first = pendingGrades.values().next().value;
+      if (first) {
+        result.pendingHold = { index: first.index, measure: events[first.index].measure, progress: first.index / events.length };
+      }
       let fraction = 1;
-      for (const s of proofs.keys()) fraction = Math.min(fraction, (clock - s.time) / s.length);
+      for (const s of proofs.keys()) {
+        const elapsed = clock - s.time;
+        fraction = Math.min(fraction, elapsed / s.length);
+        if (assessRelease && elapsed >= s.length - releaseWindow(s.length) / 2) {
+          (result.releaseDue ??= []).push(s.actual);
+        }
+      }
       result.holdProgress = Math.max(0, fraction);
     }
     return result;
@@ -199,7 +213,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     let ready = 0;
     for (const s of matched.values()) {
       attack = Math.max(attack, s.time);
-      ready = Math.max(ready, s.time + (strict ? s.length : 0));
+      ready = assessRelease ? clock : Math.max(ready, s.time + (strict ? s.length : 0));
       feedback.correct(s);
     }
     if (matched.size > 1) feedback.chord(true);
@@ -244,11 +258,11 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
 
   function resolveHold(s: Strike, group: Proof, duration: number) {
     detach(s);
-    feedback.hold(s, duration, true);
+    const error = feedback.hold(s, duration, true, assessRelease);
     group.remaining--;
-    if (duration + clockEpsilonMs < s.length) {
+    if (error) {
       group.failed = true;
-      muted(s.event, 'short', s.actual);
+      muted(s.event, error, s.actual);
       if (wait) {
         if (s.event.notes.length > 1) feedback.chord(false);
         retry();
@@ -269,7 +283,12 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       // An ordered source edge proves the stream has reached its timestamp.
       // A render sample alone may be ahead of releases still in flight.
       const through = input?.timestampMs ?? clock - releaseLookbackMs[key.source];
-      if (through + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
+      if (assessRelease) {
+        // Only a real lift can pass. A key still sounding past the window fails once.
+        if (through > s.time + s.length + releaseWindow(s.length) + clockEpsilonMs) {
+          resolveHold(s, group, through - s.time);
+        }
+      } else if (through + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
     }
   }
 
@@ -348,7 +367,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     const end = origin + passEnd;
     if (index < events.length || proofs.size || clock + clockEpsilonMs < end) return;
     if (!loop) {
-      finish(end);
+      finish(assessRelease ? clock : end);
       return;
     }
     const period = normalEnd - startMs;
@@ -429,7 +448,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     cue = undefined;
     const release = Math.min(endBeat, target.startBeat + target.durationBeats);
     const strike: Strike = {
-      event, note: target, key: id, actual: key.pitch, time: key.time,
+      attackId: input.id, event, note: target, key: id, actual: key.pitch, time: key.time,
       source: input.source, velocity: input.velocity,
       length: map.millisecondsAt(release) - window.at,
       deviation: Math.abs(deviation) < clockEpsilonMs ? 0 : deviation, tolerance: window.tolerance,
@@ -449,6 +468,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
         !Number.isInteger(e.velocity) || e.velocity < 0 || e.velocity > 127)) return snapshot();
     if (seen.size === 1024) seen.delete(seen.values().next().value!);
     seen.add(e.id);
+    // This edge can itself prove the final hold, which detaches input in advance().
+    if (e.eventType === 'note_off' || (e.eventType === 'note_on' && !e.velocity)) observeKey?.(e, false);
     advance(Math.max(clock, e.timestampMs), e);
     if (status !== 'ACTIVE' || e.timestampMs < acceptFrom) return snapshot();
     if (e.eventType === 'pedal') {
@@ -469,7 +490,14 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
           old.down = false;
           if (old.source !== 'midi' || !pedals.has(channel)) lift(id, old, e.timestampMs);
         }
-      } else if (!old?.down && (!old || e.timestampMs >= old.time)) {
+      } else if (!old || e.timestampMs >= old.time) {
+        // MIDI sequencers can overlap distinct attacks on one channel/key.
+        // Show each instance, but require a fresh physical press for credit.
+        if (old?.down) {
+          if (e.source === 'midi') observeKey?.(e, true);
+          return snapshot();
+        }
+        observeKey?.(e, false);
         if (wait && old?.strike && proofs.has(old.strike)) {
           // A re-strike while the pedal is still down did not silence this hold.
           old.down = true;

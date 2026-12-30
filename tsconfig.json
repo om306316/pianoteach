@@ -15,6 +15,7 @@
     "src",
     "modules",
     "tests",
+    "tools/content",
     "tools/testing",
     "tools/omr/compare.ts"
   ]

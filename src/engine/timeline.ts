@@ -1,4 +1,5 @@
 import type { Hand, LessonEvent, LessonOptions, Song, SongNote, SongTrack } from '../contracts';
+import { selectedVoices } from '../contracts/lesson';
 
 // Adding a fractional beat duration to Android uptime and subtracting it again
 // can lose nanoseconds. This is arithmetic precision, not a musical tolerance.
@@ -15,13 +16,57 @@ export function upperBound<T>(items: ArrayLike<T>, value: number, key: (item: T)
   return low;
 }
 
-export function resolveHand(note: SongNote, track: SongTrack): Hand {
+export function assignedHandsOnly(song: Song) {
+  return (song.sourceType === 'midi' && !!song.metadata.midi) || song.metadata.handPolicy === 'assigned';
+}
+
+// A practice split must come from the file or a reviewed assignment, never the legacy pitch fallback.
+export function statedHandMode(song: Song, { trackIds, fromMeasure = 1, toMeasure = Infinity }: LessonOptions = {}) {
+  const ids = trackIds && new Set(trackIds);
+  let left = false;
+  let right = false;
+  for (const track of song.tracks) {
+    if (ids && !ids.has(track.id)) continue;
+    for (const note of track.notes) {
+      if (note.measure < fromMeasure || note.measure > toMeasure) continue;
+      const hand = note.hand ?? track.hand;
+      if (hand === 'left') left = true;
+      else if (hand === 'right') right = true;
+      else return undefined;
+    }
+  }
+  return left && right ? 'both_hands' : left ? 'left_hand' : right ? 'right_hand' : undefined;
+}
+
+export function otherHand(song: Song, options: LessonOptions): Hand | undefined {
+  if (options.mode === 'demo' || (options.hand !== 'left' && options.hand !== 'right')) return;
+  if (statedHandMode(song, options) !== 'both_hands') return;
+  return options.hand === 'left' ? 'right' : 'left';
+}
+
+// Reuse the evaluator's exact selection, including clipped melody notes and every unison voice.
+export function lessonScore(song: Song, events: readonly LessonEvent[]): Song {
+  const selected = new Map<string, SongNote>();
+  for (const event of events) {
+    for (const target of event.notes) for (const note of selectedVoices(target)) selected.set(note.id, note);
+  }
+  const tracks = song.tracks.map(track => ({
+    ...track, notes: track.notes.flatMap(n => selected.get(n.id) ?? []),
+  })).filter(track => track.notes.length);
+  return { ...song, tracks };
+}
+
+// Legacy scores and their checkpoints predate MIDI source evidence.
+export function resolveHand(note: SongNote, track: SongTrack): Hand;
+export function resolveHand(note: SongNote, track: SongTrack, song: Song): Hand | undefined;
+export function resolveHand(note: SongNote, track: SongTrack, song?: Song): Hand | undefined {
   if (note.hand) return note.hand;
   if (track.hand && track.hand !== 'both') return track.hand;
+  if (song && assignedHandsOnly(song)) return undefined;
   return note.midiNote < 60 ? 'left' : 'right';
 }
 
-// Demo sounds until pedal-up. The written durations used for grading stay intact.
+// Playback sounds until pedal-up. The written durations used for grading stay intact.
 export function sustainedReleases(song: Song, sectionEnd: number) {
   type Pedal = NonNullable<SongTrack['pedals']>[number];
   const pedals = new Map<string, Pedal[]>();
@@ -37,25 +82,34 @@ export function sustainedReleases(song: Song, sectionEnd: number) {
   }
   if (!pedals.size) return releases;
   for (const [key, edges] of pedals) {
-    edges.sort((a, b) => a.startBeat - b.startBeat);
+    edges.sort((a, b) => a.startBeat - b.startBeat || (a.order ?? 0) - (b.order ?? 0));
     pedals.set(key, edges.filter((e, i) => !i || e.down !== edges[i - 1].down));
   }
+  const midi = song.metadata.midi;
   for (const track of song.tracks) {
     for (const note of track.notes) {
       const edges = pedals.get(part(track, note.channel));
       const release = note.startBeat + note.durationBeats;
       if (!edges || release >= sectionEnd) continue;
-      const next = upperBound(edges, release, p => p.startBeat);
+      // At one tick a pedal-down before key-up catches the note; one after it
+      // does not. A moved release no longer has a recorded sub-tick order.
+      const order = midi && note.endTick !== undefined && Math.abs(note.endTick / midi.ticksPerQuarterNote - release) < 1e-9
+        ? note.releaseOrder : undefined;
+      const next = upperBound(edges, 0, p => {
+        const delta = p.startBeat - release;
+        return order !== undefined && p.order !== undefined && Math.abs(delta) < 1e-9 ? p.order - order : delta;
+      });
       const previous = edges[next - 1];
-      if (previous?.down && previous.startBeat < release) {
-        releases.set(note.id, Math.min(sectionEnd, edges[next]?.startBeat ?? sectionEnd));
+      if (previous?.down && (previous.startBeat < release || order !== undefined)) {
+        const pedalUp = edges[next]?.startBeat ?? (midi ? midi.durationTicks / midi.ticksPerQuarterNote : sectionEnd);
+        if (pedalUp > release) releases.set(note.id, Math.min(sectionEnd, pedalUp));
       }
     }
   }
   return releases;
 }
 
-export function tempoMap(song: Song, override?: number) {
+export function tempoMap(song: Pick<Song, 'tempo' | 'tempoChanges'>, override?: number) {
   const changes = new Map<number, number>([[0, song.tempo]]);
   for (const c of song.tempoChanges ?? []) changes.set(c.startBeat, c.tempo);
   const scale = override === undefined ? 1 : override / changes.get(0)!;
@@ -93,7 +147,9 @@ export function measureGrid(song: Song): Float64Array {
   let count = song.totalMeasures ?? 1;
   let lastSound = 0;
   for (const track of song.tracks) {
-    for (const spans of [track.notes, track.rests ?? []]) {
+    // MIDI rests are display estimates, never additional practice time.
+    const rests = song.sourceType === 'midi' && song.metadata.midi ? [] : track.rests ?? [];
+    for (const spans of [track.notes, rests]) {
       for (const n of spans) {
         count = Math.max(count, n.measure);
         lastSound = Math.max(lastSound, n.startBeat + n.durationBeats);
@@ -127,7 +183,7 @@ function selectEvents(song: Song, options: LessonOptions, from: number, to: numb
     if (ids && !ids.has(track.id)) continue;
     for (const n of track.notes) {
       if (n.measure < from || n.measure > to) continue;
-      const resolved = resolveHand(n, track);
+      const resolved = resolveHand(n, track, song);
       if (hand === 'both' || hand === 'melody' || hand === resolved) {
         notes.push(Object.freeze({ ...n, hand: resolved, durationBeats: Math.min(n.durationBeats, endBeat - n.startBeat) }));
       }
@@ -137,35 +193,44 @@ function selectEvents(song: Song, options: LessonOptions, from: number, to: numb
   notes.sort((a, b) => a.startBeat - b.startBeat || a.midiNote - b.midiNote ||
     b.durationBeats - a.durationBeats || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const events: LessonEvent[] = [];
-  for (const note of notes) {
-    const prev = events[events.length - 1];
-    if (!prev || prev.startBeat !== note.startBeat) {
-      events.push({ id: note.id, startBeat: note.startBeat, measure: note.measure, notes: [note] });
-    } else if (prev.notes[prev.notes.length - 1].midiNote !== note.midiNote) {
-      // Longer unisons sort first. Do not turn nearby arpeggio onsets into a chord.
-      if (hand === 'melody') prev.notes[0] = note;
-      else prev.notes.push(note);
-    }
-  }
-  for (const [i, event] of events.entries()) {
-    if (hand === 'melody' && i + 1 < events.length) {
-      const gap = events[i + 1].startBeat - event.startBeat;
-      if (event.notes[0].durationBeats > gap) {
-        event.notes[0] = Object.freeze({ ...event.notes[0], durationBeats: gap });
+  for (let i = 0; i < notes.length;) {
+    const first = i;
+    const { startBeat, midiNote } = notes[i++];
+    while (notes[i]?.startBeat === startBeat && notes[i].midiNote === midiNote) i++;
+    if (hand === 'melody' && i < notes.length) {
+      const gap = notes[i].startBeat - startBeat;
+      if (!gap) continue; // A higher pitch shares this onset.
+      for (let j = first; j < i; j++) {
+        if (notes[j].durationBeats > gap) notes[j] = Object.freeze({ ...notes[j], durationBeats: gap });
       }
     }
-    event.id = event.notes[0].id;
+    // The first voice is the longest. Grading sees a single target, while the
+    // roll and Demo retain every selected voice, including equal-length ones.
+    const note = i === first + 1 ? notes[first]
+      : Object.freeze({ ...notes[first], voices: Object.freeze(notes.slice(first, i)) });
+    const prev = events[events.length - 1];
+    if (!prev || prev.startBeat !== startBeat) events.push({ id: note.id, startBeat, measure: note.measure, notes: [note] });
+    else prev.notes.push(note);
+  }
+  for (const event of events) {
     Object.freeze(event.notes);
     Object.freeze(event);
   }
   return Object.freeze(events);
 }
 
+export function backingEvents(song: Song, options: LessonOptions, bars: Float64Array) {
+  const hand = otherHand(song, options);
+  if (!hand) return;
+  const to = options.toMeasure ?? bars.length - 1;
+  return selectEvents(song, { ...options, hand }, options.fromMeasure ?? 1, to, bars[to]);
+}
+
 export function requiresPolyphony(events: readonly LessonEvent[], options: LessonOptions, index = 0) {
   // A loop returns to earlier chords even if the current pass is past them.
   for (let i = options.loop ? 0 : index; i < events.length; i++) {
     const event = events[i];
-    if (event.notes.length > 1 || (options.mode === 'continuous' && options.strictHold && i + 1 < events.length &&
+    if (event.notes.length > 1 || (options.mode === 'continuous' && (options.strictHold || options.assessRelease) && i + 1 < events.length &&
       event.notes[0].durationBeats > events[i + 1].startBeat - event.startBeat + 1e-9)) return true;
   }
   return false;

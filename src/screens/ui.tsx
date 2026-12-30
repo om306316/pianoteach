@@ -194,16 +194,18 @@ export function Toggle({ label, hint, value, onChange, disabled }: {
   );
 }
 
-export function Stepper({ label, value, onChange, min, max, step = 1, disabled, suffix }: {
+export function Stepper({ label, value, displayValue, onChange, min, max, step = 1, disabled, suffix }: {
   label: string; value: number; onChange: (value: number) => void; min: number; max: number;
-  step?: number; disabled?: boolean; suffix?: string;
+  step?: number; disabled?: boolean; suffix?: string; displayValue?: string;
 }) {
   const { colors } = useTheme();
+  const formatted = `${displayValue ?? value}${suffix ?? ''}`;
   return (
     <View style={ui.wrap}>
       <View style={ui.cell}>
         <Caption>{label}</Caption>
-        <AppText variant="heading" style={ui.numbers}>{value}{suffix}</AppText>
+        <AppText variant="heading" style={ui.numbers} accessibilityLiveRegion="polite"
+          accessibilityLabel={`${label}: ${formatted}`}>{formatted}</AppText>
       </View>
       <IconAction label={`Decrease ${label}`} icon={<Minus color={colors.text} />} disabled={disabled || value <= min}
         onPress={() => onChange(Math.max(min, value - step))} />

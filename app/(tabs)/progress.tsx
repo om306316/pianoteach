@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { ChevronRight, Trophy } from 'lucide-react-native';
+import { Check, ChevronRight, Trophy } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AppText, Button, Card, Chip, motionTokens, Phraseprint, PressTarget, Reveal, useTheme } from '@/design';
 import { useStudio } from '@/runtime';
+import { useCourse } from '@/screens/academy';
 import { attempts, levels, masteredSkill, percent, timeLabel } from '@/screens/model';
 import { FocusPractice, openSong, SkillBar, usePath } from '@/screens/pieces';
-import { Caption, Columns, Heading, Page, Section, SectionHeader, ui, useActivity } from '@/screens/ui';
+import { Caption, Columns, Heading, Meter, Page, Section, SectionHeader, ui, useActivity } from '@/screens/ui';
 
 type Activity = ReturnType<typeof useActivity>;
 type Range = keyof Activity['periods'];
@@ -193,6 +194,43 @@ function Notes({ stats }: { stats: Activity }) {
   );
 }
 
+function Achievements({ stats }: { stats: Activity }) {
+  const { colors } = useTheme();
+  const { earned, skills, passed, stars, bosses } = useCourse();
+  const mastered = [...skills.values()].filter(s => s.stars && s.stars === s.lessons.length * 3);
+  const badges = [
+    { name: 'First star', goal: 'Earn a lesson star', won: stars > 0 },
+    { name: 'Steady pulse', goal: 'Land at least four keys and 85% on time', won: [...earned.records.values()].some(r => r.rhythm) },
+    { name: 'On stage', goal: 'Earn a star on a full song', won: earned.songs > 0 },
+    { name: 'World champion', goal: 'Earn a star on a boss', won: bosses > 0 },
+    { name: 'Triple challenge', goal: 'Earn three playing challenges', won: earned.challenges.size >= 3 },
+    { name: 'Skill master', goal: 'Collect every star for one skill', won: mastered.length > 0 },
+  ];
+  return (
+    <Card style={ui.stack}>
+      <View style={ui.group}>
+        <AppText variant="title">{stats.practiceDays >= 3 ? `Weekly goal reached · ${stats.practiceDays} days` : `Weekly goal · ${stats.practiceDays} / 3 days`}</AppText>
+        <Meter label="Weekly practice goal" value={stats.practiceDays / 3} color={colors.cyan} animated />
+        <Caption>Play a correct note on three different days in the last seven. Today’s practice can keep yesterday’s streak going.</Caption>
+      </View>
+      <SectionHeader title={`${earned.xp} XP`} subtitle={`${passed.size} ${passed.size === 1 ? 'lesson' : 'lessons'} complete · ${stars} lesson stars · ${earned.challenges.size} playing ${earned.challenges.size === 1 ? 'challenge' : 'challenges'} earned`} />
+      <Caption>A star earns XP for finishing, correct notes and rhythm. Only a new best can add more on a replay. Sections and practice copies don’t earn XP.</Caption>
+      <AppText variant="heading">Achievements · {badges.filter(b => b.won).length} / {badges.length}</AppText>
+      {badges.map(({ name, goal, won }) => (
+        <View key={name} style={ui.row}>
+          {won ? <Check color={colors.success} size={20} /> : <Trophy color={colors.muted} size={20} />}
+          <View style={[ui.grow, ui.label]}>
+            <AppText variant="label" color={won ? colors.success : colors.text}>{name} · {won ? 'Earned' : 'Next goal'}</AppText>
+            <Caption>{goal}</Caption>
+          </View>
+        </View>
+      ))}
+      {!!mastered.length && <Caption>Academy skills mastered · {mastered.map(s => s.skill.name).join(' · ')}</Caption>}
+      <Button label="Open Academy" variant="secondary" onPress={() => router.navigate('/learn')} />
+    </Card>
+  );
+}
+
 function Milestones({ stats }: { stats: Activity }) {
   const { colors } = useTheme();
   const { completed } = usePath();
@@ -248,7 +286,7 @@ export default function Progress() {
       {populated ? (
         <>
           <Columns tab first={<Trends period={period} onRange={setRange} />} second={<Evidence period={period} stats={stats} />} />
-          <Columns tab first={<Milestones stats={stats} />} second={<><FocusPractice /><Notes stats={stats} /></>} />
+          <Columns tab first={<Achievements stats={stats} />} second={<><Milestones stats={stats} /><FocusPractice /><Notes stats={stats} /></>} />
         </>
       ) : (
         <Reveal style={ui.stack}>

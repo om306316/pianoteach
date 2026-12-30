@@ -171,6 +171,17 @@ blocks, with soft limiting, a 3 ms attack and a 65 ms release. Positive
 when piano monitoring is off. The transport calls `click(accent)` on beat
 edges; no second drifting lesson clock. `silence()` clears both and pending work.
 
+**Hear other hand** uses positive-duration `playBacking` commands, not
+learner note-ons. `PianoCommands` coalesces commands by pitch **and owner**
+between blocks. The synth can mix a played key and its accompaniment at
+the same pitch; a release or reattack affects only that owner. At the
+24-voice limit, reuse release tails, then older backing voices. Backing
+cannot take a held learner voice. A loop clears pending backing and releases
+its voices with `stopBacking()` without interrupting the player's chord.
+Pausing or leaving silences both owners. The [host mixer check](../modules/keyflow-audio/test/AudioHostTest.kt)
+compares the surviving owner's PCM with a solo render, including under
+voice pressure. This does not test a device speaker or routing.
+
 Request [audio focus](https://developer.android.com/media/optimize/audio-focus)
 for playback; report interruptions. On activity background/destroy or module
 destruction, invalidate pending work, stop capture/playback, release focus,

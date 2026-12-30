@@ -1,23 +1,28 @@
 /// <reference types="jest" />
-import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { useSharedValue } from 'react-native-reanimated';
-import { pcmHops, replayPort } from '../../tests/midi/replay';
+import { parsePackets, pcmHops, replayPort } from '../../tests/midi/replay';
+import { smf } from '../../tests/music-fixtures';
 import { key, referenceScore } from '../../tests/reference-score';
 import type { InputEvent, LessonEvent, LessonSnapshot, Song } from '../contracts';
 import { noteStyles, selectLook } from '../contracts/visualizer';
 import { DesignProvider, theme } from '../design';
+import { chord, note } from '../dev/packets';
 import { createLesson } from '../engine';
 import { validationSong } from '../engine/validation';
+import { parseMusicFile } from '../music';
 import { PracticeTransport } from '../practice/transport';
+import { loadBundledArrangement } from '../repertoire/arrangements';
+import * as effects from './effects/draw';
 import { Impacts } from './Impacts';
 import { Keyboard } from './Keyboard';
 import { Tiles } from './Tiles';
 import { PracticeStage, ScoreView } from './index';
 import { hitKey, pianoCamera, pianoGeometry } from './piano';
-import type { Burst, ConcertScene } from './scene';
+import { projectImpacts, type Burst, type ConcertScene } from './scene';
 import { makeTimeline } from './timeline';
 import { usePlayhead } from './usePlayhead';
 
@@ -27,8 +32,13 @@ jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, ...jest.requireActual('react-native-reanimated/mock'),
 }));
-jest.mock('@shopify/react-native-skia', () => jest.requireActual('../../tests/skia'));
-jest.mock('./effects/draw', () => ({ ...jest.requireActual('./effects/draw'), compileMask: () => null }));
+jest.mock('@shopify/react-native-skia', () => {
+  const skia = jest.requireActual('../../tests/skia');
+  return { ...skia, Skia: { ...skia.Skia,
+    Color: (color: string) => color, Paint: () => ({ setAlphaf() {}, setColor() {}, dispose() {} }),
+  } };
+});
+jest.mock('./effects/draw', () => ({ __esModule: true, ...jest.requireActual('./effects/draw'), compileMask: () => null }));
 
 const current: LessonEvent = {
   id: 'chord', startBeat: 0, measure: 1, notes: [
@@ -52,6 +62,13 @@ const snapshot: LessonSnapshot = {
   },
 };
 const common = { song, events: [current], snapshot, range: [60, 64] as const };
+
+function noteTrack(runway: ReturnType<typeof screen.getByTestId>) {
+  return runway.queryAll(n => n.type === 'SkGroup' && n.props.transform?.get &&
+    n.queryAll(child => child.type === 'SkRoundedRect').length > 0)[0];
+}
+
+afterEach(() => jest.restoreAllMocks());
 
 test('Learn and Concert have no key columns, target bands or beat rules behind the labelled chord', async () => {
   const stage = (mode: 'learn' | 'concert', motion: 'full' | 'reduced' = 'full') => (
@@ -80,6 +97,7 @@ test('Learn and Concert have no key columns, target bands or beat rules behind t
 const withJvm = process.env.KEYFLOW_JVM_READY === '1' ? test : test.skip;
 const sources = process.env.KEYFLOW_STEINWAY === '1' ? ['fixtures', 'steinway'] as const : ['fixtures'] as const;
 withJvm.each(sources)('PCM %s through Kotlin and the microphone bridge drive only the correct Wait tiles', async source => {
+  liveMappers();
   const host = replayPort('microphone');
   const piece = validationSong();
   const run = new PracticeTransport(piece, { mode: 'wait', countInBeats: 0 }, host.port);
@@ -104,7 +122,7 @@ withJvm.each(sources)('PCM %s through Kotlin and the microphone bridge drive onl
     expect(tiles).toHaveLength(targets.length - index);
     const { x, y, width, height } = tiles[0].props;
     expect(x + width / 2).toBeCloseTo([600, 680, 760, 920][index]);
-    expect(y + height).toBeCloseTo(strike.props.y);
+    expect(y + height + noteTrack(runway).props.transform.get()[0].translateY).toBeCloseTo(strike.props.y);
   }
 
   let correct = 0;
@@ -153,6 +171,7 @@ withJvm.each(sources)('PCM %s through Kotlin and the microphone bridge drive onl
 });
 
 test('Wait aligns actual tile drawing, labels and active lights across octaves, hands and black keys', async () => {
+  liveMappers();
   // 15 white keys, wide enough for sharp labels at the preset's 2x text scale.
   const lanes = [
     [48, 'C3', 40], [60, 'C4', 600], [61, 'C#4', 640], [62, 'D4', 680],
@@ -204,10 +223,47 @@ test('Wait aligns actual tile drawing, labels and active lights across octaves, 
   expect(ui.getByText('Play R C5')).toBeTruthy();
   expect(tiles()).toHaveLength(1);
   const { y, height } = tiles()[0].props;
-  expect(y + height).toBeCloseTo(strike.props.y);
+  expect(y + height + noteTrack(runway()).props.transform.get()[0].translateY).toBeCloseTo(strike.props.y);
   await ui.rerender(stage(lesson.input(key(72, 20_010))));
   expect(lights()).toEqual([]);
   expect(ui.queryByTestId('tile-runway')).toBeNull();
+});
+
+test('the approved Aria MIDI draws two equal D4 voices and labels inside one key lane, with a single Wait grade', async () => {
+  liveMappers();
+  const piece = loadBundledArrangement('bach-aria-bwv-515--score');
+  const host = replayPort();
+  const run = new PracticeTransport(piece, { startIndex: 1, countInBeats: 0 }, host.port);
+  run.play({ source: 'touch', sound: 'silent', metronome: false });
+  const stage = () => (
+    <DesignProvider motion="low">
+      <PracticeStage song={piece} events={run.lesson.events} snapshot={run.snapshot()} transport={run}
+        view="tiles" range={[60, 67]} />
+    </DesignProvider>
+  );
+  const ui = await render(stage());
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 500, height: 600 });
+  const runway = ui.getByTestId('tile-runway');
+  const track = noteTrack(runway);
+  const shift = track.props.transform.get()[0].translateY;
+  const blocks = track.queryAll(n => n.type === 'SkRoundedRect' &&
+    Math.abs(n.props.y + n.props.height + shift - 398) < 0.001).map(n => n.props);
+  expect(blocks).toHaveLength(2);
+  const [first, second] = blocks;
+  expect(first.y).toBe(second.y);
+  expect(first.height).toBeCloseTo(571.428 * 400 / 4800);
+  expect(second.height).toBe(first.height);
+  expect([first.color, second.color]).toEqual([theme.colors.cyan, theme.colors.violet]);
+  expect(first.x).toBeGreaterThanOrEqual(124);
+  expect(first.x + first.width).toBeLessThan(second.x);
+  expect(second.x + second.width).toBeLessThanOrEqual(176);
+  const labels = runway.queryAll(n => n.type === 'SkText' && n.props.text === 'D4');
+  for (const [i, block] of blocks.entries()) {
+    expect(labels[i].props.transform[0].translateX).toBeCloseTo(block.x + block.width / 2);
+  }
+  await act(() => run.touch(62, true));
+  expect(run.snapshot()).toMatchObject({ index: 2, metrics: { correct: 1, chords: { attempts: 0 } } });
+  await act(() => run.pause());
 });
 
 test('all four views keep the real keyboard and a usable target cue', async () => {
@@ -222,15 +278,219 @@ test('all four views keep the real keyboard and a usable target cue', async () =
   }
 });
 
-test('an older Skia recording still puts G4 at the correct height while the next beat commits', async () => {
+function liveMappers() {
   // Native derived values keep their identity when their mapper changes. The Jest
   // mock normally snapshots the result, hiding updates to the outgoing recording.
-  const derived = jest.spyOn(Reanimated, 'useDerivedValue').mockImplementation(function useLiveValue<T>(compute: () => T) {
+  return jest.spyOn(Reanimated, 'useDerivedValue').mockImplementation(function useLiveValue<T>(compute: () => T) {
     const mapper = useRef(compute);
     useLayoutEffect(() => { mapper.current = compute; });
     const value = useSharedValue<T>(compute);
     return useMemo(() => ({ ...value, get: () => mapper.current() }), [value]);
   });
+}
+
+function displayFrames() {
+  liveMappers();
+  let frame: Parameters<typeof Reanimated.useFrameCallback>[0];
+  jest.spyOn(Reanimated, 'useFrameCallback').mockImplementation(step => {
+    frame = step;
+    return { isActive: true, callbackId: 1, setActive: jest.fn() };
+  });
+  let last = 0;
+  return (ms: number) => {
+    frame({ timestamp: 5000 + ms, timeSinceFirstFrame: ms, timeSincePreviousFrame: ms - last });
+    last = ms;
+  };
+}
+
+test('a Demo clock sample keeps both Canvas recordings live until a musical cue changes', async () => {
+  const host = replayPort();
+  const run = new PracticeTransport(song, { mode: 'demo', countInBeats: 0 }, host.port);
+  const draw = displayFrames();
+  const look = selectLook('stardust');
+  function Stage() {
+    const frame = useSyncExternalStore(run.subscribe, run.snapshot);
+    return <PracticeStage song={song} events={run.lesson.events} snapshot={frame} transport={run}
+      range={[60, 67]} visualizer={look} view="tiles" />;
+  }
+  const ui = await render(<Stage />);
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 500, height: 600 });
+  const children = (panel: string) => ui.getByTestId(panel).queryAll(n => n.type === 'SkCanvas')[0].props.children;
+  await act(() => run.play({ source: 'touch', sound: 'silent', metronome: false }));
+  draw(0);
+  const roll = children('tile-runway'), keys = children('piano-keys');
+  const shift = noteTrack(ui.getByTestId('tile-runway')).props.transform;
+  const before = shift.get()[0].translateY;
+  host.at(90);
+  await act(() => run.pulse());
+  draw(90);
+  expect(shift.get()[0].translateY).toBeGreaterThan(before);
+  expect(children('tile-runway') === roll).toBe(true);
+  expect(children('piano-keys') === keys).toBe(true);
+  await act(() => run.pause());
+});
+
+test('imported Demo: a short C, one-second E and four-second G keep their own bodies, levers and release times', async () => {
+  const piece = parseMusicFile({ id: 'levers', name: 'levers.mid', bytes: smf([
+    0, 0x90, 60, 80, 0, 64, 90, 0, 67, 100,
+    48, 60, 0, 48, 60, 95, 48, 60, 0, 48, 64, 0,
+    0x84, 64, 67, 0, 96, 0xff, 0x2f, 0,
+  ]) });
+  const host = replayPort();
+  const run = new PracticeTransport(piece, { mode: 'demo', countInBeats: 1 }, host.port);
+  const playback = { source: 'touch', sound: 'app', metronome: false } as const;
+  const play = jest.spyOn(host.port, 'play');
+  const draw = displayFrames();
+  const look = selectLook('stardust');
+  function Stage() {
+    const frame = useSyncExternalStore(run.subscribe, run.displaySnapshot);
+    return <PracticeStage song={piece} events={run.lesson.events} snapshot={frame} transport={run}
+      range={[60, 67]} visualizer={look} view="tiles" />;
+  }
+  const ui = await render(<Stage />);
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 500, height: 600 });
+  const runway = () => ui.getByTestId('tile-runway');
+  const edge = (x: number) => ui.getByTestId('piano-keys').queryAll(n => n.type === 'SkRoundedRect' &&
+    Math.abs(n.props.x + n.props.width / 2 - x) < 0.001 && n.props.height?.get)[0].props.height.get();
+  const levers = () => [edge(50), edge(250), edge(450)];
+  const rest = levers();
+  const advance = async (ms: number) => {
+    host.at(ms);
+    await act(() => run.pulse());
+    draw(ms);
+  };
+  expect(play).not.toHaveBeenCalled();
+  await act(() => run.play(playback));
+  draw(0);
+  await advance(490);
+  expect(levers()).toEqual(rest);
+  const initial = noteTrack(runway());
+  const [c, e, g, repeat] = initial.queryAll(n => n.type === 'SkRoundedRect').map(n => n.props);
+  expect([c, e, g, repeat].map(b => b.height)).toEqual([250, 1000, 4000, 250].map(ms => ms * (400 / 4800)));
+  const body = (elapsed: number) => {
+    const track = noteTrack(runway());
+    expect(track.props.transform).toBe(initial.props.transform);
+    const current = track.queryAll(n => n.type === 'SkRoundedRect' && n.props.x === g.x)[0].props;
+    expect(current.opacity ?? 1).toBe(1);
+    expect(current.color).toBe(g.color);
+    const top = current.y + track.props.transform.get()[0].translateY;
+    expect(top).toBeCloseTo(398 - (4000 - elapsed) * 400 / 4800);
+    expect(Math.min(398, top + current.height)).toBeCloseTo(398);
+  };
+  await advance(500);
+  body(0);
+  expect(play.mock.calls).toEqual([[60, 80, 250], [64, 90, 1000], [67, 100, 4000]]);
+  draw(560);
+  const pressed = levers();
+  pressed.forEach((y, i) => expect(y).toBeGreaterThan(rest[i]));
+  expect(edge(150)).toBe(rest[0]);
+  await advance(749);
+  body(249);
+  expect(levers()).toEqual(pressed);
+  draw(875);
+  expect(levers()).toEqual([rest[0], pressed[1], pressed[2]]);
+  await advance(1000);
+  draw(1070);
+  expect(edge(50)).toBeGreaterThan(pressed[0]);
+  await advance(1500);
+  body(1000);
+  draw(1650);
+  expect(levers()).toEqual([rest[0], rest[1], pressed[2]]);
+  await advance(2500);
+  body(2000);
+  await act(() => run.pause());
+  draw(7500);
+  body(2000);
+  expect(edge(450)).toBe(pressed[2]);
+  host.at(7500);
+  await act(() => run.play(playback));
+  draw(7500);
+  body(2000);
+  expect(play.mock.calls.at(-1)).toEqual([67, 100, 2000]);
+  await advance(8500);
+  body(3000);
+  await advance(9499);
+  body(3999);
+  expect(edge(450)).toBe(pressed[2]);
+  await advance(9500);
+  expect(noteTrack(runway())).toBeUndefined();
+  draw(9650);
+  expect(levers()).toEqual(rest);
+  expect(run.decisionsSince(0)).toEqual([]);
+  expect(run.snapshot().metrics).toMatchObject({ correct: 0, missed: 0, wrong: 0 });
+  await act(() => run.pause());
+});
+
+test.each([
+  { mode: 'demo', firstFrame: true }, { mode: 'demo', firstFrame: false },
+  { mode: 'continuous', firstFrame: true }, { mode: 'continuous', firstFrame: false },
+] as const)('$mode keeps the four-second C under 40 quick Ds across a stall (initial contact drawn: $firstFrame)',
+async ({ mode, firstFrame }) => {
+  const piece = parseMusicFile({ id: 'dense', name: 'dense.mid', bytes: smf(
+    [0, 0x90, 60, 96, 0x8b, 32, 60, 0, 0, 0xff, 0x2f, 0],
+    [...Array.from({ length: 40 }, (_, i) => [i ? 3 : 6, 0x91, 62, 92, 3, 62, 0]).flat(), 0, 0xff, 0x2f, 0],
+    [0, 0xff, 0x51, 3, 7, 0xa1, 32, 96, 0xff, 0x51, 3, 3, 0xd0, 0x90, 0, 0xff, 0x2f, 0],
+  ) });
+  const host = replayPort();
+  const run = new PracticeTransport(piece, { mode, countInBeats: 0 }, host.port);
+  const draw = displayFrames();
+  const contact = jest.spyOn(effects, 'drawContact');
+  const settings = selectLook('stardust');
+  const edges = makeTimeline(piece).notes.flatMap(n => [
+    { ...key(n.midiNote, n.startMs), source: 'midi' as const },
+    { ...key(n.midiNote, n.startMs + n.durationMs, 'note_off'), source: 'midi' as const },
+  ]).sort((a, b) => a.timestampMs - b.timestampMs);
+  function Stage() {
+    const frame = useSyncExternalStore(run.subscribe, run.displaySnapshot);
+    return <PracticeStage song={piece} events={run.lesson.events} snapshot={frame} transport={run}
+      range={[60, 67]} visualizer={settings} view="tiles" />;
+  }
+  const ui = await render(<Stage />);
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 500, height: 600 });
+  const lever = () => ui.getByTestId('piano-keys').queryAll(n => n.type === 'SkRoundedRect' &&
+    Math.abs(n.props.x + n.props.width / 2 - 50) < 0.001 && n.props.height?.get)[0].props.height.get();
+  const rest = lever();
+  await act(() => run.play({ source: 'midi', sound: 'silent', metronome: false }));
+  let previous = -1;
+  const advance = async (ms: number) => {
+    await act(() => {
+      if (mode === 'continuous') host.send(edges.filter(e => e.timestampMs > previous && e.timestampMs <= ms));
+      host.at(ms);
+      run.pulse();
+    });
+    previous = ms;
+    draw(ms);
+  };
+  // The tempo doubles at 500 ms. The stall can span the very first draw.
+  for (const [ms, groups] of [[100, 4], [730, 24], [900, 24], [3200, 1]]) {
+    if (!firstFrame && ms === 100) continue;
+    await advance(ms);
+    expect(run.snapshot().tempo).toBe(ms < 500 ? 120 : 240);
+    expect(lever()).toBeGreaterThan(rest);
+    const runway = ui.getByTestId('tile-runway');
+    const track = noteTrack(runway);
+    const body = track.queryAll(n => n.type === 'SkRoundedRect' && n.props.height > 300)[0].props;
+    const top = body.y + track.props.transform.get()[0].translateY;
+    const rail = runway.queryAll(n => n.type === 'SkRect' && n.props.height === 2)[0].props.y;
+    expect(body.x + body.width / 2).toBeCloseTo(50);
+    expect(top).toBeCloseTo(rail - (4000 - ms) * 400 / 4800);
+    expect(Math.min(top + body.height, rail)).toBeCloseTo(rail);
+    const strips: number[] = [];
+    runway.queryAll(n => n.type === 'SkPicture').at(-1)!.props.picture.get().record({
+      drawRect(rect: { x: number; width: number; y: number; height: number }) {
+        if (rect.x <= 50 && rect.x + rect.width >= 50 && rect.height > 0) strips.push(rect.y + rect.height);
+      },
+    });
+    const plan = contact.mock.calls.at(-1)?.[1];
+    expect(plan?.chords).toHaveLength(groups);
+    expect(strips).toContain(rail);
+  }
+  expect(run.snapshot().metrics.correct).toBe(mode === 'demo' ? 0 : 41);
+  await act(() => run.pause());
+});
+
+test('an older Skia recording still puts G4 at the correct height while the next beat commits', async () => {
+  const derived = liveMappers();
   let tick: Parameters<typeof Reanimated.useFrameCallback>[0];
   const driver = jest.spyOn(Reanimated, 'useFrameCallback').mockImplementation(step => {
     tick = step;
@@ -248,8 +508,7 @@ test('an older Skia recording still puts G4 at the correct height while the next
       const record = () => {
         const runway = ui.getByTestId('tile-runway');
         const { y, height } = runway.queryAll(n => n.type === 'SkRoundedRect').at(-1)!.props;
-        const transform = runway.queryAll(n => n.type === 'SkGroup' && n.props.transform?.get &&
-          n.queryAll(child => child.type === 'SkRoundedRect').length > 0)[0]?.props.transform;
+        const transform = noteTrack(runway).props.transform;
         return () => 196 + y + height / 2 + (transform?.get()[0].translateY ?? 0);
       };
       const advance = async (ms: number) => {
@@ -308,7 +567,7 @@ test('Low effects keeps synchronized sub-beat travel without publishing React fr
   }
 });
 
-test('the display clock never grades Wait, repeats a batched tap, or replays it after pause or resize', async () => {
+test('the outgoing picture receives accepted taps before React commits and freezes across pause without replay', async () => {
   const host = replayPort();
   const piece = validationSong();
   const run = new PracticeTransport(piece, { countInBeats: 0 }, host.port);
@@ -342,63 +601,229 @@ test('the display clock never grades Wait, repeats a batched tap, or replays it 
     await act(() => run.play(playback));
     expect(control.setActive).toHaveBeenLastCalledWith(true);
     await act(() => tap(62, 10));
-    draw(0);
+    draw(11);
     expect(result.current.playhead.get()).toBe(0);
     expect(bursts()).toHaveLength(0);
-    expect(result.current.scene!.sceneMs.get()).toBe(0);
-    draw(64, 64);
-    expect(result.current.scene!.sceneMs.get()).toBe(80);
+    expect(result.current.scene!.sceneMs.get()).toBe(11);
+    draw(75, 64);
+    expect(result.current.scene!.sceneMs.get()).toBe(75);
     expect(result.current.playhead.get()).toBe(0);
-    await act(() => tap(60, 20));
+    await act(() => tap(60, 100));
     // The native cue may have advanced while the previous Skia tree is still mounted.
-    draw(2000, 2000);
-    expect(bursts()).toHaveLength(0);
+    draw(101, 26);
+    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([60]);
+    expect(result.current.positionMs.get()).toBeCloseTo(1);
+    const first = bursts()[0];
     await roll.rerender(surface(400));
     const rendered = renders;
-    for (let i = 1; i <= 20; i++) draw(2000 + i * 16);
+    for (let i = 1; i <= 20; i++) draw(101 + i * 16);
     expect(renders).toBe(rendered);
+    expect(result.current.positionMs.get()).toBeCloseTo(321);
     expect(bursts()).toHaveLength(1);
-    expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([60]);
+    expect(bursts()[0]).toBe(first);
     expect(result.current.scene?.effect).toBe('stardust');
     expect(bursts()[0].tiles[0]).toMatchObject({ cut: true, rgb: [1, 147 / 255, 174 / 255] });
     await rerender(310);
     await roll.rerender(surface(310));
-    draw(2336);
+    draw(800, 379);
+    expect(result.current.positionMs.get()).toBeCloseTo(600);
     expect(bursts()).toHaveLength(0);
-    await act(() => tap(62, 620));
+    await act(() => tap(62, 900));
     await roll.rerender(surface(310));
-    draw(2352);
+    draw(901, 101);
     expect(bursts()[0].tiles.map(tile => tile.pitch)).toEqual([62]);
     const now = () => result.current.scene!.sceneMs.get();
-    const onset = now();
-    draw(2442, 90);
-    expect(now() - onset).toBeLessThan(90);
-    expect(result.current.playhead.get()).toBeCloseTo(run.snapshot().beat + 90 * run.snapshot().tempo / 60_000);
-    draw(3342, 900);
-    expect(now() - onset).toBeLessThan(settings.dissolveMs);
-    const stalled = now();
-    await act(() => tap(64, 1220));
-    await roll.rerender(surface(310));
-    draw(3502, 160);
-    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([62, 64]);
-    expect(bursts()[1].atMs).toBe(stalled + 160);
-    draw(4402, 900);
-    draw(5302, 900);
-    // Overlapping attacks cannot grant another delay to the first burst.
-    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([64]);
+    draw(1050, 149);
+    const frozen = now(), strike = bursts()[0];
+    const position = () => result.current.positionMs.get();
+    expect(position()).toBeCloseTo(750);
+    host.at(1050);
     await act(() => run.pause());
     expect(control.setActive).toHaveBeenLastCalledWith(false);
-    expect(bursts()).toHaveLength(0);
+    draw(5200, 4150);
+    expect(now()).toBe(frozen);
+    expect(position()).toBeCloseTo(750);
+    host.at(6200);
     await act(() => run.play(playback));
     await roll.rerender(surface(310));
-    draw(5318);
+    draw(6200, 0);
+    expect(bursts()[0]).toBe(strike);
+    expect(position()).toBeCloseTo(750);
+    draw(6400, 200);
+    expect(position()).toBeCloseTo(950);
+    expect(now() - frozen).toBe(200);
+    host.at(6800);
+    await act(() => run.pulse());
+    expect(run.snapshot().moving).toBe(false);
+    draw(6850, 450);
+    expect(position()).toBeCloseTo(1200);
+    expect(bursts()[0].tiles[0].releasedAtMs).toBeCloseTo(frozen + 450);
+    await act(() => tap(64, 6900));
+    draw(6901, 51);
+    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([62, 64]);
+    draw(7490, 589);
+    expect(position()).toBeCloseTo(1790);
+    draw(7680, 190);
+    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([64]);
+    host.at(7680);
+    await act(() => run.pause());
+    await act(() => run.seekMeasure(1));
+    expect(position()).toBe(0);
+    expect(result.current.scene!.admitted.size).toBe(0);
+    expect(result.current.scene!.attacks.size).toBe(0);
     expect(bursts()).toHaveLength(0);
     expect(run.snapshot().metrics).toMatchObject({ correct: 3, wrong: 1 });
+    await act(() => run.play(playback));
+    draw(7680, 0);
+    await act(() => tap(60, 7700));
+    draw(7701, 21);
+    expect(bursts().map(b => b.tiles[0].pitch)).toEqual([60]);
+    expect(position()).toBeCloseTo(1);
+    draw(9701, 2000);
+    expect(bursts()).toHaveLength(0);
     await unmount();
     expect(control.setActive).toHaveBeenLastCalledWith(false);
   } finally {
+    await act(() => run.pause());
+    driver.mockRestore();
+  }
+});
+
+withJvm('Fake MIDI A–G: short, quarter, half, whole and chord cross the mounted rail in score time, gated and pausable', async () => {
+  const piece = referenceScore();
+  piece.tempo = 120;
+  piece.totalMeasures = 3;
+  piece.tracks[0].notes = [
+    [0, 60, 0.5], [1, 62, 1], [2, 64, 2], [4, 67, 4],
+    [8, 60, 0.5], [8, 64, 1], [8, 67, 2],
+  ].map(([startBeat, midiNote, durationBeats]) => ({
+    id: `${startBeat}-${midiNote}`, measure: 1 + Math.floor(startBeat / 4), startBeat, midiNote, durationBeats,
+  }));
+  const [wrong, c, liftC, d, liftD, e, liftE, g, pedal, lift, triad] = parsePackets([
+    { at: 100, packet: [...note(61, true, 0, 84), ...note(61, false, 0, 0)] },
+    { at: 500, packet: note(60, true, 0, 80) }, { at: 750, packet: note(60, false, 0, 0) },
+    { at: 1000, packet: note(62, true, 0, 90) }, { at: 1500, packet: note(62, false, 0, 0) },
+    { at: 1500, packet: note(64, true, 0, 92) }, { at: 2000, packet: note(64, false, 0, 0) },
+    { at: 4500, packet: note(67, true, 0, 98) },
+    { at: 6500, packet: [0xb0, 64, 127, ...note(67, false, 0, 0)] }, { at: 6550, packet: [0xb0, 64, 0] },
+    { at: 6600, packet: chord(true, 0, 110) },
+  ]);
+  const host = replayPort();
+  const run = new PracticeTransport(piece, { mode: 'wait', countInBeats: 0 }, host.port);
+  const playback = { source: 'midi', sound: 'silent', metronome: false } as const;
+  const look = selectLook('stardust');
+  function Stage() {
+    const frame = useSyncExternalStore(run.subscribe, run.displaySnapshot);
+    return <PracticeStage song={piece} events={run.lesson.events} snapshot={frame} transport={run}
+      feedback={run.feedback} finishing={run.finished()} range={[60, 67]} visualizer={look} view="tiles" />;
+  }
+  const derived = liveMappers();
+  let tick: Parameters<typeof Reanimated.useFrameCallback>[0];
+  const driver = jest.spyOn(Reanimated, 'useFrameCallback').mockImplementation(step => {
+    tick = step;
+    return { isActive: true, callbackId: 1, setActive: jest.fn() };
+  });
+  let last = 0;
+  function draw(at: number, elapsed = at - last) {
+    tick({ timestamp: 90_000 + at, timeSinceFirstFrame: at, timeSincePreviousFrame: elapsed });
+    last = at;
+  }
+  try {
+    run.play(playback);
+    const ui = await render(<Stage />);
+    await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 500, height: 600 });
+    const send = (batch: typeof c) => act(() => host.send(batch));
+    const keys = () => ui.getByTestId('piano-keys').queryAll(n => n.type === 'SkCircle').map(n => n.props.cx);
+    const chordEdges = () => [50, 250, 450].map(x => ui.getByTestId('piano-keys').queryAll(n =>
+      n.type === 'SkRoundedRect' && Math.abs(n.props.x + n.props.width / 2 - x) < 0.001 &&
+      n.props.height?.get)[0].props.height.get());
+    const atRest = chordEdges();
+    const sample = (label: string, center: number, duration: number) => {
+      const runway = ui.getByTestId('tile-runway');
+      const track = noteTrack(runway);
+      const clip = runway.queryAll(n => n.type === 'SkGroup' && n.props.clip?.height === 398)[0].props.clip;
+      const material = track.queryAll(n => n.type === 'SkGroup' &&
+        n.queryAll(child => child.type === 'SkText').map(child => child.props.text).join('') === label &&
+        n.queryAll(child => child.type === 'SkRoundedRect').length === 1)[0];
+      const body = material.queryAll(n => n.type === 'SkRoundedRect')[0].props;
+      expect(material.props.clip).toBeUndefined();
+      expect(material.props.opacity ?? 1).toBe(1);
+      expect(body.x + body.width / 2).toBeCloseTo(center);
+      expect(body.height).toBeCloseTo(duration * 400 / 4800);
+      return (fraction: number) => {
+        const top = body.y + track.props.transform.get()[0].translateY;
+        const bottom = Math.min(clip.y + clip.height, top + body.height);
+        const visible = Math.max(0, bottom - top);
+        expect(bottom).toBeCloseTo(398);
+        expect(visible).toBeCloseTo(body.height * (1 - fraction));
+      };
+    };
+    draw(0);
+    await send(wrong);
+    draw(499);
+    expect(run.snapshot().index).toBe(0);
+    sample('C4', 50, 250)(0);
+    for (const [batch, release, at, duration, pitch, center] of [
+      [c, liftC, 500, 250, 'C4', 50], [d, liftD, 1000, 500, 'D4', 150],
+      [e, liftE, 1500, 1000, 'E4', 250], [g, pedal, 4500, 2000, 'G4', 450],
+    ] as const) {
+      await send(batch);
+      draw(at);
+      const check = sample(pitch, center, duration);
+      check(0);
+      draw(at + duration / 4);
+      check(0.25);
+      draw(at + duration / 2);
+      check(0.5);
+      expect(keys()).toEqual([center]);
+      if (pitch === 'E4') {
+        await send(release);
+        await act(() => run.pause());
+        draw(3900);
+        sample(pitch, center, duration)(0.5);
+        host.at(4000);
+        await act(() => run.play(playback));
+        draw(4000, 0);
+        sample(pitch, center, duration)(0.5);
+      }
+      const end = at + duration + (pitch === 'E4' ? 2000 : 0);
+      draw(end - duration / 4);
+      check(0.75);
+      draw(end);
+      check(1);
+      if (pitch !== 'E4') await send(release);
+      expect(keys()).toEqual([]);
+    }
+    expect(run.snapshot().held).toEqual([67]);
+    await send(lift);
+    draw(6600);
+    const beforeChord = chordEdges();
+    expect(beforeChord[2]).toBeGreaterThan(atRest[2]); // G is 100 ms into its 112 ms return.
+    await send(triad);
+    draw(6600);
+    expect(run.snapshot().metrics).toMatchObject({ correct: 7, wrong: 1, chords: { correct: 1 } });
+    expect(host.listeners()).toBe(0);
+    expect(run.snapshot().pressed).toEqual([]);
+    for (const pitch of [60, 64, 67]) {
+      const last = run.keyTracks[pitch].at(-1)!;
+      expect(last.endMs).toBeUndefined();
+      expect(last.retireMs).toBeGreaterThan(last.startMs);
+    }
+    const lanes = [sample('C4', 50, 250), sample('E4', 250, 500), sample('G4', 450, 1000)];
+    for (const elapsed of [0, 125, 250, 375, 500, 750, 1000, 1125]) {
+      draw(6600 + elapsed);
+      lanes.forEach((check, i) => check(Math.min(1, elapsed / [250, 500, 1000][i])));
+      chordEdges().forEach((edge, i) => {
+        if (elapsed === 0) expect(edge).toBe(beforeChord[i]);
+        else if (elapsed <= [250, 500, 1000][i]) expect(edge).toBeGreaterThan(atRest[i]);
+        else expect(edge).toBe(atRest[i]);
+      });
+    }
+    await ui.unmount();
+  } finally {
     run.pause();
     driver.mockRestore();
+    derived.mockRestore();
   }
 });
 
@@ -448,7 +873,7 @@ test('plain-edged tiles carry the full pitches of both hands, short chords and u
   }
 });
 
-test('Concert changes materials without moving a chord, then removes only its accepted surfaces and labels', async () => {
+test('Concert preserves unclamped materials, labels and the later repeat when a chord is accepted', async () => {
   const piece: Song = {
     ...song, tracks: [{ id: 'keys', name: 'Piano', notes: [
       { ...current.notes[0], durationBeats: 32, hand: 'left' },
@@ -472,12 +897,18 @@ test('Concert changes materials without moving a chord, then removes only its ac
   const links = () => runway().queryAll(n => n.type === 'SkRect' &&
     Math.abs(n.props.x - 14.5 * 1280 / 36) < 0.001 && Math.abs(n.props.width - 0.5 * 1280 / 36) < 0.001);
   const finishes = new Set<string>();
+  const px = 400 / 4800 * 60_000 / piece.tempo;
   for (const style of noteStyles) {
     await ui.rerender(stage(style));
     const [bass, sharp, repeat] = bodies();
-    expect(bass.props).toMatchObject({ y: -800, height: 1198, color: theme.colors.ember });
-    expect(sharp.props).toMatchObject({ y: 373, height: 25, color: theme.colors.cyan });
-    expect(repeat.props).toMatchObject({ y: 335.5, height: 12.5 });
+    expect(bass.props.color).toBe(theme.colors.ember);
+    expect(sharp.props.color).toBe(theme.colors.cyan);
+    expect(bass.props.y).toBeCloseTo(398 - 32 * px);
+    expect(bass.props.height).toBeCloseTo(32 * px);
+    expect(sharp.props.y).toBeCloseTo(398 - 0.5 * px);
+    expect(sharp.props.height).toBeCloseTo(0.5 * px);
+    expect(repeat.props.y).toBeCloseTo(398 - 1.25 * px);
+    expect(repeat.props.height).toBeCloseTo(0.25 * px);
     expect(sharp.props.x + sharp.props.width / 2).toBeCloseTo(15 * 1280 / 36);
     expect(labels()).toBe('C4C#4C4');
     expect(links()).toHaveLength(1);
@@ -487,6 +918,7 @@ test('Concert changes materials without moving a chord, then removes only its ac
   expect(finishes.size).toBe(noteStyles.length);
   expect(runway().queryAll(n => n.type === 'SkPicture')).toHaveLength(0);
   await ui.rerender(stage('stardust', 'stardust'));
+  const initial = bodies().map(({ props: { x, y, width, height } }) => ({ x, y, width, height }));
   expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === '#FFFFFF' &&
     n.props.strokeCap === 'round')).toHaveLength(0);
   await act(() => host.send([
@@ -496,28 +928,49 @@ test('Concert changes materials without moving a chord, then removes only its ac
   await ui.rerender(stage('stardust', 'stardust'));
   expect(run.feedback?.accepted).toBe(run.lesson.events[0]);
   const [plane] = runway().queryAll(n => n.type === 'SkGroup' && n.props.matrix);
-  expect(plane.children.at(-1)).toMatchObject({ type: 'SkPicture' });
-  expect(plane.queryAll(n => n.type === 'SkText').map(n => n.props.text).join('')).toBe('C4');
-  expect(bodies()).toHaveLength(1);
-  expect(bodies()[0].props.height).toBe(12.5);
-  expect(labels()).toBe('C4');
-  expect(links()).toHaveLength(0);
-  expect(runway().queryAll(n => n.type === 'SkGradient' && n.props.end.y === 373)).toHaveLength(0);
+  const layers = plane.queryAll(n => n.type === 'SkPicture' || (n.type === 'SkGroup' && n.props.clip?.height === 398));
+  expect(layers.map(n => n.type)).toEqual(['SkPicture', 'SkGroup', 'SkPicture']);
+  expect(labels()).toBe('C4C#4C4');
+  expect(bodies().map(({ props: { x, y, width, height } }) => ({ x, y, width, height }))).toEqual(initial);
+  expect(plane.queryAll(n => n.type === 'SkGroup' && n.props.clip?.height === 398)).toHaveLength(1);
   expect(runway().queryAll(n => n.type === 'SkPath' && n.props.color === theme.colors.primarySoft)).toHaveLength(0);
   run.pause();
+});
+
+test('mixed-version refresh: KeyFaces and the rail mount the empty impact projection before the first layout', async () => {
+  const geometry = pianoGeometry([60, 64], 300, 180);
+  const timeline = makeTimeline(song);
+  const settings = selectLook('stardust');
+  const { result } = await renderHook(() => ({
+    playhead: useSharedValue(0), positionMs: useSharedValue(0), sceneMs: useSharedValue(0),
+    hold: useSharedValue(0), impact: useSharedValue(0), bursts: useSharedValue<readonly Burst[]>([]),
+  }));
+  const { playhead, ...clock } = result.current;
+  const { attacks, admitted } = projectImpacts([], timeline, geometry, 0, settings);
+  const scene: ConcertScene = { ...clock, settings, effect: 'stardust', moving: false, attacks, admitted, held: [] };
+  const ui = await render(
+    <View>
+      <Tiles geometry={geometry} timeline={timeline} height={200} windowBeat={0} current={null}
+        playhead={playhead} positionMs={scene.positionMs} waiting={false} matched={[]} scene={scene} />
+      <Keyboard geometry={geometry} targets={[]} waiting={false} labels="all" active={[]} matched={[]} wrong={[]} scene={scene} />
+    </View>,
+  );
+  expect(ui.getByTestId('piano-keys').queryAll(n => n.type === 'SkCircle')).toHaveLength(0);
+  expect(ui.getByText('C4', { includeHiddenElements: true })).toBeTruthy();
 });
 
 test('Concert rail and keys share velocity, let bursts expire and sustain only physical holds', async () => {
   const geometry = pianoGeometry([60, 64], 300, 180);
   const timeline = makeTimeline(song);
   const { result } = await renderHook(() => ({
-    playhead: useSharedValue(0), sceneMs: useSharedValue(100), hold: useSharedValue(0.55), impact: useSharedValue(0),
+    playhead: useSharedValue(0), positionMs: useSharedValue(0), sceneMs: useSharedValue(100),
+    hold: useSharedValue(0.55), impact: useSharedValue(0),
     bursts: useSharedValue<readonly Burst[]>([{ seq: 2, atMs: 100, tiles: [] }]),
   }));
   const { playhead, ...clock } = result.current;
   const scene: ConcertScene = {
-    ...clock, commitImpacts: jest.fn(), settings: { ...selectLook('stardust'), background: 'minimal' }, effect: 'none', moving: true,
-    consumed: new Set(['c', 'e']), held: [], attacks: new Map([
+    ...clock, settings: { ...selectLook('stardust'), background: 'minimal' }, effect: 'none', moving: true,
+    admitted: new Map([['c', 2], ['e', 2]]), held: [], attacks: new Map([
       [60, { seq: 2, velocity: 1 }], [62, { seq: 1, velocity: 90 }], [64, { seq: 2, velocity: 127 }],
     ]),
   };
@@ -527,7 +980,7 @@ test('Concert rail and keys share velocity, let bursts expire and sustain only p
       <View>
         <View testID="runway">
           <Tiles geometry={geometry} timeline={timeline} height={200} windowBeat={0} current={null}
-            playhead={playhead} waiting={false} matched={[]} scene={look} strike={strike} />
+            playhead={playhead} positionMs={look.positionMs} waiting={false} matched={[]} scene={look} strike={strike} />
         </View>
         <Keyboard geometry={geometry} targets={[]} waiting={false} labels="all" active={[]} matched={[]}
           scene={look} strike={strike} wrong={wrong ? [64] : []} />
@@ -604,6 +1057,7 @@ test('narrow black keys fit a readable pitch and octave without encroaching on a
 });
 
 test('the projected C4 and C sharp move independently of pedal sound, grading and the fixed touch map', async () => {
+  const draw = displayFrames();
   const host = replayPort();
   const run = new PracticeTransport(song, { mode: 'wait', countInBeats: 0, strictHold: true }, host.port);
   run.play({ source: 'midi', sound: 'silent', metronome: false });
@@ -625,20 +1079,36 @@ test('the projected C4 and C sharp move independently of pedal sound, grading an
   await fireEvent(keys(), 'touchEnd', finger);
   expect(edge(100)).toEqual(sharp);
   expect(send.mock.calls).toEqual([[61, true], [61, false]]);
+  draw(0);
   host.send([{ ...key(60, 1), source: 'midi' }, { ...key(61, 2), source: 'midi' }]);
+  // The mounted Skia recording must move even while the next React render is blocked.
+  draw(2);
+  expect(edge(100)).toEqual(sharp);
+  draw(18);
+  expect(edge(50)).toBeGreaterThan(natural);
+  const midway = edge(100);
+  expect(midway).toBeGreaterThan(sharp);
+  draw(60);
+  expect(edge(100)).toBeGreaterThan(midway);
   await ui.rerender(stage());
   const pressed = edge(50);
   expect(pressed).toBeGreaterThan(natural);
   expect(edge(100)).toBeGreaterThan(sharp);
   expect(run.feedback?.error).toMatchObject({ pitch: 61 });
-  host.send([{ ...key(61, 4, 'note_off'), source: 'midi' }]);
+  host.send([{ ...key(61, 65, 'note_off'), source: 'midi' }]);
+  draw(95);
+  expect(edge(100)).toBeGreaterThan(sharp);
+  expect(edge(100)).toBeLessThan(midway);
+  expect(edge(50)).toEqual(pressed);
+  draw(185);
   await ui.rerender(stage());
   expect(edge(100)).toEqual(sharp);
   expect(edge(50)).toEqual(pressed);
   host.send([
-    { eventType: 'pedal', source: 'midi', timestampMs: 5, channel: 2, down: true },
-    { ...key(60, 7), source: 'midi', velocity: 0 },
+    { eventType: 'pedal', source: 'midi', timestampMs: 190, channel: 2, down: true },
+    { ...key(60, 192), source: 'midi', velocity: 0 },
   ]);
+  draw(310);
   await ui.rerender(stage());
   expect(run.snapshot()).toMatchObject({ pressed: [], held: [60] });
   expect(edge(50)).toEqual(natural);
@@ -714,6 +1184,32 @@ test('multi-touch survives a new snapshot and callback; rotation releases owned 
   expect(send).toHaveBeenCalledTimes(6);
 });
 
+test('sizing respects an explicit octave window, keeps MIDI hold proof, and releases the previous touch map', async () => {
+  const send = jest.fn();
+  const state = { ...snapshot, matched: [60, 64], pressed: [60, 64], held: [60, 64], holdProgress: 0.6 };
+  const stage = (keyboardSize: 'small' | 'medium' | 'large') => (
+    <PracticeStage {...common} range={[48, 72]} view="both" snapshot={state} keyboardSize={keyboardSize} onKey={send} />
+  );
+  const ui = await render(stage('medium'));
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 900, height: 480 });
+  const panel = () => StyleSheet.flatten(ui.getByTestId('keyboard-panel').props.style);
+  const medium = panel();
+  await fireEvent(ui.getByTestId('piano-keys'), 'touchStart', {
+    nativeEvent: { changedTouches: [{ identifier: 0, locationX: 480, locationY: 42 }] },
+  });
+  expect(send.mock.calls).toEqual([[61, true]]);
+  for (const size of ['small', 'large'] as const) {
+    await ui.rerender(stage(size));
+    const { width, left, height } = panel();
+    expect(height > medium.height).toBe(size === 'large');
+    expect(ui.getByTestId('tile-runway')).toHaveStyle({ width, left });
+    expect(ui.getByLabelText(/Hold Right C4 E4\. Keyboard C3–C5/)).toBeVisible();
+    expect(ui.getByTestId('hold-progress')).toHaveStyle({ width: '60%' });
+    expect(ui.getByTestId('piano-keys').queryAll(n => n.type === 'SkCircle')).toHaveLength(2);
+  }
+  expect(send.mock.calls).toEqual([[61, true], [61, false]]);
+});
+
 test('wrong notes do not replace the target, and hold progress follows the snapshot', async () => {
   const ui = await render(
     <PracticeStage {...common} view="tiles" snapshot={{ ...snapshot, phase: 'WRONG_INPUT', wrong: [65] }} />,
@@ -750,7 +1246,7 @@ test('batched releases keep the error flash, but only a proven chord lights the 
   const tiles = () => runway().queryAll(n => n.type === 'SkRoundedRect');
   const gate = tiles()[0].props;
   const rest = edge(50);
-  expect(gate.opacity).toBeGreaterThan(tiles()[3].props.opacity);
+  expect(tiles().every(t => (t.props.opacity ?? 1) === 1)).toBe(true);
   host.send([
     { ...key(62, 1), source: 'midi' }, { ...key(62, 2, 'note_off'), source: 'midi' },
   ]);
@@ -841,4 +1337,20 @@ test('score review exposes distinct IDs in one chord for accessible correction',
   expect(select).toHaveBeenCalledWith('e');
   await ui.rerender(<ScoreView song={song} selectedNoteId="e" onSelectNote={select} />);
   expect(ui.getByLabelText('Measure 1, E4')).toBeTruthy();
+});
+
+test('a score estimated from MIDI says so, visibly and to assistive technology', async () => {
+  const label = 'Estimated from MIDI';
+  const ui = await render(<ScoreView song={{ ...song, sourceType: 'midi' }} selectedNoteId="e" />);
+  const shown = () => JSON.stringify(ui.toJSON()).split(label).length - 1;
+  await fireEvent.layout(ui.getByTestId('score-preview'), { width: 360, height: 180 });
+  expect(ui.getByLabelText(`${label}. Measure 1, E4`)).toBeTruthy();
+  expect(shown()).toBe(2);
+  // Too short for the footer label, the score still marks the estimate in its corner.
+  await fireEvent.layout(ui.getByTestId('score-preview'), { width: 360, height: 60 });
+  expect(ui.getByLabelText(`${label}. Measure 1, E4`)).toBeTruthy();
+  expect(JSON.stringify(ui.toJSON())).toContain('"Estimated"');
+  await ui.rerender(<ScoreView song={song} selectedNoteId="e" />);
+  expect(shown()).toBe(0);
+  expect(JSON.stringify(ui.toJSON())).not.toContain('"Estimated"');
 });

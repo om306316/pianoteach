@@ -14,23 +14,25 @@ export function pressure(velocity?: number) {
 const dark: Record<string, number> = Object.fromEntries(Array.from({ length: 128 }, (_, i) => [i, 0]));
 
 // One grouped Skia value per canvas. A recorded velocity is not a live light:
-// only its own burst can flash, and only a physically held pitch can stay lit.
+// only its own burst can flash. Pedal-only resonance is dimmer than a held key.
 export function usePitchLights(scene?: ConcertScene) {
   const settings = scene?.settings;
   const brightness = settings?.lighting ? stageLight(settings).gain * Math.sqrt(settings.glow * settings.intensity) / 100 : 0;
   const attacks = brightness ? scene?.attacks : undefined;
   const held = brightness ? scene?.held : undefined;
+  const resonating = brightness ? scene?.resonating : undefined;
   const voices = useMemo(() => {
     if (!attacks || !held) return [];
-    const pitches = new Set([...attacks.keys(), ...held]);
+    const pitches = new Set([...attacks.keys(), ...held, ...resonating ?? []]);
     return [...pitches].map(pitch => {
       const attack = attacks.get(pitch);
-      return { pitch, seq: attack?.seq, force: pressure(attack?.velocity), down: held.includes(pitch) };
+      return { pitch, seq: attack?.seq, force: pressure(attack?.velocity), down: held.includes(pitch),
+        pedal: resonating?.includes(pitch) };
     });
-  }, [attacks, held]);
+  }, [attacks, held, resonating]);
   const clock = attacks?.size ? scene?.sceneMs : undefined;
   const bursts = attacks?.size ? scene?.bursts : undefined;
-  const hold = held?.length ? scene?.hold : undefined;
+  const hold = held?.length || resonating?.length ? scene?.hold : undefined;
   const decay = settings?.quality === 'low' ? 260 : 460;
   const sustain = useDerivedValue(() => {
     if (!hold) return dark;
@@ -38,6 +40,7 @@ export function usePitchLights(scene?: ConcertScene) {
     const next = { ...dark };
     for (const voice of voices) {
       if (voice.down) next[voice.pitch] = energy * (0.38 + 0.62 * voice.force);
+      else if (voice.pedal) next[voice.pitch] = brightness * 0.14;
     }
     return next;
   });
@@ -155,7 +158,7 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
   switch (settings.style) {
     case 'stardust':
       return <LinearGradient start={start} end={end}
-        colors={[`${tint}A0`, '#F0FFFF', tint, `${tint}D0`, tint, '#C0FBFF']}
+        colors={[tint, '#F0FFFF', tint, tint, tint, '#C0FBFF']}
         positions={[0, 0.09, 0.23, 0.68, 0.9, 1]} />;
     case 'golden':
       return <LinearGradient start={start} end={end}
@@ -163,11 +166,11 @@ function finish({ bounds, settings, tint, flow }: MaterialProps) {
         positions={[0, 0.075, 0.16, 0.46, 0.84, 0.93, 1]} />;
     case 'crystal':
       return <LinearGradient start={start} end={{ x: x + w, y: y + Math.min(64, h) }}
-        colors={[`${tint}DB`, '#E9F9FF', `${tint}B8`, '#C6E8FF', tint]} positions={[0, 0.17, 0.54, 0.81, 1]}
+        colors={[tint, '#E9F9FF', tint, '#C6E8FF', tint]} positions={[0, 0.17, 0.54, 0.81, 1]}
         mode="mirror" transform={flow} />;
     case 'aurora':
       return <LinearGradient start={start} end={{ x: x + w * 0.65, y: y + Math.min(h, 46) }}
-        colors={[`${tint}BC`, '#A4E9FF', `${tint}DC`, '#BC9EFFDB', tint]} mode="mirror" transform={flow} />;
+        colors={[tint, '#A4E9FF', tint, '#BC9EFF', tint]} mode="mirror" transform={flow} />;
     case 'fluid':
       return <LinearGradient start={start} end={{ x: x - w * 0.44, y: y + Math.min(h, 36) }}
         colors={['#68F2EC', tint, '#A0B9FF', '#A5FCFF', tint]} mode="mirror" transform={flow} />;
@@ -246,7 +249,7 @@ export const NoteMaterial = memo(function NoteMaterial(props: MaterialProps) {
   const inset = Math.min(0.75, w * 0.05, h * 0.06);
   return (
     <Group clip={cut ? tileContour(bounds) : undefined}>
-      <RoundedRect x={x} y={y} width={w} height={h} r={cut ? 0 : r} color={tint} opacity={active ? 1 : past ? 0.37 : 0.93}>
+      <RoundedRect x={x} y={y} width={w} height={h} r={cut ? 0 : r} color={tint}>
         {finish(props)}
       </RoundedRect>
       {detailed && !past && settings.texture && h >= 7 && w >= 5 && facets(props)}

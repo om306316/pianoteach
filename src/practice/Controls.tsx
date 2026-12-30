@@ -1,10 +1,12 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { defaultVisualizer, noteName, type Preferences, type Song, type VisualizerPreferences } from '@/contracts';
 import { AppText, Button, Chip, PressTarget, useTheme } from '@/design';
-import { describeSong, views } from '@/screens/model';
+import { otherHand } from '@/engine/timeline';
+import { findArrangement, practiceParts, tempoNote } from '@/repertoire';
+import { describeSong, measureLabel, views } from '@/screens/model';
 import { Caption, Choices, ErrorNotice, IconAction, Stepper, Toggle, ui, useAction } from '@/screens/ui';
 import type { KeyLabels, PianoRange } from '@/visuals';
 import { VisualizerSettings } from './VisualizerSettings';
@@ -13,6 +15,7 @@ import type { PlayOptions } from './session';
 export const modes = { wait: 'Wait for Me', continuous: 'Continuous Play', demo: 'Demo' };
 export const hands = { both: 'Both hands', right: 'Right', left: 'Left', melody: 'Melody' };
 const layouts = { auto: 'Automatic', portrait: 'Portrait', immersive: 'Immersive' };
+const keyboardSizes = { small: 'Small', medium: 'Medium', large: 'Large' };
 const ranges = { fit: 'Fit notes', full: '61 keys', window: 'Two octaves' };
 const labels = {
   all: ['Beginner', 'All notes', 'Show every note name that fits.'],
@@ -28,10 +31,12 @@ export interface Display {
   view: Preferences['style'];
   layout: keyof typeof layouts;
   labels: KeyLabels;
+  keyboardSize: Preferences['keyboardSize'];
   range: keyof typeof ranges;
   low: number;
   metronome: boolean;
   sound: Preferences['sound'];
+  hearOtherHand?: boolean;
   visualizer?: VisualizerPreferences;
 }
 
@@ -70,6 +75,7 @@ interface Props {
   page: ControlPage;
   song: Song;
   initial: PlayOptions;
+  graded?: boolean;
   display: Display;
   mic: boolean;
   measure?: number;
@@ -79,7 +85,9 @@ interface Props {
   renderPreview?: (settings: VisualizerPreferences) => ReactNode;
 }
 
-function DisplaySettings({ settings, change }: { settings: Display; change: (setting: Partial<Display>) => void }) {
+function DisplaySettings({ settings, outside, change }: {
+  settings: Display; outside: number; change: (setting: Partial<Display>) => void;
+}) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { low } = settings;
@@ -111,6 +119,13 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
         <Caption>{labels[settings.labels][2]}</Caption>
       </View>
       <View style={ui.group}>
+        <Choices label="Keyboard size" options={keyboardSizes} value={settings.keyboardSize}
+          onChange={keyboardSize => change({ keyboardSize })} />
+        <Caption>{settings.range === 'fit'
+          ? 'Small leaves more room for the music. Large brings the keys closer and keeps every note in view.'
+          : 'The selected range stays visible. Choose Fit notes for wider keys on short phrases.'}</Caption>
+      </View>
+      <View style={ui.group}>
         <Choices label="Keyboard range" options={ranges} value={settings.range} onChange={range => change({ range })} />
         {settings.range === 'window' ? (
           <>
@@ -123,7 +138,9 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
           </>
         ) : <Caption>{settings.range === 'fit'
           ? 'Fit keeps the selected notes in view. Rotate for a wider keyboard.'
-          : 'C2–C7. Arrows flag notes outside this range. Choose Fit notes to reach them.'}</Caption>}
+          : outside
+            ? `C2–C7. ${outside} ${outside === 1 ? 'note' : 'notes'} in this piece ${outside === 1 ? 'lies' : 'lie'} outside it: arrows flag them, none are moved. Choose Fit notes to see every key.`
+            : 'C2–C7. Arrows flag notes outside this range. Choose Fit notes to reach them.'}</Caption>}
       </View>
       <View style={ui.group}>
         <Choices label="Layout" options={layouts} value={settings.layout} onChange={layout => change({ layout })} />
@@ -133,20 +150,24 @@ function DisplaySettings({ settings, change }: { settings: Display; change: (set
   );
 }
 
-export function Controls({ page, song, initial, display, mic, measure, onClose, onInput, onApply, renderPreview }: Props) {
+export function Controls({ page, song, initial, display, mic, measure, graded, onClose, onInput, onApply, renderPreview }: Props) {
   const { colors, motion, radii } = useTheme();
   const { width, height, scale: fontScale } = usePracticeSize();
   const side = width >= 680 && width > height;
   const short = height < 480 * fontScale;
   const wrapTabs = Math.min(sheetWidth, width) < 328 * fontScale;
   const pinPreview = height >= (wrapTabs ? 640 : 560) * fontScale;
-  const [tab, setTab] = useState<keyof typeof pages>(page === 'loop' ? 'section' : page);
-  const [options, setOptions] = useState(page === 'loop' ? { ...initial, loop: !initial.loop } : initial);
+  const [tab, setTab] = useState<keyof typeof pages>(
+    graded && (page === 'loop' || page === 'section') ? 'playback' : page === 'loop' ? 'section' : page,
+  );
+  const [options, setOptions] = useState(page === 'loop' && !graded ? { ...initial, loop: !initial.loop } : initial);
   const [settings, setSettings] = useState(display);
-  const [destination, setDestination] = useState(measure);
+  const [destination, setDestination] = useState(graded ? undefined : measure);
   const seekWidth = useRef(0);
   const visualizer = settings.visualizer ?? defaultVisualizer;
   const [bars] = useState(() => describeSong(song).measures);
+  const [outside] = useState(() => song.tracks.reduce((count, track) =>
+    count + track.notes.filter(note => note.midiNote < 36 || note.midiNote > 96).length, 0));
   const { run, busy, error, setError } = useAction();
   const from = options.fromMeasure ?? 1;
   const to = options.toMeasure ?? bars;
@@ -160,12 +181,32 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
   ]);
   const changed = selection(initial) !== selection(options);
   const jump = !changed && destination !== undefined && destination !== measure;
+  const jumpLabel = destination === undefined ? undefined : measureLabel(song, destination);
   function move(value: number) {
     setError(null);
     setDestination(Math.max(from, Math.min(to, value)));
   }
   const listening = mic && options.mode !== 'demo';
   const restricted = clickRestriction(mic, options.mode, settings.sound);
+  const { parts, fullPart, handInfo } = useMemo(() => practiceParts(song), [song]);
+  const backing = useMemo(() => otherHand(song, options), [song, options]);
+  const backingHint = mic ? 'Use Touch or MIDI to hear the other hand.'
+    : settings.sound !== 'app' ? 'Choose App piano under Playback to hear the other hand.'
+    : !parts.includes('left') || !parts.includes('right') ? 'Choose a piece with assigned left and right parts.'
+    : options.hand !== 'left' && options.hand !== 'right' ? 'Choose Left or Right under Section to practise one part.'
+    : !backing ? 'Select tracks and measures with both hands assigned.'
+    : undefined;
+  const unavailable = options.mode === 'demo' || !!backingHint;
+  const applied = unavailable && settings.hearOtherHand ? { ...settings, hearOtherHand: false } : settings;
+  const accompaniment = options.mode !== 'demo' && (!graded || backing) && (
+    <Toggle label="Hear other hand" disabled={unavailable} value={!unavailable && !!settings.hearOtherHand}
+      hint={backingHint ?? `App piano plays the ${backing} hand. Only your ${options.hand} hand is scored.`}
+      onChange={hearOtherHand => setSettings({ ...settings, hearOtherHand })} />
+  );
+  const partOptions = Object.fromEntries(parts.map(key => [
+    key, key === 'both' && fullPart !== hands.both ? 'All notes' : hands[key],
+  ])) as typeof hands;
+  const fallback = tempoNote(findArrangement(song.id)?.arrangement);
   function change(patch: Partial<PlayOptions>) {
     setError(null);
     setOptions({ ...options, ...patch });
@@ -180,9 +221,9 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
     <>
       {destination !== undefined && from < to && !changed && (
         <View style={ui.label}>
-          <Stepper label="Jump to measure" value={destination} min={from} max={to} onChange={move} />
+          <Stepper label="Jump to measure" value={destination} displayValue={jumpLabel} min={from} max={to} onChange={move} />
           <Pressable accessibilityRole="adjustable" accessibilityLabel="Practice position"
-            accessibilityValue={{ min: from, max: to, now: destination }}
+            accessibilityValue={{ min: from, max: to, now: destination, text: `Measure ${jumpLabel}` }}
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
             onAccessibilityAction={e => move(destination + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
             style={{ minHeight: 48, justifyContent: 'center' }}
@@ -197,21 +238,25 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
           <Caption>Tap the timeline to move within this section. Jumping keeps your attempts and pauses playback. It won’t count as a full song.</Caption>
         </View>
       )}
-      <View style={ui.group}>
+      {graded ? (
+        <Caption>Academy · {modes[options.mode]} at {Math.round(tempo)} BPM · {options.countInBeats} count-in beats. Use Free practice on the lesson page to change tempo, section or hands without earning a grade.</Caption>
+      ) : <View style={ui.group}>
         <Stepper label="Tempo" suffix=" BPM" min={Math.min(song.tempo / 2, 20)} max={Math.max(song.tempo, 260)}
           value={Number(tempo.toFixed(2)) || tempo} step={5} onChange={adjust} />
         <View style={ui.wrap}>
           {[50, 75, 100].map(speed => {
             const value = song.tempo * (speed / 100);
-            return <Chip key={speed} label={speed === 100 ? 'Original' : `${speed}%`}
+            return <Chip key={speed} label={speed === 100 ? (fallback ? 'Default' : 'Original') : `${speed}%`}
               selected={value === tempo} onPress={() => adjust(value)} />;
           })}
         </View>
-      </View>
-      <Choices label="Mode" options={modes} value={options.mode} onChange={mode => change({ mode })} />
-      <Stepper label="Count-in beats" min={0} max={8} value={options.countInBeats} onChange={countInBeats => change({ countInBeats })} />
+        {!!fallback && <Caption>{fallback}</Caption>}
+      </View>}
+      {!graded && <Choices label="Mode" options={modes} value={options.mode} onChange={mode => change({ mode })} />}
+      {!graded && <Stepper label="Count-in beats" min={0} max={8} value={options.countInBeats} onChange={countInBeats => change({ countInBeats })} />}
       <View style={ui.group}>
         <Choices label="Sound" options={sounds} disabled={listening} value={settings.sound} onChange={sound => setSettings({ ...settings, sound })} />
+        {accompaniment}
         <Toggle label="Metronome" value={!restricted && settings.metronome} disabled={!!restricted}
           onChange={metronome => setSettings({ ...settings, metronome })} />
         <Caption>{restricted ?? (settings.sound === 'external'
@@ -221,10 +266,14 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
       {initial.mode !== 'demo' && <Button label="Input settings" variant="secondary" onPress={onInput} disabled={busy} />}
     </>
   );
-  const section = tab === 'section' && (
+  const section = !graded && tab === 'section' && (
     <>
       <View style={ui.group}>
-        <Choices label="Part" options={hands} value={options.hand ?? 'both'} onChange={hand => change({ hand })} />
+        {parts.length > 1
+          ? <Choices label="Part" options={partOptions} value={options.hand ?? 'both'} onChange={hand => change({ hand })} />
+          : <AppText variant="label">Part · {fullPart}</AppText>}
+        {!!handInfo && <Caption>{handInfo}</Caption>}
+        {accompaniment}
         {listening && <Caption>The microphone hears one note at a time. For chords, choose Melody or switch to MIDI or Touch.</Caption>}
       </View>
       <View style={[ui.group, styles.section, { backgroundColor: colors.raised }]}>
@@ -232,8 +281,10 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
           onChange={loop => change({ loop })} />
         {bars > 1 && (
           <>
-            <Stepper label="From measure" min={1} max={to} value={from} onChange={fromMeasure => change({ fromMeasure })} />
-            <Stepper label="Through measure" min={from} max={bars} value={to} onChange={toMeasure => change({ toMeasure })} />
+            <Stepper label="From measure" min={1} max={to} value={from} displayValue={measureLabel(song, from)}
+              onChange={fromMeasure => change({ fromMeasure })} />
+            <Stepper label="Through measure" min={from} max={bars} value={to} displayValue={measureLabel(song, to)}
+              onChange={toMeasure => change({ toMeasure })} />
           </>
         )}
       </View>
@@ -265,9 +316,9 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
       {changed && <Caption color={colors.amber}>This starts a new run from the selected section.</Caption>}
       <View style={fontScale > 1.3 ? ui.group : ui.row}>
         <Button label="Cancel" variant="ghost" disabled={busy} onPress={onClose} />
-        <Button label={changed ? 'Apply and restart' : jump ? `Jump to bar ${destination}` : 'Apply controls'}
+        <Button label={changed ? 'Apply and restart' : jump ? `Jump to bar ${jumpLabel}` : 'Apply controls'}
           style={fontScale <= 1.3 && ui.grow} busy={busy} disabled={!ids.length}
-          onPress={() => run(() => jump ? onApply(settings, undefined, destination) : onApply(settings, changed ? options : undefined))} />
+          onPress={() => run(() => jump ? onApply(applied, undefined, destination) : onApply(applied, changed ? options : undefined))} />
       </View>
     </View>
   );
@@ -289,7 +340,7 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
             <IconAction label="Close practice controls" icon={<X color={colors.text} />} disabled={busy} onPress={onClose} />
           </View>
           <View style={[styles.tabRow, { backgroundColor: colors.backdrop }]}>
-            {(Object.keys(pages) as (keyof typeof pages)[]).map(key => (
+            {(Object.keys(pages) as (keyof typeof pages)[]).filter(key => !graded || key !== 'section').map(key => (
               <PressTarget key={key} accessibilityRole="tab" accessibilityLabel={pages[key]}
                 accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)}
                 style={[styles.tab, { width: wrapTabs ? '50%' : '25%' }, tab === key && { backgroundColor: colors.selection }]}>
@@ -301,7 +352,7 @@ export function Controls({ page, song, initial, display, mic, measure, onClose, 
           {pinPreview && preview && <View style={styles.previewInset}>{preview}</View>}
           <ScrollView key={tab} style={ui.grow} contentContainerStyle={styles.body}>
             {!pinPreview && preview}
-            {tab === 'display' && <DisplaySettings settings={settings} change={patch => setSettings({ ...settings, ...patch })} />}
+            {tab === 'display' && <DisplaySettings settings={settings} outside={outside} change={patch => setSettings({ ...settings, ...patch })} />}
             {tab === 'visualizer' && (
               <VisualizerSettings value={visualizer} onChange={visualizer => setSettings({ ...settings, visualizer })} />
             )}

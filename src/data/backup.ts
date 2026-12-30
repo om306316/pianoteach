@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { exerciseIndex, matchesExercise } from '../academy/attempts';
 import { preferencesSchema, sessionSchema, songSchema, type PracticeSession } from '../contracts';
 import { compile } from '../engine/timeline';
 
@@ -81,6 +82,9 @@ function checkReferences(data: Backup, bundled: ReadonlySet<string>) {
   for (const { session, runKey } of data.sessions) {
     if (!songs.has(session.songId) || sessions.has(session.id) || keys.has(runKey)) {
       throw new Error('Duplicate run or missing lesson in backup.');
+    }
+    if (bundled.has(session.songId) && exerciseIndex.has(session.songId) && !matchesExercise(session)) {
+      throw new Error('The saved Academy attempt does not match its exercise. No data was replaced.');
     }
     sessions.add(session.id);
     keys.add(runKey);

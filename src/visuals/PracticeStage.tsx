@@ -6,11 +6,11 @@ import { noteName } from '../contracts/music';
 import { AppText, useTheme } from '../design';
 import type { PracticeFeedback, PracticeTransport } from '../practice/transport';
 import { Keyboard } from './Keyboard';
-import { ScorePane } from './ScoreView';
+import { NotationNotices, ScorePane } from './ScoreView';
 import { Tiles } from './Tiles';
 import { fitRange, pianoCamera, pianoGeometry, stageLayout, type KeyLabels, type OnKey, type PianoRange } from './piano';
-import { concertSettings, runwayStride } from './scene';
-import { makeTimeline } from './timeline';
+import { concertSettings, learnContact, runwayStride } from './scene';
+import { makeScoreTimeline, makeTimeline, measureLabel } from './timeline';
 import { usePlayhead } from './usePlayhead';
 import { useStrike } from './useStrike';
 
@@ -24,9 +24,11 @@ export interface PracticeStageProps {
   finishing?: boolean;
   embeddedPreview?: boolean;
   view: Preferences['style'];
+  keyboardSize?: Preferences['keyboardSize'];
   range?: PianoRange;
   onOctave?: (low: number) => void;
   labels?: KeyLabels;
+  fingers?: boolean;
   onKey?: OnKey;
   active?: readonly number[];
 }
@@ -46,6 +48,7 @@ function prompt(snapshot: LessonSnapshot, targets: readonly SongNote[], low: num
   if (phase === 'COMPLETED') return 'Complete';
   if (phase === 'PAUSED') return names ? `Paused · ${names}` : 'Paused';
   if (phase === 'COUNTDOWN') return `Count in ${Math.ceil(snapshot.boundaryBeat - snapshot.beat)} · ${names}`;
+  if (snapshot.releaseDue?.length) return `Release ${snapshot.releaseDue.map(noteName).join(' ')}`;
   if (wrong.length) return `Played ${wrong.map(noteName).join(' ')} · try ${names}`;
   const missing = targets.filter(n => !matched.includes(n.midiNote));
   if (matched.length && missing.length) {
@@ -59,18 +62,19 @@ function prompt(snapshot: LessonSnapshot, targets: readonly SongNote[], low: num
 
 export function PracticeStage({
   song, events, snapshot, feedback, transport, visualizer, finishing = false,
-  view, range, onOctave, labels = 'octaves', onKey, active = [], embeddedPreview,
+  view, keyboardSize = 'medium', range, onOctave, labels = 'octaves', fingers, onKey, active = [], embeddedPreview,
 }: PracticeStageProps) {
   const { colors, motion, type, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [field, setField] = useState({ width: 0, height: 0 });
-  const layout = stageLayout(view, field.width, field.height);
-  const { keyboard, tiles, score } = layout;
+  const { keyboard, tiles, score, availableWidth } = stageLayout(view, field.width, field.height, keyboardSize);
   const timeline = useMemo(() => makeTimeline(song, events), [song, events]);
+  const estimate = !!score && song.sourceType === 'midi' && !!song.metadata.midi;
+  const sheet = useMemo(() => estimate ? makeScoreTimeline(song, events) : undefined, [estimate, song, events]);
   const touch = !!onKey;
   const [first, last] = useMemo(
-    () => range ?? fitRange(timeline.notes, keyboard.width, touch),
-    [range, timeline, keyboard.width, touch],
+    () => range ?? fitRange(timeline.notes, availableWidth, touch, keyboardSize),
+    [range, timeline, availableWidth, touch, keyboardSize],
   );
   const geometry = useMemo(
     () => pianoGeometry([first, last], keyboard.width, keyboard.height),
@@ -86,19 +90,22 @@ export function PracticeStage({
     },
   }).panHandlers, [low, onOctave]);
   const settings = concertSettings(visualizer, motion, name);
+  const contactSettings = useMemo(() => settings ?? (transport && motion === 'full' && name === 'midnight'
+    ? learnContact(visualizer) : undefined), [settings, visualizer, transport, motion, name]);
   const camera = useMemo(() => motion === 'full' && name === 'midnight' && geometry.width && geometry.height
     ? pianoCamera(geometry, tiles?.height ?? 0, settings) : undefined,
   [motion, name, geometry, tiles?.height, settings]);
   const ambient = !settings && motion === 'full' && name === 'midnight' &&
     visualizer?.intensity !== 0 && visualizer?.quality !== 'low';
-  const { playhead, scene, sceneMs } = usePlayhead(
-    snapshot, view === 'keyboard' ? 'reduced' : motion, timeline, geometry, tiles?.height ?? 0, settings, transport, finishing,
+  const { playhead, positionMs, windowPosition, muted, scene: contact, sceneMs, travel } = usePlayhead(
+    snapshot, motion, timeline, geometry, tiles?.height ?? 0, contactSettings, transport, finishing,
     ambient,
   );
+  const scene = settings ? contact : undefined;
   const { phase, current, pressed = snapshot.held, wrong, matched, holdProgress } = snapshot;
   const stopped = phase === 'PAUSED' || phase === 'COMPLETED';
   const waiting = !snapshot.moving && !stopped;
-  const strike = useStrike(stopped && !finishing ? undefined : feedback);
+  const strike = useStrike(stopped && !finishing ? undefined : feedback, sceneMs);
   const holding = !stopped && phase !== 'CORRECT' && holdProgress !== undefined;
   const fraction = holding ? Math.max(0, Math.min(1, holdProgress)) : 0;
   const sustain = useSharedValue(0);
@@ -106,7 +113,9 @@ export function PracticeStage({
   const target = phase === 'COMPLETED' ? null : current;
   const targets = useMemo(() => (target?.notes ?? []).map(note => timeline.byId.get(note.id) ?? note), [target, timeline]);
   const next = view === 'keyboard' && events[snapshot.index + 1]?.notes.map(note => timeline.byId.get(note.id) ?? note);
-  const cue = prompt(snapshot, targets, low, high);
+  const fingering = fingers && !stopped && !snapshot.releaseDue && target?.notes.every(n => n.fingering)
+    ? target.notes.map(n => n.fingering).join(' ') : undefined;
+  const cue = prompt(snapshot, targets, low, high) + (fingering ? ` · Finger ${fingering}` : '');
   const spokenCue = cue.replace(/\bL /g, 'Left ').replace(/\bR /g, 'Right ').replaceAll('#', ' sharp ');
   const rangeLabel = `${noteName(low)}–${noteName(high)}`;
   const wide = field.width >= 720 && fontScale < 1.5;
@@ -124,7 +133,7 @@ export function PracticeStage({
         <AppText
           variant={variant}
           accessibilityLiveRegion="polite"
-          accessibilityLabel={`Measure ${snapshot.measure}. ${spokenCue}. Keyboard ${rangeLabel}`}
+          accessibilityLabel={`Measure ${measureLabel(song, snapshot.measure)}. ${spokenCue}. Keyboard ${rangeLabel}`}
           numberOfLines={lines}
           color={ink}
           style={styles.cueText}
@@ -143,6 +152,7 @@ export function PracticeStage({
           />
         )}
       </View>}
+      {sheet && <NotationNotices warnings={sheet.notationWarnings} compact />}
       <View
         testID="practice-stage"
         style={styles.stage}
@@ -151,7 +161,7 @@ export function PracticeStage({
         {hasSpace && score && (
           <View style={[styles.panel, score]}>
             <ScorePane
-              timeline={timeline} width={score.width} height={score.height}
+              timeline={sheet ?? timeline} width={score.width} height={score.height} estimated={song.sourceType === 'midi'}
               beat={snapshot.beat} playhead={playhead} targetBeat={current?.startBeat}
             />
           </View>
@@ -160,20 +170,22 @@ export function PracticeStage({
           <View {...pan} testID="tile-runway" accessible accessibilityLabel="Falling notes" style={[styles.panel, tiles]}>
             <Tiles
               geometry={geometry} camera={camera} timeline={timeline} height={tiles.height}
-              windowBeat={Math.floor(snapshot.beat / runwayStride) * runwayStride}
-              fixedBeat={snapshot.moving ? undefined : snapshot.beat} playhead={playhead}
+              windowBeat={Math.floor(windowPosition / runwayStride) * runwayStride}
+              fixedBeat={snapshot.moving || finishing || transport?.demo ? undefined : windowPosition}
+              playhead={playhead} positionMs={positionMs} muted={muted} contact={contact} firstBeat={transport?.demoStartBeat}
               learnClock={ambient ? sceneMs : undefined}
               current={target} waiting={waiting} matched={matched} strike={strike} scene={scene}
               sustain={holding && matched.length ? sustain : undefined}
             />
           </View>
         )}
-        {hasSpace && view === 'keyboard' && keyboard.top > 0 && (
+        {hasSpace && view === 'keyboard' && keyboard.top >= type[wide ? 'display' : 'title'].lineHeight * fontScale && (
           <View style={[styles.chord, { height: keyboard.top }]}>
             <AppText variant={wide ? 'display' : 'title'} numberOfLines={1}>
               {describe(targets, low, high) || cue}
             </AppText>
-            {next && <AppText variant={wide ? 'heading' : 'caption'} numberOfLines={1} color={colors.secondary}>Next · {describe(next, low, high)}</AppText>}
+            {next && keyboard.top >= (type[wide ? 'display' : 'title'].lineHeight + type[wide ? 'heading' : 'caption'].lineHeight) * fontScale + 6 &&
+              <AppText variant={wide ? 'heading' : 'caption'} numberOfLines={1} color={colors.secondary}>Next · {describe(next, low, high)}</AppText>}
           </View>
         )}
         {hasSpace && (
@@ -181,7 +193,7 @@ export function PracticeStage({
             <Keyboard
               key={`${song.id}:${view}`}
               geometry={geometry} camera={camera} labels={labels} targets={targets} waiting={waiting}
-              active={stopped ? [] : [...pressed, ...active]} strokes={transport?.keyStrokes}
+              active={stopped && !transport?.demo ? [] : [...pressed, ...active]} strokes={transport?.keyStrokes} travel={travel}
               matched={stopped ? [] : matched} wrong={stopped ? [] : wrong}
               strike={strike} scene={scene}
               onKey={stopped ? undefined : onKey}

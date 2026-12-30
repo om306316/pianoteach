@@ -1,12 +1,13 @@
 import {
   createPicture, Group, LinearGradient, Path, Picture, Rect, RoundedRect, select, Skia, TileMode,
 } from '@shopify/react-native-skia';
-import { memo, useLayoutEffect, useRef } from 'react';
-import { Easing, useDerivedValue, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { memo, useLayoutEffect } from 'react';
+import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { VisualizerPreferences } from '../contracts';
+import type { KeyTravel } from './scene';
 import { pressure } from './Materials';
 import type { stageLight } from './lighting';
-import { frontTrim, keyProfile, type PianoCamera, type PianoGeometry, type PianoKey } from './piano';
+import { frontTrim, keyDepth, keyProfile, liftMs, type PianoCamera, type PianoGeometry, type PianoKey } from './piano';
 
 type Light = ReturnType<typeof stageLight>;
 
@@ -117,34 +118,31 @@ export function keyModel(key: PianoKey, framed: boolean, quality: VisualizerPref
   return { shadow, socket, cap, shoulder, rest, lip, w, r };
 }
 
-export const KeySurface = memo(function KeySurface({ pianoKey, model, down, velocity, stroke, tint, still }: {
+export const KeySurface = memo(function KeySurface({ pianoKey, model, travel, down, velocity, tint, still }: {
   pianoKey: PianoKey; model: ReturnType<typeof keyModel>; down: boolean; velocity?: number;
-  stroke?: { readonly velocity: number }; tint: string; still: boolean;
+  travel?: KeyTravel; tint: string; still: boolean;
 }) {
-  const { black, center } = pianoKey;
+  const { black, center, pitch } = pianoKey;
   const { w, r, lip, rest, shoulder } = model;
   const x = center - w / 2;
   const crown = w - shoulder * 2;
-  const edge = useSharedValue(rest);
-  const pressed = useRef(false);
-  const last = useRef(stroke);
+  const { tracks, clock, rate = 1 } = travel ?? {};
+  const force = pressure(velocity);
+  const target = down ? black ? 0.32 + 0.41 * force : 0.46 + 0.39 * force : 0;
+  // The separate Settings input keyboard has no lesson transport.
+  const preview = useSharedValue(rest + lip * target);
   useLayoutEffect(() => {
-    const attack = !!stroke && stroke !== last.current;
-    const wasDown = pressed.current;
-    last.current = stroke;
-    pressed.current = down;
-    const force = pressure(velocity);
-    const lowered = rest + lip * (black ? 0.32 + 0.41 * force : 0.46 + 0.39 * force);
-    if (still) edge.set(down ? lowered : rest);
-    else if (attack || down || wasDown) {
-      const press = withTiming(lowered, { duration: 76 - force * 42, easing: Easing.out(Easing.quad) });
-      const lift = withTiming(rest, { duration: 112, easing: Easing.out(Easing.cubic) });
-      // The last release can arrive in the same MIDI drain as the attack.
-      if (!down) edge.set(attack ? withSequence(press, lift) : lift);
-      else if (wasDown && attack) edge.set(withSequence(withTiming(rest, { duration: 23 }), press));
-      else edge.set(press);
-    }
-  }, [edge, lip, rest, down, velocity, stroke, still, black]);
+    if (travel) return;
+    const end = rest + lip * target;
+    preview.set(still ? end : withTiming(end, { duration: down ? 76 - force * 42 : liftMs }));
+  }, [travel, preview, still, target, down, force, lip, rest]);
+  // Avoid recording new transforms for idle keys when just the clock changes.
+  const lever = useDerivedValue(() => {
+    const notes = tracks?.get()[pitch];
+    const depth = notes && clock ? keyDepth(notes, clock.get(), black, rate, still) : target;
+    return rest + depth * lip;
+  });
+  const edge = travel ? lever : preview;
   const pose = useDerivedValue(() => {
     const depth = (edge.get() - rest) / lip;
     return {

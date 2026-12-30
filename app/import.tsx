@@ -1,13 +1,14 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { AudioLines, ChevronRight, FileMusic, FileText, Piano } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
-import type { Song } from '@/contracts';
+import { DuplicateMidiError, type Song } from '@/contracts';
 import { AppText, Button, ChoiceCard, Phraseprint, Reveal, useTheme } from '@/design';
 import { ImportSteps, Processing } from '@/import/ImportProgress';
 import { PdfSource, type PrintSource } from '@/import/PdfSource';
 import { ScoreReview } from '@/import/ScoreReview';
 import { parseMusicFile } from '@/music';
+import { findCatalogueSong } from '@/repertoire';
 import { hardware, studio } from '@/runtime';
 import { pickDocument, type PickedDocument } from '@/runtime/documents';
 import { diagnostic, displayError } from '@/runtime/errors';
@@ -34,19 +35,23 @@ const formats = [
 
 export default function ImportCenter() {
   const { colors } = useTheme();
-  const [draft, setDraft] = useState<{ song: Song; print?: PrintSource }>();
+  const params = useLocalSearchParams<{ for?: string | string[] }>();
+  const target = findCatalogueSong(typeof params?.for === 'string' ? params.for : undefined);
+  const [draft, setDraft] = useState<{ song: Song; print?: PrintSource; originalMidi?: Uint8Array }>();
   const [pdf, setPdf] = useState<PickedDocument>();
   const [stage, setStage] = useState<{ step: 'Choose' | 'Prepare'; text: string }>();
   const [saving, setSaving] = useState(false);
   const { busy, run, error, setError } = useAction();
   const job = useRef(0);
+  const stopPreview = useRef<(() => void) | null>(null);
   const file = useRef<PickedDocument | null>(null);
   const release = useCallback(() => {
     ++job.current;
+    stopPreview.current?.();
     const picked = file.current;
     file.current = null;
-    picked?.cancel();
-    hardware.silence();
+    try { picked?.cancel(); } catch (cause) { diagnostic('Cancelling import', cause); }
+    try { hardware.silence(); } catch (cause) { diagnostic('Silencing import', cause); }
     return picked?.close().catch(cause => {
       diagnostic('Clearing staged document', cause);
       setError('Temporary score cleanup failed. Reopen KeyFlow to clear its cache.');
@@ -56,6 +61,7 @@ export default function ImportCenter() {
 
   const discard = useCallback(() => {
     if (saving) return;
+    stopPreview.current?.();
     function clear() {
       setDraft(undefined);
       setPdf(undefined);
@@ -86,16 +92,26 @@ export default function ImportCenter() {
           return;
         }
         setStage({ step: 'Prepare', text: `Reading ${picked.name}…` });
+        file.current = picked;
         let bytes: Uint8Array;
         try {
           bytes = await picked.bytes();
+        } catch (cause) {
+          if (ticket !== job.current) return;
+          throw displayError(cause, 'Could not read the selected file. Try a local copy.');
         } finally {
-          await picked.close();
+          if (file.current === picked) {
+            file.current = null;
+            await picked.close().catch(cause => {
+              throw displayError(cause, 'Temporary score cleanup failed. Reopen KeyFlow to clear its cache.');
+            });
+          }
         }
         if (ticket !== job.current) return;
         setStage({ step: 'Prepare', text: kind === 'audio' ? 'Finding the melody in your recording…' : 'Checking notes and measures…' });
         const song = parseMusicFile({ id: picked.id, name: picked.name, bytes });
-        if (ticket === job.current) setDraft({ song });
+        if (kind === 'midi' && song.sourceType !== 'midi') throw new Error('Choose a valid MIDI file.');
+        if (ticket === job.current) setDraft({ song, originalMidi: kind === 'midi' ? bytes : undefined });
       } finally {
         if (ticket === job.current) setStage(undefined);
       }
@@ -104,15 +120,20 @@ export default function ImportCenter() {
   async function save(song: Song, edits: string[]) {
     setSaving(true);
     try {
-      await studio.saveSong(song, edits);
+      if (song.sourceType === 'midi' && !draft?.originalMidi) throw new Error('Missing original MIDI.');
+      await studio.saveSong(song, edits, draft?.originalMidi);
     } catch (cause) {
       setSaving(false);
+      if (cause instanceof DuplicateMidiError) throw cause;
       throw displayError(cause, 'Could not save the piece. Check free space or try a shorter score. Your draft is still here.');
     }
     await release();
     router.replace({ pathname: '/song', params: { id: song.id } });
   }
-  if (draft) return <ScoreReview initial={draft.song} pdf={pdf} print={draft.print} onSave={save} discard={discard} saving={saving} />;
+  if (draft) {
+    return <ScoreReview initial={draft.song} pdf={pdf} print={draft.print} onSave={save} discard={discard} saving={saving}
+      stopPreview={stopPreview} linkTo={target?.id} />;
+  };
   if (pdf) return <PdfSource document={pdf} onReady={(song, print) => setDraft({ song, print })} discard={discard} />;
   const sources = formats.map((format, i) => {
     const { icon: Icon, kind, label, description, status, color } = format;
@@ -125,7 +146,9 @@ export default function ImportCenter() {
   });
   return (
     <Page wide>
-      <Heading title="Import your own song" onBack={discard} subtitle="Choose music you own or have permission to use." />
+      <Heading title="Import your own song" onBack={discard} subtitle={target
+        ? `Add an arrangement of ${target.title} that you own or have permission to use. It stays on this device.`
+        : 'Choose music you own or have permission to use.'} />
       <ImportSteps current={stage?.step ?? 'Choose'} />
       <ErrorNotice error={error} />
       {stage && (
@@ -150,7 +173,7 @@ export default function ImportCenter() {
         <Phraseprint size={56} />
         <View style={[ui.grow, ui.label]}>
           <AppText variant="label" color={colors.primarySoft}>Local by default</AppText>
-          <Caption>KeyFlow only uploads selected PDF page images if you approve a recognition host.</Caption>
+          <Caption>Saving a MIDI keeps a private original alongside your edited piece. Only the edited piece goes into your JSON backup. KeyFlow only uploads selected PDF page images if you approve a recognition host.</Caption>
         </View>
       </View>
     </Page>

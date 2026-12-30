@@ -1,10 +1,27 @@
 import type { LessonEvent, Song, SongNote, SongTrack } from '../contracts';
+import { selectedVoices } from '../contracts/lesson';
+import { lessonScore, tempoMap } from '../engine/timeline';
+import type { MidiInspection } from '../music/midiAnalysis';
+import { estimateMidiNotation } from '../music/midiNotation';
 
 export type Staff = 'treble' | 'bass';
-export type DisplayNote = SongNote & { stave: Staff };
+export type DisplayNote = SongNote & {
+  stave: Staff;
+  startMs: number;
+  durationMs: number;
+  lane?: { index: number; count: number };
+};
 type Rest = NonNullable<SongTrack['rests']>[number] & { stave: Staff };
 type Clef = NonNullable<SongTrack['clefs']>[number];
 type Timed = { startBeat: number };
+type Measure = Timed & { measure: number; label?: string };
+
+// Printed labels (including pickup "0") can differ from the one-based practice index.
+export function measureLabel({ measures }: { measures?: readonly Measure[] }, measure: number) {
+  const indexed = measures?.[measure - 1];
+  const bar = indexed?.measure === measure ? indexed : measures?.find(m => m.measure === measure);
+  return bar?.label ?? String(measure);
+}
 
 function lowerBound<T>(items: readonly T[], value: number, at: (item: T) => number) {
   let left = 0;
@@ -47,9 +64,42 @@ function staffFor(track: SongTrack) {
   };
 }
 
+const release = (n: DisplayNote) => n.startBeat + n.durationBeats;
+
+// Partition only overlapping intervals of the same pitch. Reuse released
+// slots so a long run of legato repeats doesn't get progressively narrower.
+function splitLanes(notes: DisplayNote[]) {
+  const parts = new Map<number, { end: number; group: DisplayNote[] }>();
+  function layout(group: DisplayNote[]) {
+    if (group.length < 2) return;
+    const ends = group.slice().sort((a, b) => release(a) - release(b));
+    const free: number[] = [];
+    let count = 0, next = 0;
+    for (const note of group) {
+      while (ends[next]?.lane && release(ends[next]) <= note.startBeat + 1e-9) {
+        free.push(ends[next++].lane!.index);
+      }
+      note.lane = { index: free.pop() ?? count++, count: 0 };
+    }
+    for (const note of group) note.lane!.count = count;
+  }
+  for (const note of notes) {
+    const part = parts.get(note.midiNote) ?? { end: 0, group: [] };
+    if (part.end <= note.startBeat + 1e-9) {
+      layout(part.group);
+      part.group.length = 0;
+    }
+    part.group.push(note);
+    part.end = Math.max(part.end, release(note));
+    parts.set(note.midiNote, part);
+  }
+  for (const { group } of parts.values()) layout(group);
+}
+
 // Index once per song/filter change. A prefix of release beats keeps long, already
 // sounding notes in the runway without scanning the song on every transport tick.
 export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
+  const time = tempoMap(song);
   const sources = new Map<string, SongTrack>();
   const staves = new Map<SongTrack, ReturnType<typeof staffFor>>();
   const visible = new Set<SongTrack>();
@@ -61,7 +111,9 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
     if (track) visible.add(track);
     const hand = note.hand ?? (track?.hand === 'both' ? undefined : track?.hand);
     const stave = track ? staves.get(track)!(note) : note.midiNote < 60 ? 'bass' : 'treble';
-    const item = { ...note, hand, startBeat, stave };
+    const startMs = time.millisecondsAt(startBeat);
+    const durationMs = time.millisecondsAt(startBeat + note.durationBeats) - startMs;
+    const item = { ...note, hand, startBeat, stave, startMs, durationMs };
     notes.push(item);
     byId.set(note.id, item);
     starts.set(note.measure, Math.min(starts.get(note.measure) ?? Infinity, startBeat));
@@ -75,7 +127,9 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
   }
   if (events) {
     for (const event of events) {
-      for (const note of event.notes) include(note, event.startBeat, sources.get(note.id));
+      for (const target of event.notes) {
+        for (const note of selectedVoices(target)) include(note, event.startBeat, sources.get(note.id));
+      }
     }
   }
   for (const track of visible) {
@@ -84,9 +138,10 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
       starts.set(rest.measure, Math.min(starts.get(rest.measure) ?? Infinity, rest.startBeat));
     }
   }
-  const measures: { measure: number; startBeat: number; label?: string }[] = (song.measures?.length
+  const measures: Measure[] = (song.measures?.length
     ? [...song.measures] : [...starts].map(([measure, startBeat]) => ({ measure, startBeat }))).sort(order);
   notes.sort((a, b) => order(a, b) || a.midiNote - b.midiNote);
+  splitLanes(notes);
   rests.sort(order);
   let endBeat = 0;
   function extend(item: Timed & { durationBeats: number }) {
@@ -98,7 +153,7 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
   song.measures?.forEach(extend);
   const signatures = [...song.timeSignatureChanges ?? []].sort(order);
   return {
-    notes, byId, measures, rests, endBeat,
+    notes, byId, measures, rests, endBeat, time,
     sounding(start: number, end: number) {
       const first = lowerBound(through, start, n => n);
       return notes.slice(first, lowerBound(notes, end, onset))
@@ -115,3 +170,13 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
 }
 
 export type Timeline = ReturnType<typeof makeTimeline>;
+
+// Derive notation from the current voices only. Never feed these rests back into the lesson or the roll.
+export function makeScoreTimeline(song: Song, events?: readonly LessonEvent[], inspection?: MidiInspection) {
+  if (song.sourceType !== 'midi' || !song.metadata.midi) {
+    return { ...makeTimeline(song, events), notationWarnings: [] };
+  }
+  // A review can reuse its own analysis. Lesson events define a different set of voices.
+  const score = events ? estimateMidiNotation(lessonScore(song, events)) : estimateMidiNotation(song, inspection);
+  return { ...makeTimeline(score.song), notationWarnings: score.notationWarnings };
+}

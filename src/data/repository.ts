@@ -1,4 +1,8 @@
-import { preferencesSchema, type Library, type PracticeSession, type Preferences, type Repository, type Song } from '../contracts';
+import { exerciseIndex, matchesExercise } from '../academy/attempts';
+import { ACADEMY_PREFIX } from '../academy/content';
+import { DuplicateMidiError, preferencesSchema, type Library, type PracticeSession, type Preferences, type Repository, type Song } from '../contracts';
+import { MAX_BYTES } from '../music/common';
+import { sha256Hex } from '../repertoire/bytes';
 import {
   checkBackupSize, correctionsSchema, decodeBackup, encodeBackup, ownerSchema, recordIdSchema, runKeySchema,
   savedSessionSchema, savedSongSchema, storedSessionSchema, storedSongSchema, type Backup, type Owner, type SavedSession,
@@ -46,6 +50,10 @@ function requireSameOwner(current: Owner | null, requested: Owner) {
   if (current && (current.userId !== requested.userId || current.project !== requested.project)) {
     throw new Error('This library belongs to a different cloud account. Use that account or back up and reset local data first.');
   }
+}
+
+function eligibleSummary(session: PracticeSession) {
+  return exerciseIndex.has(session.songId) ? matchesExercise(session) : session.fullSong !== false;
 }
 
 export class LocalRepository implements Repository {
@@ -127,10 +135,34 @@ export class LocalRepository implements Repository {
     if (!result.changes) throw new Error('A bundled lesson cannot be overwritten.');
   }
 
-  async saveSong(song: Song, corrections?: string[]) {
+  async saveSong(song: Song, corrections?: string[], originalMidi?: Uint8Array) {
     const valid = storedSongSchema.parse(song);
     const edits = correctionsSchema.optional().parse(corrections);
-    return this.atomic(() => this.putSong(valid, Date.now(), edits));
+    if (!originalMidi) return this.atomic(async () => {
+      const retained = await this.db.getFirstAsync<{ sha256: string }>('SELECT sha256 FROM midi_sources WHERE song_id = ?', valid.id);
+      if (retained && (valid.sourceType !== 'midi' || retained.sha256 !== valid.metadata.midi?.sha256)) {
+        throw new Error('This edit does not match the saved MIDI source.');
+      }
+      await this.putSong(valid, Date.now(), edits);
+    });
+    if (valid.sourceType !== 'midi' || originalMidi.length < 14 || originalMidi.length > MAX_BYTES) {
+      throw new Error('Invalid original MIDI file.');
+    }
+    const source = new Uint8Array(originalMidi);
+    const hash = sha256Hex(source);
+    if (hash !== valid.metadata.midi?.sha256) throw new Error('This draft does not match the original MIDI file.');
+    return this.atomic(async () => {
+      // Restored originals have no BLOB. Drills retain MIDI timing evidence but never own the file.
+      if (await this.db.getFirstAsync(
+        `SELECT 1 FROM songs WHERE kind = 'local' AND id NOT GLOB 'drill:*' AND json_extract(song_json, '$.sourceType') = 'midi'
+         AND json_extract(song_json, '$.metadata.midi.sha256') = ? LIMIT 1`, hash,
+      )) throw new DuplicateMidiError();
+      if (await this.db.getFirstAsync('SELECT 1 FROM songs WHERE id = ?', valid.id)) {
+        throw new Error('A new import cannot replace an existing song.');
+      }
+      await this.putSong(valid, Date.now(), edits);
+      await this.db.runAsync('INSERT INTO midi_sources(song_id, sha256, original) VALUES (?, ?, ?)', valid.id, hash, source);
+    });
   }
 
   async deleteSong(id: string) {
@@ -174,6 +206,9 @@ export class LocalRepository implements Repository {
 
   async saveSession(value: PracticeSession) {
     const session = storedSessionSchema.parse(value);
+    if (this.bundled.has(session.songId) && exerciseIndex.has(session.songId) && !matchesExercise(session)) {
+      throw new Error('The checkpoint does not match the prescribed Academy exercise.');
+    }
     return this.atomic(async () => {
       const row = await this.db.getFirstAsync<Pick<SessionRow, 'song_id' | 'run_key' | 'updated_at'>>(
         'SELECT song_id, run_key, updated_at FROM sessions WHERE id = ?', session.id,
@@ -257,12 +292,15 @@ export class LocalRepository implements Repository {
       if (!paired) await this.pair(owner);
       const rows = await this.db.getAllAsync<SessionRow>(`${sessionsSql}
         JOIN songs l ON l.id = s.song_id
-        WHERE l.kind = 'bundled' AND s.full_song IS NOT 0 ORDER BY s.run_key`);
+        WHERE l.kind = 'bundled' AND (s.full_song IS NOT 0 OR s.song_id GLOB ?) ORDER BY s.run_key`, `${ACADEMY_PREFIX}*`);
       const active: SavedSession[] = [];
       const retired = new Map<string, string>();
       for (const row of rows) {
-        if (this.bundled.has(row.song_id)) active.push(readSession(row));
-        else retired.set(row.run_key, row.song_id);
+        if (!this.bundled.has(row.song_id)) retired.set(row.run_key, row.song_id);
+        else {
+          const saved = readSession(row);
+          if (eligibleSummary(saved.session)) active.push(saved);
+        }
       }
       return { active, retired };
     });
@@ -274,16 +312,16 @@ export class LocalRepository implements Repository {
       if (!paired) throw new Error('Local data was reset. Retry sync.');
       requireSameOwner(paired, owner);
       for (const { runKey, session } of summaries) {
-        if (!this.bundled.has(session.songId) || session.fullSong === false) {
+        if (!this.bundled.has(session.songId) || !eligibleSummary(session)) {
           throw new Error('Cloud progress references an unknown lesson. Update KeyFlow and retry.');
         }
         const row = await this.db.getFirstAsync<SessionRow>(`${sessionsSql} WHERE s.run_key = ?`, runKey);
         if (!row) {
-          await this.putSession({ runKey, session: { ...session, fullSong: true } });
+          await this.putSession({ runKey, session: { ...session, fullSong: session.fullSong ?? true } });
           continue;
         }
         const local = readSession(row).session;
-        if (local.songId !== session.songId || local.fullSong === false) {
+        if (local.songId !== session.songId || !eligibleSummary(local)) {
           throw new Error('Cloud progress conflicts with a local practice run.');
         }
         if (local.updatedAt > session.updatedAt) continue;

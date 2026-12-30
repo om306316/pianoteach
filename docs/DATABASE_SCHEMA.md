@@ -7,7 +7,8 @@ network or cloud configuration is required. `openRepository(bundledIds?)`
 opens `keyflow.db` through Expo SQLite's async API. [Local migrations](../src/data/sqlite.ts)
 enable foreign keys and WAL, then upgrade `PRAGMA user_version` within a
 `BEGIN IMMEDIATE` transaction. Version 1 creates the core library; version 2
-adds selection, full-song status, the progress view and account pairing.
+adds selection, full-song status, the progress view and account pairing;
+version 3 adds private original MIDI bytes, excluded from portable backups.
 Newer versions fail closed. The repository never wipes data on an open,
 migration or read error. Bound queries, writes and consistent read snapshots
 share one serialized connection so foreign keys apply in every transaction.
@@ -22,7 +23,7 @@ share one serialized connection so foreign keys apply in every transaction.
 | `progress` | View: latest checkpoint per song by `updated_at DESC, id DESC`, backed by an index beginning with `song_id`. |
 | `cloud_binding` | Optional singleton containing the paired Supabase project and user UUID, never credentials. |
 
-Only the curriculum IDs passed by the application are active. Earlier bundled
+Only the bundled IDs passed by the application are active. Earlier bundled
 IDs may remain as history-only stubs after a catalog change. `load()` returns
 local songs only, favorites for either kind, preferences and newest-first
 sessions joined to skills. Validate with `src/contracts` on write and read.
@@ -51,7 +52,7 @@ favorites, sessions with skills and run keys, and any owner binding. When
 previously bundled lessons are no longer available, an optional
 `retiredLessons` list preserves only their referenced IDs. An older reader
 that rejects unknown fields needs an app update to restore such a backup.
-This does not change SQLite version 2 or the Supabase schema. No passwords,
+This does not change the SQLite or Supabase schema. No passwords,
 tokens or media. This is a **private, unencrypted** document.
 
 Validate size, format/version, schemas, bounds, unique IDs and run keys,
@@ -62,6 +63,13 @@ progress or skill counts and positions beyond the score contract's limits.
 For each local song with a resumable latest run, compile its saved filters and
 next event with the same timeline as the player. Bundled IDs alone do not
 provide the score, so exact event selection there is checked by the player.
+Academy exercises additionally have a bundled event/target index. Validate
+their saved settings, indices and evidence against it at save and restore.
+Each is an independent `full_song = 0` record, even when a whole teaching
+exercise uses both hands. Never promote a lesson excerpt to repertoire credit.
+The stored start is always zero; only a proven checkpoint can advance it.
+An incomplete hold reopens at its onset. During play SQLite receives proofs
+immediately; pause or completion publishes them to the surrounding screens.
 Malformed input or a failed write leaves the previous library intact.
 Restoring a paired backup retains its owner. Restoring an unpaired backup
 cannot remove a current pairing. Restore never signs in or starts sync.
@@ -87,6 +95,16 @@ secret key. Without both values, `createCloud(repo)` returns `null`.
   transfer. Sign-out removes credentials but retains the local library and
   pairing. Refuse a different owner until an explicit local reset. Devices
   paired to the same owner merge independent runs; no hardware ID is needed.
+- **Sync while open** is a separate confirmation for the displayed account,
+  off at launch. It queues a merge immediately and after eligible local
+  checkpoints, not private imports or drills. It pauses new requests while
+  playing or backgrounded; a failed merge retries in the foreground after
+  5 seconds, doubling to at most 2 minutes, or on returning to KeyFlow.
+  There is no third-party connectivity probe. The cached account is checked
+  before each retry; the port still verifies server identity and pairing.
+  Sign-out, account changes, restore, local reset, remote erase and closing
+  the app revoke this choice. Turning it off stops future requests, not an
+  operation already submitted. The choice is not stored in backups.
 - `public.practice_progress` is keyed by
   `(user_id, run_key)`, with `user_id` referencing `auth.users` on delete
   cascade. Use constrained columns for bundled lesson ID, checkpoint fields,
@@ -94,8 +112,13 @@ secret key. Without both values, `createCloud(repo)` returns `null`.
   Revoke public/anonymous access. Enable RLS with separate authenticated
   SELECT, INSERT, UPDATE and DELETE policies matching `auth.uid()` to
   `user_id`; check new rows on INSERT and both old and new on UPDATE.
-- Project only allowlisted curriculum runs with `fullSong !== false` into
-  those columns. A run key comes from Expo Crypto, not a device identifier,
+- Project only allowlisted whole curriculum/arrangement runs and exact
+  Academy exercise attempts into those columns. A prescribed one-hand
+  exercise qualifies under its own immutable exercise ID, **not** as a
+  whole arrangement. On another device reconstruct its authored selection
+  from that ID and verify its summary before accepting it. Free practice,
+  Demo and ordinary sections are excluded. No extra cloud columns, XP
+  or reward records. A run key comes from Expo Crypto, not a device identifier,
   filename or user-provided session ID. Retired stubs never expand the
   allowlist. Ignore a previously uploaded retired lesson only when both its
   local run key and lesson match; refuse new unknown lessons. Never send
