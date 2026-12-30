@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { resolveExercise } from '../academy/content';
+import { createLesson } from '../engine/lesson';
+import { academyRun, checkpoint as capture, lessonOptions } from '../practice/session';
+import { key } from '../../tests/reference-score';
 import type { Owner } from './backup';
 import { checkpoint, database, song } from './fixtures';
 import { createCloudPort, type CloudTransport, type ProgressRow } from './sync';
@@ -86,6 +90,54 @@ test('sync is explicit, projects only full curriculum summaries and handles a sm
   assert.deepEqual(downloaded.songs, []);
   await secondCloud.sync();
   assert.equal(remote.rows.size, 2);
+});
+
+test('only an exact prescribed hand syncs as an exercise; fresh devices recover the score rules, not private details', async t => {
+  const id = 'keyflow-academy-w02-l04-e4';
+  const resolved = resolveExercise(id);
+  const local = await openTestRepository(database(t), [id]);
+  const remote = new FakeCloud();
+  const cloud = createCloudPort(local, async () => remote);
+  const run = academyRun('private-run', resolved, { id });
+  const lesson = createLesson(resolved.song, lessonOptions(run, 0));
+  lesson.start(0);
+  lesson.input(key(48, 4000));
+  const saved = capture(resolved.song, run, lesson.input(key(48, 8000, 'note_off')), 110)!;
+  assert.equal(saved.fullSong, false);
+  await local.saveSession(saved);
+  await assert.rejects(local.saveSession({ ...saved, fullSong: true }), /prescribed/);
+  await assert.rejects(local.saveSession({ ...saved, selection: { ...saved.selection, tempo: 30 } }), /prescribed/);
+  assert.equal(remote.rows.size, 0);
+  await cloud.sync();
+  const [row] = remote.rows.values();
+  assert.equal(row.lesson_id, id);
+  assert.equal(row.event_index, 1);
+  assert.doesNotMatch(JSON.stringify(row), /private-run|notes|mistakes|selection|observations|tempo|hand|source/);
+
+  const other = await openTestRepository(database(t), [id]);
+  const copy = createCloudPort(other, async () => remote);
+  await copy.sync();
+  const [restored] = (await other.load()).sessions;
+  assert.equal(restored.fullSong, false);
+  assert.deepEqual(restored.selection, saved.selection);
+  assert.deepEqual(restored.metrics.notes, {});
+  const resumed = academyRun('unused', resolved, { id, resume: '1' }, restored);
+  const player = createLesson(resolved.song, lessonOptions(resumed, 0));
+  assert.equal(player.start(0).current?.notes[0].midiNote, 53);
+  assert.equal(player.tick(3999).phase, 'COUNTDOWN');
+  player.input(key(53, 4000));
+  await other.saveSession(capture(resolved.song, resumed, player.input(key(53, 8000, 'note_off')), 120)!);
+  await copy.sync();
+  await cloud.sync();
+  const [newer] = (await local.load()).sessions;
+  assert.equal(newer.index, 2);
+  assert.equal(newer.metrics.correct, 2);
+  assert.equal(newer.id, saved.id);
+  assert.deepEqual(newer.metrics.notes, saved.metrics.notes);
+  assert.equal(remote.rows.size, 1);
+  remote.rows.set(row.run_key, { ...row, event_index: 50, updated_at: 130 });
+  await assert.rejects(cloud.sync(), /unknown lesson/);
+  assert.deepEqual((await local.load()).sessions, [newer]);
 });
 
 test('retired lesson history survives a library upgrade and portable restore without joining the sync allowlist', async t => {

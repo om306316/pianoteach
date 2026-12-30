@@ -138,12 +138,25 @@ export function SectionHeader({ title, action, subtitle }: { title: string; acti
   );
 }
 
-export function Field({ label, leading, ...props }: TextInputProps & { label: string; leading?: ReactNode }) {
+export function ProfileHeader({ settings = false, subtitle }: { settings?: boolean; subtitle?: string }) {
+  return (
+    <View style={ui.group}>
+      <Heading title="Profile" />
+      <View style={ui.wrap}>
+        <Chip label="Progress" selected={!settings} onPress={() => router.navigate('/progress')} />
+        <Chip label="Settings" selected={settings} onPress={() => router.navigate('/settings')} />
+      </View>
+      {!!subtitle && <Caption>{subtitle}</Caption>}
+    </View>
+  );
+}
+
+export function Field({ label, leading, hideLabel, ...props }: TextInputProps & { label: string; leading?: ReactNode; hideLabel?: boolean }) {
   const { colors, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   return (
     <View style={ui.label}>
-      <AppText variant="label">{label}</AppText>
+      {!hideLabel && <AppText variant="label">{label}</AppText>}
       <TextInput
         mode="outlined" accessibilityLabel={label} placeholderTextColor={colors.muted}
         left={leading ? <TextInput.Icon icon={() => leading} accessible={false} /> : undefined}
@@ -194,16 +207,18 @@ export function Toggle({ label, hint, value, onChange, disabled }: {
   );
 }
 
-export function Stepper({ label, value, onChange, min, max, step = 1, disabled, suffix }: {
+export function Stepper({ label, value, displayValue, onChange, min, max, step = 1, disabled, suffix }: {
   label: string; value: number; onChange: (value: number) => void; min: number; max: number;
-  step?: number; disabled?: boolean; suffix?: string;
+  step?: number; disabled?: boolean; suffix?: string; displayValue?: string;
 }) {
   const { colors } = useTheme();
+  const formatted = `${displayValue ?? value}${suffix ?? ''}`;
   return (
     <View style={ui.wrap}>
       <View style={ui.cell}>
         <Caption>{label}</Caption>
-        <AppText variant="heading" style={ui.numbers}>{value}{suffix}</AppText>
+        <AppText variant="heading" style={ui.numbers} accessibilityLiveRegion="polite"
+          accessibilityLabel={`${label}: ${formatted}`}>{formatted}</AppText>
       </View>
       <IconAction label={`Decrease ${label}`} icon={<Minus color={colors.text} />} disabled={disabled || value <= min}
         onPress={() => onChange(Math.max(min, value - step))} />

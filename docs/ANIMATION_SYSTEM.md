@@ -33,17 +33,21 @@ advances only from the current transport sample, using elapsed time rather than
 mixing timestamp origins. Projection continues through delayed JS samples
 but stops at the next musical boundary. A revision resets the anchor.
 
-`ConcertScene.sceneMs` measures visual time, not song position. A running Wait
+`ConcertScene.sceneMs` follows active transport time, excluding pauses.
+It samples the same frame as the runway. A running Wait
 gate can let dust drift and a previous impact finish without advancing the score.
 With no motion, new strike or live burst, decorative updates are limited
 to 15 Hz. Accumulated elapsed time carries into the next update. The
 limit does not delay a new strike or throttle the input clock.
-During an impact's opening sweep (dissolve plus 100 ms), `sweepStep`
-reduces jumps longer than a 15 Hz display interval. Overlapping bursts
-share at most 1200 ms of extra visual time. A fresh batch starts on
-the current callback without waiting for the previous sweep; the score
-and transport always use their own elapsed time. The allowance clears
-on pause, resize or a change of surface.
+The live picture reads accepted lanes directly from the transport
+subscription. `positionMs` advances in the original tempo map at the
+selected playback rate; this same position translates notes through the
+fixed strike clip and drives the contact band. A delayed frame skips directly to the current
+position. Release times use the actual crossing, not a later draw
+timestamp. `sceneMs` lets the last sparks disperse at a stopped gate.
+Pause freezes the position and the remaining tails. Demo levers read
+`positionMs` and the selected source IDs. In practice, physical edges use
+`sceneMs` so a student can still press and lift at a stopped gate.
 Only a moving playhead supplies the short light accent on the quarter-note grid;
 an integer waiting beat cannot leave a pulse running. The scene supplies an
 already velocity- and chord-weighted `impact` from accepted decisions, plus
@@ -58,7 +62,8 @@ or frame callbacks.
 Its opaque base, bounded radial pools and point layers stay below notes,
 labels and impacts. Learn uses a quieter indigo field. Neither view has
 pitch rails or a beat grid. Only scenery uses a scaled artboard.
-There is no camera transform on keys, tiles, the strike line or hit regions.
+Its drift is independent of the [flat roll and 3D bed](KEYFLOW_VISUALIZER_ENGINE.md#two-planes-one-contact-edge).
+Presets cannot change the approach, the pitch at the rail or a finger's hit region.
 
 | Background | Visual and motion policy |
 | --- | --- |
@@ -73,8 +78,9 @@ There is no camera transform on keys, tiles, the strike line or hit regions.
 **Animation intensity** controls drift speed and musical response. At zero the
 chosen artwork stays still. **Low quality** is distinct from Low effects: it
 retains Concert, with a static, simplified background. Neither static path
-reads the clock. Disabling Perspective removes differential dust motion
-and the camera transform. Keyboard lighting is separate.
+reads the clock. Disabling Scenery depth removes differential dust motion
+and scenery scaling. Notes always fall straight toward the dimensional keyboard.
+Keyboard lighting is separate.
 
 In live environments one `useDerivedValue` feeds Skia `select` bindings for
 opacity and whole-layer transforms. Capture only scalar settings and shared
@@ -88,7 +94,7 @@ shader compilation or per-frame React render for the background.
 
 Run `tsx --test src/visuals/atmosphere.test.ts src/visuals/visuals.test.ts` and
 the Jest suites `atmosphere.ui.test.tsx`, `practice.ui.test.tsx` and
-`design.ui.test.tsx`. Check portrait and the full 61-key landscape separately:
+`design.ui.test.tsx`. Check Auto Fit and the full 88-key view in both orientations:
 compare the same passage at rest, during a hold, at chord acceptance, after a
 wrong note, on pause/resume and with motion overrides. Host tests verify the
 clock inputs and drawing commands; only Android captures and frame profiling

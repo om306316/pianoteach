@@ -52,8 +52,11 @@ node --import tsx --test .\tests\score-contract.test.ts .\tests\lesson.test.ts .
 Kotlin packet parser. It drives `createAudioPort`, `PracticeTransport` and the
 lesson, then reopens a serialized SQLite database on a new connection. The
 100 BPM Wait trace holds a wrong D4 across the accepted C4; the next target
-requires a release and a fresh D4. Demo checks the remaining voice duration,
-skipped expired notes, changing tempo and click accents without grades.
+requires a release and a fresh D4. Demo checks the planned voices, played
+head, seek and interruption behavior without grades. `npm run test:midi`
+also sends the actual score buffer to the production Kotlin mixer, compares
+the resulting gates to an independent SMF reader and scans offline PCM.
+See [MIDI playback](MIDI_PLAYBACK_ARCHITECTURE.md).
 
 `runtime.ui.test.tsx` mounts the real `usePractice` hook with `hardware`,
 `studio` and the production repository. It substitutes focus, Android events,

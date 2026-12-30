@@ -7,12 +7,16 @@ import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { audio } from '../modules/keyflow-audio';
 import { preferencesSchema, type DeviceStatus, type InputSource, type MidiDevice } from '../src/contracts';
 import { createCloud, openRepository } from '../src/data';
+import { checkpoint } from '../src/data/fixtures';
 import { openTestRepository } from '../src/data/testing';
 import { curriculum } from '../src/engine';
-import { lessonOptions, newRun } from '../src/practice/session';
+import { lessonOptions, newRun, studyRun } from '../src/practice/session';
 import { PracticeTransport } from '../src/practice/transport';
 import { usePractice } from '../src/practice/usePractice';
+import { findCatalogueSong } from '../src/repertoire';
 import { hardware, useDevice, watchHardware } from '../src/runtime/hardware';
+import { scoreStore } from '../src/runtime/repertoire';
+import { progressSync, useProgressSync } from '../src/runtime/progressSync';
 import { studio, useStudio } from '../src/runtime/studio';
 import { key, referenceScore } from './reference-score';
 
@@ -22,6 +26,10 @@ jest.mock('expo-router', () => {
   return { useFocusEffect(effect: EffectCallback) { useEffect(() => effect(), [effect]); } };
 });
 jest.mock('../src/runtime/StudioProvider', () => ({}));
+jest.mock('expo-file-system', () => ({
+  Paths: { document: 'memory:' },
+  Directory: jest.fn(() => ({ exists: true, list: () => [] })),
+}));
 jest.mock('../src/design', () => ({}));
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
@@ -31,6 +39,7 @@ jest.mock('../src/data', () => ({ openRepository: jest.fn(), createCloud: jest.f
 jest.mock('../modules/keyflow-audio', () => ({
   audioAvailable: true,
   audio: {
+    startScore: jest.fn(jest.requireActual('./playback-clock').mountedClock),
     nowMs: jest.fn(), devices: jest.fn(), status: jest.fn(), onInput: jest.fn(), onStatus: jest.fn(),
     connect: jest.fn(), disconnect: jest.fn(), pairedBluetoothDevices: jest.fn(), connectBluetooth: jest.fn(),
     startMicrophone: jest.fn(), stopMicrophone: jest.fn(),
@@ -83,6 +92,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await cleanup();
+  progressSync.stop();
+  progressSync.playing(false);
   stopWatch?.();
   stopWatch = undefined;
   await studio.reload();
@@ -93,6 +104,74 @@ afterEach(async () => {
 
 afterAll(() => db.close());
 
+test('only confirmed foreground sync retries interrupted transfers, coalesces eligible saves and stops on account change', async () => {
+  const account = 'learner@example.invalid';
+  const cloud = {
+    email: jest.fn().mockResolvedValue(account), signIn: jest.fn(), signUp: jest.fn(), signOut: jest.fn(),
+    forgetSignIn: jest.fn(), clear: jest.fn(), sync: jest.fn()
+      .mockRejectedValueOnce(new Error('private-failure-marker')).mockResolvedValue(undefined),
+  };
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const reload = jest.fn(studio.reload);
+  const save = (updatedAt: number) => studio.saveSession(checkpoint({ songId: curriculum[0].id, updatedAt }));
+  await save(1);
+  signals.emit('change', 'active');
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(cloud.email).not.toHaveBeenCalled();
+  progressSync.enable(cloud, account, reload);
+  signals.emit('change', 'active');
+  await jest.advanceTimersByTimeAsync(1);
+  expect(useProgressSync.getState().status).toBe('retry');
+  expect(reload).toHaveBeenCalledTimes(1);
+  expect(log.mock.calls.flat().join(' ')).not.toContain('private-failure-marker');
+  signals.emit('change', 'background');
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(cloud.sync).toHaveBeenCalledTimes(1);
+  signals.emit('change', 'active');
+  await jest.advanceTimersByTimeAsync(1);
+  expect(cloud.sync).toHaveBeenCalledTimes(2);
+  expect(useProgressSync.getState().status).toBe('synced');
+  const privateSong = referenceScore();
+  await studio.saveSong(privateSong);
+  await studio.saveSession(checkpoint({ songId: privateSong.id, id: 'private-copy' }));
+  await studio.saveSession(checkpoint({ songId: curriculum[0].id, id: 'loop', fullSong: false }));
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(cloud.sync).toHaveBeenCalledTimes(2);
+  progressSync.playing(true);
+  await save(2);
+  await save(3);
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(cloud.sync).toHaveBeenCalledTimes(2);
+  progressSync.playing(false);
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(cloud.sync).toHaveBeenCalledTimes(3);
+  cloud.email.mockResolvedValue('different@example.invalid');
+  await save(4);
+  await jest.advanceTimersByTimeAsync(20_000);
+  expect(useProgressSync.getState().status).toBe('accountChanged');
+  expect(cloud.sync).toHaveBeenCalledTimes(3);
+});
+
+test('a failed opt-in transfer retries on the foreground timer and cancelling prevents its next network call', async () => {
+  const account = 'learner@example.invalid';
+  const cloud = {
+    email: jest.fn().mockResolvedValue(account), signIn: jest.fn(), signUp: jest.fn(), signOut: jest.fn(),
+    forgetSignIn: jest.fn(), clear: jest.fn(), sync: jest.fn().mockRejectedValue(new Error('offline')),
+  };
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  progressSync.enable(cloud, account, studio.reload);
+  signals.emit('change', 'active');
+  await jest.advanceTimersByTimeAsync(4999);
+  expect(cloud.sync).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(cloud.sync).toHaveBeenCalledTimes(2);
+  progressSync.stop();
+  signals.emit('change', 'active');
+  await jest.advanceTimersByTimeAsync(60_000);
+  expect(cloud.sync).toHaveBeenCalledTimes(2);
+  expect(useProgressSync.getState().status).toBe('off');
+});
+
 async function practice(source: InputSource, strictHold = false, params = {}) {
   const song = curriculum[0];
   const run = newRun('session', params, preferencesSchema.parse({ source, strictHold }));
@@ -101,6 +180,39 @@ async function practice(source: InputSource, strictHold = false, params = {}) {
   const hook = await renderHook(() => usePractice(song, run, transport, source));
   return { ...hook, transport };
 }
+
+test('an assessed phrase is recoverable in SQLite after each decision without waiting for blur or a timer', async () => {
+  const song = curriculum[0];
+  const settings = { mode: 'wait' } as const;
+  const run = studyRun('assessment', settings);
+  const transport = new PracticeTransport(song, lessonOptions(run, 0), audio);
+  const hook = await renderHook(() => usePractice(song, run, transport, 'touch'));
+  await act(() => hook.result.current.play('silent', false));
+  await act(async () => {
+    jest.advanceTimersByTime(2 * 60000 / song.tempo + 1);
+    transport.touch(61, true);
+    transport.touch(61, false);
+    transport.touch(60, true);
+    await studio.reload();
+  });
+  expect(transport.running()).toBe(true);
+  expect(useStudio.getState().sessions).toMatchObject([{
+    id: 'assessment', index: 1, completed: false, metrics: { correct: 1, wrong: 1 },
+  }]);
+  const reopened = new DatabaseSync(':memory:');
+  try {
+    reopened.deserialize(db.serialize());
+    const copy = await openTestRepository(reopened, curriculum.map(song => song.id));
+    const [saved] = (await copy.load()).sessions;
+    const next = new PracticeTransport(song, lessonOptions(studyRun('unused', settings, saved), 0), audio);
+    expect(next.snapshot().current?.notes[0].midiNote).toBe(62);
+    expect(next.snapshot().metrics.accuracy).toBe(50);
+  } finally {
+    reopened.close();
+  }
+  expect(port.play).not.toHaveBeenCalled();
+  expect(createCloud).not.toHaveBeenCalled();
+});
 
 test('studio serializes rapid edits and can recover a failed boot without wiping the local library', async () => {
   const song = referenceScore();
@@ -147,6 +259,20 @@ test('an offline reset forgets the sign-in before erasing local data and never c
   expect(cloud.email).not.toHaveBeenCalled();
   expect(cloud.signOut).not.toHaveBeenCalled();
   expect(cloud.clear).not.toHaveBeenCalled();
+});
+
+test('erase clears the download cache and opened scores, including a concurrent open, and surfaces failures', async () => {
+  const [first, second] = findCatalogueSong('ode-to-joy')!.arrangements;
+  const clear = jest.spyOn(scoreStore, 'clear').mockRejectedValueOnce(new Error('Cannot remove score'));
+  await studio.openArrangement(first.id);
+  await studio.reload();
+  expect(useStudio.getState().songs.some(item => item.id === first.id)).toBe(true);
+  await expect(studio.clear()).rejects.toThrow('Cannot remove score');
+  const revision = useStudio.getState().scoreRevision;
+  await Promise.all([studio.openArrangement(second.id, { download: true }), studio.clear()]);
+  expect(clear).toHaveBeenCalledTimes(2);
+  expect(useStudio.getState().scoreRevision).toBeGreaterThan(revision);
+  expect(useStudio.getState().songs.map(item => item.id)).toEqual(curriculum.map(item => item.id));
 });
 
 test('a failed SQLite skill write rolls back, shows a retry and does not leak diagnostics or duplicate a run', async () => {
@@ -267,9 +393,20 @@ test('an output interruption during a MIDI attack pauses and preserves the earne
 
 test('an interrupted demo tick stops the clock, silences voices and never records a grade', async () => {
   const { result, transport } = await practice('touch', false, { mode: 'demo', tempo: '100' });
+  port.startScore.mockReturnValueOnce({
+    generation: 1,
+    setClick() {},
+    touch() {},
+    sustainKey() {},
+    releaseSustain() {},
+    elapsedMs(stop) {
+      if (!stop) throw new Error('Native output unavailable');
+      port.silence();
+      return 0;
+    },
+  });
   await act(() => result.current.play('app', false));
   expect(transport.running()).toBe(true);
-  port.play.mockImplementationOnce(() => { throw new Error('Native output unavailable'); });
   await act(async () => {
     jest.advanceTimersByTime(700);
     await studio.reload();

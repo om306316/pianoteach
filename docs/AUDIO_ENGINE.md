@@ -164,12 +164,28 @@ room audio or a measurement of recognition accuracy on a device.
 
 Use one streaming [AudioTrack](https://developer.android.com/reference/android/media/AudioTrack.Builder)
 at the route's native rate, requesting low latency on API 26+ (not guaranteed).
-An audio worker mixes up to 24 velocity-sensitive synthesized voices in reusable
+An audio worker mixes up to 256 velocity-sensitive score voices in reusable
 blocks, with soft limiting, a 3 ms attack and a 65 ms release. Positive
 `durationMs` auto-releases; zero holds until
 `stop(note)` or `silence()`. A separate click voice supports accents even
-when piano monitoring is off. The transport calls `click(accent)` on beat
-edges; no second drifting lesson clock. `silence()` clears both and pending work.
+when piano monitoring is off. `silence()` invalidates the generation, including
+any queued sound.
+
+**App piano Demo** submits the entire selected score before playback, not
+per-note commands from a timer. A native sample clock drives independent attack
+and release cursors, including the click grid. The transport reads the played
+head, not the number of frames buffered. See the [playback architecture](MIDI_PLAYBACK_ARCHITECTURE.md)
+for preflight, seek, loop and interruption behavior.
+
+**Hear other hand** uses positive-duration `playBacking` commands, not
+learner note-ons. `PianoCommands` queues up to 1,024 live commands in order,
+without coalescing by pitch. An overflow reports an error. The synth can
+mix a played key and its accompaniment at the same pitch; a release or
+reattack affects only that owner. A loop releases
+its voices with `stopBacking()` without interrupting the player's chord.
+Pausing or leaving silences both owners. The [host mixer check](../modules/keyflow-audio/test/AudioHostTest.kt)
+compares the surviving owner's PCM with a solo render, including under
+voice pressure. This does not test a device speaker or routing.
 
 Request [audio focus](https://developer.android.com/media/optimize/audio-focus)
 for playback; report interruptions. On activity background/destroy or module

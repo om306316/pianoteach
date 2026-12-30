@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { preferencesSchema, sessionSchema, songSchema, type PracticeSession } from '../contracts';
+import { exerciseIndex, matchesExercise } from '../academy/attempts';
+import { preferencesSchema, privateMidiSchema, sessionSchema, songSchema, type PracticeSession } from '../contracts';
 import { compile } from '../engine/timeline';
 
 export const MAX_BACKUP_BYTES = 16 * 1024 * 1024;
@@ -44,6 +45,7 @@ const backupSchema = z.strictObject({
   version: z.literal(1),
   preferences: preferencesSchema.strict(),
   songs: z.array(savedSongSchema),
+  privateMidi: z.array(privateMidiSchema).optional(),
   favorites: z.array(recordIdSchema),
   retiredLessons: z.array(recordIdSchema).optional(),
   sessions: z.array(savedSessionSchema),
@@ -66,8 +68,12 @@ function checkReferences(data: Backup, bundled: ReadonlySet<string>) {
   const retired = new Set(data.retiredLessons);
   if (retired.size !== (data.retiredLessons?.length ?? 0)) throw new Error('Duplicate retired lesson in backup.');
   const songs = new Set([...bundled, ...retired]);
+  for (const item of data.privateMidi ?? []) {
+    if (songs.has(item.id)) throw new Error('Duplicate private MIDI in backup.');
+    songs.add(item.id);
+  }
   for (const { song } of data.songs) {
-    if (songs.has(song.id)) throw new Error('Duplicate or reserved song ID in backup.');
+    if (songs.has(song.id) || song.id.startsWith('import:private:')) throw new Error('Duplicate or reserved song ID in backup.');
     songs.add(song.id);
   }
   if (new Set(data.favorites).size !== data.favorites.length ||
@@ -81,6 +87,9 @@ function checkReferences(data: Backup, bundled: ReadonlySet<string>) {
   for (const { session, runKey } of data.sessions) {
     if (!songs.has(session.songId) || sessions.has(session.id) || keys.has(runKey)) {
       throw new Error('Duplicate run or missing lesson in backup.');
+    }
+    if (bundled.has(session.songId) && exerciseIndex.has(session.songId) && !matchesExercise(session)) {
+      throw new Error('The saved Academy attempt does not match its exercise. No data was replaced.');
     }
     sessions.add(session.id);
     keys.add(runKey);

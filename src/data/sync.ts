@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { exerciseIndex } from '../academy/attempts';
+import { academyExercise, exerciseOptions } from '../academy/content';
 import { metricsSchema, sessionSchema, type CloudPort } from '../contracts';
 import { ownerSchema, runKeySchema, savedSessionSchema, type Owner, type SavedSession } from './backup';
 import type { LocalRepository } from './repository';
@@ -47,12 +49,15 @@ function project(userId: string, { runKey, session: s }: SavedSession): Progress
 }
 
 function summary(row: ProgressRow): SavedSession {
+  // The immutable exercise ID prescribes the selection. No device settings travel with the summary.
+  const exercise = exerciseIndex.has(row.lesson_id) ? academyExercise(row.lesson_id) : undefined;
   return {
     runKey: row.run_key,
     session: {
       id: `cloud:${row.run_key}`, songId: row.lesson_id, updatedAt: row.updated_at,
       elapsedMs: row.elapsed_ms, index: row.event_index, measure: row.measure,
       progress: row.progress, completed: row.completed,
+      ...(exercise && { fullSong: false, selection: { ...exerciseOptions(exercise), startIndex: 0 } }),
       metrics: {
         accuracy: row.accuracy, correct: row.correct, wrong: row.wrong, missed: row.missed,
         extras: row.extras, wrongOctaves: row.wrong_octaves, earlyReleases: row.early_releases,

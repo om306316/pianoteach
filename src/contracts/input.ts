@@ -46,7 +46,47 @@ export interface DeviceStatus {
   microphoneSignal?: MicrophoneSignal;
   error?: string;
 }
-export interface AudioPort {
+
+// One instance per selected source voice. endMs is key-up; releaseMs includes CC64.
+export interface PlaybackNote {
+  readonly id: string;
+  readonly trackId: string;
+  readonly channel?: number;
+  readonly startTick?: number;
+  readonly endTick?: number;
+  readonly midiNote: number;
+  readonly velocity: number;
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly releaseMs: number;
+}
+
+export interface PlaybackScore {
+  readonly notes: readonly PlaybackNote[];
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly positionMs: number;
+  readonly loop: boolean;
+  readonly metronome: boolean;
+  /** Runs of evenly spaced clicks: first ms, period ms, count, first accent (−1 for count-in). */
+  readonly beats: Float64Array;
+}
+
+export interface LivePedal {
+  /** Move a released user key to the pedal, without changing any score gate. */
+  sustainKey(midiNote: number): void;
+  releaseSustain(): void;
+}
+
+export interface PlaybackClock extends LivePedal {
+  readonly generation: number;
+  setClick(enabled: boolean): void;
+  touch(midiNote: number, velocity: number): void;
+  // Played frames, not submitted frames. Stopping samples and cancels this generation only.
+  elapsedMs(stop: boolean): number;
+}
+
+export interface AudioPort extends LivePedal {
   // All timestamps, including touch and transport ticks, use this native monotonic clock.
   nowMs(): number;
   devices(): Promise<MidiDevice[]>;
@@ -59,8 +99,11 @@ export interface AudioPort {
   stopMicrophone(): Promise<void>;
   onInput(listener: (event: InputEvent) => void): () => void;
   onStatus(listener: (status: DeviceStatus) => void): () => void;
+  startScore(score: PlaybackScore): PlaybackClock;
   play(midiNote: number, velocity: number, durationMs: number): void;
   stop(midiNote: number): void;
+  playBacking(midiNote: number, velocity: number, durationMs: number): void;
+  stopBacking(): void;
   click(accent: boolean): void;
   silence(): void;
 }

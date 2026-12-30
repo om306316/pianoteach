@@ -1,4 +1,4 @@
-export type BindValue = string | number | null;
+export type BindValue = string | number | Uint8Array | null;
 
 export interface SqlDatabase {
   execAsync(sql: string): Promise<void>;
@@ -76,6 +76,16 @@ export const migrations = [
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     project TEXT NOT NULL,
     user_id TEXT NOT NULL
+  );`,
+
+  `CREATE TABLE midi_sources (
+    song_id TEXT PRIMARY KEY NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    sha256 TEXT NOT NULL UNIQUE CHECK (length(sha256) = 64),
+    original BLOB NOT NULL CHECK (typeof(original) = 'blob' AND length(original) BETWEEN 14 AND 8388608)
+  );`,
+
+  `CREATE TABLE recent_searches (
+    query TEXT PRIMARY KEY NOT NULL COLLATE NOCASE CHECK (length(query) BETWEEN 1 AND 150)
   );`,
 ] as const;
 

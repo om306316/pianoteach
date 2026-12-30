@@ -1,6 +1,7 @@
 import { noteName, type Hand, type PracticeSession, type SkillMetrics, type Song } from '../contracts';
 import type { DrillMetrics } from '../engine/drill';
 import { passed } from '../engine/recommend';
+import { resolveHand } from '../engine/timeline';
 
 export const sources = {
   midi: 'MIDI', musicxml: 'MusicXML', pdf: 'PDF', audio: 'Recording', manual: 'Exercise',
@@ -10,6 +11,10 @@ export const levels = { beginner: 'Beginner', intermediate: 'Intermediate', adva
 export const inputs = { midi: 'MIDI', microphone: 'Microphone', touch: 'Touch' };
 export const views = { tiles: 'Falling notes', score: 'Score', both: 'Both', keyboard: 'Keyboard' };
 
+export function bpm(value: number) {
+  return String(Number(value.toFixed(2)) || value);
+}
+
 export function timeLabel(ms: number) {
   const seconds = Math.max(0, Math.round(ms / 1000));
   if (ms > 0 && seconds === 0) return '<1 sec';
@@ -18,13 +23,12 @@ export function timeLabel(ms: number) {
   return `${Math.floor(seconds / 3600)} hr ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
-export function measureLabel(song: Song, measure: number) {
-  return song.measures?.find(m => m.measure === measure)?.label ?? `${measure}`;
-}
+export { measureLabel } from '../visuals/timeline';
 
 export function describeSong(song: Song, tracks?: readonly string[]) {
   const hands = new Set<Hand>();
   let inferred = false;
+  let unassigned = false;
   let low = Infinity;
   let high = -Infinity;
   let measures = song.totalMeasures ?? 1;
@@ -37,9 +41,11 @@ export function describeSong(song: Song, tracks?: readonly string[]) {
   for (const track of song.tracks) {
     if (tracks && !tracks.includes(track.id)) continue;
     for (const note of track.notes) {
-      const hand = note.hand ?? track.hand;
-      if (!hand || hand === 'both') inferred = true;
-      hands.add(hand && hand !== 'both' ? hand : note.midiNote < 60 ? 'left' : 'right');
+      const hand = resolveHand(note, track, song);
+      if (hand) {
+        hands.add(hand);
+        if (!note.hand && (!track.hand || track.hand === 'both')) inferred = true;
+      } else unassigned = true;
       low = Math.min(low, note.midiNote);
       high = Math.max(high, note.midiNote);
       measures = Math.max(measures, note.measure);
@@ -52,7 +58,7 @@ export function describeSong(song: Song, tracks?: readonly string[]) {
     }
   }
   const range = low === Infinity ? '' : low === high ? noteName(low) : `${noteName(low)}–${noteName(high)}`;
-  return { hands, inferred, measures, range, outside: low < 36 || high > 96, end, first };
+  return { hands, inferred, unassigned, measures, range, low, high, outside: low < 36 || high > 96, end, first };
 }
 
 export function attempts(metrics: SkillMetrics) {
@@ -180,14 +186,15 @@ export function activity(sessions: readonly PracticeSession[], today: Date) {
   const todayMs = week[6].ms;
   const weekMs = periods.week.current.duration;
   const previousMs = periods.week.previous.duration;
+  const practiceDays = week.filter(day => day.hits.correct > 0).length;
   let streak = 0;
-  const start = days.has(week[6].date.getTime()) ? 0 : -1;
-  while (days.has(midnight(today, start - streak).getTime())) streak++;
+  const start = week[6].hits.correct ? 0 : -1;
+  while (days.get(midnight(today, start - streak).getTime())?.total.correct) streak++;
   const pitches = [...notes.entries()].sort(([, a], [, b]) =>
     (b.attempts - b.correct) - (a.attempts - a.correct) || b.attempts - a.attempts,
   );
   const mastered = pitches.filter(([, h]) => masteredSkill(h)).map(([pitch]) => pitch);
-  return { ...summarize(days.values()), periods, week, weekMs, previousMs, todayMs, streak, pitches, mastered };
+  return { ...summarize(days.values()), periods, week, weekMs, previousMs, todayMs, practiceDays, streak, pitches, mastered };
 }
 
 export function weakPassages(songs: readonly Song[], sessions: readonly PracticeSession[], limit = 3) {

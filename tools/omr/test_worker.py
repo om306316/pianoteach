@@ -177,6 +177,48 @@ class WorkerTest(unittest.TestCase):
             with self.subTest(error=error), patch.object(worker, "run_cli", export):
                 self.post(image(), 422, error)
 
+    def test_alternative_readings_run_only_for_internal_defects_and_never_fail_the_job(self):
+        def bar(clef, notes):
+            return (f'<part id="P1"><measure number="1"><attributes><divisions>1</divisions>'
+                    f'<time><beats>2</beats><beat-type>4</beat-type></time>{clef}</attributes>{notes}'
+                    f'</measure></part>').encode()
+        quarter = b"<note><pitch><step>%s</step><octave>4</octave></pitch><duration>%d</duration><voice>1</voice></note>"
+        clef = "<clef><sign>G</sign><line>2</line></clef>"
+        filled = b"<score-partwise>" + bar(clef, (quarter % (b"G", 2)).decode()) + b"</score-partwise>"
+        unfilled = b"<score-partwise>" + bar(clef, (quarter % (b"G", 3)).decode()) + b"</score-partwise>"
+        corrected = b"<score-partwise>" + bar(clef, (quarter % (b"A", 1) + quarter % (b"B", 1)).decode()) + b"</score-partwise>"
+        calls = []
+        deadlines = {}
+
+        def export(_command, folder, deadline):
+            calls.append(folder.name)
+            deadlines[folder.name.startswith("omr-")] = deadline
+            if folder.name == "contrast":
+                with Image.open(folder / "page.png") as page:
+                    self.assertEqual((0, 255), page.getextrema())
+                (folder / "out" / "page.xml").write_bytes(self.alternative)
+            else:
+                (folder / "out" / "page.xml").write_bytes(self.primary)
+
+        with patch.object(worker, "run_cli", export):
+            self.primary, self.alternative = filled, corrected
+            self.post(image(), 200)
+            self.assertEqual(1, len(calls))
+            calls.clear()
+            self.primary = unfilled
+            body = self.post(image(), 200)
+            self.assertEqual(["contrast"], calls[1:])
+            # Alternatives stop early enough for the primary result to be returned in time.
+            self.assertEqual(deadlines[True] - worker.RESERVE, deadlines[False])
+            self.assertEqual(["A", "B"], [s.text for s in ElementTree.fromstring(body).iter("step")])
+            field = ElementTree.fromstring(body).find(".//miscellaneous-field[@name='keyflow-omr-readings']")
+            self.assertEqual("2 readings; P1 measure 1 from reading 1", field.text)
+            calls.clear()
+            self.alternative = b"<invalid"
+            body = self.post(image(), 200)
+            self.assertEqual(["G"], [s.text for s in ElementTree.fromstring(body).iter("step")])
+            self.assertNotIn(b"keyflow-omr-readings", body)
+
     def test_deadline_terminates_the_child_and_job_is_released_after_errors(self):
         self.server.command = [sys.executable, "-c", "import time; time.sleep(30)"]
         with patch.object(worker, "TIMEOUT", 0):

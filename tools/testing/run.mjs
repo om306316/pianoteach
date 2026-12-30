@@ -14,7 +14,10 @@ const reporter = new URL('./node-reporter.mjs', import.meta.url).href;
 export function discoverTests(cwd = root) {
   const find = patterns => globSync(patterns, { cwd, exclude: ['**/node_modules/**'] }).sort();
   return {
-    node: find(['src/**/*.test.ts', 'modules/**/*.test.ts', 'tests/*.test.ts', 'tests/music/**/*.test.ts', 'tools/testing/*.test.mjs']),
+    node: find([
+      'src/**/*.test.ts', 'modules/**/*.test.ts', 'tests/*.test.ts', 'tests/music/**/*.test.ts',
+      'tools/content/*.test.ts', 'tools/testing/*.test.mjs',
+    ]),
     midi: find('tests/midi/*.test.ts'),
     jest: find(['app', 'src', 'modules', 'tests'].map(dir => `${dir}/**/*.ui.test.tsx`)),
     python: find('tools/omr/**/test_*.py'),

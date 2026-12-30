@@ -13,7 +13,7 @@ import { Caption, Choices, Stepper, Toggle, ui } from '@/screens/ui';
 
 type Mode = VisualizerPreferences['mode'];
 const modes = { learn: 'Learn', concert: 'Concert' };
-const qualities = { low: 'Low', medium: 'Medium', high: 'High' };
+export const qualities = { low: 'Low', medium: 'Medium', high: 'High' };
 const title = (id: string) => id[0].toUpperCase() + id.slice(1);
 const materials = {
   aurora: 'Aurora Glass', stardust: 'Stardust', golden: 'Golden Energy', plasma: 'Plasma',
@@ -185,11 +185,11 @@ function Advanced({ value, change }: {
           onChange={lifetimeMs => change({ lifetimeMs })} />
         {(effect === 'fluid' || value.style === 'fluid') && <Stepper label="Fluid intensity" value={value.fluid} min={0} max={100} step={5} suffix="%"
           onChange={fluid => change({ fluid })} />}
-        <Stepper label="Dissolve time" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
+        <Stepper label="Edge shimmer period" value={value.dissolveMs} min={200} max={1200} step={100} suffix=" ms"
           onChange={dissolveMs => change({ dissolveMs })} />
         <Stepper label="Trail" value={value.trail} min={0} max={100} step={5} suffix="%"
           onChange={trail => change({ trail, lifetimeMs: particleLifetime(value) })} />
-        <Caption>Speed and lifetime change the particles, not the tempo or timing of your notes.</Caption>
+        <Caption>Shimmer and particle controls change the light at the keys. Each tile lasts for its written note.</Caption>
       </>}
       {panel === 'scene' && <>
         <Options label="Background" options={backgrounds} value={value.background} describe={id => environments[id]}
@@ -198,8 +198,8 @@ function Advanced({ value, change }: {
           onChange={strikeLine => change({ strikeLine })} />
         <Options label="Lighting" options={lightPresets} value={selectedLight(value)} describe={id => lighting[id]}
           onChange={lightPreset => change({ lightPreset })} />
-        <Toggle label="Perspective" value={value.perspective} onChange={perspective => change({ perspective })}
-          hint="Tilt the roll toward the keyboard. The preset sets the angle; the landing pitch stays fixed." />
+        <Toggle label="Scenery depth" value={value.perspective} onChange={perspective => change({ perspective })}
+          hint="Move background layers at different speeds. Notes always fall straight down." />
         <Toggle label="Keyboard lighting" value={value.lighting} onChange={lighting => change({ lighting })}
           hint="Correct notes stay marked even with lighting off." />
         <Stepper label="Animation intensity" value={value.intensity} min={0} max={100} step={10} suffix="%"

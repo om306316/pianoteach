@@ -1,5 +1,58 @@
 import { zipSync } from 'fflate';
 
+// Raw MTrk bytes in file order. Deliberately no writer-side event repair.
+export function smf(...tracks: ArrayLike<number>[]) {
+  const bytes = new Uint8Array(14 + tracks.reduce((n, track) => n + 8 + track.length, 0));
+  bytes.set([77, 84, 104, 100, 0, 0, 0, 6, 0, tracks.length === 1 ? 0 : 1, 0, tracks.length, 0, 96]);
+  const header = new DataView(bytes.buffer);
+  let offset = 14;
+  for (const track of tracks) {
+    bytes.set([77, 84, 114, 107], offset);
+    header.setUint32(offset + 4, track.length);
+    bytes.set(track, offset + 8);
+    offset += 8 + track.length;
+  }
+  return bytes;
+}
+
+// RH C/E/G and a shorter LH unison G, pedalled until beat 3. The A
+// crosses the change from 120 to 60 BPM and the first measure boundary.
+export const layeredMidi = smf([
+  0, 0xff, 3, 2, 82, 72,
+  0, 0x90, 60, 90, 0, 64, 89, 0, 67, 88,
+  12, 60, 0, 84, 64, 0, 96, 67, 0,
+  0, 69, 86, 0x82, 32, 69, 0, 0, 71, 85, 96, 71, 0, 0, 0xff, 0x2f, 0,
+], [
+  0, 0xff, 3, 2, 76, 72,
+  0, 0xb1, 64, 127, 0, 0x91, 67, 73, 96, 67, 0, 0x81, 64, 0xb1, 64, 0, 0, 0xff, 0x2f, 0,
+], [
+  0, 0xff, 0x51, 3, 7, 0xa1, 0x20, 0x82, 32, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, 0, 0xff, 0x2f, 0,
+]);
+
+// A conductor spanning both limits of the three-byte SMF tempo field.
+// Even the notes crossing the one-microsecond beat have playable lengths.
+export const extremeTempoMidi = smf([
+  0, 0xff, 0x51, 3, 0, 0, 1,
+  96, 0xff, 0x51, 3, 7, 0xa1, 0x20,
+  96, 0xff, 0x51, 3, 0, 0x41, 0x1b,
+  96, 0xff, 0x51, 3, 0xff, 0xff, 0xff,
+  96, 0xff, 0x51, 3, 0, 0x82, 0x35,
+  96, 0xff, 0x2f, 0,
+], [
+  0, 0x90, 60, 75, 96, 64, 80, 0x81, 16, 64, 0, 48, 60, 0,
+  0, 67, 85, 96, 72, 90, 48, 67, 0, 48, 72, 0, 0, 0xff, 0x2f, 0,
+]);
+
+// Instant taps before and after CC64 at the same tick, a held re-strike
+// of that same pitch, and an unpedalled pair exactly at end-of-track.
+export const sameTickMidi = smf([
+  0, 0x90, 60, 110, 0, 60, 0,
+  48, 0xb0, 64, 127, 0, 0x90, 64, 71, 0, 0x80, 64, 45,
+  48, 0xb0, 64, 0, 0, 0x90, 64, 72, 0, 64, 0,
+  0, 0xb0, 64, 127, 0, 0x90, 64, 73, 0, 64, 0, 0, 64, 90, 48, 64, 0,
+  48, 0xb0, 64, 0, 0, 0x90, 67, 80, 0, 67, 0, 0, 0xff, 0x2f, 0,
+]);
+
 // Format 0, 96 ticks per quarter. Channel 2 uses running status and velocity-zero releases.
 const track = [
   0, 0xff, 0x51, 3, 0x0f, 0x42, 0x40,

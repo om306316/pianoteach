@@ -4,21 +4,28 @@ import {
   AccessibilityInfo, AppState, Pressable, ScrollView, StyleSheet, Text, View,
   useWindowDimensions, type GestureResponderEvent,
 } from 'react-native';
-import { useDerivedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { noteName, type Hand } from '../contracts/music';
 import { AppText, useTheme } from '../design';
 import type { KeyStrokes } from '../practice/transport';
+import { chordSpan } from './effects/particles';
 import { Cabinet, keyModel, KeySurface } from './KeyModel';
 import { pressure, usePitchLights } from './Materials';
 import { stageLight } from './lighting';
-import { hitKey, keyProfile, labelFrame, TouchNotes, type KeyLabels, type OnKey, type PianoCamera, type PianoGeometry, type PianoKey } from './piano';
-import { concertInk, type ConcertScene } from './scene';
+import {
+  hitKey, keyProfile, labelFrame, lightReach, projectedKey, TouchNotes, type KeyLabels, type OnKey,
+  type PanProjection, type PianoCamera, type PianoGeometry, type PianoKey,
+} from './piano';
+import { concertInk, type ConcertScene, type KeyTravel } from './scene';
 import { handColor, type Strike } from './useStrike';
 
 interface KeyboardProps {
   geometry: PianoGeometry;
   camera?: PianoCamera;
+  projection?: PanProjection;
+  onTouching?: (down: boolean) => void;
   strokes?: KeyStrokes;
+  travel?: KeyTravel;
   labels: KeyLabels;
   targets: readonly { midiNote: number; hand?: Hand }[];
   active: readonly number[];
@@ -27,6 +34,7 @@ interface KeyboardProps {
   waiting: boolean;
   strike?: Strike;
   scene?: ConcertScene;
+  paused?: boolean;
   onKey?: OnKey;
 }
 
@@ -46,22 +54,29 @@ function useScreenReader() {
   return enabled;
 }
 
-export function Keyboard({ onKey, ...props }: KeyboardProps) {
-  const { geometry } = props;
+export function Keyboard({ onKey, paused, onTouching, ...props }: KeyboardProps) {
+  const { geometry, projection, camera } = props;
+  const width = projection?.width ?? geometry.width;
   const { colors } = useTheme();
   const screenReader = useScreenReader();
   const [owner] = useState(() => new TouchNotes());
   const [pressed, setPressed] = useState(owner.pressed);
+  const fingerMap = useRef<((x: number, y: number) => number | null) | undefined>(undefined);
   const callback = useRef(onKey);
+  const touching = useRef(onTouching);
   const enabled = !!onKey;
   const emit = useCallback<OnKey>((pitch, down) => callback.current?.(pitch, down), []);
   const cancel = useCallback(() => {
+    if (!owner.touching) return;
     owner.change('cancel', [], emit);
+    fingerMap.current = undefined;
+    touching.current?.(false);
     setPressed(owner.pressed);
   }, [owner, emit]);
   useLayoutEffect(() => {
     callback.current = onKey;
-  }, [onKey]);
+    touching.current = onTouching;
+  }, [onKey, onTouching]);
   useLayoutEffect(() => {
     if (!enabled) return;
     const blur = AppState.addEventListener('blur', cancel);
@@ -73,21 +88,35 @@ export function Keyboard({ onKey, ...props }: KeyboardProps) {
       state.remove();
       cancel();
     };
-  }, [cancel, enabled, geometry, screenReader]);
+  }, [cancel, enabled, width, geometry.height, screenReader, paused]);
 
   const touch = (kind: 'start' | 'move' | 'end', { nativeEvent }: GestureResponderEvent) => {
     if (!onKey) return;
+    if (kind === 'start' && !owner.touching) {
+      // Pin the inverse at first contact. A new camera command cannot turn
+      // a stationary finger into a glissando or break a strict hold.
+      onTouching?.(true);
+      const panel = projection && { width, matrix: projection.matrix.get() };
+      fingerMap.current = (x, y) => hitKey(geometry, x, y, camera, panel);
+    }
     const changed = nativeEvent.changedTouches?.length ? nativeEvent.changedTouches : [nativeEvent];
     owner.change(kind, changed.map(t => ({
       id: t.identifier,
-      pitch: kind === 'end' ? null : hitKey(geometry, t.locationX, t.locationY, props.camera),
+      pitch: kind === 'end' ? null : fingerMap.current?.(t.locationX, t.locationY) ?? null,
     })), emit);
+    if (!owner.touching) {
+      fingerMap.current = undefined;
+      onTouching?.(false);
+    }
     setPressed(owner.pressed);
   };
   if (screenReader && onKey) {
+    // The horizontal button list can reach a split chord even when the
+    // camera is pinned by its first press. Never scroll a release out of existence.
+    const pitches = new Set([...geometry.byPitch.keys(), ...props.targets.map(n => n.midiNote), ...pressed]);
     return (
       <ScrollView horizontal testID="piano-accessible" contentContainerStyle={{ gap: 8 }}>
-        {[...geometry.byPitch.keys()].map(pitch => {
+        {[...pitches].sort((a, b) => a - b).map(pitch => {
           const down = pressed.has(pitch);
           return (
             <Pressable
@@ -98,6 +127,7 @@ export function Keyboard({ onKey, ...props }: KeyboardProps) {
               style={[styles.accessibleKey, { backgroundColor: down ? colors.primary : colors.raised }]}
               onPress={() => {
                 owner.change(down ? 'end' : 'start', [{ id: pitch, pitch }], emit);
+                onTouching?.(owner.touching);
                 setPressed(owner.pressed);
               }}
             >
@@ -122,12 +152,32 @@ export function Keyboard({ onKey, ...props }: KeyboardProps) {
       onTouchEnd={e => touch('end', e)}
       onTouchCancel={cancel}
     >
-      <KeyFaces {...props} active={[...props.active, ...pressed]} />
+      <KeyFaces {...props} touches={enabled ? pressed : undefined} />
     </View>
   );
 }
 
 const noSweep = { opacity: 0, transform: [{ translateX: 0 }] };
+
+function MovingLabel({ cap, top, height, camera, toColumns, projection, children }: {
+  cap: PianoKey; top: number; height: number; camera?: PianoCamera;
+  toColumns: PianoGeometry['toColumns']; projection: PanProjection; children: React.ReactNode;
+}) {
+  const { matrix, clips } = projection;
+  const placement = useAnimatedStyle(() => {
+    const pose = matrix.get();
+    const key = projectedKey(cap, toColumns, pose);
+    const limit = clips.get()[cap.pitch].width * toColumns[0] * pose[0];
+    const width = Math.min(key.width, limit);
+    const frame = labelFrame({ ...key, x: key.center - width / 2, width }, top, height, camera);
+    return {
+      left: frame.left, top: frame.top, width: frame.width, height,
+      overflow: width < key.width || width < cap.width - 1e-6 ? 'hidden' : 'visible',
+      opacity: Math.min(1, Math.max(0, key.width / cap.width * 4 - 2.5)),
+    };
+  });
+  return <Animated.View style={[styles.movingLabel, placement]}>{children}</Animated.View>;
+}
 
 function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) {
   const { sceneMs, bursts, settings } = scene;
@@ -138,10 +188,10 @@ function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) 
     const chord = live[live.length - 1];
     const t = chord ? (sceneMs.get() - chord.atMs) / 440 : 1;
     if (!chord || chord.tiles.length < 2 || t < 0 || t >= 1) return noSweep;
-    const first = chord.tiles[0], last = chord.tiles[chord.tiles.length - 1];
-    const from = first.x + first.width / 2;
-    const travel = (last.x + last.width / 2 - from) * (1 - (1 - t) ** 2);
-    return { opacity: amount * Math.sin(Math.PI * t), transform: [{ translateX: from + travel }] };
+    const { left, right, voices } = chordSpan(chord.tiles, true);
+    const travel = (right - left) * (1 - (1 - t) ** 2);
+    const opacity = amount * Math.min(1, Math.max(0, voices - 1)) * Math.sin(Math.PI * t);
+    return { opacity, transform: [{ translateX: left + travel }] };
   });
   return (
     <Group transform={select(pulse, 'transform')}>
@@ -156,8 +206,8 @@ function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) 
 }
 
 const KeyFaces = memo(function KeyFaces({
-  geometry, camera, strokes, labels, targets, active, matched, wrong, waiting, strike, scene,
-}: Omit<KeyboardProps, 'onKey'>) {
+  geometry, camera, projection, strokes, travel, labels, targets, active, matched, wrong, waiting, strike, scene, touches,
+}: Omit<KeyboardProps, 'onKey' | 'paused'> & { touches?: ReadonlySet<number> }) {
   const { colors, motion, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   const depth = motion === 'full' && name === 'midnight';
@@ -166,6 +216,7 @@ const KeyFaces = memo(function KeyFaces({
   const quality = settings?.quality ?? 'medium';
   const detailed = settings && quality !== 'low';
   const framed = !!camera;
+  const panelWidth = projection?.width ?? geometry.width;
   const models = useMemo(() => depth ? {
     white: keyModel(geometry.whites[0], framed, quality, lighting),
     black: geometry.blacks.length ? keyModel(geometry.blacks[0], framed, quality, lighting) : null,
@@ -175,17 +226,18 @@ const KeyFaces = memo(function KeyFaces({
   function labelFor(key: PianoKey, expected: boolean) {
     if (labels === 'off' || (labels === 'octaves' && key.pitch % 12 !== 0 && !expected)) return;
     const name = noteName(key.pitch);
-    const stacked = key.black && key.width < 24;
+    const stacked = key.black && key.width < Math.max(24, 21 * fontScale);
     const lines = stacked ? 2 : 1;
     const label = stacked ? `${name.slice(0, 2)}\n${name.slice(2)}` : name;
     const letters = stacked ? 2 : name.length;
-    const size = Math.min(geometry.width >= 720 ? 14 : 12, Math.floor((key.width * (camera?.keys[0] ?? 1) - 2) / (letters * 0.64 * fontScale)));
+    const size = Math.min(panelWidth >= 700 ? 18 : 15,
+      Math.floor((key.width * (camera?.keys[0] ?? 1) - 2) / (letters * 0.64 * fontScale)));
     if (size < 10 || key.height < (key.black ? 48 : 82) * fontScale) return;
     const lineHeight = size + (stacked ? 2 : 4);
     const height = lines * lineHeight * fontScale;
     const { rest } = keyProfile(key, depth, framed);
     const top = depth ? Math.max(key.black ? 0 : geometry.height * 0.62, rest - height - 5) : key.height - 11 - height;
-    return { label, lines, fontSize: size, lineHeight, top, frame: labelFrame(key, top, height, camera) };
+    return { label, lines, fontSize: size, lineHeight, top, height, frame: labelFrame(key, top, height, camera) };
   }
   const faces = keys.map(key => {
     const expected = targets.find(n => n.midiNote === key.pitch);
@@ -194,7 +246,8 @@ const KeyFaces = memo(function KeyFaces({
   function face({ key, expected, label }: (typeof faces)[number]) {
     const { pitch, black, height, center } = key;
     const held = !!scene?.held.includes(pitch);
-    const down = active.includes(pitch) || held;
+    const touched = touches?.has(pitch);
+    const down = !!touched || active.includes(pitch) || held;
     const error = wrong.includes(pitch);
     const partial = matched.includes(pitch);
     const attack = scene?.attacks.get(pitch);
@@ -208,7 +261,7 @@ const KeyFaces = memo(function KeyFaces({
     const accent = error || miss ? colors.coral : partial ? colors.blue : inkColor;
     const velocity = stroke?.velocity ?? (strike?.attack?.pitch === pitch ? strike.attack.velocity :
       error || miss ? undefined : attack?.velocity);
-    const light = voices.length > 0 && (held || !!attack) && !error && !miss &&
+    const light = voices.length > 0 && (held || !!attack || scene?.resonating?.includes(pitch)) && !error && !miss &&
       !(strike?.error && strike.error.pitch === undefined);
     const ink = black ? colors.text : colors.bg;
     const { x, w, r: radius, rest: h } = keyProfile(key, depth, framed);
@@ -226,9 +279,9 @@ const KeyFaces = memo(function KeyFaces({
       ? `M${center - mark} ${y - mark}l${2 * mark} ${2 * mark}M${center + mark} ${y - mark}l${-2 * mark} ${2 * mark}`
       : `M${center - mark} ${y}l${mark * 0.7} ${mark * 0.7}l${mark * 1.4} ${-mark * 1.5}`;
     return (
-      <Group key={pitch}>
-        {model ? <KeySurface key={height} pianoKey={key} model={model} down={down} velocity={velocity}
-          stroke={stroke} tint={accent} still={settings?.intensity === 0} /> :
+      <Group key={pitch} clip={black && projection ? select(projection.clips, String(pitch)) : undefined}>
+        {model ? <KeySurface key={height} pianoKey={key} model={model} travel={touched ? undefined : travel} down={down} velocity={velocity}
+          tint={accent} still={settings?.intensity === 0} /> :
           <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'} />}
         {expected && (
           <Group>
@@ -285,19 +338,20 @@ const KeyFaces = memo(function KeyFaces({
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
       <Canvas opaque colorSpace="srgb" style={StyleSheet.absoluteFill}>
-        <Rect x={0} y={0} width={geometry.width} height={geometry.height} color={colors.bg} />
-        {camera && <Cabinet geometry={geometry} camera={camera} light={lighting} />}
-        <Group matrix={camera?.keys}>
+        <Rect x={0} y={0} width={panelWidth} height={geometry.height} color={colors.bg} />
+        {camera && <Cabinet geometry={{ width: panelWidth, height: geometry.height }} camera={camera} light={lighting} />}
+        <Group matrix={camera?.keys} clip={{ x: 0, y: 0, width: panelWidth, height: geometry.height }}>
+        <Group matrix={projection?.matrix}>
+        <Group matrix={projection && geometry.toColumns}>
         {faces.slice(0, geometry.whites.length).map(face)}
         {faces.slice(geometry.whites.length).map(face)}
-        {camera && <Rect x={0} y={0} width={geometry.width} height={1.3} color="#54192E" />}
         {detailed && voices.map(({ pitch, force }) => {
           const key = geometry.byPitch.get(pitch);
           if (!key || wrong.includes(pitch) || (strike?.error && (strike.error.pitch === undefined || strike.error.pitch === pitch))) return null;
           const tint = concertInk(settings, scene?.attacks.get(pitch)?.hand ?? targets.find(n => n.midiNote === pitch)?.hand);
-          const radius = Math.min(58, key.width * (1.08 + 0.52 * force), key.height * 0.45);
+          const radius = Math.min(58, key.width * (lightReach - 0.52 * (1 - force)), key.height * 0.45);
           return (
-            <Group key={pitch}>
+            <Group key={pitch} clip={projection && select(projection.clips, String(pitch))}>
               <Rect x={key.center - radius} y={0} width={2 * radius} height={radius} opacity={select(levels, String(pitch))}>
                 <RadialGradient c={{ x: key.center, y: 0 }} r={radius}
                   colors={['#FFFFFF', tint, `${tint}66`, `${tint}00`]} positions={[0, 0.085, 0.35, 1]} />
@@ -313,37 +367,43 @@ const KeyFaces = memo(function KeyFaces({
         })}
         {scene && detailed && voices.length > 1 && <ChordLight scene={scene} height={geometry.height} />}
         </Group>
+        </Group>
+        {camera && <Rect x={0} y={0} width={panelWidth} height={1.3} color="#54192E" />}
+        </Group>
       </Canvas>
       {faces.map(({ key, expected, label }) => {
         if (!label) return null;
-        return (
+        const text = (
           <Text
             key={key.pitch}
             numberOfLines={label.lines}
-            style={[styles.keyLabel, {
-              ...label.frame, fontSize: label.fontSize, lineHeight: label.lineHeight,
+            style={[styles.keyLabel, projection ? { width: '100%', minWidth: label.frame.width } : [styles.fixedLabel, label.frame], {
+              fontSize: label.fontSize, lineHeight: label.lineHeight,
               color: key.black && !expected ? colors.text : colors.bg,
             }, expected && { backgroundColor: matched.includes(key.pitch) ? colors.blue : colors.amber, borderRadius: 4 }]}
           >
             {label.label}
           </Text>
         );
+        return projection ? (
+          <MovingLabel key={key.pitch} cap={key} camera={camera} top={label.top} height={label.height}
+            toColumns={geometry.toColumns} projection={projection}>{text}</MovingLabel>
+        ) : text;
       })}
     </View>
   );
 }, (a, b) => (
-  a.geometry === b.geometry && a.camera === b.camera && a.strokes === b.strokes &&
+  a.geometry === b.geometry && a.camera === b.camera && a.projection === b.projection && a.strokes === b.strokes && a.travel === b.travel &&
   a.labels === b.labels && a.waiting === b.waiting && a.strike === b.strike &&
-  a.scene === b.scene && a.targets.length === b.targets.length &&
+  a.scene === b.scene && a.touches === b.touches && a.targets.length === b.targets.length &&
   a.targets.every((n, i) => n.midiNote === b.targets[i].midiNote && n.hand === b.targets[i].hand) &&
   a.active.join() === b.active.join() && a.matched.join() === b.matched.join() && a.wrong.join() === b.wrong.join()
 ));
 
 const styles = StyleSheet.create({
   keys: { flex: 1, overflow: 'hidden' },
-  keyLabel: {
-    position: 'absolute', fontWeight: '700',
-    textAlign: 'center', includeFontPadding: false,
-  },
+  keyLabel: { fontWeight: '700', textAlign: 'center', includeFontPadding: false },
+  fixedLabel: { position: 'absolute' },
+  movingLabel: { position: 'absolute', alignItems: 'center' },
   accessibleKey: { minWidth: 48, minHeight: 48, padding: 8, alignItems: 'center', justifyContent: 'center' },
 });

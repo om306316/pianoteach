@@ -2,9 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { midi } from '../../tests/music-fixtures';
+import { key } from '../../tests/reference-score';
 import type { PracticeSession, Song } from '../contracts';
 import { createLesson, makeDrill } from '../engine';
+import { parseMusicFile } from '../music';
+import { loadBundledArrangement, practiceParts } from '../repertoire/arrangements';
 import { activity, describeSong, latestRuns, pathState, percent, weakPassages } from './model';
+import { recentPartPractice } from './partPractice';
 
 function piece(id: string): Song {
   return {
@@ -68,6 +73,20 @@ test('practice days cross midnight locally, ignore empty checkpoints, and separa
   assert.equal(activity(history, new Date(2025, 2, 11)).streak, 0);
 });
 
+test('the weekly goal and streak count distinct days with a correct note, not elapsed or missed notes', () => {
+  const day = (offset: number) => new Date(2025, 2, 10 + offset, 12);
+  const played = [-7, -6, -2, -1, -1].map(n => session('a', day(n)));
+  const empty = createLesson(piece('a')).snapshot().metrics;
+  const history = [...played, session('wait', day(-3), { metrics: empty }),
+    session('idle', day(0), { metrics: { ...empty, missed: 4 } })];
+  const stats = activity(history, day(0));
+  assert.equal(stats.practiceDays, 3);
+  assert.equal(stats.streak, 2);
+  assert.equal(stats.todayMs, 60_000);
+  assert.equal(activity(history, day(1)).streak, 0);
+  assert.equal(activity(history, day(1)).practiceDays, 2);
+});
+
 test('trend windows use adjacent local days, weighted attempts and the actual timing mode', () => {
   const day = (offset: number) => new Date(2024, 2, 3 + offset, 23, 59);
   const today = session('a', day(0), { selection: { mode: 'continuous' } });
@@ -110,6 +129,62 @@ test('legacy empty attempts remain accessible without masking a previous saved p
   assert.equal(latestRuns([empty]).get('a'), empty);
   const retry = { ...empty, metrics: { ...empty.metrics, wrong: 1 } };
   assert.equal(latestRuns([prior, retry]).get('a'), retry);
+});
+
+test('part history matches the playable track set, falling back past stale, empty and unrelated runs', () => {
+  const song = loadBundledArrangement('bach-aria-bwv-515--score');
+  const selected = {
+    hand: 'both' as const, trackIds: ['t3', 't2'], fromMeasure: 1, toMeasure: 16, mode: 'wait' as const, strictHold: false,
+  };
+  const events = createLesson(song, selected).events;
+  const saved = session(song.id, new Date(1), {
+    completed: false, index: 3, measure: 2, progress: 3 / 61, selection: { mode: 'continuous', trackIds: ['t2', 't3'] },
+  });
+  const empty = createLesson(song).snapshot().metrics;
+  const ignored: Partial<PracticeSession>[] = [
+    { songId: 'another' }, { selection: undefined }, { selection: { hand: 'melody' } },
+    { selection: { trackIds: ['t3'] } }, { selection: { trackIds: ['t3', 'unknown'] } },
+    { selection: { trackIds: ['t2', 't2'] } }, { selection: { trackIds: [] } },
+    { selection: { fromMeasure: 3 } }, { selection: { toMeasure: 17 } },
+    { measure: 0 }, { measure: 17 }, { measure: 10 }, { index: 62 }, { selection: { startIndex: 62 } },
+    { completed: true }, { progress: 0.9 }, { metrics: empty }, { metrics: { ...empty, missed: 5 } },
+  ];
+  const newer = ignored.map((patch, i) => ({ ...saved, updatedAt: i + 2, ...patch }));
+  const get = (runs: PracticeSession[]) => recentPartPractice(song, runs, selected, 16, events);
+  assert.equal(get(newer), undefined);
+  const recent = get([saved, ...newer]);
+  assert.equal(recent?.run, saved);
+  assert.deepEqual(recent.review, { fromMeasure: 1, toMeasure: 1, polyphonic: true });
+  // A lead-in from measure 2 with every track would replay the entire piece.
+  assert.equal(recent.restart, undefined);
+  assert.equal(get([{ ...saved, selection: { mode: 'wait' } }])?.run.id, saved.id);
+});
+
+test('review stays inside both measure ranges; first, finished and one-bar runs have no lead-in', () => {
+  const song = loadBundledArrangement('bach-aria-bwv-515--score');
+  const part = {
+    hand: 'right' as const, trackIds: ['t2'], fromMeasure: 3, toMeasure: 5, mode: 'wait' as const, strictHold: false,
+  };
+  const selection = { ...part, fromMeasure: 2, toMeasure: 7 };
+  const count = createLesson(song, selection).events.length;
+  const events = createLesson(song, part).events;
+  const get = (index: number, measure: number) => {
+    const run = session(song.id, new Date(1), { index, measure, selection, completed: false, progress: index / count });
+    run.metrics.correct = index;
+    return recentPartPractice(song, [run], part, 16, events);
+  };
+  assert.equal(get(1, 2), undefined);
+  assert.equal(get(5, 3)?.restart, undefined);
+  assert.deepEqual(get(9, 4)?.review, { fromMeasure: 3, toMeasure: 4, polyphonic: false });
+  assert.deepEqual(get(9, 4)?.restart, { fromMeasure: 3, toMeasure: 5, polyphonic: false });
+
+  const single = piece('single');
+  const practice = { ...part, hand: 'both' as const, trackIds: ['part'], fromMeasure: 1, toMeasure: 1 };
+  const done = session(single.id, new Date(2));
+  const recent = recentPartPractice(single, [done], practice, 1, createLesson(single).events);
+  assert.equal(recent?.run, done);
+  assert.equal(recent.review, undefined);
+  assert.equal(recent.restart, undefined);
 });
 
 test('pitch mastery aggregates local attempts without rounding up or crediting sparse or missing history', () => {
@@ -182,4 +257,29 @@ test('song summaries honor per-note hand then track hand and identify out-of-ran
   assert.equal(details.range, 'B1–C4');
   assert.equal(details.measures, 2);
   assert.equal(details.end, 6);
+});
+
+test('MIDI hand scores, parts and drills use only assigned notes; legacy checkpoints retain their pitch split', () => {
+  const song = parseMusicFile({ id: 'study', name: 'study.mid', bytes: midi });
+  const legacy = { ...song, metadata: {} };
+  assert.equal(describeSong(legacy).inferred, true);
+  assert.equal(createLesson(legacy, { hand: 'right', startIndex: 1 }).snapshot().current?.notes[0].midiNote, 62);
+  assert.deepEqual(practiceParts(song).parts, ['both', 'melody']);
+  assert.throws(() => createLesson(song, { hand: 'right' }), /No notes/);
+  song.tracks[0].notes[1].hand = 'left';
+  const info = describeSong(song);
+  assert.deepEqual([...info.hands], ['left']);
+  assert.ok(info.unassigned && !info.inferred);
+  assert.deepEqual(practiceParts(song).parts, ['both', 'left', 'melody']);
+  assert.deepEqual(createLesson(song, { hand: 'left' }).events.map(e => e.notes[0].midiNote), [62]);
+  const lesson = createLesson(song, { countInBeats: 0 });
+  assert.equal(lesson.start(0).current?.notes[0].hand, undefined);
+  lesson.input(key(65, 10));
+  lesson.input(key(60, 20));
+  const { metrics } = lesson.input(key(62, 1020));
+  assert.deepEqual([metrics.correct, metrics.wrong, metrics.left.correct, metrics.right.attempts], [2, 1, 1, 0]);
+  assert.equal(metrics.mistakes[0].hand, undefined);
+  const drill = makeDrill(song, metrics)!;
+  assert.equal(createLesson(drill).events[0].notes[0].hand, undefined);
+  assert.deepEqual(practiceParts(drill).parts, ['both', 'left', 'melody']);
 });

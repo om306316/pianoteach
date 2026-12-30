@@ -2,9 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import CanvasKitInit from 'canvaskit-wasm';
-import { selectLook } from '../../contracts/visualizer';
-import type { ImpactTile } from '../scene';
-import { crossing, erosionField, maskStrips } from './erosion';
+import { contactAt, type ImpactTile } from '../scene';
+import { edgeDepth, erosionField, maskStrip } from './erosion';
 import { fluidFilm } from './fluidShader';
 import { impactMask, maskUniforms } from './maskShader';
 
@@ -38,14 +37,14 @@ test('the liquid material refracts with elapsed time and vanishes at zero distor
   }
 });
 
-test('SkSL, clipped strips and launch times agree on the moving front at tile pixel centers', async () => {
+test('SkSL and fallback expose the same irregular edge, only inside the remaining material at the rail', async () => {
   // The software Skia distributed with RN Skia, not the Jest drawing-node mock.
   const ck = await CanvasKitInit();
   const effect = ck.RuntimeEffect.Make(impactMask);
   assert.ok(effect);
   const tile: ImpactTile = {
     id: 'a', pitch: 57, seed: 36872, velocity: 87, rgb: [0.2, 0.78, 0.92],
-    x: 3, y: 5, width: 14, height: 34, r: 4,
+    x: 3, y: 5, width: 14, height: 34, r: 4, startMs: 1500, durationMs: 2000,
   };
   const { x, y, width, height } = tile;
   const surface = ck.MakeSurface(x + width, y + height);
@@ -55,9 +54,10 @@ test('SkSL, clipped strips and launch times agree on the moving front at tile pi
   try {
     for (const mode of ['stardust', 'golden', 'crystal', 'plasma', 'fluid', 'ember'] as const) {
       const field = erosionField(tile, mode);
-      for (const progress of [0, 0.23, 0.5, 0.78, 1]) {
-        const strips = maskStrips(tile, field, progress);
-        const shader = effect.makeShader(maskUniforms(tile, field, progress, selectLook(mode).style, mode === 'crystal', 1, 1));
+      let irregular = false;
+      for (const progress of [0, 0.23, 0.5, 0.78, 0.98, 1]) {
+        const contact = contactAt(tile, tile.startMs + tile.durationMs * progress);
+        const shader = effect.makeShader(maskUniforms(tile, field, contact, mode, 1, 1, 0));
         paint.setShader(shader);
         shader.delete();
         canvas.clear(ck.TRANSPARENT);
@@ -66,21 +66,25 @@ test('SkSL, clipped strips and launch times agree on the moving front at tile pi
           width, height, colorType: ck.ColorType.RGBA_8888, alphaType: ck.AlphaType.Unpremul, colorSpace: ck.ColorSpace.SRGB,
         });
         assert.ok(pixels);
-        let mixed = false;
         for (let row = 0; row < height; row++) {
-          let survivors = 0;
+          const up = height - row - 0.5;
+          let lit = 0;
           for (let col = 0; col < width; col++) {
-            const present = crossing(field, (col + 0.5) / width, 1 - (row + 0.5) / height) > progress;
-            const covered = strips.some(s =>
-              s.x <= x + col && x + col < s.x + s.width && s.y <= y + row && y + row < s.y + s.height);
-            assert.equal(covered, present);
-            assert.equal(pixels[(row * width + col) * 4 + 3] > 127, present);
-            if (present) survivors++;
+            const alpha: number = pixels[(row * width + col) * 4 + 3];
+            if (up >= contact.visibleHeight || up >= contact.band + 3) assert.equal(alpha, 0);
+            if (up >= contact.visibleHeight || up > contact.band + 0.8) continue;
+            const strip = maskStrip(tile, field, contact, col, width);
+            const edge = edgeDepth(field, (col + 0.5) / width, contact);
+            assert.ok(Math.abs(contact.line - (strip.y + strip.height)) < 1e-6);
+            assert.equal(alpha > 127, up < edge);
+            if (up === 0.5) assert.equal(alpha, 255, 'a contacting lane must not expose the background at the rail');
+            if (alpha > 127) lit++;
           }
-          if (survivors > 0 && survivors < width) mixed = true;
+          if (lit > 0 && lit < width) irregular = true;
         }
-        assert.equal(mixed, progress !== 0 && progress !== 1);
+        if (progress === 1) assert.equal(maskStrip(tile, field, contact, 0, width).height, 0);
       }
+      assert.ok(irregular, `expected a broken contact edge for ${mode}`);
     }
   } finally {
     paint.delete();

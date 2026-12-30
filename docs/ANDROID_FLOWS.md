@@ -78,15 +78,25 @@ driver waits for the disconnected lab window and an enabled route in the
 same UI hierarchy before selecting the route. It never retries a connection
 or credits Fake input to Android Virtual MIDI. A refused per-route capture
 leaves the screenshot absent rather than linking Settings or a later flow.
+If a hosted UI Automator dump times out, the driver logs the timeout
+and reads a fresh hierarchy once. It does not replay an input, connection
+or MIDI packet. The local emulator and USB routes do not retry the dump.
 
 | Flow | What to check |
 | --- | --- |
 | A · Startup | Cold launch the deployed debug client, poll WindowManager for the KeyFlow splash, handle `Skip` → `Go to Home` for new learners, and locate the dashboard, streak and all five tabs. Splash visibility is separate from dashboard readiness. |
-| C · Simulator | Settings → Developer tools → choose Android Virtual MIDI → Connect simulator → Start validation. Verify the source heading, 100 BPM, stage geometry, and D4 note-on/off in the event history while C4 remains at 0/4. Send C4, D4, E4 and G4 individually. Check the cue and index after each, completion, disconnect and unchanged learner Progress. Repeat with Fake MIDI in a new lab session. |
-| D · Import | Push `tests/fixtures/midi/validation.mid` to Android Download, or reuse the identical bytes. Refuse a conflicting file. Use Library → Import → MIDI file and the system picker; step through all four pitches and beats in review, save and check the title, range, tempo and player. |
+| C · Simulator | Profile → Settings → Developer tools → choose Android Virtual MIDI → Connect simulator → Start validation. Verify the source heading, 100 BPM, stage geometry, and D4 note-on/off in the event history while C4 remains at 0/4. Send C4, D4, E4 and G4 individually. Check the cue and index after each, completion, disconnect and unchanged learner Progress. Repeat with Fake MIDI in a new lab session. |
+| D · Import | Push `tests/fixtures/midi/validation.mid` to Android Download, or reuse the identical bytes. Refuse a conflicting file. Use Library → Import MIDI → MIDI file and the system picker; step through all four pitches and beats in review, save and check the title, range, tempo and player. |
 | B · Library | Search for `Validation`, open `KeyFlow MIDI Validation`, then start Wait for Me from the details screen. |
 | E · Touch practice | Choose Touch in Instruments and falling notes with all labels in Practice controls. Play, pause, resume and hold the four white keys at positions derived from the announced range and keyboard bounds. Check completion, elapsed time, four correct notes, 100% session accuracy and exactly four more attempts in Progress. The aggregate accuracy may differ for returning learners. |
 | F · Persistence | Navigate Home, background with Android Home and confirm focus loss. Resume within the same process, verify Progress, then cold-reopen KeyFlow. Verify no onboarding, the saved piece's `Finished` status, and unchanged aggregate time, attempts and accuracy. |
+
+After the portrait and landscape Instruments captures, the hosted driver
+discards the incoming screen's coordinates. It requires the enabled Touch
+selection, ungraded input test and Back action in one fresh KeyFlow hierarchy
+without the player toolbar. It sends Android Back once and checks both
+`Touch. Input settings` and `Practice controls` before proceeding. Local
+and USB journeys still use the on-screen Back button.
 
 **Hosted landscape gate.** The disposable GitHub-hosted AVD also verifies
 that Velocity is below the portrait lab keyboard and can be changed both
@@ -96,8 +106,10 @@ Progress and the saved piece. Before each period change it reads fresh
 button bounds after capture, not a text child or a coordinate left over
 from tab entry. The selected chip, date span and daily or five-day scale
 must agree in one hierarchy for Week → Month → Week.
-It verifies the 61-key C2–C7 range, all ten
-toolbar targets outside the runway, and matching keyboard bounds before
+It checks that Auto Fit uses at most 18 white columns for the short
+validation phrase and includes all four pitches. Touch coordinates come
+from the announced range and projected key bed. It also checks all ten
+toolbar targets outside the runway and matching keyboard bounds before
 and after switching through Score, Both and Keyboard. It taps the
 side-by-side lab keyboard and verifies that Progress did not change. In
 both sizes it also opens two unplayed curriculum demos. Inspect
@@ -152,10 +164,12 @@ is signed for verification, not distribution.
 
 ### Studio and Concert evidence
 
-The branch workflow additionally enables `KEYFLOW_HOSTED_VISUALS` only
+To exercise the Nocturne piano, the branch workflow enables `KEYFLOW_HOSTED_VISUALS` only
 on the disposable Linux x86_64 `KeyFlow_Test` job. It is not a flag for
 testing a connected phone. Extra study controls are supplied to debug Metro
-only. They use a silent Fake MIDI transport, not a real device. A timed-out
+only. They use a silent Fake MIDI transport, not a real device. **Key
+travel study** holds C4 and C-sharp 4 for 2,700 ms each in Cinematic
+Concert, leaving the D4 gate open. A separate timed-out
 partial chord precedes the strict triad, held C4 and rapid packet test.
 The unrecorded debug workload checks the prior receipt, release, timeout
 and acceptance counts before locating the next enabled pad. Its elapsed
@@ -168,9 +182,13 @@ exercises the six impact families and plays the validation phrase through
 completion with a deliberate wrong D4. It also jumps to bar 2 on the
 corrected printed lesson, resumes at D5, and exercises independent
 materials, effects, lighting, quality controls and the silent preview.
+Screenshots 32–37 show Classic Studio, Cinematic Concert, Cosmic, Golden
+Performance, Aurora Dream and Minimal at the same D4 gate. The independent
+settings check toggles Scenery depth both ways, saves Cosmic Purple lighting
+and reopens the sheet before changing the look again.
 Separate, unrecorded runs exercise three identical Touch gates in each
 mode and Low quality Continuous Play without input. Read
-`test-results/keyflow-premium-redesign/{debug,release}.json` alongside
+`test-results/realistic-piano-vfx/{debug,release}.json` alongside
 `screenshots/*.png`, `recordings/*.apng` and `frames/<clip>/*.png` in the
 `keyflow-x86_64` artifact. APNGs preserve sampled Android frames at their
 observed intervals, not a fixed video frame rate. Check individual frames
@@ -184,9 +202,21 @@ process confirmation, then removes the temporary files even on failure.
 This keeps the full RGBA transfer out of the next sample's critical path.
 The filenames and APNG delays measure the capture commands, not transfers.
 
+`17-ivory` and `18-ebony` sample a narrow band of the exposed front wall
+below the resting cap. The driver measures the panels, projects the wall
+at the key's depth and compares it to the first PNG. The selected down
+sample must be wholly inside the hold, after 200 ms, with at least 45%
+of the band changed. The last sample must start more than 3 s after
+onset with at most 10% changed. Screenshots 26–31 are exact copies of
+the rest, down and up PNGs. `19-rapid` captures the 50-pair submission;
+use the independent receipt to assess delivery, not the number of visual
+flashes. A sampled frame cannot resolve every edge in a single drain.
+
 For `01-falling-notes` and `02-wait-for-me`, `release.json` records
 `roll.centers` from the unstruck G4 lane through the last complete sample
-before its own press. The lane comes from the announced key range. The
+before its own press. The lane comes from the announced key range. Each
+scanline now uses the same pitch center. Depth inversion is the identity
+on new rolls; the sampler can still read older tilted captures. The
 sampler requires broad cyan rows spanning a one-beat body, not lettering,
 sparkles or a nearby key light. It allows the initial Play rewind from
 preview into count-in. From that first displaced body onward, a missing
@@ -203,7 +233,7 @@ For `05-chord`, `debug.json` records the estimated strict acceptance
 interval, the last capture entirely before it, and new cool, locally
 bright pixels in the C4, E4 and G4 flanks relative to that capture. Use
 the announced range and keyboard bounds: 10-21 px either side of each
-center, 30-137 px above the keys, excluding the adjacent D4 body. Neither
+projected center, 30-137 px above the keys, excluding the adjacent D4 body. Neither
 the key light nor the moving tile cores count. At least six qualifying
 pixels per lane must occur **together** in a sample starting after the
 interval. Select the strongest minimum across lanes; the last sample
@@ -241,7 +271,10 @@ SurfaceFlinger sample requires one KeyFlow SurfaceView with the runway
 source crop, its unchanged layer identity after the workload and distinct,
 ordered actual-present fences within the guest interval. Do not substitute
 desired vsync, a parent window or the keyboard. The ring may cover only
-the tail of a run. `eventToKeyMs` bounds a sampled key-face change,
+the tail of a run. Android 17 wraps `--list` names in
+`RequestedLayerState{...}`. Strip only known numeric metadata before
+matching the app surface; reject dead handles and ambiguous crops.
+`eventToKeyMs` bounds a sampled key-face change,
 not first-particle latency. Strict acceptance time includes the written
 hold. A null measurement is unavailable; a short PSS delta is not a leak
 test. Scoped log counts can reveal a shader fallback or runtime error but

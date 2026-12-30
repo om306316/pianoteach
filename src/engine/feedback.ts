@@ -4,6 +4,7 @@ import {
 import { clockEpsilonMs } from './timeline';
 
 export interface Strike {
+  attackId: string;
   event: LessonEvent;
   note: SongNote;
   key: string;
@@ -18,6 +19,17 @@ export interface Strike {
 
 const hits = () => ({ correct: 0, attempts: 0 });
 const historyLimit = 128;
+
+export function releaseWindow(length: number) {
+  return Math.min(250, length / 4);
+}
+
+export function timingSpread(metrics: SkillMetrics) {
+  const o = metrics.observations;
+  const n = metrics.timing.attempts;
+  if (n < 2 || o?.timingSquaredMs === undefined) return;
+  return Math.sqrt(Math.max(0, o.timingSquaredMs / n - (o.timingSumMs / n) ** 2));
+}
 
 export class Feedback {
   private readonly data: Required<SkillMetrics> = {
@@ -84,6 +96,11 @@ export class Feedback {
 
   private timing(note: SongNote, actual: number, deviation: number, within: boolean) {
     const m = this.data;
+    const o = m.observations;
+    // Don't fill in missing timing evidence when resuming an older or cloud checkpoint.
+    if (!m.timing.attempts || o.timingSquaredMs !== undefined) {
+      o.timingSquaredMs = (o.timingSquaredMs ?? 0) + deviation ** 2;
+    }
     m.timing.attempts++;
     if (within) m.timing.correct++;
     else this.mistake('timing', note, actual, deviation);
@@ -119,21 +136,30 @@ export class Feedback {
     this.mistake('extra', event.notes[0], actual, undefined, event);
   }
 
-  hold(s: Strike, elapsed: number, strict: boolean) {
+  hold(s: Strike, elapsed: number, strict: boolean, assessRelease = false) {
     this.view = undefined;
     const o = this.data.observations;
     o.holdCount++;
     o.holdMs += elapsed;
-    if (elapsed + clockEpsilonMs >= s.length) return;
-    o.shortfallMs += s.length - elapsed;
-    this.data.earlyReleases++;
+    const tolerance = assessRelease ? releaseWindow(s.length) : 0;
+    const long = assessRelease && elapsed > s.length + tolerance + clockEpsilonMs;
+    if (!long && elapsed + tolerance + clockEpsilonMs >= s.length) return;
+    if (assessRelease) this.timing(s.note, s.actual, s.deviation, Math.abs(s.deviation) <= s.tolerance + clockEpsilonMs);
     if (strict) {
       this.data.wrong++;
       this.attempt(s.note, false);
     }
+    if (long) {
+      o.overholds = (o.overholds ?? 0) + 1;
+      this.mistake('overhold', s.note, s.actual, elapsed - s.length);
+      return 'long';
+    }
+    o.shortfallMs += s.length - elapsed;
+    this.data.earlyReleases++;
     if (strict || (s.note.durationBeats > 1 && s.length - elapsed > s.tolerance)) {
       this.mistake('hold', s.note, s.actual, elapsed - s.length);
     }
+    return 'short';
   }
 
   chord(correct: boolean, count = 1) {

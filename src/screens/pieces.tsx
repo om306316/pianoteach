@@ -5,22 +5,43 @@ import { useMemo } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type Mistake, type PracticeSession, type Song, type SkillMetrics } from '@/contracts';
-import { AppText, Button, Phraseprint, PressTarget, useTheme } from '@/design';
+import { type LibraryPiece, type Mistake, type PracticeSession, type Song, type SkillMetrics } from '@/contracts';
+import { AppText, Button, CoverArt, Phraseprint, PressTarget, useTheme } from '@/design';
 import { curriculum, makeDrill } from '@/engine';
 import { tempoMap } from '@/engine/timeline';
+import { libraryHands, primaryLabel } from '@/import/privateMidi';
+import { eligibleProvenance, findArrangement, findShelf, levelAndHands } from '@/repertoire';
 import { studio, useDevice, useStudio } from '@/runtime';
-import { describeSong, levels, measureLabel, pathState, percent, recognition, sources, timeLabel, weakPassages } from './model';
+import { bpm, describeSong, levels, measureLabel, pathState, percent, recognition, sources, timeLabel, weakPassages } from './model';
 import { Caption, ErrorNotice, IconAction, Meter, Section, ui, useAction } from './ui';
 
 const bundled = new Set(curriculum.map(song => song.id));
 
-export function isLesson(song: Song) {
+export function isLesson(song: Pick<Song, 'id'>) {
   return bundled.has(song.id);
 }
 
-export function sourceLabel(song: Song) {
-  return isLesson(song) ? 'KeyFlow lesson' : sources[song.sourceType];
+// Lessons and catalogue arrangements ship with KeyFlow and cannot be deleted or overwritten.
+export function isBundledSong(song: Pick<Song, 'id'>) {
+  return bundled.has(song.id) || !!findArrangement(song.id);
+}
+
+export function sourceLabel(song: LibraryPiece, showReview = true) {
+  const arrangement = findArrangement(song.id)?.arrangement;
+  const { difficulty, difficultyReview, recognition: status, provenance } = song.metadata;
+  const level = eligibleProvenance(song)?.level;
+  let source = sources[song.sourceType];
+  if (isLesson(song)) source = 'KeyFlow lesson';
+  else if (arrangement) source = `Repertoire · ${levelAndHands(arrangement)}`;
+  else if (song.id.startsWith('drill:')) source = `Exercise · ${levelAndHands({ handMode: libraryHands(song) })}`;
+  else if (provenance || song.sourceType !== 'manual') {
+    source = `Your import · ${source} · ${levelAndHands({ level, handMode: libraryHands(song) })}`;
+  }
+  const review = status && (showReview || status !== 'review') && recognition[status];
+  const band = !arrangement && difficulty && (difficultyReview
+    ? `Practice: ${levels[difficulty]} (${difficultyReview.source === 'auto' ? 'estimate' : 'your choice'})`
+    : !level && levels[difficulty]);
+  return [primaryLabel(song), source, review, band].filter(Boolean).join(' · ');
 }
 
 export function usePath() {
@@ -29,8 +50,8 @@ export function usePath() {
   return useMemo(() => pathState(curriculum, recommended, sessions), [recommended, sessions]);
 }
 
-export function openSong(id: string) {
-  router.push({ pathname: '/song', params: { id } });
+export function openSong(id: string, hand?: 'left' | 'right') {
+  router.push({ pathname: '/song', params: hand ? { id, hand } : { id } });
 }
 
 export function practice(id: string, params: Record<string, string> = {}) {
@@ -60,7 +81,7 @@ export function DeviceLink({ prominent = false }: { prominent?: boolean }) {
   );
 }
 
-export function Favorite({ song }: { song: Song }) {
+export function Favorite({ song }: { song: Pick<Song, 'id' | 'title'> }) {
   const selected = useStudio(s => s.favorites.includes(song.id));
   const { colors } = useTheme();
   const { busy, run, error } = useAction();
@@ -101,39 +122,41 @@ export function PieceHeading({ song, eyebrow, byline, artwork = true }: {
 }
 
 export function SongRow({ song, session, locked, featured }: {
-  song: Song; session?: PracticeSession; locked?: boolean; featured?: boolean;
+  song: LibraryPiece; session?: PracticeSession; locked?: boolean; featured?: boolean;
 }) {
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const compact = width < 360 || fontScale > 1.3;
   const large = featured && !compact && width >= 1000;
+  const size = compact ? 48 : large ? 120 : 68;
   const details = useMemo(() => {
+    if ('sha256' in song) return { range: song.range, duration: timeLabel(song.durationMs), label: sourceLabel(song, false) };
     const { end, range } = describeSong(song);
-    return { range, duration: timeLabel(tempoMap(song).millisecondsAt(end)) };
+    return { range, duration: timeLabel(tempoMap(song).millisecondsAt(end)), label: sourceLabel(song, false) };
   }, [song]);
   const review = song.metadata.recognition === 'review';
   const position = review ? 'Needs review' : locked ? 'Locked on the path'
     : !session ? details.range : session.completed
       ? session.fullSong === false ? 'Section complete' : 'Finished'
-      : `Measure ${measureLabel(song, session.measure)} · ${Math.round(session.progress * 100)}%`;
+      : `Measure ${'sha256' in song ? session.measure : measureLabel(song, session.measure)} · ${Math.round(session.progress * 100)}%`;
   return (
     <View style={[ui.row, { paddingVertical: 4 }]}>
       <PressTarget
         accessibilityHint="Open song details" onPress={() => openSong(song.id)}
         style={[ui.grow, ui.row, { paddingVertical: 8, gap: large ? 20 : 12 }]}
       >
-        <Phraseprint song={song} size={compact ? 48 : large ? 120 : 68} />
+        {'sha256' in song ? <CoverArt motif={findShelf(song.metadata.libraryShelves?.[0])?.motif ?? 'leaf'} seed={song.id} size={size} />
+          : <Phraseprint song={song} size={size} />}
         <View style={[ui.grow, ui.label]}>
           <AppText variant={large ? 'display' : 'heading'}>{song.title}</AppText>
           <Caption color={isLesson(song) ? colors.violetText : colors.cyan}>
-            {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
-            {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
+            {details.label}
           </Caption>
           {!!song.composer && !isLesson(song) && <Caption>{song.composer}</Caption>}
           <View style={ui.row}>
             {locked && <LockKeyhole color={colors.muted} size={14} />}
             <AppText variant="caption" color={review ? colors.amber : colors.secondary} style={ui.grow}>
-              {details.duration} · {position}
+              {details.duration} · {bpm(song.tempo)} BPM · {position}
             </AppText>
           </View>
           {session && !session.completed && !review && (
@@ -165,7 +188,7 @@ export function SkillBar({ label, hits, color, animated = true }: {
 
 const mistakeLabels: Record<Mistake['kind'], string> = {
   pitch: 'Wrong pitch', octave: 'Wrong octave', timing: 'Timing', miss: 'Missed note',
-  extra: 'Extra note', hold: 'Early release', chord: 'Chord',
+  extra: 'Extra note', hold: 'Early release', overhold: 'Late release', chord: 'Chord',
 };
 
 export function FocusPractice({ lessonsOnly = false }: { lessonsOnly?: boolean }) {
