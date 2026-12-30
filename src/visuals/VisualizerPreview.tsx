@@ -31,7 +31,9 @@ function Take({ settings, animated }: { settings: VisualizerPreferences; animate
   const [sample] = useState(isolatedPreview);
   const [transport, setTransport] = useState(sample);
   const frame = useSyncExternalStore(transport.subscribe, transport.displaySnapshot);
-  const duration = (settings.mode === 'concert' && finalImpactMs(settings, 0)) || 300;
+  const duration = finalImpactMs(settings, Math.max(...chord.tracks[0].notes.map(
+    note => sample.lesson.millisecondsAt(note.startBeat + note.durationBeats),
+  )));
 
   useEffect(() => {
     if (!animated) return;

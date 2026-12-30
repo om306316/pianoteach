@@ -1,7 +1,8 @@
 import type { Effect } from '../../contracts/visualizer';
-import type { ImpactTile } from '../scene';
+import type { contactAt, ImpactTile } from '../scene';
 
 export type ImpactMode = Exclude<Effect, 'none'>;
+export type Contact = ReturnType<typeof contactAt>;
 
 export function erosionField(tile: ImpactTile, mode: ImpactMode) {
   'worklet';
@@ -12,7 +13,6 @@ export function erosionField(tile: ImpactTile, mode: ImpactMode) {
     columns: columns * (mode === 'fluid' ? 1.6 : 1),
     rows: rows * (mode === 'fluid' ? 0.24 : mode === 'ember' ? 0.55 : 1),
     faceted: mode === 'golden' || mode === 'crystal',
-    rim: Math.min(0.1, 0.02 + 1.1 / tile.height),
   };
 }
 
@@ -43,68 +43,34 @@ function noise(x: number, y: number, seed: number, faceted: boolean) {
   return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
 }
 
-// A static time-of-removal field, not noise animated under a moving rectangle.
-// The envelope pins the bottom to zero and the top to one, even on a short note.
-export function crossing(field: Field, across: number, up: number) {
+// Sample the material at the row currently crossing the rail. Noise can
+// remove only part of the narrow contact band, not a fraction of a long note.
+export function edgeDepth(field: Field, across: number, contact: Contact) {
   'worklet';
   const x = across * field.columns;
-  const y = up * field.rows;
+  const y = contact.progress * field.rows;
   const coarse = noise(x, y, field.seed, field.faceted);
   const fine = noise(3 * x + 4, 3 * y + 7, field.seed + 79, field.faceted);
-  return up + up * (1 - up) * (0.66 * coarse + 0.32 * fine);
+  return contact.band * (0.5 + 0.31 * coarse + 0.18 * fine);
 }
 
-export function surfacePoint(tile: ImpactTile, field: Field, across: number, up: number) {
+export function surfacePoint(tile: ImpactTile, across: number) {
   'worklet';
-  const corner = Math.max(0, tile.r - Math.min(up, 1 - up) * tile.height);
-  const inset = tile.cut ? corner : tile.r - Math.sqrt(Math.max(0, tile.r * tile.r - corner * corner));
-  const localX = inset + across * (tile.width - 2 * inset);
-  return {
-    x: tile.x + localX,
-    y: tile.y + (1 - up) * tile.height,
-    fraction: crossing(field, localX / tile.width, up),
-  };
+  return { x: tile.x + across * tile.width, y: tile.y + tile.height };
 }
 
-interface Strip {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  hot: boolean;
-}
-
-// Coalesce surviving runs into two paths on devices without RuntimeEffect.
-export function maskStrips(tile: ImpactTile, field: Field, progress: number) {
+// Low quality and unsupported RuntimeEffects use the same field, one
+// column per sample, regardless of how long the note is.
+export function maskStrips(tile: ImpactTile, field: Field, contact: Contact) {
   'worklet';
-  const strips: Strip[] = [];
+  const strips: { x: number; y: number; width: number; height: number }[] = [];
+  if (!contact.touching) return strips;
   const cols = Math.max(4, Math.min(14, Math.ceil(tile.width)));
-  const rows = Math.max(6, Math.min(36, Math.ceil(tile.height)));
   const w = tile.width / cols;
-  const h = tile.height / rows;
-  for (let row = 0; row < rows; row++) {
-    const up = 1 - (row + 0.5) / rows;
-    const spread = up * (1 - up);
-    if (up + spread < progress) continue;
-    if (up - spread > progress + field.rim) {
-      strips.push({ x: tile.x, y: tile.y + row * h, width: tile.width, height: h, hot: false });
-      continue;
-    }
-    let start = 0;
-    let previous = 0;
-    for (let col = 0; col <= cols; col++) {
-      const remaining = col === cols ? -1 : crossing(field, (col + 0.5) / cols, up) - progress;
-      const band = remaining <= 0 ? 0 : remaining < field.rim ? 2 : 1;
-      if (band === previous) continue;
-      if (previous) {
-        strips.push({
-          x: tile.x + start * w, y: tile.y + row * h,
-          width: (col - start) * w, height: h, hot: previous === 2,
-        });
-      }
-      previous = band;
-      start = col;
-    }
+  const height = Math.min(contact.visibleHeight, contact.band + 1);
+  for (let i = 0; i < cols; i++) {
+    const depth = edgeDepth(field, (i + 0.5) / cols, contact);
+    strips.push({ x: tile.x + i * w, y: contact.line - height, width: w, height: height - depth });
   }
   return strips;
 }

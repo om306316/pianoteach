@@ -1,22 +1,95 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { AudioLines, Play, Trash2 } from 'lucide-react-native';
+import { AudioLines, ChevronRight, Play, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { type Selection, type Song } from '@/contracts';
-import { AppText, Button, Chip, Reveal, useTheme } from '@/design';
+import { type Provenance, type Selection, type Song } from '@/contracts';
+import { AppText, Button, Chip, PressTarget, Reveal, useTheme } from '@/design';
 import { compile, requiresPolyphony } from '@/engine/timeline';
+import {
+  barLabel, eligibleProvenance, findArrangement, findCatalogueSong, handsNote, levelAndHands, linkedSongId, partName, practiceParts,
+  tempoNote, type PracticeHand,
+} from '@/repertoire';
 import { studio, useStudio } from '@/runtime';
-import { describeSong, levels, measureLabel, recognition, timeLabel, views } from '@/screens/model';
-import { DeviceLink, Favorite, isLesson, PieceHeading, practice, sourceLabel, usePath } from '@/screens/pieces';
+import { describeSong, measureLabel, timeLabel, views } from '@/screens/model';
+import { DeviceLink, Favorite, isBundledSong, PieceHeading, practice, openSong, sourceLabel, usePath } from '@/screens/pieces';
+import { openCatalogueSong, useLibrarySong, useOnDevice } from '@/screens/repertoire';
 import {
   back, Caption, Choices, Columns, confirm, ErrorNotice, Heading, messageOf, Meter, Page, Section, SectionHeader,
   Stepper, ui, useAction,
 } from '@/screens/ui';
 import { ScoreView } from '@/visuals';
 
-const parts = { both: 'All notes', right: 'Right', left: 'Left', melody: 'Melody' };
+const parts: Record<PracticeHand, string> = { both: 'All notes', right: 'Right', left: 'Left', melody: 'Melody' };
 const modes = { wait: 'Wait for Me', continuous: 'Continuous' };
+const rights: Record<Provenance['rights'], string> = {
+  own_arrangement: 'My own arrangement', purchased_or_licensed: 'Purchased or licensed by me',
+  permission: 'Used with the arranger’s permission', public_domain: 'Public domain', unknown: 'Not recorded',
+};
+const answers = { yes: 'Allowed', no: 'Not allowed', unknown: 'Unknown' };
+
+function ImportRights({ song }: { song: Song }) {
+  const { colors } = useTheme();
+  const provenance = song.metadata.provenance;
+  if (!provenance) return null;
+  const linked = findCatalogueSong(linkedSongId(song));
+  const confirmed = !!eligibleProvenance(song);
+  const people = [provenance.composer && `Composer: ${provenance.composer}`, provenance.arranger && `Arranger: ${provenance.arranger}`];
+  return (
+    <Section>
+      <AppText variant="title">Source and rights</AppText>
+      <Caption>Recorded by you. This information stays with your local score and any backup you create.</Caption>
+      {linked && (
+        <PressTarget accessibilityLabel={`Open ${linked.title}`} onPress={() => openCatalogueSong(linked.id)} style={ui.row}>
+          <AppText variant="label" color={colors.primarySoft}>Linked to {linked.title}</AppText>
+          <ChevronRight size={16} color={colors.primarySoft} />
+        </PressTarget>
+      )}
+      {!!provenance.arrangementTitle && <Caption>Arrangement: {provenance.arrangementTitle}</Caption>}
+      {people.filter(Boolean).map(line => <Caption key={line as string}>{line}</Caption>)}
+      {!!provenance.originalWork && <Caption>Original work: {provenance.originalWork}</Caption>}
+      <Caption>Rights: {rights[provenance.rights]}{provenance.license ? ` · ${provenance.license}` : ''}</Caption>
+      <Caption>
+        Commercial use: {answers[provenance.commercialUse]} · Redistribution: {answers[provenance.redistribution]} · Modification: {answers[provenance.modification]}
+      </Caption>
+      {!!provenance.sourceUrl && <Caption>Source: {provenance.sourceUrl}</Caption>}
+      {!!provenance.repository && <Caption>Repository: {provenance.repository}</Caption>}
+      {!!provenance.attribution && <Caption>{provenance.attribution}</Caption>}
+      <Caption color={confirmed ? colors.success : colors.amber}>
+        {confirmed ? 'You confirmed you may use this for personal practice.' : 'Rights or note review not confirmed.'}
+      </Caption>
+    </Section>
+  );
+}
+
+function ArrangementContext({ song }: { song: Song }) {
+  const { colors } = useTheme();
+  const onDevice = useOnDevice();
+  const found = findArrangement(song.id);
+  if (!found) return null;
+  const { song: entry, arrangement } = found;
+  const index = entry.arrangements.findIndex(item => item.id === arrangement.id);
+  const next = entry.arrangements[index + 1];
+  const fallback = tempoNote(arrangement);
+  return (
+    <View style={ui.group}>
+      <PressTarget accessibilityLabel={`Open all arrangements of ${entry.title}`} onPress={() => openCatalogueSong(entry.id)}
+        style={[ui.row, { minHeight: 40 }]}>
+        <AppText variant="label" color={colors.primarySoft} style={{ flexShrink: 1 }}>
+          Step {index + 1} of {entry.arrangements.length} in the {entry.title} learning path
+        </AppText>
+        <ChevronRight size={16} color={colors.primarySoft} />
+      </PressTarget>
+      {!!arrangement.scope && <Caption>{arrangement.scope}</Caption>}
+      {!!fallback && <Caption>{fallback}</Caption>}
+      {arrangement.pickupBeats > 0 && <Caption>{barLabel(arrangement)}. The pickup is the first practice measure.</Caption>}
+      {next && onDevice(next) && (
+        <Button label={`Next step: ${next.title}`} variant="ghost" accessibilityHint={levelAndHands(next)}
+          onPress={() => openSong(next.id)} />
+      )}
+    </View>
+  );
+}
 
 function Details({ song }: { song: Song }) {
   const { colors } = useTheme();
@@ -31,6 +104,11 @@ function Details({ song }: { song: Song }) {
   const { busy, run, error } = useAction();
   const info = useMemo(() => describeSong(song), [song]);
   const [tracks, setTracks] = useState(() => song.tracks.filter(t => t.notes.length).map(t => t.id));
+  const { parts: allowed } = useMemo(() => practiceParts(song), [song]);
+  const eyebrow = useMemo(() => sourceLabel(song), [song]);
+  const partOptions = useMemo(() => Object.fromEntries(allowed.map(key => [key, parts[key]])) as Record<PracticeHand, string>, [allowed]);
+  const handInfo = handsNote(song.id);
+  const sole = partName(song.id);
   const [hand, setHand] = useState<NonNullable<Selection['hand']>>('both');
   const [mode, setMode] = useState<NonNullable<Selection['mode']>>('wait');
   const [tempo, setTempo] = useState(song.tempo);
@@ -78,10 +156,8 @@ function Details({ song }: { song: Song }) {
       <Columns first={(
         <>
           <Reveal style={ui.stack}>
-            <PieceHeading song={song} byline={song.composer} eyebrow={[
-              sourceLabel(song), metadata.recognition && recognition[metadata.recognition],
-              metadata.difficulty && levels[metadata.difficulty],
-            ].filter(Boolean).join(' · ')} />
+            <PieceHeading song={song} byline={song.composer} eyebrow={eyebrow} />
+            {!!findArrangement(song.id) && <ArrangementContext song={song} />}
             <View style={ui.group}>
               <AppText variant="label" style={ui.numbers}>
                 {info.measures} {info.measures === 1 ? 'measure' : 'measures'} · {tempo} BPM
@@ -89,7 +165,7 @@ function Details({ song }: { song: Song }) {
               </AppText>
               <Caption>
                 {time.numerator}/{time.denominator}{song.keySignature && ` · ${song.keySignature}`} · {info.range}
-                {` · ${info.hands.size > 1 ? 'Both hands' : info.hands.has('left') ? 'Left hand' : 'Right hand'}`}
+                {` · ${sole ?? (info.inferred ? 'Hands estimated' : info.hands.size > 1 ? 'Both hands' : info.hands.has('left') ? 'Left hand' : 'Right hand')}`}
               </Caption>
               <Caption>{instrument}{metadata.skills?.length ? ` · ${metadata.skills.join(' · ')}` : ''}</Caption>
               {info.outside && <Caption color={colors.amber}>Some notes are outside a 61-key piano (C2–C7). No notes have been transposed.</Caption>}
@@ -134,7 +210,7 @@ function Details({ song }: { song: Song }) {
               <ScoreView song={song} beat={info.first} />
             </View>
             {song.sourceType !== 'musicxml' && <Caption>Based on saved notes, not the original engraving.</Caption>}
-            {info.inferred && <Caption color={colors.amber}>Unmarked hands are estimated: below C4 left, C4 or higher right.</Caption>}
+            {info.inferred && !sole && <Caption color={colors.amber}>Unmarked hands are estimated: below C4 left, C4 or higher right.</Caption>}
           </View>
         </>
       )} second={(
@@ -143,7 +219,8 @@ function Details({ song }: { song: Song }) {
             <Reveal delay={60} style={ui.stack}>
                 <SectionHeader title="New run" action={<DeviceLink />} />
                 <Choices label="Mode" options={modes} value={mode} onChange={setMode} />
-                <Choices label="Part" options={parts} value={hand} onChange={setHand} />
+                {allowed.length > 1 && <Choices label="Part" options={partOptions} value={hand} onChange={setHand} />}
+                {!!handInfo && <Caption>{handInfo}</Caption>}
                 {hand === 'melody' && <Caption>Plays the highest selected note at each onset.</Caption>}
                 <Choices label="Learning view" options={views} value={view} onChange={setView} />
                 {song.tracks.length > 1 && (
@@ -191,7 +268,8 @@ function Details({ song }: { song: Song }) {
           )}
           {!!metadata.attribution && <Caption>{metadata.attribution}</Caption>}
           {!!metadata.license && <Caption>{metadata.license}</Caption>}
-          {!isLesson(song) && (
+          {metadata.provenance && <ImportRights song={song} />}
+          {!isBundledSong(song) && (
             <View style={ui.group}>
               <Button label="Delete piece" variant="danger" icon={<Trash2 size={18} color={colors.bg} />} busy={busy} onPress={remove} />
               <ErrorNotice error={error} />
@@ -205,8 +283,20 @@ function Details({ song }: { song: Song }) {
 
 export default function SongDetails() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
-  const song = useStudio(s => s.songs.find(item => item.id === id));
+  const { song, loading, error } = useLibrarySong(typeof id === 'string' ? id : undefined);
   if (!song) {
+    const arrangement = findArrangement(typeof id === 'string' ? id : undefined);
+    if (arrangement) {
+      return (
+        <Page>
+          <Heading title={loading ? 'Opening arrangement' : 'Arrangement unavailable'} onBack={back} />
+          <AppText variant="heading">{arrangement.song.title} — {arrangement.arrangement.title}</AppText>
+          {loading ? <Caption>Preparing the notes. Downloads are checked against the catalogue before they are used.</Caption>
+            : <ErrorNotice error={error} />}
+          {!loading && <Button label="Open song" variant="secondary" onPress={() => openCatalogueSong(arrangement.song.id)} />}
+        </Page>
+      );
+    }
     return (
       <Page>
         <Heading title="Piece not found" onBack={back} />

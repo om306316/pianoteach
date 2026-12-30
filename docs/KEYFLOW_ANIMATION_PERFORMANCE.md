@@ -22,6 +22,8 @@ without a visible tail deactivates the callback.
 
 | Limit | Low graphics | Medium graphics | High graphics |
 | --- | ---: | ---: | ---: |
+| Cast shadow reach below a sharp | 60% | Full | Full |
+| Key surface | Bevel and wall | Add room reflection | Add front glint |
 | Shared impact sample budget | 128 | 384 | 768 |
 | Maximum field points before wrapping | 72 | 280 | 420 |
 | Fluid integration steps per emitted sample | 4 | 7 | 10 |
@@ -30,12 +32,26 @@ without a visible tail deactivates the callback.
 
 These are ceilings, not promised counts or performance. Up to 24 groups
 and 128 projected note surfaces share the emission budget. Older chords
-drop as units. Intensity, density, velocity, surface area and effect family
+drop as units. Intensity, density, velocity, lane width and effect family
 further limit samples. The field scales by area and environment. Two
 copies of each moving strip wrap at the edge; Low uses one still strip.
-Note wakes use at most 12 texture points per visible body. The impact plan
-is built on changes to the bounded window, not on every frame. It batches
-heads and paths into a picture; the playback clock owns no particles.
+Note wakes use at most 12 texture points per visible body. Particle slots
+are prepared when the look changes and partitioned on changes to the
+bounded contact window, not on every frame. A long note reuses the same
+slots. Its shader covers only the narrow edge and soft rim; Low uses
+at most 14 strips per lane. Heads and paths are batched into a picture.
+
+The key templates are recorded once per layout and finish, not per
+stroke. The sharp's shadow joins two side gradients and a front gradient
+with radial corners. They use one falloff rather than stacked outlines.
+Full reach is the lesser of 70% of the lip height and 43% of the key
+width after spacing. Reanimated moves each active lever and contracts
+the shadow without moving the pitch map. A single key or an idle sky
+does not schedule a chord-light sweep.
+The camera is a pair of fixed matrices, not per-frame JS projection.
+Local radial fields replace full-screen blur and bloom passes. Animated
+Fluid shading is confined to the note bodies at Medium and High. Its
+flow trajectories are integrated when the look changes, not on a hit.
 
 **Choose Low graphics for a slower device.** It keeps Concert's chosen
 palette, static scenery and smaller impacts but removes moving finishes
@@ -80,16 +96,20 @@ foreground, package and capture guards.
   not the entire VM. Compare total proportional set size (PSS) in KiB
   immediately before and after each workload. This includes warm-up and
   allocation effects; a short increase is not a leak diagnosis.
-- **MIDI.** The separate debug study sends a partial chord, a complete
-  triad, a sustained C4 and a 100-event burst. Compare every status,
-  channel, pitch and velocity in order before truncating the event log.
+- **MIDI.** A debug travel study sends C4 and C-sharp 4 holds separately
+  through Fake MIDI. It samples the exposed front wall below the resting
+  key cap, not the target indicator. The separate harmony study sends a
+  partial chord, a complete triad, a sustained C4 and a 100-event burst.
+  Compare every status, channel, pitch and velocity in order before
+  truncating the event log.
   Count duplicate IDs and unreleased keys. Receipt age is input timestamp
   to the JS observer, not USB, BLE, acoustic or screen latency. Debug
   profiling includes the driver's receipt checks; it is not comparable
   to unrecorded Release touch.
 - **Visible response.** `debug.json` brackets native attack time using
   guest clock queries on either side of each capture. Strict acceptance
-  includes the musical hold. Measure key-face change and off-body plume
+  includes the musical hold. Measure key-face change (front wall for
+  `17-ivory` and `18-ebony`) and off-body plume
   separately, reporting a range from the previous capture start to the
   first changed capture end, including clock uncertainty. Release touch
   is measured from the ADB command bracket, not a native event. Zero as

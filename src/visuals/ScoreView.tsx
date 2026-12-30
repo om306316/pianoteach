@@ -5,7 +5,7 @@ import Svg, { Circle, Ellipse, G, Line, Path, Rect, Text as SvgText } from 'reac
 import { noteName, type Song } from '../contracts/music';
 import { useTheme } from '../design';
 import { layoutScore, nearestNote, scoreWindow, type ScoreLayout } from './scoreLayout';
-import { makeTimeline, type Staff, type Timeline } from './timeline';
+import { makeTimeline, measureLabel, type Staff, type Timeline } from './timeline';
 
 export interface ScoreViewProps {
   song: Song;
@@ -13,6 +13,9 @@ export interface ScoreViewProps {
   selectedNoteId?: string;
   onSelectNote?: (id: string) => void;
 }
+
+export const ESTIMATED_LABEL = 'Estimated from MIDI';
+export const ESTIMATED_SHORT_LABEL = 'Estimated';
 
 function Clef({ stave, color }: { stave: Staff; color: string }) {
   return stave === 'treble' ? (
@@ -35,10 +38,8 @@ function Clef({ stave, color }: { stave: Staff; color: string }) {
 function Head({ head, color, paper }: {
   head: ScoreLayout['heads'][number]; color: string; paper: string;
 }) {
-  const { note, alteration, row, doubled } = head;
+  const { note, alteration, row, doubled, length } = head;
   const dots = note.dots ?? 0;
-  const length = note.durationBeats * (note.tuplet ? note.tuplet.actual / note.tuplet.normal : 1)
-    / (2 - 2 ** -dots);
   const sign = row >= 4 ? 1 : -1;
   const stemX = sign * 1.07;
   const stemY = -sign * 5.5;
@@ -108,6 +109,11 @@ const Notation = memo(function Notation({ page, targetBeat, selectedNoteId }: {
       {header > 0 && page.measures.map((m, i) => (
         <SvgText key={i} x={m.x + 2} y={11} fill={colors.muted} fontSize={11}>{m.label}</SvgText>
       ))}
+      {page.estimated && header > 0 && (
+        <SvgText x={width - 5} y={height - 3} fill={colors.muted} fontSize={9} textAnchor="end">
+          {ESTIMATED_LABEL}
+        </SvgText>
+      )}
       {page.rests.map(({ x, y, length }, i) => (
         <G key={i} transform={`translate(${x} ${y}) scale(${unit})`}>
           {length >= 2 ? <Rect x={-1.3} y={length >= 4 ? -2 : -1} width={2.6} height={1} fill={colors.secondary} />
@@ -138,6 +144,16 @@ const Notation = memo(function Notation({ page, targetBeat, selectedNoteId }: {
           </G>
         );
       })}
+      {page.estimated && header === 0 && (
+        // Too short for the footer label: a compact corner mark, drawn over the notes, keeps the
+        // generated estimate visible at any height.
+        <G>
+          <Rect x={width - 47} y={1} width={45} height={10} rx={2} fill={colors.surface} opacity={0.85} />
+          <SvgText x={width - 4} y={9} fill={colors.muted} fontSize={8} textAnchor="end">
+            {ESTIMATED_SHORT_LABEL}
+          </SvgText>
+        </G>
+      )}
     </Svg>
   );
 });
@@ -148,18 +164,20 @@ interface ScorePaneProps extends Omit<ScoreViewProps, 'song'> {
   height: number;
   playhead?: SharedValue<number>;
   targetBeat?: number;
+  /** Notation estimated from a MIDI performance, not a printed score; labelled as such. */
+  estimated?: boolean;
 }
 
 export function ScorePane({
-  timeline, width, height, beat = 0, playhead, targetBeat, selectedNoteId, onSelectNote,
+  timeline, width, height, beat = 0, playhead, targetBeat, selectedNoteId, onSelectNote, estimated = false,
 }: ScorePaneProps) {
   const { colors } = useTheme();
   const selection = selectedNoteId && timeline.byId.get(selectedNoteId);
   const at = selection ? selection.startBeat : beat;
   const { start, span } = scoreWindow(timeline, at, width);
   const page = useMemo(
-    () => layoutScore(timeline, start, span, width, height),
-    [timeline, start, span, width, height],
+    () => layoutScore(timeline, start, span, width, height, estimated),
+    [timeline, start, span, width, height, estimated],
   );
   const { inset, step } = page;
   const fixed = playhead ? 0 : at;
@@ -168,13 +186,14 @@ export function ScorePane({
     return { transform: [{ translateX: inset + Math.min(span, Math.max(0, delta)) * step }] };
   });
   const focus = selection || timeline.noteAt(targetBeat ?? at);
+  const prefix = estimated ? `${ESTIMATED_LABEL}. ` : '';
   return (
     <Pressable
       testID="score-page"
       style={{ width, height, backgroundColor: colors.surface, overflow: 'hidden' }}
       accessible
       accessibilityRole={onSelectNote ? 'adjustable' : 'image'}
-      accessibilityLabel={focus ? `Measure ${focus.measure}, ${noteName(focus.midiNote)}` : 'Score'}
+      accessibilityLabel={prefix + (focus ? `Measure ${measureLabel(timeline, focus.measure)}, ${noteName(focus.midiNote)}` : 'Score')}
       accessibilityHint={onSelectNote ? 'Select the next or previous note to review.' : undefined}
       accessibilityActions={onSelectNote ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
       onAccessibilityAction={({ nativeEvent }) => {
@@ -209,6 +228,7 @@ export function ScoreView({ song, beat, ...props }: ScoreViewProps) {
         <ScorePane
           {...props} {...size} timeline={timeline}
           beat={beat ?? timeline.notes[0]?.startBeat} targetBeat={beat}
+          estimated={song.sourceType === 'midi'}
         />
       )}
     </View>

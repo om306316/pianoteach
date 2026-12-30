@@ -4,6 +4,7 @@ import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 import { referenceScore } from '../../tests/reference-score';
 import { defaultVisualizer, looks, presets, selectLook } from '@/contracts';
 import { DesignProvider } from '@/design';
+import { catalogue, loadBundledArrangement } from '@/repertoire';
 import { Controls, type Display } from './Controls';
 import { MusicStand, PositionStrip } from './MusicStand';
 
@@ -18,7 +19,7 @@ const window = Dimensions.get('window');
 const song = referenceScore();
 const options = { mode: 'wait', countInBeats: 2, startIndex: 1 } as const;
 const display: Display = {
-  layout: 'auto', range: 'fit', low: 48, view: 'tiles', labels: 'octaves', sound: 'app', metronome: true,
+  layout: 'auto', range: 'fit', keyboardSize: 'medium', low: 48, view: 'tiles', labels: 'octaves', sound: 'app', metronome: true,
 };
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => fireEvent.press(button(name));
@@ -34,8 +35,12 @@ test('practice sheet preserves a checkpoint after resizing, changing labels and 
   await render(<Controls page="display" song={song} initial={options} display={display}
     mic onApply={apply} onInput={jest.fn()} onClose={jest.fn()} />);
   await press('All notes');
+  expect(button('Medium')).toBeSelected();
+  await press('Small');
+  expect(button('Small')).toBeSelected();
   await press('Two octaves');
   await press('Higher octave');
+  await press('Large');
   await press('Immersive');
   await resize(640, 320, 1.75);
   expect(screen.getByText('C4–C6')).toBeVisible();
@@ -47,9 +52,30 @@ test('practice sheet preserves a checkpoint after resizing, changing labels and 
   await press('Original');
   await press('Apply controls');
   expect(apply).toHaveBeenCalledWith(
-    expect.objectContaining({ layout: 'immersive', range: 'window', low: 60, labels: 'all' }), undefined,
+    expect.objectContaining({ layout: 'immersive', range: 'window', low: 60, labels: 'all', keyboardSize: 'large' }), undefined,
   );
 });
+
+test.each(catalogue.songs.flatMap(entry => entry.arrangements).filter(item => item.sourceTempo === null))(
+  'an unmarked source resets to the KeyFlow default rather than an original tempo: $id', async arrangement => {
+    const piece = loadBundledArrangement(arrangement.id);
+    const apply = jest.fn().mockResolvedValue(undefined);
+    await render(<Controls page="playback" song={piece} initial={options} display={display}
+      mic={false} onApply={apply} onInput={jest.fn()} onClose={jest.fn()} />);
+    expect(screen.getByText(`No tempo marked in the source. KeyFlow starts at ${piece.tempo} BPM by default.`)).toBeVisible();
+    expect(screen.queryByText('Original')).toBeNull();
+    await press('50%');
+    await press('Default');
+    expect(button('Apply controls')).toBeEnabled();
+    if (arrangement.handMode === 'right_hand') {
+      await tab('Section');
+      expect(screen.getByText('Part · Right hand')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Left' })).toBeNull();
+    }
+    await press('Apply controls');
+    expect(apply).toHaveBeenCalledWith(display, undefined);
+  },
+);
 
 test('jumping is distinct from restarting with a different selected section', async () => {
   const apply = jest.fn().mockResolvedValue(undefined);
@@ -155,6 +181,10 @@ test('the preview and Apply keep a custom combination independent of the base lo
   await press('Increase Particle speed');
   await press('Decrease Particle lifetime');
   await press('Increase Trail');
+  expect(screen.getByLabelText('Fluid intensity: 65%')).toBeVisible();
+  await press('Increase Fluid intensity');
+  expect(screen.getByLabelText('Fluid intensity: 70%')).toHaveTextContent('70%');
+  await press('Decrease Fluid intensity');
   await press('Decrease Fluid intensity');
   await press('Customize · Scene');
   await press('Background · Cosmic Nebula');

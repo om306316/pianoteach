@@ -1,17 +1,19 @@
 /// <reference types="jest" />
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Dimensions } from 'react-native';
 import ImportCenter from '../../app/import';
 import { midi, page } from '../../tests/music-fixtures';
+import { referenceScore } from '../../tests/reference-score';
 import { createLesson } from '../engine';
 import { studio } from '../runtime';
 import { pickDocument, type PickedDocument } from '../runtime/documents';
+import { ScoreReview } from './ScoreReview';
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'added-note' }));
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn() }, useFocusEffect: jest.requireActual('react').useEffect,
+  router: { replace: jest.fn() }, useFocusEffect: jest.requireActual('react').useEffect, useLocalSearchParams: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -41,8 +43,61 @@ const press = (name: string) => fireEvent.press(button(name));
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(studio.saveSong).mockResolvedValue(undefined);
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
 });
 afterEach(() => jest.restoreAllMocks());
+
+test('an arrangement imported for a catalogue song needs a stated right to use it and keeps its provenance local', async () => {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ for: 'river-flows-in-you' });
+  jest.mocked(pickDocument).mockResolvedValueOnce(picked('study.mid'));
+  await render(<ImportCenter />);
+  expect(screen.getByText(/arrangement of River Flows in You that you own/)).toBeTruthy();
+  await press('MIDI file');
+  expect(screen.getByText('Arrangement of River Flows in You')).toBeTruthy();
+  expect(screen.getByText(/Unmarked hands are estimated/)).toBeTruthy();
+  expect(button('Beginner')).toBeEnabled();
+  expect(screen.queryByText('Beginner Two Hands')).toBeNull();
+  expect(button('Save to library')).toBeDisabled();
+  expect(screen.getByText(/Choose how you may use this arrangement/)).toBeTruthy();
+  await press('Bought or licensed');
+  expect(button('Save to library')).toBeDisabled();
+  await fireEvent.press(screen.getByRole('switch', { name: 'I may use this arrangement for personal practice' }));
+  await press('Easy');
+  await fireEvent.changeText(screen.getByLabelText('Arrangement name'), ' Right-hand melody ');
+  await press('Save to library');
+  const [song] = jest.mocked(studio.saveSong).mock.calls[0];
+  expect(song.metadata.provenance).toMatchObject({
+    origin: 'user_import', catalogueSongId: 'river-flows-in-you', originalWork: 'River Flows in You', level: 2,
+    arrangementTitle: 'Right-hand melody', format: 'midi', rights: 'purchased_or_licensed', personalUseAttested: true,
+    verification: 'user_attested', commercialUse: 'unknown', redistribution: 'unknown', modification: 'unknown',
+  });
+});
+
+test('the import level label follows hand corrections on a single track, including Undo', async () => {
+  await render(<ScoreReview initial={referenceScore()} linkTo="river-flows-in-you"
+    onSave={jest.fn()} discard={jest.fn()} saving={false} />);
+  expect(screen.getByText('Arrangement · Right hand')).toBeVisible();
+  await press('Beginner');
+  await press('Edit note');
+  await press('Left');
+  await press('Apply correction');
+  expect(screen.getByText('Arrangement · Both hands')).toBeVisible();
+  expect(button('Beginner Two Hands')).toBeSelected();
+  await press('Undo correction');
+  expect(button('Beginner')).toBeSelected();
+  expect(screen.getByText('Arrangement · Right hand')).toBeVisible();
+});
+
+test('a file name suggests its catalogue song, and an unlinked import saves with unknown rights marked unverified', async () => {
+  jest.mocked(pickDocument).mockResolvedValueOnce(picked('River Flows In You (my copy).mid'));
+  await render(<ImportCenter />);
+  await press('MIDI file');
+  expect(button('Link to River Flows in You')).toBeEnabled();
+  await press('Save to library');
+  const [song] = jest.mocked(studio.saveSong).mock.calls[0];
+  expect(song.metadata.provenance).toMatchObject({ origin: 'user_import', rights: 'unknown', personalUseAttested: false, verification: 'unverified' });
+  expect(song.metadata.provenance?.catalogueSongId).toBeUndefined();
+});
 
 test('a pending picker keeps formats visible but disabled across resizes and ignores a late result after cancellation', async () => {
   const previous = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };

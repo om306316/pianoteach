@@ -1,54 +1,51 @@
 # Concert impact renderer
 
 `src\visuals\Impacts.tsx` draws one animated Skia `Picture` in the existing sRGB
-runway canvas, **outside** the moving note group. It consumes `scene.bursts`
-and `scene.sceneMs`. It does not subscribe to input, decide correctness, play
+runway canvas, **outside** the moving note group. It consumes `scene.bursts`,
+`scene.positionMs` and `scene.sceneMs`. It does not subscribe to input, decide correctness, play
 audio, advance a lesson, run a timer or start another frame callback.
 
 ## Handoff at acceptance
 
-`scene.ts` projects a proven strike onto the same key center, width, corner
-shape and visible duration as the moving tile. Its `x,y` are the top left
-in runway coordinates. `Tiles` removes the consumed live note, including its
-label. A late proof therefore dissolves the accepted surface, not whatever
-note happens to be at the rail now. The scene owns the recent window (24
-groups, 128 tiles), pause/reset handling and the separate consumed-note set.
-The native cue can advance before Skia reconciles the runway. `Impacts`
-hands the accepted batch to the visual clock from a passive effect inside
-the Skia tree, after its child picture registers its derived values.
-This is a scene handoff, not a measured display presentation. The
-[bounded opening sweep](ANIMATION_SYSTEM.md#one-instrument-clock) prevents
-a slow frame from spending the whole effect while the music keeps moving.
+`scene.ts` projects proven strikes onto the same named notes, key centers
+and widths as the roll. The projection records the geometry **at onset**,
+with `y + height` exactly on the rail. The real material and label stay
+in `NoteTrack`. `usePlayhead` sends new admissions directly to shared
+values used by the mounted picture, without a passive-effect handoff.
+The recent window is bounded to 24 groups and 128 lanes. The sequence
+and note ID prevent a late proof from consuming the next repeated pitch.
 
-The first derived value builds an emission plan only when that window, the
-mode or the controls change. It captures no timeline, input map or React
-callback. The second evaluates the plan at the shared scene time and records
-one picture via `createPicture`. Empty and expired windows reuse a blank
-picture. Each frame is a direct evaluation from the burst's visual start;
-neither a dropped frame nor a held note accumulates integration error.
+`prepareSpray` precomputes staggered slots for the selected look, including
+any Fluid paths. The first derived value partitions that pool when the live
+window changes. The second evaluates motion and records one picture via
+`createPicture`. Empty windows reuse a blank picture. No tile-sized burst
+is constructed on the first frame of contact.
 
 ## The moving front
 
-`effects\erosion.ts` and `effects\maskShader.ts` use the same tile-local field.
-Its vertical coordinate is zero at the bottom and one at the top. Two seeded
-lattice octaves perturb each point's **removal time**, with an envelope that
-vanishes at both ends. Golden and Crystal use planar triangles; the other
-modes smooth the lattice, stretching it vertically for Fluid and Ember.
-The small-integer hash fits in single precision. The noise stays fixed as
-time advances, so islands can detach but removed pixels never grow back.
+`contactAt` computes the fraction of **score duration** already below
+the keyboard. `ContactCut` gives only a narrow band of the surviving
+material to the shader. Its depth is at most four layout units, 16% of
+the note, the distance travelled and 40% of the remaining height. The
+band starts and ends at zero. No part of a long note far above the rail
+is faded or cut. The rail itself is fixed; it is the **row in the tile**
+that changes as the note passes through.
 
-On the normal path `Skia.RuntimeEffect.Make` compiles on mount and validates
-the 16-float binding. Each dissolving tile draws a rounded or chamfered
-surface with that shader, its selected tint, a struck-material finish, a bright
-edge and premultiplied coverage. This is not a capture of the screen. There
-is no full-screen fragment search through particles or framebuffer readback.
+`effects\erosion.ts` and `effects\maskShader.ts` sample two seeded lattice
+octaves across that row. Golden and Crystal use planar triangles; the
+other modes smooth the lattice, stretching it vertically for Fluid and
+Ember. `Skia.RuntimeEffect.Make` compiles on mount and validates the
+16-float binding. Each lane shades just the band and its soft inner rim,
+not a full surface. There is no framebuffer readback.
 
-The sampler mixes a low-discrepancy interior distribution with explicit
-bottom, side and top samples, inset around the actual corner shape. Each
-particle launches when the shader reaches **that point**, not from the
-center of an unrelated key. Sample identity depends on tile seed and local
-index, not on the available quota. Under contention the renderer retains
-prefixes of those trajectories rather than rerolling them.
+Each slot launches at a seeded horizontal position across the tile and
+exactly at the rail vertically. The slot's time offset repeats over the
+configured lifetime. `particleAge` selects its most recent birth directly
+from elapsed time, skipping missed frames and excluding births at or
+after that lane's release. A long note can emit through many cycles
+without growing a queue. A chord shares its onset and wave, not its
+members' release times. A closed Wait gate freezes the material while
+the light and spray can continue at the contact. Pause freezes both.
 
 ## Motion and limits
 
@@ -56,13 +53,13 @@ prefixes of those trajectories rather than rerolling them.
   grains and a narrow rising plume.
 - **Golden**: spinning triangular chips, much faster nearly vertical rays,
   and one expanding horizontal shockwave spanning the accepted chord.
-- **Crystal**: nearest-cell fracture seams in the remaining glass, translucent
+- **Crystal**: nearest-cell fracture seams at the contact, translucent
   tumbling kite facets with bright cuts and a gravity-driven return.
 - **Plasma**: fast curling filaments with a broad glow, a narrow core and
   a short, keyboard-wide flash along the rail.
 - **Fluid**: stretched melting channels, a two-scale flow field with
   decaying local vortices, mist, tapered ribbons and elliptical ripples.
-  The renderer samples a short path calculated at emission, not a solver
+  The renderer samples a short path calculated for the preset, not a solver
   advanced once per display frame.
 - **Ember**: hot sparks with strong drag, turbulent buoyant lift and slower
   drifting smoke lobes.
@@ -71,10 +68,11 @@ prefixes of those trajectories rather than rerolling them.
 for low / medium / high. Density and intensity reduce the cap; more expensive
 shards and curves use smaller shares. Quotas are divided across lanes, with
 remainder slots going to recent groups. Velocity affects count, launch speed,
-brightness and chord reach. Very small surfaces cannot consume a whole budget.
+brightness and chord reach. Narrow lanes have a width-based sample cap.
 Zero density retains the mask without spray. Zero intensity stops the
-decorative clock and prevents any new bursts. Dissolve duration
-controls removal and birth times. Speed controls launch velocity. Trail
+decorative clock and prevents any new bursts. **Edge shimmer period**
+uses the existing `dissolveMs` preference and modulates light, never the
+duration of a note. Speed controls launch velocity. Trail
 controls how far back to sample the path. Lifetime independently caps
 travel at 200–1200 ms after birth. A legacy preference without a lifetime
 derives it from Trail. Glow scales rim and halo passes.
@@ -92,10 +90,9 @@ frame pictures, textures or offscreen bitmap layers is kept by the effect.
 
 An unsupported, null or throwing shader compiler/binding emits
 `[KeyFlow/Impacts] SkSL unavailable; using clipped erosion strips.` The
-fallback samples the same removal field on at most 14 × 36 cells per tile,
-coalesces surviving row runs into body and rim paths, and clips them to the
-same surface. Crystal adds clipped branch cuts. The same particles still
-launch. The fallback is coarser and can cost more UI time. It does not pretend
+fallback samples the same edge field on at most 14 columns per lane,
+independent of note length. Low quality selects it directly. The same
+particles still launch. The fallback is coarser. It does not pretend
 to replace a missing native Skia or Worklets installation.
 
 Run the focused host checks with:
@@ -105,11 +102,11 @@ Run the focused host checks with:
 ```
 
 The tests compare the installed Skia CanvasKit software raster, strip coverage
-and CPU crossing times, and exercise bounds, overlap, typed controls and
+and CPU edge depths, and exercise bounds, overlap, typed controls and
 motion. This does **not** verify Android driver compilation or frame pacing.
 For Android, check logs for the fallback marker and Worklets/JSI errors. Inspect
 partial erosion on short sharps and long notes, chord alignment, retained
-paths across rapid retriggers, and blanking on pause, reset or resize.
+paths across rapid retriggers, freezing on pause and cleanup on reset or resize.
 Profile cold shader startup separately from sustained chords. Watch UI time
 for plan generation, point marshalling and path recording; GPU overdraw for
 dense halos and Crystal's fixed neighborhood; and native/JS memory after

@@ -2,9 +2,10 @@ import {
   BlendMode, ClipOp, PaintStyle, PointMode, Skia, StrokeCap, TileMode,
   type SkCanvas, type SkPaint, type SkPathBuilder, type SkPoint, type SkRuntimeEffect,
 } from '@shopify/react-native-skia';
-import { maskStrips, type ImpactMode } from './erosion';
+import { contactAt } from '../scene';
+import { maskStrips, type Contact, type ImpactMode } from './erosion';
 import { impactMask, maskUniforms } from './maskShader';
-import { positionAt, type Emitter, type ImpactPlan, type Particle } from './particles';
+import { particleAge, positionAt, type Emitter, type ImpactPlan, type Particle } from './particles';
 
 export function compileMask() {
   try {
@@ -20,75 +21,33 @@ export function compileMask() {
 }
 
 function surface(
-  canvas: SkCanvas, paint: SkPaint, mask: SkRuntimeEffect | null, plan: ImpactPlan, lane: Emitter, progress: number,
+  canvas: SkCanvas, paint: SkPaint, mask: SkRuntimeEffect | null, plan: ImpactPlan, lane: Emitter,
+  contact: Contact, shimmer: number,
 ) {
   'worklet';
   const { tile, field, energy } = lane;
-  const rounded = { rect: tile, rx: tile.cut ? 0 : tile.r, ry: tile.cut ? 0 : tile.r };
-  if (tile.cut) {
-    const { x, y, width, height, r } = tile;
-    const builder = Skia.PathBuilder.Make();
-    builder.moveTo(x + r, y).lineTo(x + width - r, y).lineTo(x + width, y + r)
-      .lineTo(x + width, y + height - r).lineTo(x + width - r, y + height).lineTo(x + r, y + height)
-      .lineTo(x, y + height - r).lineTo(x, y + r).close();
-    const path = builder.detach();
-    canvas.save();
-    canvas.clipPath(path, ClipOp.Intersect, true);
-    path.dispose();
-    builder.dispose();
-  }
+  const { line, band, visibleHeight } = contact;
+  const height = Math.min(visibleHeight, band + 3);
+  paint.setAlphaf(1);
   if (mask) {
-    const shader = mask.makeShader(maskUniforms(tile, field, progress, plan.style, plan.mode === 'crystal', energy, plan.glow));
+    const shader = mask.makeShader(maskUniforms(tile, field, contact, plan.mode, energy, plan.glow, shimmer));
     paint.setShader(shader);
-    canvas.drawRRect(rounded, paint);
+    canvas.drawRect({ x: tile.x, y: line - height, width: tile.width, height }, paint);
     paint.setShader(null);
     shader.dispose();
-    if (tile.cut) canvas.restore();
     return;
   }
-  canvas.save();
-  canvas.clipRRect(rounded, ClipOp.Intersect, true);
-  const strips = maskStrips(tile, field, progress);
-  const builder = Skia.PathBuilder.Make();
-  const [red, green, blue] = tile.rgb;
-  for (const hot of [false, true]) {
-    for (const strip of strips) if (strip.hot === hot) builder.addRect(strip);
-    if (builder.isEmpty()) continue;
-    const path = builder.detach();
-    const light = hot ? energy * 0.9 : 0;
-    paint.setColor(Skia.Color([
-      red + (1 - red) * light, green + (1 - green) * light, blue + (1 - blue) * light, 1,
-    ]));
-    canvas.drawPath(path, paint);
-    if (!hot && plan.mode === 'crystal') {
-      const cracks: SkPoint[] = [];
-      let last = { x: tile.x + tile.width / 2, y: tile.y + tile.height };
-      for (let i = 1; i <= 5; i++) {
-        const u = ((field.seed + i * 41) % 71) / 100 + 0.15;
-        const y = tile.y + tile.height * (1 - i / 5);
-        const joint = { x: tile.x + tile.width * u, y };
-        cracks.push(last, joint, joint, { x: tile.x + tile.width * (i % 2), y: y - 0.09 * tile.height });
-        last = joint;
-      }
-      canvas.save();
-      canvas.clipPath(path, ClipOp.Intersect, true);
-      paint.setStrokeWidth(0.6);
-      paint.setColor(Skia.Color('#E6F9FFB0'));
-      canvas.drawPoints(PointMode.Lines, cracks, paint);
-      canvas.restore();
-    }
-    path.dispose();
+  paint.setColor(Skia.Color(palette[plan.mode][shimmer > 0 ? 3 : 2]));
+  for (const strip of maskStrips(tile, field, contact)) {
+    canvas.drawRect(strip, paint);
   }
-  builder.dispose();
-  canvas.restore();
-  if (tile.cut) canvas.restore();
 }
 
 const palette = {
-  stardust: ['#25BFE6', '#49E9FF', '#A8FEFF', '#F7FFFF'],
+  stardust: ['#25BFE6', '#49E9FF', '#A2FFDD', '#F7FFFF'],
   golden: ['#CF6619', '#FFB324', '#FFD260', '#FFF8C9'],
-  crystal: ['#5D7DFF', '#81CAFF', '#99EEFF', '#EAFBFF'],
-  plasma: ['#6437F7', '#9946FF', '#D699FF', '#FBE6FF'],
+  crystal: ['#8274FF', '#BAA1FF', '#99EEFF', '#EAFBFF'],
+  plasma: ['#395CFF', '#9946FF', '#D699FF', '#FBE6FF'],
   fluid: ['#5748D2', '#7169FF', '#69CBFF', '#D6FCFF'],
   ember: ['#BF3112', '#FC5C18', '#FF8A22', '#FFDC73'],
 } satisfies Record<ImpactMode, string[]>;
@@ -128,13 +87,13 @@ function filament(batch: Batch, head: SkPoint, middle: SkPoint, tail: SkPoint, w
   if (width) path.quadTo(cx + width, cy, tail.x, tail.y).close();
 }
 
-function spray(batches: Batch[], lane: Emitter, elapsed: number, plan: ImpactPlan, width: number, height: number) {
+function spray(batches: Batch[], lane: Emitter, elapsed: number, sinceRelease: number, plan: ImpactPlan, width: number, height: number) {
   'worklet';
   const { mode } = plan;
-  for (let i = 0; i < lane.samples.length; i++) {
-    const p = lane.samples[i];
-    const age = elapsed - p.birthMs;
-    if (age < 0 || age >= p.lifeMs) continue;
+  for (let i = 0; i < lane.count; i++) {
+    const p = plan.samples[i];
+    const age = particleAge(p, elapsed, plan.lifeMs, sinceRelease);
+    if (age < 0) continue;
     const head = positionAt(mode, lane, p, age);
     if (head.x < -24 || head.x > width + 24 || head.y < -40 || head.y > height + 12) continue;
     const flicker = mode === 'stardust' || mode === 'ember' ? 0.88 + 0.17 * Math.sin(age * 0.023 + p.phase) : 1;
@@ -218,7 +177,7 @@ function drawBatch(canvas: SkCanvas, paint: SkPaint, batch: Batch, band: number,
   }
 }
 
-function haze(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number) {
+function haze(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number, positionMs: number) {
   'worklet';
   const smoke = plan.mode === 'ember';
   const fluid = plan.mode === 'fluid' && plan.fluid > 0;
@@ -232,18 +191,19 @@ function haze(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number) {
   let remaining = plan.quality === 'high' ? 8 : plan.quality === 'medium' ? 5 : 3;
   for (const chord of plan.chords) {
     const age = now - chord.atMs;
-    if (age < 0 || age >= plan.lifetimeMs || !remaining) continue;
-    const t = age / plan.lifetimeMs;
+    if (age < 0 || !remaining) continue;
     for (const lane of chord.lanes) {
-      if (!remaining || !lane.samples.length) continue;
-      remaining--;
       const { tile, wind, energy } = lane;
+      const sinceRelease = now - (tile.releasedAtMs ?? Infinity);
+      if (!remaining || !lane.count || positionMs < tile.startMs || sinceRelease >= plan.lifeMs) continue;
+      remaining--;
+      const t = Math.max(0, sinceRelease) / plan.lifeMs;
       const radius = Math.min(24, 6 + tile.width * 0.65);
       if (fluid) {
-        for (let i = 0; i < Math.min(3, lane.samples.length); i++) {
-          const p = lane.samples[i];
-          const life = age - p.birthMs;
-          if (life < 0 || life >= p.lifeMs) continue;
+        for (let i = 0; i < Math.min(3, lane.count); i++) {
+          const p = plan.samples[i];
+          const life = particleAge(p, age, plan.lifeMs, sinceRelease);
+          if (life < 0) continue;
           const spot = positionAt('fluid', lane, p, life * 0.74);
           paint.setAlphaf(0.46 * plan.fluid * plan.glow * energy * (1 - life / p.lifeMs));
           canvas.save();
@@ -254,9 +214,9 @@ function haze(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number) {
         }
         continue;
       }
-      const front = tile.y + tile.height * Math.max(0, 1 - age / plan.dissolveMs);
+      const front = tile.y + tile.height;
       for (let i = 0; i < (smoke ? 2 : 1); i++) {
-        const drift = Math.sin(wind + 6 * t + 1.7 * i) * t * (smoke ? 23 : 11);
+        const drift = Math.sin(wind + age * 0.004 + 1.7 * i) * (0.22 + t) * (smoke ? 23 : 11);
         paint.setAlphaf((smoke ? 0.37 : 0.51) * plan.glow * energy * (1 - t));
         canvas.save();
         canvas.translate(tile.x + tile.width / 2 + drift, front - t * (smoke ? 86 - i * 40 : 34));
@@ -286,7 +246,7 @@ function waves(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number, 
     for (let i = 0; i < (fluid ? 2 : 1); i++) {
       const t = (age - 100 * i) / (fluid ? 620 : 380);
       if (t < 0 || t >= 1) continue;
-      const reach = fluid ? 72 : gold ? 185 : 48;
+      const reach = fluid ? 36 : gold ? 64 : 28;
       const r = chord.radius + reach * chord.energy * (1 - (1 - t) ** 3);
       const a = chord.energy * (1 - t) ** 2 * (gold || fluid ? 1 : 0.68);
       const x = chord.center - r;
@@ -299,7 +259,7 @@ function waves(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number, 
         if (plan.glow) {
           paint.setAlphaf(0.35 * a * plan.glow);
           paint.setStrokeWidth(plasma ? 15 : 7);
-          canvas.drawLine(plasma ? 0 : x, y, plasma ? width : x + 2 * r, y, paint);
+          canvas.drawLine(Math.max(0, x), y, Math.min(width, x + 2 * r), y, paint);
         }
         paint.setAlphaf(a);
         paint.setStrokeWidth(1.65 - t);
@@ -310,23 +270,39 @@ function waves(canvas: SkCanvas, paint: SkPaint, plan: ImpactPlan, now: number, 
 }
 
 export function drawImpacts(
-  canvas: SkCanvas, plan: ImpactPlan, now: number, width: number, height: number, mask: SkRuntimeEffect | null,
+  canvas: SkCanvas, plan: ImpactPlan, now: number, positionMs: number,
+  width: number, height: number, mask: SkRuntimeEffect | null,
 ) {
   'worklet';
   const paint = Skia.Paint();
   const batches: Batch[] = Array.from({ length: 4 }, () => ({ heads: [], lines: [], glints: [] }));
   canvas.clipRect({ x: 0, y: 0, width, height }, ClipOp.Intersect, false);
   paint.setStrokeCap(StrokeCap.Round);
-  const emitting = plan.lifetimeMs > plan.dissolveMs;
-  if (emitting) haze(canvas, paint, plan, now);
-  paint.setAlphaf(1);
+  const emitting = plan.lifeMs > 0;
+  if (emitting) haze(canvas, paint, plan, now, positionMs);
   for (let i = plan.chords.length - 1; i >= 0; i--) {
     const chord = plan.chords[i];
     const elapsed = now - chord.atMs;
-    if (elapsed < 0 || elapsed >= plan.lifetimeMs) continue;
+    if (elapsed < 0) continue;
+    const shimmer = Math.sin(elapsed * 2 * Math.PI / plan.shimmerMs);
     for (const lane of chord.lanes) {
-      if (elapsed < plan.dissolveMs) surface(canvas, paint, mask, plan, lane, elapsed / plan.dissolveMs);
-      spray(batches, lane, elapsed, plan, width, height);
+      const { tile } = lane;
+      const contact = contactAt(tile, positionMs);
+      const sinceRelease = now - (tile.releasedAtMs ?? Infinity);
+      if (positionMs < tile.startMs || sinceRelease >= plan.lifeMs) continue;
+      if (contact.touching) surface(canvas, paint, mask, plan, lane, contact, shimmer);
+      if (plan.glow && (contact.touching || sinceRelease < 150)) {
+        const light = plan.glow * lane.energy * (0.9 + 0.1 * shimmer) * (1 - Math.max(0, sinceRelease) / 150);
+        paint.setColor(Skia.Color(palette[plan.mode][2]));
+        paint.setAlphaf(0.25 * light);
+        paint.setStrokeWidth(7);
+        canvas.drawLine(tile.x, contact.line, tile.x + tile.width, contact.line, paint);
+        paint.setColor(Skia.Color(palette[plan.mode][3]));
+        paint.setAlphaf(light);
+        paint.setStrokeWidth(1.8);
+        canvas.drawLine(tile.x, contact.line, tile.x + tile.width, contact.line, paint);
+      }
+      spray(batches, lane, elapsed, sinceRelease, plan, width, height);
     }
   }
   if (emitting) waves(canvas, paint, plan, now, width);

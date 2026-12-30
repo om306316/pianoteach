@@ -1,9 +1,10 @@
 import {
   createPicture, Group, LinearGradient, Path, Picture, Rect, RoundedRect, select, Skia, TileMode,
 } from '@shopify/react-native-skia';
-import { memo, useLayoutEffect, useRef } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Easing, useDerivedValue, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import type { VisualizerPreferences } from '../contracts';
+import type { PracticeTransport } from '../practice/transport';
 import { pressure } from './Materials';
 import type { stageLight } from './lighting';
 import { frontTrim, keyProfile, type PianoCamera, type PianoGeometry, type PianoKey } from './piano';
@@ -117,34 +118,70 @@ export function keyModel(key: PianoKey, framed: boolean, quality: VisualizerPref
   return { shadow, socket, cap, shoulder, rest, lip, w, r };
 }
 
-export const KeySurface = memo(function KeySurface({ pianoKey, model, down, velocity, stroke, tint, still }: {
+type MoveKey = (down: boolean, velocity?: number, pulse?: boolean) => void;
+
+// Canvas reconciles on a separate root. Move the *current* recording on
+// physical edges, without waiting for a new cue, tile window or emitter.
+export function useKeyTravel(transport?: PracticeTransport) {
+  const [levers] = useState(() => new Map<number, MoveKey>());
+  useLayoutEffect(() => {
+    if (!transport) return;
+    let previous = transport.snapshot().pressed ?? transport.snapshot().held;
+    return transport.subscribe(() => {
+      const frame = transport.snapshot();
+      const pressed = frame.pressed ?? frame.held;
+      for (const pitch of previous) {
+        if (!pressed.includes(pitch)) levers.get(pitch)?.(false);
+      }
+      for (const pitch of pressed) {
+        if (!previous.includes(pitch)) levers.get(pitch)?.(true, transport.keyStrokes.get(pitch)?.velocity);
+      }
+      previous = pressed;
+    });
+  }, [levers, transport]);
+  return levers;
+}
+
+export const KeySurface = memo(function KeySurface({ pianoKey, model, levers, down, velocity, stroke, tint, still }: {
   pianoKey: PianoKey; model: ReturnType<typeof keyModel>; down: boolean; velocity?: number;
+  levers: ReturnType<typeof useKeyTravel>;
   stroke?: { readonly velocity: number }; tint: string; still: boolean;
 }) {
-  const { black, center } = pianoKey;
+  const { black, center, pitch } = pianoKey;
   const { w, r, lip, rest, shoulder } = model;
   const x = center - w / 2;
   const crown = w - shoulder * 2;
   const edge = useSharedValue(rest);
-  const pressed = useRef(false);
+  const pressed = useRef<boolean | undefined>(undefined);
   const last = useRef(stroke);
-  useLayoutEffect(() => {
-    const attack = !!stroke && stroke !== last.current;
+  const move = useCallback<MoveKey>((next, strength, pulse) => {
     const wasDown = pressed.current;
-    last.current = stroke;
-    pressed.current = down;
-    const force = pressure(velocity);
+    if (next === wasDown && !pulse) return;
+    pressed.current = next;
+    const force = pressure(strength);
     const lowered = rest + lip * (black ? 0.32 + 0.41 * force : 0.46 + 0.39 * force);
-    if (still) edge.set(down ? lowered : rest);
-    else if (attack || down || wasDown) {
+    if (still) edge.set(next ? lowered : rest);
+    else if (pulse || next || wasDown) {
       const press = withTiming(lowered, { duration: 76 - force * 42, easing: Easing.out(Easing.quad) });
       const lift = withTiming(rest, { duration: 112, easing: Easing.out(Easing.cubic) });
-      // The last release can arrive in the same MIDI drain as the attack.
-      if (!down) edge.set(attack ? withSequence(press, lift) : lift);
-      else if (wasDown && attack) edge.set(withSequence(withTiming(rest, { duration: 23 }), press));
+      if (!next) edge.set(pulse ? withSequence(press, lift) : lift);
+      else if (wasDown && pulse) edge.set(withSequence(withTiming(rest, { duration: 23 }), press));
       else edge.set(press);
     }
-  }, [edge, lip, rest, down, velocity, stroke, still, black]);
+  }, [edge, lip, rest, still, black]);
+  useLayoutEffect(() => {
+    levers.set(pitch, move);
+    return () => { levers.delete(pitch); };
+  }, [levers, pitch, move]);
+  const drawnDown = useRef(false);
+  useLayoutEffect(() => {
+    // A whole tap or re-strike may have arrived in one drain. Preserve it
+    // when there was no intervening committed change of physical state.
+    const pulse = !!stroke && stroke !== last.current && down === drawnDown.current;
+    last.current = stroke;
+    drawnDown.current = down;
+    move(down, velocity, pulse);
+  }, [down, move, stroke, velocity]);
   const pose = useDerivedValue(() => {
     const depth = (edge.get() - rest) / lip;
     return {

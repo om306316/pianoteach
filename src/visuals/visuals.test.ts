@@ -86,6 +86,41 @@ test('rotating Both moves the score, not the lane centers relative to the keys',
   }
 });
 
+test('piano sizes change key width and height together while keeping the selected music playable', () => {
+  const phrase = [60, 61, 66].map(midiNote => ({ midiNote }));
+  for (const [width, height] of [[360, 560], [728, 205], [1280, 548], [1600, 940]]) {
+    for (const view of ['tiles', 'score', 'both', 'keyboard'] as const) {
+      for (const touch of [true, false]) {
+        let prior = { height: 0, whiteWidth: 0 };
+        for (const size of ['small', 'medium', 'large'] as const) {
+          const { keyboard, tiles, score, availableWidth } = stageLayout(view, width, height, size);
+          const range = fitRange(phrase, availableWidth, touch, size);
+          const piano = pianoGeometry(range, keyboard.width, keyboard.height);
+          assert.ok(piano.height > prior.height && piano.whiteWidth > prior.whiteWidth);
+          assert.ok(keyboard.left >= 0 && keyboard.left + keyboard.width <= width);
+          assert.ok(Math.abs(keyboard.top + keyboard.height - height) < 0.001);
+          if (tiles) {
+            assert.equal(tiles.left, keyboard.left);
+            assert.equal(tiles.width, keyboard.width);
+            assert.equal(tiles.top + tiles.height, keyboard.top);
+            assert.ok(tiles.height > 0);
+          }
+          if (score) assert.ok(score.height > 0 && (score.height <= keyboard.top || score.width < keyboard.left));
+          const camera = pianoCamera(piano, tiles?.height ?? 0, selectLook('cinematic'));
+          for (const { midiNote } of phrase) {
+            const key = piano.byPitch.get(midiNote)!;
+            const m = camera.keys;
+            const y = key.height * 0.72, d = 1 + m[7] * y;
+            assert.equal(hitKey(piano, (m[0] * key.center + m[1] * y + m[2]) / d, m[4] * y / d, camera), midiNote);
+          }
+          prior = piano;
+        }
+      }
+    }
+  }
+  assert.deepEqual(fitRange([{ midiNote: 1 }, { midiNote: 126 }], 320, true, 'large'), [0, 127]);
+});
+
 test('tablet notation fills the stand for a short phrase but keeps longer holds and rests in view', () => {
   const song = validationSong();
   const timeline = makeTimeline(song);

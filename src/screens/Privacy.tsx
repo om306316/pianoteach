@@ -173,7 +173,7 @@ export function Privacy() {
   function erase() {
     confirm(
       'Erase local data?',
-      'This removes your saved sign-in on this device, local songs, progress, settings and account pairing. External backups, originals and cloud progress stay intact. This cannot be undone.',
+      'This removes your saved sign-in on this device, local songs, downloaded arrangements, progress, settings and account pairing. External backups, originals and cloud progress stay intact. This cannot be undone.',
       'Erase local data', () => run(async () => {
         setMessage('');
         await studio.clear();

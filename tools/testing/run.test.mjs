@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { guestOffline, parseWindowState, requireReleaseContext, requireUnlockedOwner, UsbPaused } from '../android/emulator.mjs';
 import {
-  checkStageBounds, emptySearch, idleDemo, labReady, parseHierarchy, readHierarchy, studyWorkload, touchInstruments,
+  checkStageBounds, emptySearch, fluidIncreaseTarget, idleDemo, labReady, parseHierarchy, readHierarchy, studyWorkload, touchInstruments,
   touchPoint, trendTarget,
 } from '../android/flows.mjs';
 import { inspectLaunch, inspectPayload } from '../android/verify-apk.mjs';
@@ -136,6 +136,8 @@ test('a debug-only symbol in any DEX or embedded JS rejects the release payload'
   assert.throws(() => inspectPayload(fixture('VirtualMidiTransport', ''), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Start validation'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Start silent study'), false), /Debug symbol/);
+  assert.throws(() => inspectPayload(fixture('', 'key-travel-study'), false), /Debug symbol/);
+  assert.throws(() => inspectPayload(fixture('', 'Study quality'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Expand event history'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(fixture('', 'Tested pitches:'), false), /Debug symbol/);
   assert.throws(() => inspectPayload(zipSync({ 'classes.dex': bridges }), false), /no embedded JS/);
@@ -280,6 +282,20 @@ test('Android Touch practice uses the announced range and actual accessibility b
   assert.deepEqual(touchPoint(stage, 'G4'), [666, 688]);
   assert.throws(() => touchPoint(stage, 'C5'), /outside announced keyboard/);
   assert.throws(() => touchPoint({ keys, target: 'Play C4' }, 'C4'), /No keyboard range/);
+});
+
+test('the hosted Fluid stepper requires a whole enabled action beside its current labelled value', () => {
+  const page = `<hierarchy>
+    <node package="app.keyflow.piano" content-desc="Fluid intensity: 65%" bounds="[776,428][847,452]"/>
+    <node package="app.keyflow.piano" content-desc="Increase Fluid intensity" clickable="true" bounds="[1216,408][1264,456]"/>
+  </hierarchy>`;
+  const target = xml => fluidIncreaseTarget(parseHierarchy(xml));
+  assert.equal(target(page).left, 1216);
+  assert(!target(page.replace('1264,456', '1264,427')));
+  assert(!target(page.replace('Fluid intensity: 65%', '65%')));
+  assert(!target(page.replace('65%', '70%')));
+  assert(!target(page.replace('clickable="true"', 'clickable="true" enabled="false"')));
+  assert(!target(page.replace('app.keyflow.piano', 'another.app')));
 });
 
 function stageHierarchy(display, tiles, keyboard, controls) {

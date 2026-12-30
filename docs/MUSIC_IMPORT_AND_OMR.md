@@ -1,9 +1,11 @@
 # Music import and printed-score recognition
 
 **Use MIDI or MusicXML when available.** In the [local comparison](#measured-print-results)
-all five controlled print pages matched, but the historical scans yielded
-only 3 of 15 and 27 of 35 exact notes in their annotated bars. Both still
-opened in practice. Check every draft against the original before accepting it.
+all five controlled print pages matched. With [combined readings](#combined-readings)
+the historical scans yielded 9 of 15 (previously 3) and 27 of 35 exact notes
+in their annotated bars, and a held-out scan 21 of 21 with 2 extra notes.
+All still opened in practice. Check every draft against the original before
+accepting it.
 
 ## What the importer reads
 
@@ -42,7 +44,8 @@ tempo, repeats and holds. A merged tie retains the attack's `sourcePage`.
 For MusicXML the measure cursor accumulates source divisions before conversion
 to quarter beats. This keeps six triplet subdivisions and a simultaneous
 half-note voice aligned at beat 2, without rounding a genuinely later attack
-onto the same practice gate. MIDI performance timing is not quantized.
+onto the same practice gate. MIDI performance timing is not quantized. Notation
+shown for a MIDI file is estimated and labelled; see [MIDI notation](MIDI_NOTATION.md).
 
 PDF and recording drafts have `metadata.recognition = 'review'`. Direct XML
 exports identifying Audiveris, homr or Andromr are also flagged for review
@@ -146,8 +149,9 @@ and a fixed `Content-Length`, up to 8 MiB, 10 million pixels and 4096 pixels
 per side. The host verifies and re-encodes the PNG as grayscale over white,
 discards embedded metadata and isolates the job. If repeated rows **and**
 columns indicate consistent block enlargement, it lightly smooths the
-edges before recognition. It does not rescale the image or prescribe
-pitches. The CLI is invoked without a shell, using these arguments:
+edges before recognition. The first reading uses the page at its submitted
+size; only [combined readings](#combined-readings) resample or stretch
+contrast. Nothing prescribes pitches. The CLI is invoked without a shell, using these arguments:
 
 ```text
 -batch -constant org.audiveris.omr.text.tesseract.TesseractOCR.useOCR=false -transcribe -export -output out -- page.png
@@ -160,6 +164,50 @@ no-store`. It removes job files after success, failure or timeout. Errors
 return JSON codes, not recognizer logs: 401 unauthorized, 411 length required,
 413 too large, 415 invalid image, 422 missing/invalid/ambiguous score or
 recognition failure, 429 busy, 503 unavailable, 504 timeout.
+
+### Combined readings
+
+Audiveris often misses small symbols on old engraving: an archaic bass
+clef, augmentation dots, flags or a time signature. Which symbols it misses
+changes with small differences in scale and contrast. When the first
+reading shows an internal defect, `ensemble.py` reads the same page again
+and combines the results. Defects are a staff without a recognized clef
+(Audiveris then reads it against a treble default), no printed meter, or a
+non-pickup measure whose voices do not fill the printed meter. Expected
+notes, filenames and scan digests are never used.
+
+- The alternative inputs are fixed and content independent. With a staff
+  spacing below 20 pixels, the page is resampled by 4/3 (Lanczos, at most
+  13 megapixels and 4800 pixels per side). The page is also contrast
+  stretched (1% cutoff). Each runs in its own job folder, one after another,
+  with the same CLI.
+- A part whose first measure lacks a clef for some staff comes from the
+  first alternative that recognized every clef in that part. The time
+  signature always stays the first reading's.
+- A non-pickup measure that does not fill the bar takes the same measure of
+  another clef-complete reading only if all that measure's voices fill it.
+  The replacement must also have at least as many notes, dots and flags or
+  beams; among candidates, the one with the most such evidence is chosen.
+  This rejects bars that add up only because two omissions cancel out, which
+  would otherwise hide a **timing warning** in review.
+- The bar length is the first reading's printed meter. Without one, it is
+  the length shared by all voices in most measures across the readings, if at
+  least a third of all votes and twice the next length. Otherwise nothing
+  changes.
+- Readings must agree on parts, staves and measure count. Measure numbers,
+  pickups, layout, barlines and attributes stay the host reading's.
+  Durations are rescaled to a common `divisions`. Notes, rests, chords,
+  voices, directions and notehead evidence are copied verbatim from one
+  reading. Nothing is moved, stretched or invented, and the result is still
+  a **review draft**: a filled bar is not necessarily a correct bar.
+- The worker records which parts and measures came from which reading in an
+  `identification/miscellaneous-field` named `keyflow-omr-readings`. The
+  importer currently ignores this field.
+- Alternatives must finish 10 s before the 180 s deadline. One is skipped
+  if the remaining time is less than 1.5 times the first reading's time,
+  scaled by pixel count, plus 5 s. A failed or late alternative does not
+  fail the job; the first reading is returned instead. A clean, consistent
+  page is read once, as before.
 
 ### Source evidence
 
@@ -197,9 +245,19 @@ suite see `tests/fixtures/audio/LICENSE.txt` and `expected/audio.txt`.
 
 Historical comparisons are separate. `tools/omr/reference.json` contains
 the fixed, manually read opening bars, source URLs, page numbers and SHA-256
-digests. The scan records mark [Duff, *The Montreal Bazaar Waltz* (1833)](https://archive.org/details/1833duff56684montreal)
-and [*Alouette* (1929)](https://archive.org/details/1929lucerne81837alouette)
-with the Public Domain Mark. Use the individual `scan` URLs in the reference
+digests. The scan records mark [Duff, *The Montreal Bazaar Waltz* (1833)](https://archive.org/details/1833duff56684montreal),
+[*Alouette* (1929)](https://archive.org/details/1929lucerne81837alouette)
+and [Henry, *Goodbye Dear Old Canada* (1915)](https://archive.org/details/1915henry90258goodbye)
+with the Public Domain Mark. *Goodbye* is a held-out page with a different
+layout: a title page, a piano-only first system with a later voice staff, and
+a bass voice of quarters sharing stems with beamed eighths. It was not used
+to choose the image conditioning or selection rules. Two things changed after
+it was first measured. My first annotation missed the lower bass voice; it was
+corrected after the recognizer disagreed and the stems below the noteheads
+were confirmed in the pixels. Readings are now compared by part, staff and
+measure count instead of measure numbers and pickup flags, because its
+alternatives differed only on whether the pickup was implicit. Neither change
+altered the annotated result. Use the individual `scan` URLs in the reference
 file, not a full-volume PDF or an automatic reference transcription. The
 scans and binaries are not in this repository. No external uploads are needed.
 
@@ -263,6 +321,51 @@ opening bars are scored. This small sample is not an overall accuracy estimate.
   exported MXL files also reproduced the historical comparison rows; these
   are not additional pages or successful worker runs.
 
+### Combined readings: before and after
+
+On 2026-12-26 on the same machine and toolchain, the historical rows above
+were first reproduced exactly with the unchanged worker (Duff 3/15, Alouette
+27/35). Then the same production path was run with [combined readings](#combined-readings).
+Results are **before corrections**, for the annotated opening bars only.
+A held-out row was measured with the unchanged worker running in-process
+(same preprocessing, CLI and export) and then through HTTPS with the change.
+
+| Scan | Render | Exact before → after | Missed / extra after | Bar lengths after (expected) | Worker time before → after |
+| --- | --- | ---: | ---: | --- | ---: |
+| Duff 1, pickup + 2 bars | 300 dpi | **3 → 9 / 15** | 6 / 5 | 0.5, 1.5, **1.625** (0.5, 1.5, 1.5) | 17.00 → 49.31 s |
+| Alouette 2, first 2 bars | 175 dpi | 27 → 27 / 35 | 8 / 8 | **4.5, 5.5** (4, 4) | 16.88 → 62.67 s |
+| Goodbye 3 (held out), pickup + 1 bar | 300 dpi / 2170×2718 | 21 → 21 / 21 | 0 / 2 | 0.5, 4 (0.5, 4) | 10.30 → 47.23 s |
+| Five controlled pages | 150 and 300 dpi | 62 → 62 / 62 each | 0 / 0 | all correct | unchanged, 3.98–10.20 s |
+
+- **Duff:** the first reading found no clef on the lower staff, so every bass
+  note was read against a treble default, 12 diatonic steps too high. The
+  bass part now comes from the contrast-stretched reading, which recognized
+  the F clef and two-flat key. All six annotated bass rows are exact (0/6
+  before). Notehead evidence covers 432/588 attacks (402/570 before).
+  **Unresolved:** the pickup and other dotted 16th + 32nd pairs are still
+  read as equal 16ths, E5 (natural) in bar 2 is missing, and bar 3 is still
+  1.625 quarters. Review still flags it.
+- **Alouette:** Audiveris recognized no time signature in any reading (it
+  logs "No target duration"). The 4-quarter bar length came from consensus.
+  Six measures outside the annotated bars were replaced. In annotated bar 1
+  of the vocal staff, the only filled alternative had dropped both a dot and
+  a flag. The evidence rule rejected it, so the bar remains 4.5 quarters and
+  **flagged**. The missed vocal flags are unresolved. In an exploratory run
+  using a 1.33 rather than 4/3 resample, the flag was read and the bar
+  scored 30/35; that sensitivity to tiny scale changes is why no
+  scale was tuned to these pages.
+- **Goodbye:** one measure outside the annotated bars was replaced; the
+  annotated rows and the 2 extra lower-voice quarters (A3, C4) were unchanged.
+  Notehead evidence was 68/156 attacks both times.
+- **Controlled pages:** the first reading has no defect, so no alternative
+  runs. Output, highlights (maximum 1.43 pt) and timing are unchanged.
+- **Cost:** pages that need alternatives take about three times as long,
+  up to three sequential Audiveris runs (each limited to 4 processors and 2 GiB
+  of heap). Tablet or real-time work on the same host can still be
+  affected while a job runs.
+
+Local evidence is in `test-results/logs/omr-ensemble/` (not committed).
+
 ### Offline correction check on the historical exports
 
 Inspection of the unedited MusicXML confirmed errors upstream of the parser.
@@ -300,13 +403,14 @@ python tools\omr\make_fixtures.py
 ```
 
 The worker tests use real loopback HTTP and isolate CLI output, including a
-real child-process timeout; they do not establish recognition quality. Pillow
-is needed for worker tests and PyMuPDF for fixture generation and PDF evaluation.
+real child-process timeout; they do not establish recognition quality.
+`test_ensemble.py` covers the combination rules on small synthetic readings.
+Pillow is needed for worker tests and PyMuPDF for fixture generation and PDF evaluation.
 
 For live comparison, define `$audiveris`, `$java`, `$work`, `$cert` and `$key`
 as above. Use a local certificate valid for `127.0.0.1`; the evaluator trusts
 only the supplied certificate for this connection and generates an ephemeral
-token. `$duff` and `$alouette` point at the separately obtained pinned scans.
+token. `$duff`, `$alouette` and `$goodbye` point at the separately obtained pinned scans.
 Run each command independently: inaccurate results intentionally exit nonzero.
 
 ```powershell
@@ -317,6 +421,7 @@ python tools\omr\verify_print.py piano --dpi 150 @options
 python tools\omr\verify_print.py low-res --dpi 150 @options
 python tools\omr\verify_print.py duff --pdf $duff --dpi 300 @options
 python tools\omr\verify_print.py alouette --pdf $alouette --dpi 175 @options
+python tools\omr\verify_print.py goodbye --pdf $goodbye --dpi 300 @options
 
 # Keep the second rendering separate from the integrated 150 dpi evidence.
 $options[-1] = 'test-results\logs\print-300dpi.json'

@@ -1,8 +1,8 @@
 import { createPicture, Picture } from '@shopify/react-native-skia';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useDerivedValue } from 'react-native-reanimated';
 import { compileMask, drawImpacts } from './effects/draw';
-import { prepareImpacts } from './effects/particles';
+import { prepareImpacts, prepareSpray } from './effects/particles';
 import type { ConcertScene } from './scene';
 
 interface ImpactsProps {
@@ -12,27 +12,21 @@ interface ImpactsProps {
 }
 
 export function Impacts(props: ImpactsProps) {
-  // Canvas reconciles separately from the native cue. Let the child picture
-  // register its derived values before the visual clock takes this batch.
-  const { commitImpacts, settings, effect } = props.scene;
-  useEffect(commitImpacts, [commitImpacts]);
+  const { settings, effect } = props.scene;
   return settings.intensity > 0 && effect !== 'none' ? <BurstPicture {...props} /> : null;
 }
 
 function BurstPicture({ width, height, scene }: ImpactsProps) {
-  const { sceneMs, bursts, effect, settings } = scene;
-  const { quality, intensity, particles, glow, trail, dissolveMs, style, speed, lifetimeMs, fluid } = settings;
-  const mask = useMemo(() => compileMask(), []);
+  const { sceneMs, positionMs, bursts, effect, settings } = scene;
+  const mask = useMemo(() => settings.quality === 'low' ? null : compileMask(), [settings.quality]);
+  const pool = useMemo(() => prepareSpray(effect, settings), [effect, settings]);
   const empty = useMemo(() => createPicture(() => {}, { width: 1, height: 1 }), []);
-  const plan = useDerivedValue(() => prepareImpacts(bursts.get(), effect, {
-    quality, intensity, particles, glow, trail, dissolveMs, style, speed, lifetimeMs, fluid,
-  }));
+  const plan = useDerivedValue(() => prepareImpacts(bursts.get(), pool));
   const picture = useDerivedValue(() => {
     const frame = plan.get();
     if (!frame || width <= 0 || height <= 0) return empty;
-    const now = sceneMs.get();
-    if (now - frame.chords[0].atMs >= frame.lifetimeMs) return empty;
-    return createPicture(canvas => drawImpacts(canvas, frame, now, width, height, mask), { width, height });
+    const now = sceneMs.get(), position = positionMs.get();
+    return createPicture(canvas => drawImpacts(canvas, frame, now, position, width, height, mask), { width, height });
   });
   return <Picture picture={picture} />;
 }

@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { AudioLines, ChevronRight, FileMusic, FileText, Piano } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
@@ -8,6 +8,7 @@ import { ImportSteps, Processing } from '@/import/ImportProgress';
 import { PdfSource, type PrintSource } from '@/import/PdfSource';
 import { ScoreReview } from '@/import/ScoreReview';
 import { parseMusicFile } from '@/music';
+import { findCatalogueSong } from '@/repertoire';
 import { hardware, studio } from '@/runtime';
 import { pickDocument, type PickedDocument } from '@/runtime/documents';
 import { diagnostic, displayError } from '@/runtime/errors';
@@ -34,6 +35,8 @@ const formats = [
 
 export default function ImportCenter() {
   const { colors } = useTheme();
+  const params = useLocalSearchParams<{ for?: string | string[] }>();
+  const target = findCatalogueSong(typeof params?.for === 'string' ? params.for : undefined);
   const [draft, setDraft] = useState<{ song: Song; print?: PrintSource }>();
   const [pdf, setPdf] = useState<PickedDocument>();
   const [stage, setStage] = useState<{ step: 'Choose' | 'Prepare'; text: string }>();
@@ -112,7 +115,10 @@ export default function ImportCenter() {
     await release();
     router.replace({ pathname: '/song', params: { id: song.id } });
   }
-  if (draft) return <ScoreReview initial={draft.song} pdf={pdf} print={draft.print} onSave={save} discard={discard} saving={saving} />;
+  if (draft) {
+    return <ScoreReview initial={draft.song} pdf={pdf} print={draft.print} onSave={save} discard={discard} saving={saving}
+      linkTo={target?.id} />;
+  };
   if (pdf) return <PdfSource document={pdf} onReady={(song, print) => setDraft({ song, print })} discard={discard} />;
   const sources = formats.map((format, i) => {
     const { icon: Icon, kind, label, description, status, color } = format;
@@ -125,7 +131,9 @@ export default function ImportCenter() {
   });
   return (
     <Page wide>
-      <Heading title="Import your own song" onBack={discard} subtitle="Choose music you own or have permission to use." />
+      <Heading title="Import your own song" onBack={discard} subtitle={target
+        ? `Add an arrangement of ${target.title} that you own or have permission to use. It stays on this device.`
+        : 'Choose music you own or have permission to use.'} />
       <ImportSteps current={stage?.step ?? 'Choose'} />
       <ErrorNotice error={error} />
       {stage && (

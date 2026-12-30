@@ -6,29 +6,35 @@ import {
 } from '@/contracts';
 import { createCloud, openRepository } from '@/data';
 import { curriculum, recommend } from '@/engine';
-import { displayError } from './errors';
+import { catalogueRecordIds, findArrangement, isBundled, loadBundledArrangement } from '@/repertoire';
+import { diagnostic, displayError } from './errors';
 import { pickDocument } from './documents';
+import { arrangementAvailability, loadArrangement, scoreStore } from './repertoire';
 
 interface StudioState extends Library {
   ready: boolean;
   recommended: Song | null;
   error: string | null;
+  scoreRevision: number;
 }
 
 export const useStudio = create<StudioState>(() => ({
   preferences: preferencesSchema.parse({}),
   songs: [], sessions: [], favorites: [],
-  ready: false, recommended: null, error: null,
+  ready: false, recommended: null, error: null, scoreRevision: 0,
 }));
 
 let repo: Repository | undefined;
 let cloud: CloudPort | null = null;
 let pending = Promise.resolve();
 
+// Lessons, catalogue songs (favorites) and catalogue arrangements (progress) are permanent library rows.
+const bundledIds = [...curriculum.map(song => song.id), ...catalogueRecordIds()];
+
 // Serialize read-modify-writes (especially rapid setting changes and checkpoints).
 function transaction(work: (db: Repository) => Promise<void>): Promise<void> {
   const task = pending.then(async () => {
-    repo ??= await openRepository(curriculum.map(song => song.id));
+    repo ??= await openRepository(bundledIds);
     await work(repo);
   });
   // Return each failure to its caller without poisoning the next transaction.
@@ -36,13 +42,67 @@ function transaction(work: (db: Repository) => Promise<void>): Promise<void> {
   return task;
 }
 
+// Parse only the starter-collection arrangements this learner has practised; the rest load on demand.
+function practisedArrangements(sessions: readonly PracticeSession[], keep: readonly Song[]) {
+  const songs = new Map(keep.map(song => [song.id, song]));
+  const later: string[] = [];
+  for (const id of new Set(sessions.map(session => session.songId))) {
+    const found = findArrangement(id);
+    if (songs.has(id) || !found) continue;
+    // Remote-delivered scores go through the verified cache like any download, never the bundle.
+    if (found.arrangement.delivery === 'remote' || !isBundled(id)) {
+      later.push(id);
+      continue;
+    }
+    try {
+      // Checks size and SHA-256 against the licensing record before parsing.
+      songs.set(id, loadBundledArrangement(id));
+    } catch (cause) {
+      diagnostic('Bundled arrangement', cause);
+    }
+  }
+  return { songs: [...songs.values()], later };
+}
+
 async function load(db: Repository) {
   const library = await db.load();
+  const opened = erasing ? [] : useStudio.getState().songs.filter(song => findArrangement(song.id));
+  const { songs: arrangements, later } = practisedArrangements(library.sessions, opened);
   useStudio.setState({
-    ...library, songs: [...curriculum, ...library.songs],
+    ...library, songs: [...curriculum, ...library.songs, ...arrangements],
     recommended: recommend(library.preferences, library.sessions),
     ready: true, error: null,
   });
+  // Downloaded arrangements come from the offline cache only; boot never waits for the network.
+  for (const id of later) {
+    void arrangementAvailability(id).then(state => {
+      if (state === 'cached' && !erasing && useStudio.getState().sessions.some(session => session.songId === id)) {
+        return openArrangement(id);
+      }
+      return undefined;
+    }).catch(cause => diagnostic('Cached arrangement', cause));
+  }
+}
+
+const opening = new Map<string, Promise<Song>>();
+let erasing = false;
+
+function openArrangement(id: string, { download = false } = {}): Promise<Song> {
+  if (erasing) return Promise.reject(new Error('Please wait until local data has been erased.'));
+  const existing = useStudio.getState().songs.find(song => song.id === id);
+  if (existing && !download) return Promise.resolve(existing);
+  let task = opening.get(id);
+  if (!task) {
+    task = loadArrangement(id, download).then(song => {
+      useStudio.setState(state => ({
+        songs: [...state.songs.filter(item => item.id !== id), song],
+        scoreRevision: state.scoreRevision + (download ? 1 : 0),
+      }));
+      return song;
+    }).finally(() => opening.delete(id));
+    opening.set(id, task);
+  }
+  return task;
 }
 
 async function boot() {
@@ -58,6 +118,7 @@ async function boot() {
 export const studio = {
   boot,
   reload: () => transaction(load),
+  openArrangement,
   preferences: (patch: Partial<Preferences>) => transaction(async db => {
     const { preferences, sessions } = useStudio.getState();
     const next = preferencesSchema.parse({ ...preferences, ...patch });
@@ -94,8 +155,20 @@ export const studio = {
   },
   clear: () => transaction(async db => {
     await studio.cloud()?.forgetSignIn();
-    await db.clear();
-    await load(db);
+    erasing = true;
+    try {
+      // A download already in flight must not repopulate the cache after erasure.
+      await Promise.allSettled(opening.values());
+      await scoreStore.clear();
+      await db.clear();
+      await load(db);
+    } finally {
+      erasing = false;
+      useStudio.setState(state => ({
+        songs: state.songs.filter(song => !findArrangement(song.id)),
+        scoreRevision: state.scoreRevision + 1,
+      }));
+    }
   }),
   async backup() {
     // Use Android's selected directory, not a globally readable scratch file.

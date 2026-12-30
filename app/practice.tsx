@@ -15,12 +15,14 @@ import { lessonOptions, newRun, type PlayOptions, type Run } from '@/practice/se
 import { PracticeTransport } from '@/practice/transport';
 import { usePractice } from '@/practice/usePractice';
 import { studio, useDevice, useStudio } from '@/runtime';
+import { handsNote, practiceParts } from '@/repertoire';
 import { attempts, measureLabel } from '@/screens/model';
 import { usePath } from '@/screens/pieces';
+import { useLibrarySong } from '@/screens/repertoire';
 import { back, Caption, ErrorNotice, Heading, messageOf, Page, ui, useAction } from '@/screens/ui';
 import { PracticeStage } from '@/visuals';
 import { VisualizerPreview } from '@/visuals/VisualizerPreview';
-import { concertSettings, finalImpactMs } from '@/visuals/scene';
+import { concertSettings, remainingContactMs } from '@/visuals/scene';
 
 const checks = usbTools?.studies ?? [];
 
@@ -63,7 +65,7 @@ function PlayingField({ song, transport, run, display, onOctave, finishing }: At
       <PracticeStage
         key={frame.seekCount ?? 0}
         song={song} events={transport.lesson.events} snapshot={frame} range={range}
-        view={display.view} labels={display.labels} feedback={transport.feedback}
+        view={display.view} labels={display.labels} keyboardSize={display.keyboardSize} feedback={transport.feedback}
         transport={transport} visualizer={display.visualizer} finishing={finishing}
         onOctave={display.range === 'window' ? onOctave : undefined}
         onKey={!demo && source === 'touch' ? transport.touch : undefined}
@@ -78,13 +80,8 @@ function useFinalImpact(transport: PracticeTransport, display: Display, finished
   const [ended, setEnded] = useState(false);
   // Saving and detaching the input happen at completion. Only the original surface lingers.
   let remaining = 0;
-  if (finished && !ended && settings && (display.view === 'tiles' || display.view === 'both')) {
-    const last = transport.decisionsSince(0).at(-1);
-    const range = visibleRange(display);
-    if (last?.kind === 'accepted' && (!range || last.hits.some(({ note }) =>
-      note.midiNote >= range[0] && note.midiNote <= range[1]))) {
-      remaining = finalImpactMs(settings, transport.snapshot().clockMs - last.clockMs);
-    }
+  if (finished && !ended && motion !== 'reduced' && (display.view === 'tiles' || display.view === 'both')) {
+    remaining = remainingContactMs(transport, settings, visibleRange(display));
   }
   useEffect(() => {
     if (remaining <= 0) return;
@@ -103,10 +100,11 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
   const focused = useIsFocused();
   const [currentDisplay, setDisplay] = useState<Display>(previousDisplay ?? {
     labels: 'octaves', range: 'fit', low: 48, layout: 'auto', view: run.view ?? preferences.style,
+    keyboardSize: preferences.keyboardSize,
     sound: run.options.mode === 'demo' && preferences.sound === 'external' ? 'app' : preferences.sound,
     metronome: preferences.metronome,
   });
-  const display = { ...currentDisplay, visualizer: preferences.visualizer };
+  const display = { ...currentDisplay, keyboardSize: preferences.keyboardSize, visualizer: preferences.visualizer };
   const [controls, setControls] = useState<ControlPage | null>(null);
   const diagnostic = checks.some(check => check.song === song);
   const session = usePractice(song, run, transport, source, !diagnostic);
@@ -182,8 +180,12 @@ function Player({ song, run, transport, replace, display: previousDisplay }: Att
             router.push('/devices');
           }}
           onApply={async (settings, options, measure) => {
-            if (settings.visualizer && settings.visualizer !== display.visualizer) {
-              await studio.preferences({ visualizer: settings.visualizer });
+            const saveLook = settings.visualizer && settings.visualizer !== display.visualizer;
+            if (saveLook || settings.keyboardSize !== display.keyboardSize) {
+              await studio.preferences({
+                ...(saveLook && { visualizer: settings.visualizer }),
+                ...(settings.keyboardSize !== display.keyboardSize && { keyboardSize: settings.keyboardSize }),
+              });
             }
             if (options) await restart(options, settings);
             else {
@@ -209,9 +211,14 @@ function Selection({ song, params, last }: { song: Song; params: unknown; last?:
         if (useStudio.getState().preferences.source !== 'midi' || status.connected?.transport !== 'usb' ||
           status.microphone || status.simulation) throw new Error('Connect a USB MIDI port to start this check.');
         return { ...prepare(song, { id: randomUUID(), options: check.options }),
-          display: { labels: 'octaves', range: 'full', low: 36, layout: 'auto', view: 'tiles', sound: 'silent', metronome: false } };
+          display: { labels: 'octaves', range: 'full', low: 36, layout: 'auto', view: 'tiles', sound: 'silent',
+            keyboardSize: useStudio.getState().preferences.keyboardSize, metronome: false } };
       }
-      return prepare(song, newRun(randomUUID(), params, useStudio.getState().preferences, last));
+      const run = newRun(randomUUID(), params, useStudio.getState().preferences, last);
+      if (!practiceParts(song).parts.includes(run.options.hand ?? 'both')) {
+        throw new Error(handsNote(song.id) ?? 'This part is not available for this piece.');
+      }
+      return prepare(song, run);
     } catch (cause) {
       return messageOf(cause);
     }
@@ -222,11 +229,19 @@ function Selection({ song, params, last }: { song: Song; params: unknown; last?:
 
 export default function Practice() {
   const params = useLocalSearchParams();
-  const song = useStudio(s => s.songs.find(item => item.id === params.id));
+  const { song, loading, error } = useLibrarySong(typeof params.id === 'string' ? params.id : undefined);
   const { latest, locked } = usePath();
   if (__DEV__) {
     const check = checks.find(item => item.id === params.usbCheck);
     if (check) return <Selection key={check.song.id} song={check.song} params={params} />;
+  }
+  if (!song && (loading || error)) {
+    return (
+      <Page>
+        <Heading title={loading ? 'Opening arrangement' : 'Practice unavailable'} onBack={back} />
+        {loading ? <Caption>Preparing the notes.</Caption> : <ErrorNotice error={error} />}
+      </Page>
+    );
   }
   if (!song || song.metadata.recognition === 'review' || (params.mode !== 'demo' && locked.has(song.id))) {
     return (

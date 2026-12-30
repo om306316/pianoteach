@@ -44,7 +44,7 @@ test('failed upgrades roll back DDL and version; future versions are not reset',
   assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 100);
 });
 
-test('legacy backups start in Learn and custom Concert settings survive local reopen and restore without grading', async t => {
+test('keyboard size and custom Concert settings survive reopen and restore without grading legacy backups', async t => {
   const db = database(t);
   const repo = await openTestRepository(db, ['lesson']);
   await repo.saveSession(checkpoint());
@@ -54,12 +54,15 @@ test('legacy backups start in Learn and custom Concert settings survive local re
     background: 'nebula', outline: false, texture: false, gradient: 'duet', strikeLine: 'white',
     effect: 'fluid', speed: 175, fluid: 90, lifetimeMs: 375, lightPreset: 'cosmic', style: 'fluid',
   };
-  await repo.savePreferences({ ...before.preferences, visualizer });
+  await repo.savePreferences({ ...before.preferences, keyboardSize: 'large', visualizer });
   const reopened = await openTestRepository(db, ['lesson']);
-  assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
+  const stored = (await reopened.load()).preferences;
+  assert.deepEqual(stored.visualizer, visualizer);
+  assert.equal(stored.keyboardSize, 'large');
   const saved: Backup = JSON.parse(await reopened.backup());
-  await reopened.restore(JSON.stringify(saved, (key, value) => key === 'visualizer' ? undefined : value));
+  await reopened.restore(JSON.stringify(saved, (key, value) => ['visualizer', 'keyboardSize'].includes(key) ? undefined : value));
   const legacy = await reopened.load();
+  assert.equal(legacy.preferences.keyboardSize, 'medium');
   assert.equal(legacy.preferences.visualizer.mode, 'learn');
   assert.equal(legacy.preferences.visualizer.preset, 'stardust');
   assert.equal(legacy.preferences.visualizer.background, 'ember');
@@ -76,6 +79,8 @@ test('legacy backups start in Learn and custom Concert settings survive local re
   assert.equal(selectedEffect(migrated), 'stardust');
   assert.equal(selectedLight(migrated), 'aurora');
   await reopened.restore(JSON.stringify(saved));
+  assert.equal((await reopened.load()).preferences.keyboardSize, 'large');
+  await assert.rejects(reopened.restore(JSON.stringify({ ...saved, preferences: { ...saved.preferences, keyboardSize: 80 } })), /backup/i);
   assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
   for (const patch of [{ particles: 101 }, { speed: 201 }, { lifetimeMs: 0 }, { fluid: -1 }, { effect: 'rain' },
     { lightPreset: 'torch' }, { unknown: true }]) {

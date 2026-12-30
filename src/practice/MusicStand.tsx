@@ -1,11 +1,12 @@
 import {
   ArrowLeft, BookOpen, Gauge, Hand, Metronome, PanelsTopLeft, Pause, Play, Repeat, RotateCcw, SlidersHorizontal, Sparkles,
 } from 'lucide-react-native';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { defaultVisualizer, type Song, type VisualizerPreferences } from '@/contracts';
 import { AppText, PressTarget, motionTokens, useTheme } from '@/design';
+import { practiceParts } from '@/repertoire';
 import { measureLabel, views } from '@/screens/model';
 import { DeviceLink } from '@/screens/pieces';
 import { IconAction, Meter, ui } from '@/screens/ui';
@@ -72,7 +73,8 @@ export function MusicStand({
   const next = nextView[display.view];
   const restricted = clickRestriction(mic, options.mode, display.sound);
   const click = !restricted && display.metronome;
-  const hand = hands[options.hand ?? 'both'];
+  const { fullPart } = useMemo(() => practiceParts(song), [song]);
+  const hand = options.hand && options.hand !== 'both' ? hands[options.hand] : fullPart;
   const mode = demo ? 'Demo · not graded' : modes[options.mode];
   const section = sectionName(song, options);
   return (

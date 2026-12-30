@@ -10,6 +10,7 @@ export const preferencesSchema = z.object({
   ownsKeyboard: z.boolean().default(false),
   source: sourceSchema.default('touch'),
   style: z.enum(['tiles', 'score', 'both', 'keyboard']).default('tiles'),
+  keyboardSize: z.enum(['small', 'medium', 'large']).default('medium'),
   goal: z.string().max(256).default('Learn songs'),
   genres: z.array(z.string().max(128)).max(20).default([]),
   dailyMinutes: z.int().min(1).max(240).default(10),

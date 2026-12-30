@@ -520,7 +520,11 @@ function distribution(times) {
 export function runwayLayer(dump, tiles, list, diagnostics) {
   const lines = dump.split(/\r?\n/);
   const names = new Map();
-  for (const name of list.split(/\r?\n/).map(s => s.trim())) {
+  for (const line of list.split(/\r?\n/).map(s => s.trim())) {
+    // Android 17 --list prints RequestedLayerState::getDebugString().
+    // --latency still takes only the exact layer name, not its parent or Z order.
+    const wrapped = /^RequestedLayerState\{(.+?)(?: (?:parentId|relativeParentId|z|layerStack)=-?\d+)*\}$/.exec(line);
+    const name = wrapped?.[1] ?? line;
     if (!/^(?:[\da-f]+ )?SurfaceView\[app\.keyflow\.piano\/(?:app\.keyflow\.piano)?\.MainActivity\] ?\(BLAST\)#\d+$/.test(name)) continue;
     // AOSP shortens long HWC debug names. --latency needs the full --list name.
     names.set(name, name);

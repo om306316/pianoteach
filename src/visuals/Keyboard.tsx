@@ -7,8 +7,8 @@ import {
 import { useDerivedValue } from 'react-native-reanimated';
 import { noteName, type Hand } from '../contracts/music';
 import { AppText, useTheme } from '../design';
-import type { KeyStrokes } from '../practice/transport';
-import { Cabinet, keyModel, KeySurface } from './KeyModel';
+import type { KeyStrokes, PracticeTransport } from '../practice/transport';
+import { Cabinet, keyModel, KeySurface, useKeyTravel } from './KeyModel';
 import { pressure, usePitchLights } from './Materials';
 import { stageLight } from './lighting';
 import { hitKey, keyProfile, labelFrame, TouchNotes, type KeyLabels, type OnKey, type PianoCamera, type PianoGeometry, type PianoKey } from './piano';
@@ -19,6 +19,7 @@ interface KeyboardProps {
   geometry: PianoGeometry;
   camera?: PianoCamera;
   strokes?: KeyStrokes;
+  transport?: PracticeTransport;
   labels: KeyLabels;
   targets: readonly { midiNote: number; hand?: Hand }[];
   active: readonly number[];
@@ -156,11 +157,12 @@ function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) 
 }
 
 const KeyFaces = memo(function KeyFaces({
-  geometry, camera, strokes, labels, targets, active, matched, wrong, waiting, strike, scene,
+  geometry, camera, strokes, transport, labels, targets, active, matched, wrong, waiting, strike, scene,
 }: Omit<KeyboardProps, 'onKey'>) {
   const { colors, motion, name } = useTheme();
   const { fontScale } = useWindowDimensions();
   const depth = motion === 'full' && name === 'midnight';
+  const levers = useKeyTravel(depth ? transport : undefined);
   const settings = scene?.settings;
   const lighting = stageLight(settings);
   const quality = settings?.quality ?? 'medium';
@@ -227,7 +229,7 @@ const KeyFaces = memo(function KeyFaces({
       : `M${center - mark} ${y}l${mark * 0.7} ${mark * 0.7}l${mark * 1.4} ${-mark * 1.5}`;
     return (
       <Group key={pitch}>
-        {model ? <KeySurface key={height} pianoKey={key} model={model} down={down} velocity={velocity}
+        {model ? <KeySurface key={height} pianoKey={key} model={model} levers={levers} down={down} velocity={velocity}
           stroke={stroke} tint={accent} still={settings?.intensity === 0} /> :
           <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'} />}
         {expected && (
@@ -332,7 +334,7 @@ const KeyFaces = memo(function KeyFaces({
     </View>
   );
 }, (a, b) => (
-  a.geometry === b.geometry && a.camera === b.camera && a.strokes === b.strokes &&
+  a.geometry === b.geometry && a.camera === b.camera && a.strokes === b.strokes && a.transport === b.transport &&
   a.labels === b.labels && a.waiting === b.waiting && a.strike === b.strike &&
   a.scene === b.scene && a.targets.length === b.targets.length &&
   a.targets.every((n, i) => n.midiNote === b.targets[i].midiNote && n.hand === b.targets[i].hand) &&

@@ -38,12 +38,13 @@ gate can let dust drift and a previous impact finish without advancing the score
 With no motion, new strike or live burst, decorative updates are limited
 to 15 Hz. Accumulated elapsed time carries into the next update. The
 limit does not delay a new strike or throttle the input clock.
-During an impact's opening sweep (dissolve plus 100 ms), `sweepStep`
-reduces jumps longer than a 15 Hz display interval. Overlapping bursts
-share at most 1200 ms of extra visual time. A fresh batch starts on
-the current callback without waiting for the previous sweep; the score
-and transport always use their own elapsed time. The allowance clears
-on pause, resize or a change of surface.
+The live picture reads accepted lanes directly from the transport
+subscription. `positionMs` advances in the original tempo map at the
+selected playback rate; this same position translates notes and cuts
+their contact edges. A delayed frame skips directly to the current
+position. Release times use the actual crossing, not a later draw
+timestamp. `sceneMs` lets the last sparks disperse at a stopped gate.
+Pause freezes the position and the remaining tails.
 Only a moving playhead supplies the short light accent on the quarter-note grid;
 an integer waiting beat cannot leave a pulse running. The scene supplies an
 already velocity- and chord-weighted `impact` from accepted decisions, plus
@@ -58,7 +59,9 @@ or frame callbacks.
 Its opaque base, bounded radial pools and point layers stay below notes,
 labels and impacts. Learn uses a quieter indigo field. Neither view has
 pitch rails or a beat grid. Only scenery uses a scaled artboard.
-There is no camera transform on keys, tiles, the strike line or hit regions.
+Its drift is independent of the [two fixed perspective planes](KEYFLOW_VISUALIZER_ENGINE.md#two-planes-one-contact-edge)
+that join the notes and keyboard. Camera presets change the approach,
+never the pitch at the rail or the finger's hit region.
 
 | Background | Visual and motion policy |
 | --- | --- |
@@ -73,8 +76,9 @@ There is no camera transform on keys, tiles, the strike line or hit regions.
 **Animation intensity** controls drift speed and musical response. At zero the
 chosen artwork stays still. **Low quality** is distinct from Low effects: it
 retains Concert, with a static, simplified background. Neither static path
-reads the clock. Disabling Perspective removes differential dust motion
-and the camera transform. Keyboard lighting is separate.
+reads the clock. Disabling Perspective removes differential dust motion,
+scenery scaling and roll convergence, not the dimensional keyboard.
+Keyboard lighting is separate.
 
 In live environments one `useDerivedValue` feeds Skia `select` bindings for
 opacity and whole-layer transforms. Capture only scalar settings and shared

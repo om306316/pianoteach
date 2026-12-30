@@ -18,9 +18,7 @@ export function timeLabel(ms: number) {
   return `${Math.floor(seconds / 3600)} hr ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
-export function measureLabel(song: Song, measure: number) {
-  return song.measures?.find(m => m.measure === measure)?.label ?? `${measure}`;
-}
+export { measureLabel } from '../visuals/timeline';
 
 export function describeSong(song: Song, tracks?: readonly string[]) {
   const hands = new Set<Hand>();

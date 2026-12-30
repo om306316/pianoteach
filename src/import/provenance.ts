@@ -1,0 +1,95 @@
+import type { Provenance, Song } from '../contracts';
+import { findCatalogueSong, type HandMode } from '../repertoire/catalogue';
+
+type Permission = Provenance['commercialUse'];
+
+// Editable form state. Empty strings mean "not recorded" and are omitted from the saved record.
+export interface RightsDraft {
+  catalogueSongId?: string;
+  arrangementTitle: string;
+  level?: number;
+  composer: string;
+  arranger: string;
+  sourceUrl: string;
+  repository: string;
+  license: string;
+  attribution: string;
+  rights: Provenance['rights'];
+  commercialUse: Permission;
+  redistribution: Permission;
+  modification: Permission;
+  personalUseAttested: boolean;
+}
+
+export function rightsDraft(song: Song, catalogueSongId?: string): RightsDraft {
+  return {
+    catalogueSongId: findCatalogueSong(catalogueSongId)?.id,
+    arrangementTitle: '',
+    composer: song.composer ?? '',
+    arranger: '',
+    sourceUrl: '',
+    repository: '',
+    license: '',
+    attribution: '',
+    rights: 'unknown',
+    commercialUse: 'unknown',
+    redistribution: 'unknown',
+    modification: 'unknown',
+    personalUseAttested: false,
+  };
+}
+
+// Linking an import to a catalogue song shows it as a playable arrangement there, so that needs a stated right to use it.
+export function rightsProblem(draft: RightsDraft): string | undefined {
+  if (!draft.catalogueSongId) return undefined;
+  if (draft.rights === 'unknown') return 'Choose how you may use this arrangement, or unlink it from the catalogue song.';
+  if (!draft.personalUseAttested) return 'Confirm that you may use this arrangement for personal practice.';
+  return undefined;
+}
+
+export function statedHandMode(song: Song): HandMode | undefined {
+  let left = false;
+  let right = false;
+  for (const track of song.tracks) {
+    for (const note of track.notes) {
+      const hand = note.hand ?? track.hand;
+      if (hand === 'left') left = true;
+      else if (hand === 'right') right = true;
+      else return undefined;
+    }
+  }
+  return left && right ? 'both_hands' : left ? 'left_hand' : right ? 'right_hand' : undefined;
+}
+
+const optional = (value: string, max = 512) => value.trim().slice(0, max) || undefined;
+
+export function provenanceOf(draft: RightsDraft, song: Song, format: Provenance['format'], now = Date.now()): Provenance {
+  const entry = findCatalogueSong(draft.catalogueSongId);
+  const attested = draft.personalUseAttested && draft.rights !== 'unknown';
+  return {
+    origin: 'user_import',
+    catalogueSongId: entry?.id,
+    arrangementTitle: optional(draft.arrangementTitle),
+    level: entry ? draft.level : undefined,
+    handMode: statedHandMode(song),
+    originalWork: entry?.title,
+    composer: optional(draft.composer),
+    arranger: optional(draft.arranger),
+    sourceUrl: optional(draft.sourceUrl, 2048),
+    repository: optional(draft.repository),
+    format,
+    license: optional(draft.license),
+    attribution: optional(draft.attribution),
+    rights: draft.rights,
+    commercialUse: draft.commercialUse,
+    redistribution: draft.redistribution,
+    modification: draft.modification,
+    personalUseAttested: attested,
+    verification: attested ? 'user_attested' : 'unverified',
+    recordedAt: Math.max(0, Math.round(now)),
+  };
+}
+
+export function withProvenance(song: Song, provenance: Provenance): Song {
+  return { ...song, metadata: { ...song.metadata, provenance } };
+}

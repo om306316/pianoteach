@@ -52,6 +52,8 @@ export class PracticeTransport {
   private published: LessonSnapshot;
   private displayed: LessonSnapshot;
   private presentation?: PracticeFeedback;
+  private gate?: { positionMs: number; elapsedMs: number };
+  private readonly endBeats = new Map<number, number>();
   microphoneReading?: { pitch: number; confidence: number };
 
   constructor(song: Song, private readonly options: LessonOptions, private readonly audio: PracticeAudio) {
@@ -77,6 +79,14 @@ export class PracticeTransport {
 
   get keyStrokes() {
     return this.strokes;
+  }
+
+  get confirmedGate() {
+    return this.gate;
+  }
+
+  get acceptedEnds(): ReadonlyMap<number, number> {
+    return this.endBeats;
   }
 
   subscribe = (notify: () => void) => {
@@ -304,6 +314,28 @@ export class PracticeTransport {
     }
     this.frame = next;
     const batch = this.takeDecisions();
+    if (next.iteration !== previous.iteration || next.seekCount !== previous.seekCount) {
+      this.gate = undefined;
+      this.endBeats.clear();
+    }
+    if (batch) {
+      for (const decision of batch) {
+        if (decision.kind !== 'accepted' || decision.iteration !== next.iteration) continue;
+        // The replay ring clears on pause. Keep only the furthest admitted
+        // release per pitch so an overlapping note can outlast the final tap.
+        for (const { note } of decision.hits) {
+          const end = note.startBeat + note.durationBeats;
+          if (end > decision.beat && end > (this.endBeats.get(note.midiNote) ?? -Infinity)) {
+            this.endBeats.set(note.midiNote, end);
+          }
+        }
+        if (!this.options.strictHold || (this.options.mode ?? 'wait') !== 'wait') continue;
+        // releaseGate spends the proven hold immediately; the roll still traverses that gap.
+        const onset = this.lesson.millisecondsAt(decision.event.startBeat);
+        const limit = this.gate ? this.gate.positionMs + next.elapsedMs - this.gate.elapsedMs : onset;
+        this.gate = { positionMs: Math.min(onset, limit), elapsedMs: next.elapsedMs };
+      }
+    }
     if (next.phase === 'PAUSED' || previous.phase === 'PAUSED') {
       this.replay.length = this.replayCursor = 0;
     }

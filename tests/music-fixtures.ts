@@ -1,5 +1,20 @@
 import { zipSync } from 'fflate';
 
+// Raw MTrk bytes in file order. Deliberately no writer-side event repair.
+export function smf(...tracks: ArrayLike<number>[]) {
+  const bytes = new Uint8Array(14 + tracks.reduce((n, track) => n + 8 + track.length, 0));
+  bytes.set([77, 84, 104, 100, 0, 0, 0, 6, 0, tracks.length === 1 ? 0 : 1, 0, tracks.length, 0, 96]);
+  const header = new DataView(bytes.buffer);
+  let offset = 14;
+  for (const track of tracks) {
+    bytes.set([77, 84, 114, 107], offset);
+    header.setUint32(offset + 4, track.length);
+    bytes.set(track, offset + 8);
+    offset += 8 + track.length;
+  }
+  return bytes;
+}
+
 // Format 0, 96 ticks per quarter. Channel 2 uses running status and velocity-zero releases.
 const track = [
   0, 0xff, 0x51, 3, 0x0f, 0x42, 0x40,

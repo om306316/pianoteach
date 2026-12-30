@@ -1,10 +1,19 @@
 import type { LessonEvent, Song, SongNote, SongTrack } from '../contracts';
+import { tempoMap } from '../engine/timeline';
 
 export type Staff = 'treble' | 'bass';
-export type DisplayNote = SongNote & { stave: Staff };
+export type DisplayNote = SongNote & { stave: Staff; startMs: number; durationMs: number };
 type Rest = NonNullable<SongTrack['rests']>[number] & { stave: Staff };
 type Clef = NonNullable<SongTrack['clefs']>[number];
 type Timed = { startBeat: number };
+type Measure = Timed & { measure: number; label?: string };
+
+// Printed labels (including pickup "0") can differ from the one-based practice index.
+export function measureLabel({ measures }: { measures?: readonly Measure[] }, measure: number) {
+  const indexed = measures?.[measure - 1];
+  const bar = indexed?.measure === measure ? indexed : measures?.find(m => m.measure === measure);
+  return bar?.label ?? String(measure);
+}
 
 function lowerBound<T>(items: readonly T[], value: number, at: (item: T) => number) {
   let left = 0;
@@ -50,6 +59,7 @@ function staffFor(track: SongTrack) {
 // Index once per song/filter change. A prefix of release beats keeps long, already
 // sounding notes in the runway without scanning the song on every transport tick.
 export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
+  const time = tempoMap(song);
   const sources = new Map<string, SongTrack>();
   const staves = new Map<SongTrack, ReturnType<typeof staffFor>>();
   const visible = new Set<SongTrack>();
@@ -61,7 +71,9 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
     if (track) visible.add(track);
     const hand = note.hand ?? (track?.hand === 'both' ? undefined : track?.hand);
     const stave = track ? staves.get(track)!(note) : note.midiNote < 60 ? 'bass' : 'treble';
-    const item = { ...note, hand, startBeat, stave };
+    const startMs = time.millisecondsAt(startBeat);
+    const durationMs = time.millisecondsAt(startBeat + note.durationBeats) - startMs;
+    const item = { ...note, hand, startBeat, stave, startMs, durationMs };
     notes.push(item);
     byId.set(note.id, item);
     starts.set(note.measure, Math.min(starts.get(note.measure) ?? Infinity, startBeat));
@@ -84,7 +96,7 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
       starts.set(rest.measure, Math.min(starts.get(rest.measure) ?? Infinity, rest.startBeat));
     }
   }
-  const measures: { measure: number; startBeat: number; label?: string }[] = (song.measures?.length
+  const measures: Measure[] = (song.measures?.length
     ? [...song.measures] : [...starts].map(([measure, startBeat]) => ({ measure, startBeat }))).sort(order);
   notes.sort((a, b) => order(a, b) || a.midiNote - b.midiNote);
   rests.sort(order);
@@ -98,7 +110,7 @@ export function makeTimeline(song: Song, events?: readonly LessonEvent[]) {
   song.measures?.forEach(extend);
   const signatures = [...song.timeSignatureChanges ?? []].sort(order);
   return {
-    notes, byId, measures, rests, endBeat,
+    notes, byId, measures, rests, endBeat, time,
     sounding(start: number, end: number) {
       const first = lowerBound(through, start, n => n);
       return notes.slice(first, lowerBound(notes, end, onset))

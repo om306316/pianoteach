@@ -37,25 +37,34 @@ export function sustainedReleases(song: Song, sectionEnd: number) {
   }
   if (!pedals.size) return releases;
   for (const [key, edges] of pedals) {
-    edges.sort((a, b) => a.startBeat - b.startBeat);
+    edges.sort((a, b) => a.startBeat - b.startBeat || (a.order ?? 0) - (b.order ?? 0));
     pedals.set(key, edges.filter((e, i) => !i || e.down !== edges[i - 1].down));
   }
+  const midi = song.metadata.midi;
   for (const track of song.tracks) {
     for (const note of track.notes) {
       const edges = pedals.get(part(track, note.channel));
       const release = note.startBeat + note.durationBeats;
       if (!edges || release >= sectionEnd) continue;
-      const next = upperBound(edges, release, p => p.startBeat);
+      // At one tick a pedal-down before key-up catches the note; one after it
+      // does not. A moved release no longer has a recorded sub-tick order.
+      const order = midi && note.endTick !== undefined && Math.abs(note.endTick / midi.ticksPerQuarterNote - release) < 1e-9
+        ? note.releaseOrder : undefined;
+      const next = upperBound(edges, 0, p => {
+        const delta = p.startBeat - release;
+        return order !== undefined && p.order !== undefined && Math.abs(delta) < 1e-9 ? p.order - order : delta;
+      });
       const previous = edges[next - 1];
-      if (previous?.down && previous.startBeat < release) {
-        releases.set(note.id, Math.min(sectionEnd, edges[next]?.startBeat ?? sectionEnd));
+      if (previous?.down && (previous.startBeat < release || order !== undefined)) {
+        const pedalUp = edges[next]?.startBeat ?? (midi ? midi.durationTicks / midi.ticksPerQuarterNote : sectionEnd);
+        if (pedalUp > release) releases.set(note.id, Math.min(sectionEnd, pedalUp));
       }
     }
   }
   return releases;
 }
 
-export function tempoMap(song: Song, override?: number) {
+export function tempoMap(song: Pick<Song, 'tempo' | 'tempoChanges'>, override?: number) {
   const changes = new Map<number, number>([[0, song.tempo]]);
   for (const c of song.tempoChanges ?? []) changes.set(c.startBeat, c.tempo);
   const scale = override === undefined ? 1 : override / changes.get(0)!;

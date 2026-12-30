@@ -10,7 +10,7 @@ import { Impacts } from './Impacts';
 import { NoteLight, NoteMaterial, NoteWake, pressure, useFluidFilm, usePitchLights } from './Materials';
 import { stageLight } from './lighting';
 import type { PianoCamera, PianoGeometry, PianoKey } from './piano';
-import { concertInk, runwayScale, runwayStride, tileBounds, tileContour, type ConcertScene } from './scene';
+import { concertInk, contactAt, runwayScale, runwayStride, tileBounds, tileContour, type ConcertScene, type TileBounds } from './scene';
 import type { Timeline } from './timeline';
 import { handColor, type Strike } from './useStrike';
 
@@ -22,6 +22,8 @@ interface TilesProps {
   windowBeat: number;
   fixedBeat?: number;
   playhead: SharedValue<number>;
+  positionMs: SharedValue<number>;
+  muted?: ReadonlySet<string>;
   learnClock?: SharedValue<number>;
   current: LessonEvent | null;
   waiting: boolean;
@@ -33,11 +35,31 @@ interface TilesProps {
 
 // Key this inside Canvas: an outgoing Skia recording can still read its mapper
 // while React prepares the next window. Never rebase that mapper under old tiles.
-function NoteTrack({ children, windowBeat, playhead, pixels, moving }: PropsWithChildren<
-  Pick<TilesProps, 'windowBeat' | 'playhead'> & { pixels: number; moving: boolean }
+function NoteTrack({ children, originMs, positionMs, pixelsPerMs }: PropsWithChildren<
+  Pick<TilesProps, 'positionMs'> & { originMs: number; pixelsPerMs: number }
 >) {
-  const shift = useDerivedValue(() => [{ translateY: (playhead.get() - windowBeat) * pixels }]);
-  return <Group transform={moving ? shift : undefined}>{children}</Group>;
+  const shift = useDerivedValue(() => [{ translateY: (positionMs.get() - originMs) * pixelsPerMs }]);
+  return <Group transform={shift}>{children}</Group>;
+}
+
+// The shared rail clips every note. Only a proven lane gives up the last
+// few pixels of material to the irregular, luminous edge in the picture.
+function ContactCut({ children, scene, seq, id, bounds }: PropsWithChildren<{
+  scene: ConcertScene; seq?: number; id: string; bounds: TileBounds;
+}>) {
+  const { bursts, positionMs } = scene;
+  const clip = useDerivedValue(() => {
+    for (const group of bursts.get()) {
+      if (seq !== undefined && group.seq !== seq) continue;
+      for (const tile of group.tiles) {
+        if (tile.id !== id) continue;
+        const contact = contactAt(tile, positionMs.get());
+        if (contact.touching || contact.progress === 1) return { ...bounds, height: contact.visibleHeight - contact.band };
+      }
+    }
+    return bounds;
+  });
+  return <Group clip={clip}>{children}</Group>;
 }
 
 const TileLabel = memo(function TileLabel({ pianoKey, bottom, height, font, color }: {
@@ -101,7 +123,7 @@ function ContactRail({ scene, line, width, tint, depth }: {
 }
 
 export const Tiles = memo(function Tiles({
-  geometry, camera, timeline, height, windowBeat, fixedBeat, playhead, learnClock, current, waiting, matched, sustain, strike, scene,
+  geometry, camera, timeline, height, windowBeat, fixedBeat, playhead, positionMs, muted, learnClock, current, waiting, matched, sustain, strike, scene,
 }: TilesProps) {
   const { colors, motion, name } = useTheme();
   const depth = motion === 'full' && name === 'midnight';
@@ -111,27 +133,24 @@ export const Tiles = memo(function Tiles({
   const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontWeight: 'bold', fontSize: 16 }), []);
   const { width } = geometry;
   const style = settings?.style;
-  const { span, pixels, line } = runwayScale(height);
-  // A stopped recording includes the exact gate position without waiting for a mapper update.
+  const { spanMs, pixelsPerMs, line } = runwayScale(height);
   const startBeat = fixedBeat ?? windowBeat;
-  const endBeat = startBeat + span + runwayStride + 1;
-  const y = (beat: number) => line - (beat - startBeat) * pixels;
+  const originMs = timeline.time.millisecondsAt(startBeat);
+  const endBeat = timeline.time.beatAt(timeline.time.millisecondsAt(startBeat + runwayStride + 1) + spanMs);
   const projected = useMemo(() => timeline.sounding(startBeat, endBeat).flatMap(note => {
     const key = geometry.byPitch.get(note.midiNote);
-    return key ? [{ note, key, bounds: tileBounds(note, key, height, startBeat, style) }] : [];
-  }), [timeline, geometry, height, startBeat, endBeat, style]);
+    return key ? [{ note, key, bounds: tileBounds(note, key, height, originMs, style) }] : [];
+  }), [timeline, geometry, height, startBeat, endBeat, originMs, style]);
   const focus = useMemo(() => new Set(current?.notes.map(note => note.id)), [current]);
-  const consumed = scene?.consumed;
-  const visible = useMemo(() => projected.flatMap(({ note, key, bounds }) => {
-    if (consumed?.has(note.id)) return [];
-    const color = settings ? concertInk(settings, note.hand) : handColor(colors, note.hand);
+  const visible = useMemo(() => projected.map(({ note, key, bounds }) => {
     const active = focus.has(note.id);
-    const past = !!current && note.startBeat < current.startBeat;
-    return [{ note, key, bounds, color, active, past }];
-  }), [projected, consumed, settings, colors, focus, current]);
+    const past = !active && !!muted?.has(note.id);
+    const color = past ? colors.secondary : settings ? concertInk(settings, note.hand) : handColor(colors, note.hand);
+    return { note, key, bounds, color, active, past };
+  }), [projected, muted, settings, colors, focus]);
   const lanes = current?.notes.flatMap(note => {
     const key = geometry.byPitch.get(note.midiNote);
-    if (!key || scene?.consumed.has(note.id)) return [];
+    if (!key) return [];
     const hand = timeline.byId.get(note.id)?.hand;
     const ink = settings ? concertInk(settings, hand) : handColor(colors, hand);
     const tint = matched.includes(note.midiNote) ? colors.blue : waiting ? colors.amber : ink;
@@ -186,7 +205,7 @@ export const Tiles = memo(function Tiles({
         const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : attack?.velocity;
         const tint = playingInk(pitch);
         const length = Math.min(height * 0.3, 86) * (0.5 + pressure(velocity) * 0.5) * scene.settings.trail / 100;
-        const tail = Math.min(height * 0.4, (attack?.durationBeats ?? 0) * pixels);
+        const tail = Math.min(height * 0.4, (attack?.durationMs ?? 0) * pixelsPerMs);
         // A strict hold still has an opaque tile over its center.
         const w = key.tileWidth * (sustain && matched.includes(pitch) ? 1.4 : 0.44);
         return (
@@ -208,12 +227,12 @@ export const Tiles = memo(function Tiles({
             colors={['#FFFFFF', `${tint}AC`, `${tint}00`]} positions={[0, 0.25, 1]} />
         </Rect>
       ))}
-      <NoteTrack key={`${windowBeat}:${pixels}`} windowBeat={windowBeat} playhead={playhead}
-        pixels={pixels} moving={fixedBeat === undefined}>
+      <Group clip={{ x: 0, y: 0, width, height: line }}>
+      <NoteTrack key={`${originMs}:${pixelsPerMs}`} originMs={originMs} positionMs={positionMs} pixelsPerMs={pixelsPerMs}>
         {settings && visible.map(({ note, key, bounds, active, color, past }, i) => {
           const next = visible[i + 1];
           const linked = next?.note.startBeat === note.startBeat;
-          const row = linked ? y(note.startBeat) - Math.min(4, bounds.height / 2, next.bounds.height / 2) : 0;
+          const row = linked ? bounds.y + bounds.height - Math.min(4, bounds.height / 2, next.bounds.height / 2) : 0;
           return (
             <Group key={note.id}>
               {linked && (
@@ -230,11 +249,11 @@ export const Tiles = memo(function Tiles({
           const { x, y: top, width: w, height: h, r } = bounds;
           const bottom = top + h;
           const partial = active && matched.includes(note.midiNote);
-          const hit = accepted?.notes.some(n => n.id === note.id);
+          const seq = scene?.admitted.get(note.id);
           const highlight = partial ? colors.blue : waiting ? colors.amber : colors.text;
           const trail = Math.min(22, h * 0.45);
           const edge = Math.min(1.5, w * 0.09, h * 0.09);
-          return (
+          const body = (
             <Group key={note.id}>
               {!settings && active && depth && (
                 <NoteLight x={key.center} y={top} width={w * 0.52} height={trail} tint={color} opacity={0.34} />
@@ -279,14 +298,15 @@ export const Tiles = memo(function Tiles({
                   {partial && <Rect x={x + edge} y={top + edge} width={w - 2 * edge} height={2 * edge} color={colors.blue} />}
                 </Group>
               )}
-              {hit && (
-                <Rect x={x + edge} y={top} width={w - edge * 2} height={h} color={colors.primarySoft} opacity={glow} />
-              )}
               <TileLabel pianoKey={key} bottom={bottom} height={h} font={font} color={past || darkCore ? colors.text : colors.bg} />
             </Group>
           );
+          return scene && (active || seq !== undefined) && scene.effect !== 'none' && settings?.intensity
+            ? <ContactCut key={note.id} scene={scene} seq={seq} id={note.id} bounds={bounds}>{body}</ContactCut>
+            : body;
         })}
       </NoteTrack>
+      </Group>
       <ContactRail scene={scene} line={line} width={width} tint={rail} depth={depth} />
       {lanes?.map(({ pitch, center, tileWidth, tint }) => (
         <Path key={pitch}
@@ -335,6 +355,7 @@ export const Tiles = memo(function Tiles({
 }, (a, b) => (
   a.geometry === b.geometry && a.camera === b.camera && a.timeline === b.timeline && a.height === b.height &&
   a.windowBeat === b.windowBeat && a.fixedBeat === b.fixedBeat && a.playhead === b.playhead && a.current === b.current &&
+  a.positionMs === b.positionMs && a.muted === b.muted &&
   a.waiting === b.waiting && a.sustain === b.sustain && a.strike === b.strike &&
   a.scene === b.scene && a.learnClock === b.learnClock && a.matched.join() === b.matched.join()
 ));

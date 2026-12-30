@@ -12,9 +12,12 @@ import {
   Caption, Choices, Columns, ErrorNotice, Field, Heading, Page, SectionHeader, Stepper, Toggle, ui, useAction,
 } from '../screens/ui';
 import { ScoreView } from '../visuals';
+import { handModeLabels, suggestCatalogueSong } from '../repertoire/catalogue';
 import { ImportSteps, Processing } from './ImportProgress';
+import { ImportRights } from './ImportRights';
 import { PdfPreview } from './PdfPreview';
 import type { PrintSource } from './PdfSource';
+import { provenanceOf, rightsDraft, rightsProblem, statedHandMode, withProvenance } from './provenance';
 import { correctNote, editHistory, editScore, finalizeScore, inverseEdit, measureEdit, type Edit, type NoteValues } from './review';
 
 const hands = { left: 'Left', right: 'Right' };
@@ -59,12 +62,16 @@ function Editor({ note, hand, disabled, onChange }: {
   );
 }
 
-export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
+export function ScoreReview({ initial, pdf, print, onSave, discard, saving, linkTo }: {
   initial: Song; pdf?: PickedDocument; print?: PrintSource;
-  onSave: (song: Song, edits: string[]) => Promise<void>; discard: () => void; saving: boolean;
+  onSave: (song: Song, edits: string[]) => Promise<void>; discard: () => void; saving: boolean; linkTo?: string;
 }) {
   const { colors, radii } = useTheme();
   const [song, setSong] = useState(initial);
+  const [rights, setRights] = useState(() => rightsDraft(initial, linkTo));
+  const suggestion = useMemo(() => linkTo ? undefined
+    : suggestCatalogueSong(initial.metadata.sourceFileName ?? initial.title), [initial, linkTo]);
+  const rightsIssue = rightsProblem(rights);
   const [edits, setEdits] = useState<Edit[]>([]);
   const [title, setTitle] = useState(song.title);
   const [tempo, setTempo] = useState(song.tempo);
@@ -76,6 +83,7 @@ export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
   const available = useDevice(s => s.available && !s.status.microphone);
   const review = song.metadata.recognition === 'review';
   const info = useMemo(() => describeSong(song), [song]);
+  const handMode = useMemo(() => statedHandMode(song), [song]);
   const duration = useMemo(() => timeLabel(tempoMap(song, tempo).millisecondsAt(info.end)), [song, tempo, info.end]);
   const notes = useMemo(() => song.tracks.flatMap(track => track.notes.map(note => ({ track, note })))
     .sort((a, b) => a.note.startBeat - b.note.startBeat || a.note.midiNote - b.note.midiNote), [song]);
@@ -210,7 +218,8 @@ export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
   const details = (
     <View style={ui.stack}>
       <SectionHeader title="Lesson preview" subtitle={`${duration} at tempo · ${tempo} BPM · ${song.timeSignature.numerator}/${song.timeSignature.denominator}`} />
-      {info.inferred && <Caption>Unmarked hands are estimated by pitch. Select a note to correct the hand.</Caption>}
+      {handMode ? <Caption>Arrangement · {handModeLabels[handMode]}</Caption>
+        : <Caption>Unmarked hands are estimated by pitch. Select a note to correct the hand.</Caption>}
       {info.outside && <Caption color={colors.amber}>Some pitches are outside C2 to C7. They have not been shifted.</Caption>}
       {song.metadata.warnings?.map((warning, i) => <Caption key={i} color={colors.amber}>{warning}</Caption>)}
       <Field label="Title" value={title} onChangeText={setTitle} maxLength={512} editable={!busy} />
@@ -219,13 +228,18 @@ export function ScoreReview({ initial, pdf, print, onSave, discard, saving }: {
         step={5} disabled={busy} onChange={value => { setTempo(value); setConfirmed(false); }} />
       {review && <Toggle label="I reviewed the notes and timing" value={confirmed} onChange={setConfirmed}
         disabled={editing || busy} hint="Recognition can miss notes or invent them. Save only when the piece is playable." />}
+      <ImportRights draft={rights} handMode={handMode} suggestion={suggestion} disabled={editing || busy} onChange={setRights} />
+      {!!rightsIssue && <Caption color={colors.amber}>{rightsIssue}</Caption>}
       {!editing && <ErrorNotice error={error} />}
       {saving && <Processing stage="Saving the lesson on this device…" />}
-      <Button label={review ? 'Generate lesson' : 'Save to library'} disabled={editing || saving || !title.trim() || (review && !confirmed)}
+      <Button label={review ? 'Generate lesson' : 'Save to library'}
+        disabled={editing || saving || !title.trim() || (review && !confirmed) || !!rightsIssue}
         busy={busy && !editing} onPress={() => run(async () => {
           const history = editHistory(edits);
           if (tempo !== song.tempo) history.push(`Opening tempo: ${song.tempo} to ${tempo}`);
-          await onSave(finalizeScore(song, title, tempo, confirmed), history);
+          const finished = finalizeScore(song, title, tempo, confirmed);
+          const format = pdf ? 'pdf' : song.sourceType === 'midi' || song.sourceType === 'audio' ? song.sourceType : 'musicxml';
+          await onSave(withProvenance(finished, provenanceOf(rights, finished, format)), history);
         })} />
       <Button label="Discard import" variant="ghost" disabled={busy} onPress={discard} />
     </View>
