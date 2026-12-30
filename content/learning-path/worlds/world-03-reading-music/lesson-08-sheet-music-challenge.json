@@ -1,0 +1,54 @@
+{
+  "id": "keyflow-academy-w03-l08",
+  "kind": "boss",
+  "title": "Sheet Music Challenge",
+  "description": "Read across the grand staff: lines, spaces and ledger lines in both clefs.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Read a phrase that passes from the treble staff to the bass staff.",
+    "Read a complete melody from a historical print.",
+    "Read eight bars covering every reading skill with at least 85% accuracy."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l07"],
+  "skills": ["sight-reading", "treble-clef", "bass-clef", "staff-lines", "staff-spaces", "ledger-lines"],
+  "teach": {
+    "summary": "This challenge puts every reading skill together on the grand staff.",
+    "paragraphs": [
+      "In piano music your eyes travel across the grand staff, from the treble staff for the right hand to the bass staff for the left. In this challenge a phrase passes between the hands, so you must notice which clef each note is in.",
+      "The final Sheet Music Challenge reads eight bars: line notes, space notes, middle C from both sides and ledger notes high above the treble staff and low below the bass staff. You need at least 85% accuracy, so read each note before you press.",
+      "Use what you learned: check the clef, find a landmark, count steps, and follow the shape. If a note is beyond the staff, count the ledger lines outward from the staff."
+    ],
+    "facts": [
+      "Right hand reads the treble staff; left hand reads the bass.",
+      "Check the clef whenever the music changes staff.",
+      "Count ledger lines outward from the staff.",
+      "The challenge needs 85% accuracy."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l08-e1",
+    "keys": ["C3", "D3", "E3", "C4", "D4", "E4"],
+    "directions": [
+      "Follow the phrase as it moves from the treble staff to the bass staff.",
+      "Notice the clef at the start of each staff.",
+      "Watch the right hand rest while the left hand reads."
+    ],
+    "noteNames": false,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l08-e1",
+      "prompt": "Read a phrase that the right hand begins and the left hand answers.",
+      "hint": "The left hand's notes are the same letters, one octave lower."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l08-e2", "keyflow-academy-w03-l08-e3"],
+  "assessment": "keyflow-academy-w03-l08-e4",
+  "completion": {
+    "learned": ["Reading the grand staff", "Reading a complete historical melody", "Every reading skill in one performance"],
+    "next": "World 4, Right-Hand Melodies, once you have also completed Rhythm and Timing.",
+    "practiseMore": "Read the challenge's score away from the piano, naming every note, then play it again."
+  }
+}

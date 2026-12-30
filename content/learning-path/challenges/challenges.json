@@ -1,0 +1,44 @@
+[
+  {
+    "id": "keyflow-academy-challenge-five-clean-notes",
+    "title": "Five clean notes",
+    "description": "Play five notes up from middle C without a single wrong key.",
+    "exercise": "keyflow-academy-w01-l08-e1",
+    "skills": ["five-finger-position", "note-accuracy"]
+  },
+  {
+    "id": "keyflow-academy-challenge-steady-30-seconds",
+    "title": "Steady for 30 seconds",
+    "description": "Keep a quarter-note pulse at 64 BPM for 30 seconds with 85% of notes on time.",
+    "exercise": "keyflow-academy-w02-l08-e1",
+    "skills": ["steady-pulse", "quarter-notes"]
+  },
+  {
+    "id": "keyflow-academy-challenge-melody-in-time",
+    "title": "A melody in time",
+    "description": "Play the complete Au clair de la lune in Continuous Play with 80% of notes on time.",
+    "exercise": "keyflow-academy-w02-l08-e3",
+    "skills": ["counting", "steady-pulse"]
+  },
+  {
+    "id": "keyflow-academy-challenge-identify-ten-notes",
+    "title": "Identify ten notes",
+    "description": "Read and play ten notes across the treble and bass staves in Wait for Me without one wrong key.",
+    "exercise": "keyflow-academy-w03-l05-e4",
+    "skills": ["sight-reading", "treble-clef", "bass-clef"]
+  },
+  {
+    "id": "keyflow-academy-challenge-c-major-chord",
+    "title": "Play a C major chord",
+    "description": "Play the C major chord blocked and broken, in the right hand and then the left, in time with 80% of chords together.",
+    "exercise": "keyflow-academy-w06-l04-e4",
+    "skills": ["triads", "broken-chords"]
+  },
+  {
+    "id": "keyflow-academy-challenge-song-with-both-hands",
+    "title": "A song with both hands",
+    "description": "Play the complete easy-piano Canon in D with both hands, with 90% of notes, 75% on time and at least 80% from each hand.",
+    "exercise": "keyflow-academy-w07-l07-e4",
+    "skills": ["hands-together", "repertoire"]
+  }
+]

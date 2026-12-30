@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l05",
+  "kind": "lesson",
+  "title": "Playing with Correct Timing",
+  "description": "Play melodies in Continuous Play and meet the dotted quarter note.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Play a right-hand melody in time with the click.",
+    "Count and play a dotted quarter note followed by an eighth note.",
+    "Play the complete Ode to Joy melody in time."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l04"],
+  "skills": ["right-hand-melody", "steady-pulse", "counting"],
+  "teach": {
+    "summary": "A melody only sounds right in its rhythm; a dotted quarter lasts one and a half beats and is usually followed by an eighth note.",
+    "paragraphs": [
+      "So far you have played these melodies in Wait for Me, where KeyFlow waits for each key. Now the music moves on without you, as it would with other players. The rhythm you learned in World 2 and the positions from this world come together.",
+      "A new rhythm appears in Ode to Joy's fourth bar: a dotted quarter note followed by an eighth note. A dot adds half a note's value, so a dotted quarter lasts one and a half beats. Count “one, two-and”: press on one, hold through two, and play the eighth note on the “and”.",
+      "When a melody repeats a key, lift it just enough to play it again on time. When the hand needs to move, move during the longest note before the change, never by delaying the next note.",
+      "If you fall behind, skip ahead to where the music is rather than playing the notes you missed. Keeping the beat matters more than catching every note."
+    ],
+    "facts": [
+      "A dotted quarter lasts one and a half beats.",
+      "Count dotted quarter + eighth as “one, two-and”.",
+      "Move the hand during long notes, not late.",
+      "If you fall behind, rejoin the beat."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l05-e2",
+    "keys": ["C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Listen to the long-short pattern of the dotted quarter and eighth note.",
+      "Count “one, two-and, three, four” with the click.",
+      "Find the dot after the note head on the score."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l05-e1",
+      "prompt": "Play the first four bars of Ode to Joy in time, including the dotted rhythm in bar 4.",
+      "hint": "Bar 4: “one, two-and, three-four”."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l05-e2",
+      "prompt": "Play dotted quarter notes followed by eighth notes in C position.",
+      "hint": "Hold the dotted note through beat two."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l05-e3"],
+  "assessment": "keyflow-academy-w04-l05-e4",
+  "completion": {
+    "learned": ["Melodies in Continuous Play", "The dotted quarter note", "Ode to Joy in time"],
+    "next": "Short Musical Phrases: shape a melody like a sentence.",
+    "practiseMore": "Play Ode to Joy at a slower tempo, counting aloud, then return to its own tempo."
+  }
+}

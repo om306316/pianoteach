@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w10-l05",
+  "kind": "lesson",
+  "title": "Performance Challenges",
+  "description": "Perform two complete pieces with very different challenges: Tchaikovsky's four-voice Morning Prayer and Satie's original Gymnopédie No. 1.",
+  "estimatedMinutes": 18,
+  "objectives": [
+    "Play four voices together like a choir.",
+    "Hold chords and long notes through a slow tempo.",
+    "Perform a complete piece without stopping."
+  ],
+  "prerequisites": ["keyflow-academy-w10-l04"],
+  "skills": ["performance", "hand-independence", "triads", "expression"],
+  "teach": {
+    "summary": "A performance doesn't stop: when something slips, keep the beat and rejoin at the next note.",
+    "paragraphs": [
+      "Tchaikovsky's Album for the Young, Op. 39, from 1878, has 24 short pieces for children, and Morning Prayer opens it. It is written in four voices, like a choir: each hand usually plays two notes at once. Bar 4 pauses on D♯4 and B4 over B2 and F♯3, and in bars 16–21 the left hand repeats G2 in eighth notes under its other notes. KeyFlow uses the original score, typeset by Rem Zolotykh for the Mutopia Project and in the public domain.",
+      "In World 8 you played a two-hand arrangement of Satie's Gymnopédie No. 1, from 1888. Here you play his original score, typeset by Evin Robertson for the Mutopia Project and in the public domain. In this score the left hand plays a low note on beat one of every bar, held to the bar's end, and in most bars the right hand plays a chord on beat two, held for two beats. From bar 5 the right hand plays the melody above its chords.",
+      "The two pieces challenge you in different ways. In Morning Prayer, the notes of each chord must arrive together, and KeyFlow checks this. In the Gymnopédie, the music is slow and sparse, and the challenge is holding: in bars 19–21 the right hand holds E4 for nine beats while the left hand takes over the chords. The piece ends on a D minor chord.",
+      "In Continuous Play the clock doesn't wait. If you slip, don't stop: keep counting and come back in at the next note you know. The Gymnopédie assessment checks that every chord and long note is held for its written length, so play it without the sustain pedal, which would make the notes sound too long."
+    ],
+    "facts": [
+      "Tchaikovsky's Album for the Young dates from 1878.",
+      "Morning Prayer has four voices.",
+      "Satie wrote his Gymnopédies in 1888.",
+      "In a performance, keep going after a slip."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w10-l05-e2",
+    "keys": ["D2", "G2", "A3", "B3", "C#4", "D4", "F#4", "A4", "B4", "C#5", "D5", "F#5", "G5", "A5"],
+    "directions": [
+      "Watch the left hand play one low note in each bar.",
+      "Listen to the right hand's chord on beat two.",
+      "Notice the melody enter above the chords in bar 5."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w10-l05-e1",
+      "prompt": "Learn bars 1–8 of Morning Prayer.",
+      "hint": "Play each chord's notes together."
+    },
+    {
+      "exercise": "keyflow-academy-w10-l05-e2",
+      "prompt": "Learn bars 1–16 of the Gymnopédie.",
+      "hint": "Hold the right hand's chord for two beats."
+    }
+  ],
+  "practice": ["keyflow-academy-w10-l05-e3"],
+  "assessment": "keyflow-academy-w10-l05-e4",
+  "completion": {
+    "learned": ["Four voices played together", "Holding chords through a slow tempo", "Keeping going after a slip"],
+    "next": "Full-Song Evaluation: the complete Canon in D.",
+    "practiseMore": "Play the Gymnopédie counting “one, two, three” aloud, holding every chord to the next bar."
+  }
+}

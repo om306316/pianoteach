@@ -1,0 +1,55 @@
+{
+  "id": "keyflow-academy-w06-l09",
+  "kind": "boss",
+  "title": "Chord Challenge",
+  "description": "Prove your chord skills: complete left-hand chord parts for three songs, then the eight-bar Chord Challenge of major, minor and inverted triads.",
+  "estimatedMinutes": 15,
+  "objectives": [
+    "Play complete left-hand chord parts in time.",
+    "Combine major, minor and inverted triads in one passage.",
+    "Pass the Chord Challenge with 80% of chords played together."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l08"],
+  "skills": ["triads", "major-minor", "inversions", "chord-progressions", "broken-chords"],
+  "teach": {
+    "summary": "The Chord Challenge combines everything in this world: triad shapes, major and minor colour, inversions and progressions, in time.",
+    "paragraphs": [
+      "Start with complete left-hand chord parts. Ode to Joy alternates C and G shapes and sometimes changes halfway through beat two. Silent Night, in B♭ major, uses the black keys B♭ and E♭ and holds one shape for each bar of 3/4. Jingle Bells runs for 32 bars with one shape per bar.",
+      "Play the Chord Challenge with the right hand. To add the bass, turn on Hear other hand in Playback. The piece moves through C, F and G with close inversions, visits A, D and E minor, plays one broken C chord, and turns C major into C minor before resolving through G to C.",
+      "Read each bar's chord before you play it. Ask which three letters it uses, which note is at the bottom and which fingers that means. A chord counts as together only when all its keys go down at about the same moment.",
+      "To pass you need 90% of the notes, 80% on time, 75% accuracy and 80% of the chords together. Slow the tempo in practice if you need to; the assessment runs at 66 BPM."
+    ],
+    "facts": [
+      "Read the chord's letters before you play.",
+      "Check which note is at the bottom.",
+      "Chords count only when the keys land together.",
+      "The challenge needs 90% hits, 80% on time, 75% accuracy, 80% chords."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l09-e4",
+    "keys": ["A3", "B3", "C4", "D4", "Eb4", "E4", "F4", "G4", "A4", "C5"],
+    "directions": [
+      "Listen to the right-hand part of the challenge and count along.",
+      "Watch for A minor and D minor in bar 3.",
+      "Notice the broken chord in bar 5 and C minor in bar 7."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l09-e1",
+      "prompt": "Play the complete left hand of Ode to Joy at 92 BPM.",
+      "hint": "Bars 4, 8 and 16 change halfway through beat two."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l09-e2", "keyflow-academy-w06-l09-e3"],
+  "assessment": "keyflow-academy-w06-l09-e4",
+  "completion": {
+    "learned": ["Complete chord accompaniments", "Major, minor and inverted triads together", "Chord progressions in time"],
+    "next": "World 7, Two-Hand Coordination.",
+    "practiseMore": "Play the Chord Challenge in Wait for Me, naming each chord aloud before you play it."
+  }
+}

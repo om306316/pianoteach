@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w01-l06",
+  "kind": "lesson",
+  "title": "Finding Notes Across the Keyboard",
+  "description": "Find any letter in every octave and move the whole hand to a new register.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Explain that an octave is twelve keys, from one letter to the same letter.",
+    "Name notes with their octave numbers from C2 to C6.",
+    "Move the hand between registers without searching for the key."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l05"],
+  "skills": ["octaves", "keyboard-navigation", "note-accuracy"],
+  "teach": {
+    "summary": "An octave is the distance from one letter to the next key with the same letter: twelve keys, black and white, and a doubling of the pitch.",
+    "paragraphs": [
+      "From any key to the next key with the same letter is an octave. It spans eight white keys counting both ends (that is where the name comes from) or twelve keys counting black and white. Two notes an octave apart sound so alike that they share a letter; the higher one vibrates exactly twice as fast.",
+      "The octave number tells you which one you mean. C2, C3, C4, C5 and C6 are five Cs from low to high, and the number goes up at every C. In MIDI each octave adds 12: C3 is 48, middle C is 60 and C5 is 72.",
+      "To reach another octave, move your whole arm and land with the hand already shaped, rather than walking finger by finger or stretching. Find the black-key group first, then the letter: the same shape repeats in every octave, so if you can find G4 you can find G2 and G5.",
+      "Pianists call the low keys the bass register and the high keys the treble register. In this lesson the left hand takes notes below middle C and the right hand takes the notes from middle C upwards."
+    ],
+    "facts": [
+      "An octave is twelve keys, from a letter to the same letter.",
+      "The octave number increases at every C.",
+      "Each octave adds 12 to the MIDI number: C3 = 48, C4 = 60, C5 = 72.",
+      "Move the whole arm to change octave."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l06-e1",
+    "keys": ["C2", "C3", "C4", "C5"],
+    "directions": [
+      "Watch four Cs light up, each an octave above the last.",
+      "Listen to how alike they sound, low to high.",
+      "Notice the left hand plays the two low Cs and the right hand the two high ones."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l06-e1",
+      "prompt": "Play C in four octaves: C2 and C3 with the left hand, C4 and C5 with the right.",
+      "hint": "Every C is just left of a pair of black keys."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l06-e2",
+      "prompt": "Now find G in four octaves.",
+      "hint": "G is inside the group of three black keys, between the first two."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l06-e3", "keyflow-academy-w01-l06-e4"],
+  "assessment": "keyflow-academy-w01-l06-e5",
+  "completion": {
+    "learned": ["What an octave is", "Octave numbers and MIDI numbers", "Moving the hand to a new register"],
+    "next": "First Five Notes: one finger for each key from middle C to G.",
+    "practiseMore": "Pick a letter and play it in every octave from the lowest to the highest, then back."
+  }
+}

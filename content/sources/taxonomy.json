@@ -1,0 +1,45 @@
+{
+ "schemaVersion": 1,
+ "categories": [
+  { "id": "classical", "label": "Classical Piano", "description": "Famous classical and baroque piano repertoire." },
+  { "id": "romantic_emotional", "label": "Romantic and Emotional Piano", "description": "Expressive romantic, impressionist and contemporary piano music." },
+  { "id": "cinematic", "label": "Movie and Cinematic Soundtracks", "description": "Film and television themes." },
+  { "id": "bollywood", "label": "Bollywood Piano", "description": "Hindi film songs and instrumentals, a first-class section with its own sub-sections." },
+  { "id": "modern_pop", "label": "Modern Pop Piano", "description": "Contemporary pop songs." },
+  { "id": "anime_game", "label": "Anime and Game Music", "description": "Themes from anime, film animation and video games." },
+  { "id": "traditional_folk", "label": "Traditional and Folk", "description": "Traditional tunes, hymns and folk songs." }
+ ],
+ "collections": [
+  { "id": "classical-essentials", "label": "Classical Essentials", "description": "The well-known classical pieces, in the editions KeyFlow can lawfully play." },
+  { "id": "popular-piano-pieces", "label": "Popular Piano Pieces" },
+  { "id": "beginner-favourites", "label": "Beginner Favourites", "description": "Short, familiar tunes with a gentle route in, and traditional melodies suited to beginners." },
+  { "id": "romantic-piano", "label": "Romantic Piano", "description": "Love themes, waltzes, nocturnes and romantic-era lyrical pieces. Distinct from Emotional Piano; a piece can be in both." },
+  { "id": "emotional-piano", "label": "Emotional Piano", "description": "Reflective, melancholic or cathartic pieces, contemporary and classical. Distinct from Romantic Piano; a piece can be in both." },
+  { "id": "bollywood-piano", "label": "Bollywood Piano" },
+  { "id": "movie-soundtracks", "label": "Movie Soundtracks" },
+  { "id": "modern-pop", "label": "Modern Pop" },
+  { "id": "anime-japanese", "label": "Anime and Japanese Soundtracks", "description": "Anime series and films and other Japanese screen music. Video game music is in Video Game Music; a title from both worlds is in both." },
+  { "id": "video-game-music", "label": "Video Game Music", "description": "Music written for video games. Anime or film themes are not included unless the title is also a game soundtrack." },
+  { "id": "advanced-piano-pieces", "label": "Advanced Piano Pieces", "description": "Songs with at least one playable arrangement at level 5 (Advanced) or 6 (Performance).",
+    "derived": { "rule": "any playable arrangement with level >= 5", "minLevel": 5 } },
+  { "id": "anime-and-game-music", "label": "Anime and Game Music", "description": "Legacy collection kept for compatibility. It holds every entry of Anime and Japanese Soundtracks and of Video Game Music.",
+    "legacy": true, "replacedBy": ["anime-japanese", "video-game-music"] }
+ ],
+ "bollywoodSections": [
+  { "id": "romantic", "label": "Romantic" },
+  { "id": "sad_emotional", "label": "Sad and emotional" },
+  { "id": "classic", "label": "Classic Bollywood" },
+  { "id": "modern", "label": "Modern Bollywood" },
+  { "id": "easy", "label": "Easy Bollywood" },
+  { "id": "advanced", "label": "Advanced Bollywood" },
+  { "id": "instrumental", "label": "Bollywood instrumental" }
+ ],
+ "levels": [
+  { "level": 1, "difficulty": "very_easy", "label": "Very Easy", "meaning": "One hand, melody only, very few notes, slow, no chords, small range." },
+  { "level": 2, "difficulty": "easy", "label": "Easy", "meaning": "One hand at a time (melody, or a simple bass line), basic rhythm, small range." },
+  { "level": 3, "difficulty": "beginner", "label": "Beginner Two Hands", "meaning": "Single-note melody plus basic bass notes, slow chord changes, minimal simultaneous notes." },
+  { "level": 4, "difficulty": "intermediate", "label": "Intermediate", "meaning": "Both hands, chords, arpeggios, more complex rhythm and coordination." },
+  { "level": 5, "difficulty": "advanced", "label": "Advanced", "meaning": "Original or near-original arrangement, wider range, faster passages, expression." },
+  { "level": 6, "difficulty": "performance", "label": "Performance", "meaning": "Full original arrangement at performance tempo with demanding coordination." }
+ ]
+}

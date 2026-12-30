@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l04",
+  "kind": "lesson",
+  "title": "Dynamic Control",
+  "description": "Play loud and soft on purpose: echoes, gradual changes and a soft accompaniment under a melody.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Know the dynamic markings from pp to f.",
+    "Play echoes and gradual changes in volume.",
+    "Balance a soft accompaniment under a melody."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l03"],
+  "skills": ["dynamics", "phrasing", "hands-together"],
+  "teach": {
+    "summary": "Dynamics are how loud or soft you play, and you control them with the speed of each key press.",
+    "paragraphs": [
+      "Dynamics are written as Italian words and their abbreviations. p, piano, means soft, and f, forte, means strong; mp and mf, mezzo-piano and mezzo-forte, lie between, and pp is very soft. A crescendo grows gradually louder and a diminuendo gradually softer.",
+      "On a piano, loudness comes from how fast the key goes down, not from pushing harder after the note sounds. A quick, decisive attack gives forte; a slow, gentle one gives piano. Keep the pulse steady while the volume changes, because it is easy to speed up when getting louder.",
+      "KeyFlow shows the markings in the score and plays the demonstrations with them. With a velocity-sensitive MIDI keyboard it records how strongly each key is struck, but it does not grade loudness, so judge your dynamics by ear. Notes and timing are graded as usual.",
+      "In an echo, a strong phrase is repeated softly, as if heard from far away. In Brahms's Lullaby, keep the left hand softer than the melody so the tune floats on top. Balancing the two hands is one of the most useful dynamic skills of all."
+    ],
+    "facts": [
+      "p is soft and f strong; mp and mf lie between.",
+      "Loudness comes from the speed of the key.",
+      "Keep the tempo steady as the volume changes.",
+      "KeyFlow grades notes and timing, not loudness."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l04-e1",
+    "keys": ["C4", "D4", "E4", "F4", "G4", "A4"],
+    "directions": [
+      "Listen to the strong first bar and its soft echo.",
+      "Hear bars 3–5 grow from mp to f.",
+      "Notice the last bar drop back to p."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l04-e1",
+      "prompt": "Play a phrase and its echo.",
+      "hint": "Bar 2 is soft."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l04-e2",
+      "prompt": "Grow and fade over eight bars.",
+      "hint": "Keep the speed steady."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l04-e3"],
+  "assessment": "keyflow-academy-w09-l04-e4",
+  "completion": {
+    "learned": ["Dynamic markings from pp to f", "Echoes, crescendos and diminuendos", "Balancing melody and accompaniment"],
+    "next": "Pedal Usage: the sustain pedal.",
+    "practiseMore": "Play a scale four times, pp, p, mf and then f, keeping exactly the same tempo."
+  }
+}

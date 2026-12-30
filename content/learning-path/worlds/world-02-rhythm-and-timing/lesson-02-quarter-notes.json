@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w02-l02",
+  "kind": "lesson",
+  "title": "Quarter Notes",
+  "description": "Play one-beat notes on the pulse and hold each for its full beat.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Recognise a quarter note and say how long it lasts in 4/4.",
+    "Hold each quarter note for its beat and release as the next begins.",
+    "Play a melody of quarter notes in time."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l01"],
+  "skills": ["quarter-notes", "steady-pulse"],
+  "teach": {
+    "summary": "A quarter note lasts one beat in 4/4, so four of them fill a bar.",
+    "paragraphs": [
+      "A quarter note is written as a filled-in oval with a stem. In 4/4 time the quarter note is the beat: the bottom 4 of the time signature means “count in quarter notes”. Four quarter notes fill one bar.",
+      "Its name comes from being a quarter of a whole note, which you will meet in lesson 4. On the falling tiles a quarter note is a tile exactly one beat long.",
+      "Duration matters as much as the moment you press. Hold each quarter note for its whole beat, so the sound connects to the next note, and lift your finger as the next note begins. When a key repeats, lift it just in time to play it again on the next beat.",
+      "Where KeyFlow assesses releases, a note held much too briefly or carried well into the next beat is counted as a mistake. Listen for an even, joined-up sound, like walking at a steady pace."
+    ],
+    "facts": [
+      "Quarter note: filled oval with a stem.",
+      "In 4/4 a quarter note lasts one beat.",
+      "Four quarter notes fill a bar.",
+      "Hold for the whole beat; lift as the next note starts."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l02-e2",
+    "keys": ["C4", "D4", "E4"],
+    "directions": [
+      "Watch each tile last exactly one beat of the click.",
+      "Notice the key rises as the next one goes down, with no gap and no overlap.",
+      "Follow the quarter notes on the score as they pass the playhead."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l02-e1",
+      "prompt": "Play repeated quarter notes on G and then E, lifting just in time for each new beat.",
+      "hint": "Lift the key at the very end of the beat, then press again on the next number."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l02-e2",
+      "prompt": "Walk C, D, E, D in quarter notes, holding each until the next.",
+      "hint": "Let one finger come up as the next goes down."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l02-e3", "keyflow-academy-w02-l02-e4"],
+  "assessment": "keyflow-academy-w02-l02-e5",
+  "completion": {
+    "learned": ["The quarter note and its one-beat length", "Holding notes for their value", "A melody in quarter notes"],
+    "next": "Half Notes: hold for two beats.",
+    "practiseMore": "Play the exercise at a slower tempo, saying “one, two, three, four” as each key goes down."
+  }
+}

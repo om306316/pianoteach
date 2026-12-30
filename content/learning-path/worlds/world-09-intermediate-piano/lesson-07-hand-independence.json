@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l07",
+  "kind": "lesson",
+  "title": "Hand Independence",
+  "description": "Give each hand its own rhythm and line, from a KeyFlow study to the Minuet in G from the Notebook for Anna Magdalena Bach.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Keep a steady part in one hand under a free melody in the other.",
+    "Hold long notes in one hand while the other moves.",
+    "Play the first half of the Minuet in G in time."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l06"],
+  "skills": ["hand-independence", "phrasing", "repertoire"],
+  "teach": {
+    "summary": "Hand independence means each hand keeps its own rhythm and touch at the same time.",
+    "paragraphs": [
+      "Until now one hand has usually led while the other supported it. Here each hand has its own line and rhythm, like two singers. The secret is to know each part so well on its own that it keeps running while your attention is on the other.",
+      "The KeyFlow study Lantern at the crossing puts an off-beat melody over steady left-hand broken chords. In bar 3 the right hand starts after an eighth rest, while the left hand carries on with its quarter notes.",
+      "The Minuet in G Major comes from the 1725 Notebook for Anna Magdalena Bach. It was long credited to Johann Sebastian Bach but is now usually attributed to Christian Petzold. Its right hand dances in quarters and eighths while the left hand holds long notes or moves in a rhythm of its own. KeyFlow uses the original score, typeset for the Mutopia Project and in the public domain.",
+      "Practise hands separately until each part is secure, then put them together slowly. If one hand starts copying the other's rhythm, go back to one hand at a time for a few bars."
+    ],
+    "facts": [
+      "Each hand keeps its own rhythm.",
+      "The Minuet in G comes from the 1725 Notebook.",
+      "It is now usually credited to Christian Petzold.",
+      "Learn each hand alone before joining them."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l07-e2",
+    "keys": ["D3", "G3", "A3", "B3", "C4", "D4", "F#4", "G4", "A4", "B4", "C5", "D5", "E5", "F#5", "G5"],
+    "directions": [
+      "Listen to the right hand dance in quarters and eighths.",
+      "Watch the left hand hold its long notes.",
+      "Notice bar 8, where the left hand moves while the right hand holds."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l07-e1",
+      "prompt": "Play the Lantern study with both hands.",
+      "hint": "Bar 3 starts with a right-hand rest."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l07-e2",
+      "prompt": "Learn bars 1–8 of the Minuet in G.",
+      "hint": "Each hand has its own rhythm."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l07-e3"],
+  "assessment": "keyflow-academy-w09-l07-e4",
+  "completion": {
+    "learned": ["Independent rhythms in each hand", "Holding in one hand while the other moves", "The first half of the Minuet in G"],
+    "next": "Expressive Playing: shaping a melody.",
+    "practiseMore": "Play the Minuet's left hand alone while singing the right hand's melody."
+  }
+}

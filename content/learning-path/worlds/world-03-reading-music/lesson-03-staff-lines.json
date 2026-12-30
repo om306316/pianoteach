@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w03-l03",
+  "kind": "lesson",
+  "title": "Staff Lines",
+  "description": "Learn the five line notes of each staff so you can name them at a glance.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Name the treble lines E, G, B, D, F from bottom to top.",
+    "Name the bass lines G, B, D, F, A from bottom to top.",
+    "Read line notes in any order on both staves."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l02"],
+  "skills": ["staff-lines", "treble-clef", "bass-clef"],
+  "teach": {
+    "summary": "Line notes skip a letter each time: treble lines are E G B D F, bass lines are G B D F A.",
+    "paragraphs": [
+      "A note on a line has the line running through its head. From one line to the next you skip a letter, because the letter in between sits in the space. That is why line notes go up in skips: E, G, B, D, F.",
+      "Treble clef lines, bottom to top: E4, G4, B4, D5, F5. A common memory phrase is “Every Good Boy Deserves Fruit”. The second line is the G that the treble clef curls around.",
+      "Bass clef lines, bottom to top: G2, B2, D3, F3, A3. Try “Good Boys Do Fine Always”. The fourth line is the F marked by the bass clef's dots.",
+      "Memory phrases help at first, but the goal is to recognise each line instantly. Practise jumping between lines out of order, and check yourself against the clef landmarks G and F."
+    ],
+    "facts": [
+      "Treble lines: E G B D F (Every Good Boy Deserves Fruit).",
+      "Bass lines: G B D F A (Good Boys Do Fine Always).",
+      "Line to next line is a skip of one letter.",
+      "Landmarks: treble G on line 2, bass F on line 4."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l03-e1",
+    "keys": ["E4", "G4", "B4", "D5", "F5"],
+    "directions": [
+      "Watch each treble line light its key from the bottom line upward.",
+      "Notice that each key is two white keys above the last one.",
+      "Say “Every Good Boy Deserves Fruit” as the lines pass."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l03-e1",
+      "prompt": "Play the five treble lines up and back down.",
+      "hint": "Skip one white key each time."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l03-e2",
+      "prompt": "Play the five bass lines up and back down with your left hand.",
+      "hint": "G, B, D, F, A."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l03-e3"],
+  "assessment": "keyflow-academy-w03-l03-e4",
+  "completion": {
+    "learned": ["The treble line notes", "The bass line notes", "Reading lines out of order"],
+    "next": "Staff Spaces: the notes between the lines.",
+    "practiseMore": "Cover the note names and read the line exercise again, checking each answer against G and F."
+  }
+}

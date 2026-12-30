@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l07",
+  "kind": "lesson",
+  "title": "Complete Beginner Piece",
+  "description": "Learn Pachelbel's Canon in D with both hands, section by section, from the Library's CC0 easy-piano arrangement.",
+  "estimatedMinutes": 15,
+  "objectives": [
+    "Learn a piece in sections and then join them.",
+    "Play a melody over the Canon's chord shapes.",
+    "Perform the complete easy Canon in D with both hands."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l06"],
+  "skills": ["hands-together", "hand-independence", "repertoire"],
+  "teach": {
+    "summary": "Learn a whole piece by splitting it into sections, mastering each one, and then joining them without stopping.",
+    "paragraphs": [
+      "Every pianist learns long pieces the same way: in sections. Play a short section slowly until it is secure, then the next, and finally join them. When you join sections, practise the join itself: the last bar of one and the first bar of the next.",
+      "This Canon in D is the Open Score Library's easy-piano arrangement, released under CC0. The left hand plays the famous eight-chord pattern as root-and-fifth shapes, two per bar, three times through, and ends on D. The right hand plays the melody.",
+      "In bars 1 to 8 every right-hand note is a half note that lands together with a left-hand shape, so the hands always move together. From bar 9 the right hand plays quarter notes, two for each left-hand shape, so the hands start to move independently.",
+      "The key is D major, with F♯ and C♯. Watch for the black keys in both hands. Keep the half notes steady from the start, so the quarter notes in bar 9 fit exactly into the same beat."
+    ],
+    "facts": [
+      "Learn in sections, then practise the joins.",
+      "Canon in D: eight chord shapes, three times, then D.",
+      "Bars 1–8: hands together. Bars 9–13: two notes per shape.",
+      "D major has F♯ and C♯."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l07-e1",
+    "keys": ["D3", "A3", "A2", "E3", "B2", "F#3", "F#2", "C#3", "G2", "F#5", "E5", "D5", "C#5", "B4", "A4"],
+    "directions": [
+      "Listen to the first four bars of the Canon with both hands.",
+      "Watch each melody note land with a left-hand shape.",
+      "Hear the eight-chord pattern underneath the melody."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l07-e1",
+      "prompt": "Play bars 1–4 of the Canon with both hands.",
+      "hint": "Every melody note lands with a left-hand shape."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l07-e2",
+      "prompt": "Play bars 5–8 of the Canon with both hands.",
+      "hint": "The left hand repeats bars 1–4."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l07-e3"],
+  "assessment": "keyflow-academy-w07-l07-e4",
+  "completion": {
+    "learned": ["Learning a piece in sections", "The Canon's melody over its chord pattern", "A complete two-hand piece"],
+    "next": "Coordination Challenge: every two-hand skill in one test.",
+    "practiseMore": "Practise the join between bars 8 and 9, where the right hand changes from half notes to quarter notes."
+  }
+}

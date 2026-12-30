@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w04",
+  "order": 4,
+  "title": "Right-Hand Melodies",
+  "goal": "Play simple melodies.",
+  "description": "Play melodies with the right hand. Set up C, G and D five-finger positions, follow finger numbers, read melodies by steps and skips, play them in time, shape phrases, and finish complete pieces: Pachelbel's Canon in D, Brahms's Lullaby, Beethoven's Ode to Joy, Tchaikovsky's Morning Prayer and the Minuet in G from Anna Magdalena Bach's notebook.",
+  "prerequisites": ["keyflow-academy-w02", "keyflow-academy-w03"],
+  "skills": ["five-finger-position", "finger-numbers", "right-hand-melody", "stepwise-motion", "skips", "phrasing"]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w05-l05",
+  "kind": "lesson",
+  "title": "Basic Accompaniment",
+  "description": "Accompany Ode to Joy with a simple left-hand pattern of half notes.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Explain the job of an accompaniment.",
+    "Play root-and-fifth bass patterns.",
+    "Accompany a complete melody in time."
+  ],
+  "prerequisites": ["keyflow-academy-w05-l04"],
+  "skills": ["bass-patterns", "root-notes", "left-hand-basics"],
+  "teach": {
+    "summary": "An accompaniment supports the melody with steady harmony and rhythm; the simplest uses the root and the fifth of each chord.",
+    "paragraphs": [
+      "An accompaniment is the part that supports a melody, like a band behind a singer. It gives the music its harmony and keeps the beat steady. It should be even and slightly quieter than the tune.",
+      "After the root, the most useful bass note is the fifth: five letters up from the root. Over C the fifth is G; over F it is C; over G it is D. Root then fifth, in half notes, is a classic first accompaniment pattern, and the hand stays in one stretch.",
+      "The Library's Ode to Joy with simple bass gives the left hand two half notes per bar, mostly G and D, the root and the fifth of G major, with a few passing notes such as E, B and A. Turn on Hear other hand in Playback to hear how your part fits under the melody.",
+      "Keep the left hand steady even when the melody has quick notes. The accompaniment is the floor the tune walks on: it must not wobble."
+    ],
+    "facts": [
+      "An accompaniment supports the melody's harmony and beat.",
+      "The fifth is five letters above the root.",
+      "Root and fifth: C–G, F–C, G–D.",
+      "Keep the accompaniment even and a little quieter."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l05-e1",
+    "keys": ["D3", "E3", "G3", "A3", "B3"],
+    "directions": [
+      "Listen to the left hand's half notes in Ode to Joy.",
+      "Notice the bass changes on beats one and three.",
+      "Follow the bass staff and hum the melody above it."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l05-e1",
+      "prompt": "Play the left hand of Ode to Joy, bars 1–4.",
+      "hint": "Two half notes per bar."
+    },
+    {
+      "exercise": "keyflow-academy-w05-l05-e2",
+      "prompt": "Play root-and-fifth patterns on C, F and G.",
+      "hint": "Little finger on the root, thumb on the fifth."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l05-e3"],
+  "assessment": "keyflow-academy-w05-l05-e4",
+  "completion": {
+    "learned": ["The job of an accompaniment", "Root-and-fifth patterns", "Accompanying Ode to Joy"],
+    "next": "Repeated Bass Patterns: patterns that loop.",
+    "practiseMore": "Hum the melody while you play the accompaniment alone."
+  }
+}

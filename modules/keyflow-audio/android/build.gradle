@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.keyflowaudio'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.keyflowaudio"
+  buildFeatures { buildConfig = true }
+  defaultConfig {
+    buildConfigField 'boolean', 'PLAYBACK_METRICS', (project.findProperty('keyflowPlaybackMetrics') == 'true').toString()
+  }
+}

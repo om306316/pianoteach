@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w02-l04",
+  "kind": "lesson",
+  "title": "Whole Notes",
+  "description": "Hold a single note through a whole bar and see how note values divide.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Recognise a whole note and say how long it lasts in 4/4.",
+    "Explain that one whole note equals two half notes or four quarter notes.",
+    "Hold whole notes in either hand while counting four beats."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l03"],
+  "skills": ["whole-notes", "counting"],
+  "teach": {
+    "summary": "A whole note lasts four beats, a whole bar of 4/4; each smaller value is exactly half of the one before.",
+    "paragraphs": [
+      "A whole note is an open oval with no stem. In 4/4 it lasts four beats, filling a bar on its own. Count “one, two, three, four” while you hold it and lift as the next bar begins.",
+      "Note values form a family in which each value is half of the one above: one whole note equals two half notes, which equal four quarter notes, which equal eight eighth notes. Knowing this family lets you work out any rhythm by counting beats.",
+      "Long notes are common in the left hand, where a single bass note can support a whole bar of melody. The KeyFlow study An anchor under the tune holds one low note per bar; here you play just that left-hand part while KeyFlow can play the right-hand tune above it.",
+      "Holding a key for four seconds at 60 BPM feels long at first. Keep your wrist loose and your finger resting on the key: there is no need to press harder to make the sound last."
+    ],
+    "facts": [
+      "Whole note: open oval, no stem.",
+      "In 4/4 a whole note lasts the whole bar, four beats.",
+      "1 whole = 2 halves = 4 quarters = 8 eighths.",
+      "Hold lightly; pressing harder does not lengthen the sound."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l04-e2",
+    "keys": ["C4", "D4", "E4", "F4"],
+    "directions": [
+      "Watch a whole note fill the first bar, then two halves, then four quarters.",
+      "Listen: each bar lasts exactly the same time although the number of notes changes.",
+      "Compare the note shapes on the score: no stem, open with a stem, filled with a stem."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l04-e1",
+      "prompt": "Hold each note for a whole bar, counting four beats aloud.",
+      "hint": "Lift only as the next bar's first click sounds."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l04-e2",
+      "prompt": "Play a whole note, two half notes and four quarter notes: three ways to fill a bar.",
+      "hint": "Every bar lasts four beats whatever the notes."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l04-e3", "keyflow-academy-w02-l04-e4"],
+  "assessment": "keyflow-academy-w02-l04-e5",
+  "completion": {
+    "learned": ["The whole note and its four-beat length", "How note values halve", "Long left-hand notes under a tune"],
+    "next": "Eighth Notes: two notes in one beat.",
+    "practiseMore": "Hold a whole note while counting aloud, then check that you lifted exactly on the next “one”."
+  }
+}

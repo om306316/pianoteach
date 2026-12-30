@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w06-l03",
+  "kind": "lesson",
+  "title": "Minor Triads",
+  "description": "Lower the third of a major triad to make it minor, and play the white-key minor triads on A, D and E.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Turn a major triad into a minor triad by lowering its third.",
+    "Play the A, D and E minor triads.",
+    "Hear and play the difference between major and minor in time."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l02"],
+  "skills": ["triads", "major-minor"],
+  "teach": {
+    "summary": "A minor triad keeps the root and fifth of the major triad but lowers the third by one half step.",
+    "paragraphs": [
+      "Play C major, C, E, G, and then move only the middle finger down one half step, from E to E♭. The root and fifth stay where they were, but the chord now sounds darker. That is C minor.",
+      "Counting half steps, a minor triad is the major recipe in reverse: three half steps from the root to the third, then four from the third to the fifth. The outside of the chord, root to fifth, is still seven half steps.",
+      "Three minor triads use only white keys: A minor (A, C, E), D minor (D, F, A) and E minor (E, G, B). Together with C, F and G major they make the six white-key triads you will meet most often in easy music.",
+      "Every major triad has a minor partner on the same root. C becomes C minor with E♭, D becomes D minor with F, G becomes G minor with B♭, and A becomes A minor with C. Listen each time: major sounds bright and open, minor sounds softer and more serious.",
+      "Pieces in a minor key, like the A minor progression in this lesson's assessment, lean on minor triads, while pieces in major keys use them for contrast."
+    ],
+    "facts": [
+      "Minor triad: root, up 3 half steps, up 4 more.",
+      "Lower the major third one half step to make it minor.",
+      "White-key minor triads: A, D and E minor.",
+      "Root to fifth is seven half steps in both."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l03-e1",
+    "keys": ["C4", "Eb4", "E4", "G4"],
+    "directions": [
+      "Listen to C major, then C minor, then C major again.",
+      "Watch finger 3 move between E and E♭ while 1 and 5 stay still.",
+      "Hear how one note changes the whole chord's mood."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l03-e1",
+      "prompt": "Play the KeyFlow study that changes just the third.",
+      "hint": "Only finger 3 moves."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l03-e2",
+      "prompt": "Play the A, D and E minor triads.",
+      "hint": "All white keys."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l03-e3"],
+  "assessment": "keyflow-academy-w06-l03-e4",
+  "completion": {
+    "learned": ["The minor-triad recipe", "Major and minor partners", "White-key minor triads"],
+    "next": "C Major: the home chord in both hands.",
+    "practiseMore": "Play each white-key triad from C to B and say whether it is major or minor."
+  }
+}

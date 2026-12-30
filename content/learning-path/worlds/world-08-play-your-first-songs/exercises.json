@@ -1,0 +1,363 @@
+[
+  {
+    "id": "keyflow-academy-w08-l01-e1",
+    "title": "Canon in D, bars 1–6 (easy version), both hands",
+    "prompt": "Play the ground-bass introduction, then add the melody when it enters in bar 3.",
+    "hints": ["Bars 1–2: the left hand plays alone.", "The right hand enters on F♯5 with finger 5."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-easy", "from": 1, "to": 6 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l01-e2",
+    "title": "Canon in D, bars 7–11 (easy version), right hand",
+    "prompt": "Use the printed fingering to play the eighth-note variations with your right hand.",
+    "hints": ["Follow the finger numbers: they set up each shift.", "Bar 10 ends with a dotted eighth and a sixteenth."],
+    "grade": 7,
+    "skills": ["repertoire", "eighth-notes"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-easy", "from": 7, "to": 11 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l01-e3",
+    "title": "Canon in D, bars 7–11 (easy version), both hands",
+    "prompt": "Play the variations with both hands at 48 BPM.",
+    "hints": ["The left hand keeps its steady quarter notes.", "Bar 11 holds D in both hands."],
+    "grade": 7,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-easy", "from": 7, "to": 11 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 48, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l01-e4",
+    "title": "Canon in D, complete (easy version), both hands",
+    "prompt": "Play the whole easy Canon at 50 BPM, with 90% of notes, 75% on time and at least 80% from each hand.",
+    "hints": ["The bass pattern repeats every two bars.", "Keep the quarter-note bass steady under the eighth notes."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-easy", "from": 1, "to": 11 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 50, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "hand", "hand": "left", "min": 0.8 }, { "kind": "hand", "hand": "right", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l02-e1",
+    "title": "Für Elise, main theme (easy piano), right hand",
+    "prompt": "Play the main theme with your right hand before adding the left.",
+    "hints": ["Rock between E5 and D♯5 with two neighbouring fingers.", "Bar 3 uses G♯4."],
+    "grade": 7,
+    "skills": ["repertoire", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "beethoven-fur-elise-woo-59--osl-main-theme-easy", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l02-e2",
+    "title": "Für Elise, main theme (easy piano), both hands",
+    "prompt": "Put the hands together in Wait for Me.",
+    "hints": ["Bars 1 and 5 are right hand alone.", "The left hand plays A–E or E–B on the downbeat."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "beethoven-fur-elise-woo-59--osl-main-theme-easy", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l02-e3",
+    "title": "Für Elise, main theme (easy piano), both hands, slow practice",
+    "prompt": "Play the theme with both hands at 48 BPM.",
+    "hints": ["Keep the sixteenth notes even.", "Land each left-hand shape with the right hand."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "beethoven-fur-elise-woo-59--osl-main-theme-easy", "from": 1, "to": 9 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 48, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l02-e4",
+    "title": "Für Elise, main theme (easy piano), both hands, in time",
+    "prompt": "Play the theme at its own tempo, with 90% of notes, 75% on time, at least 80% from each hand and 75% of chords together.",
+    "hints": ["Count the pickup before bar 1.", "Let the last A ring with both hands."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "beethoven-fur-elise-woo-59--osl-main-theme-easy", "from": 1, "to": 9 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 }, { "kind": "hand", "hand": "right", "min": 0.8 }, { "kind": "chords", "min": 0.75 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w08-l03-e1",
+    "title": "Sakura Sakura, bars 1–6 (melody), right hand",
+    "prompt": "Learn the opening of Sakura Sakura from the 1888 Japanese print.",
+    "hints": ["The melody uses only A, B, C, E and F.", "Bar 6 drops to B3, below middle C."],
+    "grade": 6,
+    "skills": ["repertoire", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 1, "to": 6 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l03-e2",
+    "title": "Sakura Sakura, bars 7–14 (melody), right hand",
+    "prompt": "Learn the rest of the melody.",
+    "hints": ["Bars 7–10 repeat bars 3–6.", "Bar 13 starts with a rest."],
+    "grade": 7,
+    "skills": ["repertoire", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 7, "to": 14 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l03-e3",
+    "title": "Sakura Sakura, complete (melody), right hand, at 84 BPM",
+    "prompt": "Play the whole melody in Continuous Play at 84 BPM.",
+    "hints": ["Hold each half note for its full two beats.", "Bars 11–12 return to the opening."],
+    "grade": 7,
+    "skills": ["repertoire", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 1, "to": 14 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 84, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l03-e4",
+    "title": "Sakura Sakura, complete (melody), right hand, at 100 BPM",
+    "prompt": "Play the melody at 100 BPM with its long notes held, with 90% of notes and 80% on time.",
+    "hints": ["Release each half note as the next note begins.", "The final E4 is a half note."],
+    "grade": 7,
+    "skills": ["repertoire", "right-hand-melody", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 1, "to": 14 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 100, "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l04-e1",
+    "title": "Gymnopédie No. 1, bars 17–31 (melody + simple bass), both hands",
+    "prompt": "Learn the middle of the piece, where the melody climbs and the bass sinks to A1.",
+    "hints": ["The right hand holds E4 from bar 19 through bar 21.", "Bar 22's bass is A1, the lowest note so far."],
+    "grade": 7,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--l3-two-hands", "from": 17, "to": 31 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l04-e2",
+    "title": "Gymnopédie No. 1, bars 32–47 (melody + simple bass), both hands",
+    "prompt": "Learn the last section and the ending.",
+    "hints": ["The bass stays on E2 from bar 40 to bar 45.", "The piece ends on D5 over D2."],
+    "grade": 7,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--l3-two-hands", "from": 32, "to": 47 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l04-e3",
+    "title": "Gymnopédie No. 1, complete (melody + simple bass), both hands, at 54 BPM",
+    "prompt": "Play the whole piece slowly in Continuous Play.",
+    "hints": ["Count three in every bar, even when nothing moves.", "Hold long notes for their full length."],
+    "grade": 7,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--l3-two-hands", "from": 1, "to": 47 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 54, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l04-e4",
+    "title": "Gymnopédie No. 1, complete (melody + simple bass), both hands",
+    "prompt": "Play the whole piece at 60 BPM with long notes held, with 90% of notes, 75% on time and at least 80% from each hand.",
+    "hints": ["Let the bass ring for three beats every bar.", "Keep the tempo slow and steady to the end."],
+    "grade": 8,
+    "skills": ["repertoire", "hand-independence", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--l3-two-hands", "from": 1, "to": 47 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "hand", "hand": "left", "min": 0.8 }, { "kind": "hand", "hand": "right", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l05-e1",
+    "title": "Jingle Bells, bars 1–16 (easy piano), both hands",
+    "prompt": "Learn the verse with both hands.",
+    "hints": ["The left hand holds one shape for each whole bar.", "Bar 2 holds G4 for three beats, then two eighth notes."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "jingle-bells--osl-easy-piano", "from": 1, "to": 16 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l05-e2",
+    "title": "Jingle Bells, bars 17–32 (easy piano), both hands",
+    "prompt": "Learn the chorus with both hands.",
+    "hints": ["The chorus starts with three repeated E5s.", "Bar 23 is the only D shape in the left hand."],
+    "grade": 7,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "jingle-bells--osl-easy-piano", "from": 17, "to": 32 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l05-e3",
+    "title": "Jingle Bells, complete (easy piano), both hands, at 96 BPM",
+    "prompt": "Play the whole song with both hands at 96 BPM.",
+    "hints": ["Bars 19 and 27 have a dotted quarter and an eighth.", "Bar 32 ends on C5 over C and G."],
+    "grade": 8,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "jingle-bells--osl-easy-piano", "from": 1, "to": 32 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 96, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l05-e4",
+    "title": "Jingle Bells, complete (easy piano), both hands, at 112 BPM",
+    "prompt": "Play the whole song at 112 BPM, with 90% of notes, 75% on time, at least 80% from each hand and 75% of chords together.",
+    "hints": ["Keep the repeated notes light and even.", "Prepare each left-hand shape during the bar before."],
+    "grade": 8,
+    "skills": ["repertoire", "hands-together", "tempo-consistency"],
+    "source": { "kind": "arrangement", "arrangement": "jingle-bells--osl-easy-piano", "from": 1, "to": 32 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 112, "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 }, { "kind": "hand", "hand": "right", "min": 0.8 }, { "kind": "chords", "min": 0.75 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w08-l06-e1",
+    "title": "Greensleeves, bars 0–8 (melody + simple bass), both hands",
+    "prompt": "Learn the first half of Greensleeves in 6/8.",
+    "hints": ["Bar 0 is a pickup: E4 alone.", "D♯4 appears in bars 3 and 7."],
+    "grade": 7,
+    "skills": ["repertoire", "compound-meter"],
+    "source": { "kind": "arrangement", "arrangement": "greensleeves--l3-two-hands", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l06-e2",
+    "title": "Greensleeves, bars 9–16 (melody + simple bass), both hands",
+    "prompt": "Learn the second half, which starts high on D5.",
+    "hints": ["Bars 9 and 13 put B3 in the bass.", "Bar 12 ends on B3 in the right hand."],
+    "grade": 7,
+    "skills": ["repertoire", "compound-meter"],
+    "source": { "kind": "arrangement", "arrangement": "greensleeves--l3-two-hands", "from": 10, "to": 17 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l06-e3",
+    "title": "Greensleeves, complete (melody + simple bass), both hands, at 52 BPM",
+    "prompt": "Play the whole song slowly, feeling two big beats in each bar.",
+    "hints": ["Count “one-and-a, two-and-a”.", "Each bass note lasts the whole bar."],
+    "grade": 8,
+    "skills": ["repertoire", "compound-meter"],
+    "source": { "kind": "arrangement", "arrangement": "greensleeves--l3-two-hands", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 52, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l06-e4",
+    "title": "Greensleeves, complete (melody + simple bass), both hands",
+    "prompt": "Play the whole song at 56 BPM, with 90% of notes, 75% on time and at least 80% from each hand.",
+    "hints": ["Most bars start long-short: a quarter note, then an eighth.", "Bars 14–16 repeat the ending of the first half."],
+    "grade": 8,
+    "skills": ["repertoire", "compound-meter", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "greensleeves--l3-two-hands", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 56, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "hand", "hand": "left", "min": 0.8 }, { "kind": "hand", "hand": "right", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l07-e1",
+    "title": "Träumerei (Kinderszenen No. 7), bars 0–8 (melody), right hand",
+    "prompt": "Learn the opening melody of Schumann's Träumerei.",
+    "hints": ["Bar 0 is a one-beat pickup on middle C.", "Bar 1's F is held for two and a half beats."],
+    "grade": 8,
+    "skills": ["repertoire", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "schumann-traumerei-op-15-no-7--l2-melody", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w08-l07-e2",
+    "title": "Träumerei (Kinderszenen No. 7), bars 0–8 (melody + simple bass), both hands",
+    "prompt": "Add the left hand's two notes per bar under the opening.",
+    "hints": ["The left hand plays on beats one and three.", "B♭4 in bar 3 belongs to F major's key signature."],
+    "grade": 8,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "schumann-traumerei-op-15-no-7--l3-two-hands", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l07-e3",
+    "title": "Träumerei (Kinderszenen No. 7), bars 9–16 (melody + simple bass), both hands",
+    "prompt": "Play the middle phrase, with its E♭ and B♭, at 48 BPM.",
+    "hints": ["E♭5 appears in bar 10.", "Bar 13's bass is B♭1, the lowest note of the piece."],
+    "grade": 8,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "schumann-traumerei-op-15-no-7--l3-two-hands", "from": 10, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 48, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l07-e4",
+    "title": "Träumerei (Kinderszenen No. 7), complete (melody + simple bass), both hands",
+    "prompt": "Play the whole piece at 52 BPM, with 85% of notes, 70% on time and at least 80% from each hand.",
+    "hints": ["Bars 17–24 return to the opening.", "Let the final F sound for two beats."],
+    "grade": 8,
+    "skills": ["repertoire", "hand-independence", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "schumann-traumerei-op-15-no-7--l3-two-hands", "from": 1, "to": 25 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 52, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }, { "kind": "hand", "hand": "left", "min": 0.8 }, { "kind": "hand", "hand": "right", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l08-e1",
+    "title": "Sakura Sakura, complete (melody), right hand, at 120 BPM",
+    "prompt": "Warm up with Sakura Sakura at the tempo printed in the source.",
+    "hints": ["Keep the eighth notes in bars 4, 6, 8, 10 and 14 even.", "Hold every half note."],
+    "grade": 8,
+    "skills": ["repertoire", "tempo-consistency"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 1, "to": 14 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l08-e2",
+    "title": "Träumerei (Kinderszenen No. 7), complete (melody + simple bass), both hands, at 56 BPM",
+    "prompt": "Play Träumerei at the arrangement's own tempo.",
+    "hints": ["Breathe between phrases without losing the beat.", "Bars 17–24 return to the opening."],
+    "grade": 8,
+    "skills": ["repertoire", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "schumann-traumerei-op-15-no-7--l3-two-hands", "from": 1, "to": 25 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l08-e3",
+    "title": "Greensleeves, complete (melody + simple bass), both hands, at 63 BPM",
+    "prompt": "Play Greensleeves a little faster than before.",
+    "hints": ["Two big beats per bar.", "Keep the bass soft under the melody."],
+    "grade": 8,
+    "skills": ["repertoire", "compound-meter"],
+    "source": { "kind": "arrangement", "arrangement": "greensleeves--l3-two-hands", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 63, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w08-l08-e4",
+    "title": "Canon in D, complete (easy version), both hands, recital",
+    "prompt": "Perform the easy Canon in D at its own tempo, 56 BPM, with long notes held. Reach 90% hits, 80% on time, 80% accuracy and at least 85% from each hand.",
+    "hints": ["Start the bass confidently: it plays alone for two bars.", "Hold the final D for four full beats."],
+    "grade": 8,
+    "skills": ["repertoire", "hands-together", "hand-independence", "performance"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-easy", "from": 1, "to": 11 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }, { "kind": "accuracy", "min": 80 },
+      { "kind": "hand", "hand": "left", "min": 0.85 }, { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w07",
+  "order": 7,
+  "title": "Two-Hand Coordination",
+  "goal": "Use both hands together.",
+  "description": "Bring the hands together. Pass a phrase between them, move them in parallel and in contrary motion, play a melody over bass notes and chords, keep two different rhythms going at once and finish a complete piece. The pieces are the Library's two-hand arrangements of Frère Jacques, Au clair de la lune, Auld Lang Syne, Ode to Joy, Twinkle, Twinkle, Little Star, Brahms's Lullaby, Gymnopédie No. 1, Für Elise, Pachelbel's Canon in D, Amazing Grace and Silent Night.",
+  "prerequisites": ["keyflow-academy-w06"],
+  "skills": ["hands-together", "hand-independence"]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w03-l04",
+  "kind": "lesson",
+  "title": "Staff Spaces",
+  "description": "Learn the four space notes of each staff and read lines and spaces together.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Name the treble spaces F, A, C, E.",
+    "Name the bass spaces A, C, E, G.",
+    "Read steps that move from line to space."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l03"],
+  "skills": ["staff-spaces", "staff-lines", "treble-clef", "bass-clef"],
+  "teach": {
+    "summary": "Treble spaces spell FACE; bass spaces are A, C, E, G. A step always moves from a line to a space or back.",
+    "paragraphs": [
+      "A space note sits between two lines, touching both. The four treble spaces, bottom to top, are F4, A4, C5 and E5: they spell the word FACE.",
+      "The four bass spaces are A2, C3, E3 and G3. Remember them with “All Cows Eat Grass”.",
+      "Lines and spaces alternate. When a melody moves by step, one letter at a time, each note moves from a line to the next space or from a space to the next line. When it skips, it moves from line to line or space to space.",
+      "Seeing steps and skips on the staff is faster than naming every note. Once you read the first note, look at the shape: up a step, down a skip, and so on.",
+      "Telling a line note from a space note takes a close look at the note head. A line passes straight through the middle of a line note, while a space note fills the gap and touches the lines above and below it. Notes just outside the staff follow the same rule: the space above the top line and the space below the bottom line are real notes too, G5 and D4 in the treble clef."
+    ],
+    "facts": [
+      "Treble spaces: F A C E.",
+      "Bass spaces: A C E G (All Cows Eat Grass).",
+      "A step goes line to space; a skip goes line to line or space to space.",
+      "Read the first note, then follow the shape."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l04-e1",
+    "keys": ["F4", "A4", "C5", "E5"],
+    "directions": [
+      "Watch the four treble spaces light up, spelling F-A-C-E.",
+      "Notice each space key is two white keys above the last one.",
+      "See how the spaces sit between the lines you learned."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l04-e1",
+      "prompt": "Play the treble spaces F, A, C, E up, down and mixed.",
+      "hint": "FACE from the bottom space up."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l04-e2",
+      "prompt": "Play the bass spaces A, C, E, G with your left hand.",
+      "hint": "All Cows Eat Grass."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l04-e3"],
+  "assessment": "keyflow-academy-w03-l04-e4",
+  "completion": {
+    "learned": ["The treble space notes", "The bass space notes", "Steps and skips on the staff"],
+    "next": "Note Identification: read any note in either clef.",
+    "practiseMore": "Read the line-and-space exercise naming only “line” or “space” first, then the letters."
+  }
+}

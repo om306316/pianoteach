@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l03",
+  "kind": "lesson",
+  "title": "Sakura Sakura",
+  "description": "Learn the Japanese song Sakura Sakura from its 1888 printed melody, then play it in time with its long notes held.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Play a melody built on a Japanese five-note scale.",
+    "Hold long notes for their full value.",
+    "Play the complete melody at a steady tempo."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l02"],
+  "skills": ["repertoire", "right-hand-melody", "phrasing", "tempo-consistency"],
+  "teach": {
+    "summary": "Sakura Sakura uses only five notes, A, B, C, E and F, which give it its distinctive Japanese sound.",
+    "paragraphs": [
+      "Sakura Sakura, “Cherry blossoms”, is a traditional Japanese folk song, believed to date from the Edo period. KeyFlow's version is a right-hand transcription of the melody printed in 1888 in Sōkyokushū, a collection of koto pieces from Japan's Ministry of Education; it leaves out the koto part and the words. That print is in the public domain.",
+      "The melody uses only five notes: A, B, C, E and F. Two pairs of them, B–C and E–F, are a half step apart, and there is no D or G at all. These five notes form the miyako-bushi scale heard in much traditional Japanese music, and they are what make the song sound so different from a major or minor tune.",
+      "Most of the melody moves in quarter and half notes, with a few pairs of eighth notes. The half notes are where the song breathes: hold each one for its full two beats and release it just as the next note begins. In the final assessment KeyFlow also checks that the long notes are held.",
+      "Sakura Sakura is one of the Library's traditional songs. Anime and Japanese soundtrack themes are under copyright, so KeyFlow cannot include them as lessons, but you can import your own licensed arrangements from the Library and practise them with the same tools you use here."
+    ],
+    "facts": [
+      "Source: 1888 Sōkyokushū, Ministry of Education.",
+      "Five notes: A, B, C, E, F.",
+      "No D or G in the whole melody.",
+      "Hold every half note for two full beats."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l03-e1",
+    "keys": ["B3", "C4", "E4", "F4", "A4", "B4", "C5"],
+    "directions": [
+      "Listen to the opening and its five-note sound.",
+      "Watch the melody move between A, B, C, E and F.",
+      "Notice the held half notes at the end of each phrase."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l03-e1",
+      "prompt": "Learn bars 1–6 of Sakura Sakura.",
+      "hint": "Only A, B, C, E and F."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l03-e2",
+      "prompt": "Learn bars 7–14.",
+      "hint": "Bars 7–10 repeat bars 3–6."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l03-e3"],
+  "assessment": "keyflow-academy-w08-l03-e4",
+  "completion": {
+    "learned": ["A Japanese five-note scale", "Holding long notes", "Sakura Sakura in time"],
+    "next": "Gymnopédie No. 1: Satie's slow, floating waltz.",
+    "practiseMore": "Play the five notes A, B, C, E, F up and down, then improvise a short tune with them."
+  }
+}

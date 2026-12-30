@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l01",
+  "kind": "lesson",
+  "title": "Simple Hands Together",
+  "description": "Pass a phrase between the hands, then play both hands at once in parallel and contrary motion.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Pass a melody smoothly from one hand to the other.",
+    "Play both hands together in parallel motion.",
+    "Play both hands together in contrary motion."
+  ],
+  "prerequisites": [],
+  "skills": ["hands-together", "hand-independence"],
+  "teach": {
+    "summary": "Playing hands together starts with the hands taking turns, then moving together, either in the same direction or in mirror image.",
+    "paragraphs": [
+      "You have practised each hand separately. Now your two hands share the music. Start with the hands taking turns: one finishes a phrase and the other answers it. Lift the first hand as the second begins.",
+      "In parallel motion both hands move the same way, here an octave apart. The notes match, but the fingers mirror: the right thumb plays C4 while the left little finger plays C3. Saying the note names aloud helps, because the finger numbers will not match.",
+      "In contrary motion the hands move away from each other and back, like a mirror. With both thumbs on C, the right hand goes up as the left goes down, and the finger numbers match at every step: 1 with 1, 2 with 2.",
+      "Begin hands together in Wait for Me, which waits until both hands have played each note. Then try Continuous Play. Frère Jacques is a good first piece: the left hand holds C and G while the right hand plays the tune, and the left hand only changes shape in the last two bars."
+    ],
+    "facts": [
+      "Start with hands taking turns, then together.",
+      "Parallel: same direction, mirrored fingers.",
+      "Contrary: opposite directions, matching fingers.",
+      "Wait for Me waits for both hands."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l01-e2",
+    "keys": ["C3", "D3", "E3", "F3", "G3", "C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Watch both hands climb from C together, an octave apart.",
+      "Notice the right thumb and the left little finger start together.",
+      "Listen to the two hands sounding as one line."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l01-e1",
+      "prompt": "Pass a phrase from one hand to the other.",
+      "hint": "Only one hand plays at a time."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l01-e2",
+      "prompt": "Play both hands in parallel motion, an octave apart.",
+      "hint": "The notes match; the fingers mirror."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l01-e3"],
+  "assessment": "keyflow-academy-w07-l01-e4",
+  "completion": {
+    "learned": ["Passing a phrase between the hands", "Parallel and contrary motion", "Frère Jacques with both hands"],
+    "next": "Melody with Bass Notes: a tune over a bass line.",
+    "practiseMore": "Play the contrary-motion exercise with eyes closed, feeling the matching fingers."
+  }
+}

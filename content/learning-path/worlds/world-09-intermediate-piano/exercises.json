@@ -1,0 +1,663 @@
+[
+  {
+    "id": "keyflow-academy-w09-l01-e1",
+    "title": "Beyond five fingers (KeyFlow study)",
+    "prompt": "Play one octave of C major up and down with the right hand, passing the thumb under.",
+    "hints": ["After finger 3 on E4, bring the thumb under to F4.", "Coming down, cross finger 3 over the thumb to E4."],
+    "grade": 7,
+    "skills": ["scales", "finger-numbers"],
+    "source": { "kind": "study", "study": "keyflow-c-scale" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l01-e2",
+    "title": "A sharper pull toward A (KeyFlow study)",
+    "prompt": "Play A natural minor, then A harmonic minor, where every G becomes G♯.",
+    "hints": ["Bars 1–2 use only white keys.", "Use finger 4 on G♯5 in bars 3 and 4."],
+    "grade": 7,
+    "skills": ["scales", "major-minor"],
+    "source": { "kind": "study", "study": "keyflow-minor" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l01-e3",
+    "title": "One sharp, two crossings (KeyFlow study)",
+    "prompt": "Play G major up and down with the right hand, then with the left, in time.",
+    "hints": ["Every F is F♯.", "The left hand crosses finger 3 over the thumb from D3 to E3."],
+    "grade": 8,
+    "skills": ["scales", "tempo-consistency"],
+    "source": { "kind": "study", "study": "keyflow-g-major" },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 72, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l01-e4",
+    "title": "C major and A harmonic minor, hands together",
+    "prompt": "Play C major, then A harmonic minor, with both hands an octave apart. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["The right thumb passes under on F; the left hand crosses finger 3 over on A.", "G♯ appears in both hands in bars 6 and 7."],
+    "grade": 8,
+    "skills": ["scales", "hands-together"],
+    "source": {
+      "kind": "steps",
+      "tempo": 72,
+      "right": [
+        "C4:q:1 D4:q:2 E4:q:3 F4:q:1",
+        "G4:q:2 A4:q:3 B4:q:4 C5:q:5",
+        "B4:q:4 A4:q:3 G4:q:2 F4:q:1",
+        "E4:q:3 D4:q:2 C4:h:1",
+        "A4:q:1 B4:q:2 C5:q:3 D5:q:1",
+        "E5:q:2 F5:q:3 G#5:q:4 A5:q:5",
+        "G#5:q:4 F5:q:3 E5:q:2 D5:q:1",
+        "C5:q:3 B4:q:2 A4:h:1"
+      ],
+      "left": [
+        "C3:q:5 D3:q:4 E3:q:3 F3:q:2",
+        "G3:q:1 A3:q:3 B3:q:2 C4:q:1",
+        "B3:q:2 A3:q:3 G3:q:1 F3:q:2",
+        "E3:q:3 D3:q:4 C3:h:5",
+        "A2:q:5 B2:q:4 C3:q:3 D3:q:2",
+        "E3:q:1 F3:q:3 G#3:q:2 A3:q:1",
+        "G#3:q:2 F3:q:3 E3:q:1 D3:q:2",
+        "C3:q:3 B2:q:4 A2:h:5"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l02-e1",
+    "title": "Unfold the harmony (KeyFlow study)",
+    "prompt": "Play four one-octave arpeggios with the right hand, evenly in eighth notes.",
+    "hints": ["Bar 2 unfolds A minor: A, C, E.", "Bar 3 starts on B3: G major with B at the bottom."],
+    "grade": 7,
+    "skills": ["arpeggios"],
+    "source": { "kind": "study", "study": "keyflow-arpeggios" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l02-e2",
+    "title": "Two-octave arpeggios, right hand",
+    "prompt": "Play C major and A minor arpeggios over two octaves with the right hand.",
+    "hints": ["Fingers 1, 2, 3, then the thumb passes under to the next root.", "Coming down, finger 3 crosses over the thumb."],
+    "grade": 7,
+    "skills": ["arpeggios", "finger-numbers"],
+    "source": {
+      "kind": "steps",
+      "tempo": 66,
+      "right": [
+        "C4:e:1 E4:e:2 G4:e:3 C5:e:1 E5:e:2 G5:e:3 C6:q:5",
+        "G5:e:3 E5:e:2 C5:e:1 G4:e:3 E4:e:2 C4:q.:1",
+        "A3:e:1 C4:e:2 E4:e:3 A4:e:1 C5:e:2 E5:e:3 A5:q:5",
+        "E5:e:3 C5:e:2 A4:e:1 E4:e:3 C4:e:2 A3:q.:1"
+      ]
+    },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l02-e3",
+    "title": "Two-octave arpeggios, left hand",
+    "prompt": "Play C major and A minor arpeggios over two octaves with the left hand, in time.",
+    "hints": ["Fingers 5, 4, 2, 1, then finger 4 crosses over the thumb.", "Coming down, the thumb passes under after finger 4."],
+    "grade": 8,
+    "skills": ["arpeggios", "left-hand-basics"],
+    "source": {
+      "kind": "steps",
+      "tempo": 60,
+      "left": [
+        "C2:e:5 E2:e:4 G2:e:2 C3:e:1 E3:e:4 G3:e:2 C4:q:1",
+        "G3:e:2 E3:e:4 C3:e:1 G2:e:2 E2:e:4 C2:q.:5",
+        "A1:e:5 C2:e:4 E2:e:2 A2:e:1 C3:e:4 E3:e:2 A3:q:1",
+        "E3:e:2 C3:e:4 A2:e:1 E2:e:2 C2:e:4 A1:q.:5"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l02-e4",
+    "title": "Arpeggios on C, F and G, hands together",
+    "prompt": "Play one-octave arpeggios on C, F and G with both hands, then a final C chord. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["Both hands start on the root: C, then F, then G.", "The left hand uses 5, 4, 2, 1; the right hand 1, 2, 3, 5."],
+    "grade": 8,
+    "skills": ["arpeggios", "hands-together"],
+    "source": {
+      "kind": "steps",
+      "tempo": 66,
+      "right": [
+        "C4:e:1 E4:e:2 G4:e:3 C5:e:5 G4:e:3 E4:e:2 C4:q:1",
+        "F4:e:1 A4:e:2 C5:e:3 F5:e:5 C5:e:3 A4:e:2 F4:q:1",
+        "G4:e:1 B4:e:2 D5:e:3 G5:e:5 D5:e:3 B4:e:2 G4:q:1",
+        "C4+E4+G4+C5:w:1+2+3+5"
+      ],
+      "left": [
+        "C3:e:5 E3:e:4 G3:e:2 C4:e:1 G3:e:2 E3:e:4 C3:q:5",
+        "F2:e:5 A2:e:4 C3:e:2 F3:e:1 C3:e:2 A2:e:4 F2:q:5",
+        "G2:e:5 B2:e:4 D3:e:2 G3:e:1 D3:e:2 B2:e:4 G2:q:5",
+        "C3+G3:w:5+1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l03-e1",
+    "title": "Alberti bass in C, left hand",
+    "prompt": "Play an Alberti bass on C, F and G with the left hand: low, high, middle, high.",
+    "hints": ["Low, high, middle, high.", "Bar 2 keeps C at the bottom, with F and A above it."],
+    "grade": 7,
+    "skills": ["broken-chords", "bass-patterns"],
+    "source": {
+      "kind": "steps",
+      "tempo": 72,
+      "left": [
+        "C3:e:5 G3:e:1 E3:e:3 G3:e:1 C3:e:5 G3:e:1 E3:e:3 G3:e:1",
+        "C3:e:5 A3:e:1 F3:e:2 A3:e:1 C3:e:5 A3:e:1 F3:e:2 A3:e:1",
+        "B2:e:5 G3:e:1 D3:e:3 G3:e:1 B2:e:5 G3:e:1 D3:e:3 G3:e:1",
+        "C3:e:5 G3:e:1 E3:e:3 G3:e:1 C3:h:5"
+      ]
+    },
+    "practice": { "mode": "wait", "hand": "left" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l03-e2",
+    "title": "Alberti bass under a melody",
+    "prompt": "Add a right-hand melody over the Alberti bass.",
+    "hints": ["Keep the left hand even and quieter than the melody.", "Every right-hand note starts on a beat."],
+    "grade": 7,
+    "skills": ["broken-chords", "hands-together"],
+    "source": {
+      "kind": "steps",
+      "tempo": 72,
+      "right": [
+        "C5:h:1 E5:q:3 G5:q:5",
+        "A5:h:5 F5:h:3",
+        "G5:q:5 F5:q:4 D5:q:2 B4:q:1",
+        "C5:w:1"
+      ],
+      "left": [
+        "C3:e:5 G3:e:1 E3:e:3 G3:e:1 C3:e:5 G3:e:1 E3:e:3 G3:e:1",
+        "C3:e:5 A3:e:1 F3:e:2 A3:e:1 C3:e:5 A3:e:1 F3:e:2 A3:e:1",
+        "B2:e:5 G3:e:1 D3:e:3 G3:e:1 B2:e:5 G3:e:1 D3:e:3 G3:e:1",
+        "C3:e:5 G3:e:1 E3:e:3 G3:e:1 C3:h:5"
+      ]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l03-e3",
+    "title": "Prelude in C Major (Well-Tempered Clavier I), bars 1–8 (easy version), both hands",
+    "prompt": "Play the first eight bars of Bach's Prelude in C in time.",
+    "hints": ["The left hand plays its low note, then a second note half a beat later, and holds both.", "The right hand plays the same three-note figure twice in each bar."],
+    "grade": 8,
+    "skills": ["broken-chords", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "bach-prelude-in-c-major-bwv-846--noctave-easy", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 60, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l03-e4",
+    "title": "Prelude in C Major (Well-Tempered Clavier I), complete (easy version), both hands",
+    "prompt": "Play the complete easy Prelude, holding the left hand's notes to the end of every bar. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["Hold both left-hand notes to the end of every bar.", "Bar 12 brings in B♭4."],
+    "grade": 8,
+    "skills": ["broken-chords", "repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "bach-prelude-in-c-major-bwv-846--noctave-easy", "from": 1, "to": 15 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 66, "countInBeats": 4, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l04-e1",
+    "title": "An answer in the distance (KeyFlow study)",
+    "prompt": "Play a strong phrase, its soft echo, and a phrase that grows from mp to f.",
+    "hints": ["Bar 2 echoes bar 1 softly.", "Bars 3–5 grow from mp to f."],
+    "grade": 7,
+    "skills": ["dynamics", "phrasing"],
+    "source": { "kind": "study", "study": "keyflow-shading" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l04-e2",
+    "title": "Grow and fade, right hand",
+    "prompt": "Play an eight-bar melody that grows from p to f and fades back to p.",
+    "hints": ["Grow from p to f by bar 4, stay strong in bar 5, then fade to p.", "Keep the same speed as the sound grows."],
+    "grade": 7,
+    "skills": ["dynamics", "right-hand-melody"],
+    "source": {
+      "kind": "steps",
+      "tempo": 72,
+      "right": [
+        "C4:q:1 D4:q:2 E4:q:3 F4:q:4",
+        "G4:q:5 F4:q:4 E4:q:3 D4:q:2",
+        "E4:q:3 F4:q:4 G4:q:5 E4:q:3",
+        "G4:w:5",
+        "G4:q:5 F4:q:4 E4:q:3 D4:q:2",
+        "F4:q:4 E4:q:3 D4:q:2 C4:q:1",
+        "D4:h:2 E4:h:3",
+        "C4:w:1"
+      ],
+      "dynamics": ["p", "mp", "mf", "f", "f", "mf", "mp", "p"]
+    },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l04-e3",
+    "title": "Lullaby (Wiegenlied), complete (melody + simple bass), both hands",
+    "prompt": "Play Brahms's Lullaby gently, with the bass softer than the melody.",
+    "hints": ["Bar 0 is a pickup: two E4s.", "Keep the bass softer than the melody."],
+    "grade": 8,
+    "skills": ["dynamics", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l3-two-hands", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 66, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l04-e4",
+    "title": "Echoes, both hands",
+    "prompt": "Play four strong phrases, each followed by its soft echo. KeyFlow grades the notes and timing; judge the loudness by ear. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["Bars 3–4 and 7–8 echo the bars before them, softly.", "The left hand holds a fifth under each phrase."],
+    "grade": 8,
+    "skills": ["dynamics", "hands-together"],
+    "source": {
+      "kind": "steps",
+      "tempo": 72,
+      "right": [
+        "C5:q:1 E5:q:3 G5:q:5 E5:q:3",
+        "F5:q:4 D5:q:2 C5:h:1",
+        "C5:q:1 E5:q:3 G5:q:5 E5:q:3",
+        "F5:q:4 D5:q:2 C5:h:1",
+        "G5:q:5 F5:q:4 E5:q:3 D5:q:2",
+        "E5:q:3 D5:q:2 C5:h:1",
+        "G5:q:5 F5:q:4 E5:q:3 D5:q:2",
+        "E5:q:3 D5:q:2 C5:h:1"
+      ],
+      "left": [
+        "C3+G3:w:5+1",
+        "G2+D3:h:5+1 C3+G3:h:5+1",
+        "C3+G3:w:5+1",
+        "G2+D3:h:5+1 C3+G3:h:5+1",
+        "C3+G3:w:5+1",
+        "G2+D3:h:5+1 C3+G3:h:5+1",
+        "C3+G3:w:5+1",
+        "G2+D3:h:5+1 C3+G3:h:5+1"
+      ],
+      "dynamics": ["f", "f", "p", "p", "f", "f", "p", "p"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l05-e1",
+    "title": "Clear the old harmony (KeyFlow study)",
+    "prompt": "Play four held chords, catching each one with the sustain pedal and clearing it at the next bar line.",
+    "hints": ["Strike the chord first, then press the pedal.", "Lift the pedal as you play the next chord, then press it again."],
+    "grade": 7,
+    "skills": ["pedal", "triads"],
+    "source": { "kind": "study", "study": "keyflow-pedal" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l05-e2",
+    "title": "Broken chords over the pedal",
+    "prompt": "Play a short bass note and a broken chord in each bar, letting the pedal hold the sound.",
+    "hints": ["The left hand plays one note and lets go; the pedal keeps it sounding.", "Change the pedal at every bar line."],
+    "grade": 7,
+    "skills": ["pedal", "broken-chords"],
+    "source": {
+      "kind": "steps",
+      "tempo": 63,
+      "right": [
+        "C4:e:1 E4:e:2 G4:e:3 C5:e:5 G4:e:3 E4:e:2 C4:q:1",
+        "C4:e:1 E4:e:2 A4:e:4 C5:e:5 A4:e:4 E4:e:2 C4:q:1",
+        "C4:e:1 F4:e:2 A4:e:4 C5:e:5 A4:e:4 F4:e:2 C4:q:1",
+        "B3:e:1 D4:e:2 G4:e:4 B4:e:5 G4:e:4 D4:e:2 B3:q:1",
+        "C4+E4+G4+C5:w:1+2+3+5"
+      ],
+      "left": [
+        "C3:q:5 r:q r:h",
+        "A2:q:5 r:q r:h",
+        "F2:q:5 r:q r:h",
+        "G2:q:5 r:q r:h",
+        "C3:w:5"
+      ],
+      "pedal": true
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l05-e3",
+    "title": "Pedal study in A minor, slow practice",
+    "prompt": "Play the A minor pedal study slowly, changing the pedal at every bar line.",
+    "hints": ["Press the pedal just after each bar's first notes.", "Bar 7 uses G♯ for E major."],
+    "grade": 8,
+    "skills": ["pedal", "hands-together"],
+    "source": {
+      "kind": "steps",
+      "tempo": 63,
+      "key": "A minor",
+      "right": [
+        "A4:q:1 C5:q:2 E5:h:4",
+        "F5:h:5 C5:h:2",
+        "E5:q:4 D5:q:3 C5:h:2",
+        "B4:h:1 D5:h:3",
+        "C5:q:1 E5:q:3 A5:h:5",
+        "F5:h:3 D5:h:1",
+        "G#4:q:1 B4:q:2 E5:h:5",
+        "A4+C5+E5:w:1+3+5"
+      ],
+      "left": [
+        "A2:q:5 E3:q:2 A3:h:1",
+        "F2:q:5 C3:q:2 F3:h:1",
+        "C3:q:5 G3:q:2 C4:h:1",
+        "G2:q:5 D3:q:2 G3:h:1",
+        "A2:q:5 E3:q:2 A3:h:1",
+        "D3:q:5 A3:q:2 D4:h:1",
+        "E2:q:5 B2:q:2 E3:h:1",
+        "A2:w:5"
+      ],
+      "pedal": true
+    },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 52, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l05-e4",
+    "title": "Pedal study in A minor",
+    "prompt": "Play the A minor pedal study in time, clearing the pedal at every bar line. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["Clear the pedal at every bar line so the harmonies do not blur.", "The last bar holds an A minor chord over a low A."],
+    "grade": 8,
+    "skills": ["pedal", "hands-together", "phrasing"],
+    "source": {
+      "kind": "steps",
+      "tempo": 63,
+      "key": "A minor",
+      "right": [
+        "A4:q:1 C5:q:2 E5:h:4",
+        "F5:h:5 C5:h:2",
+        "E5:q:4 D5:q:3 C5:h:2",
+        "B4:h:1 D5:h:3",
+        "C5:q:1 E5:q:3 A5:h:5",
+        "F5:h:3 D5:h:1",
+        "G#4:q:1 B4:q:2 E5:h:5",
+        "A4+C5+E5:w:1+3+5"
+      ],
+      "left": [
+        "A2:q:5 E3:q:2 A3:h:1",
+        "F2:q:5 C3:q:2 F3:h:1",
+        "C3:q:5 G3:q:2 C4:h:1",
+        "G2:q:5 D3:q:2 G3:h:1",
+        "A2:q:5 E3:q:2 A3:h:1",
+        "D3:q:5 A3:q:2 D4:h:1",
+        "E2:q:5 B2:q:2 E3:h:1",
+        "A2:w:5"
+      ],
+      "pedal": true
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l06-e1",
+    "title": "Across the strong beat (KeyFlow study)",
+    "prompt": "Play notes that start off the beat and hold across the next one, in time.",
+    "hints": ["In bar 1, G4 starts on the “and” of beat two and is held across beat three.", "Bar 3 begins with an eighth rest."],
+    "grade": 7,
+    "skills": ["syncopation", "counting"],
+    "source": { "kind": "study", "study": "keyflow-syncopation" },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 66, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l06-e2",
+    "title": "Dotted rhythms and sixteenths",
+    "prompt": "Play dotted rhythms, sixteenth notes and a syncopation in time.",
+    "hints": ["A dotted eighth and a sixteenth fill one beat: long, short.", "In bar 4, D4 starts on the “and” of beat one."],
+    "grade": 8,
+    "skills": ["counting", "syncopation"],
+    "source": {
+      "kind": "steps",
+      "tempo": 60,
+      "right": [
+        "C4:q.:1 D4:e:2 E4:q.:3 F4:e:4",
+        "G4:e.:5 F4:s:4 E4:e.:3 D4:s:2 C4:h:1",
+        "E4:s:3 F4:s:4 G4:e:5 G4:q:5 E4:s:3 D4:s:2 C4:e:1 D4:q:2",
+        "E4:e:3 D4:q:2 E4:e:3 C4:h:1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l06-e3",
+    "title": "The Entertainer, bars 1–7 (easy version), both hands",
+    "prompt": "Play the introduction and first phrase of The Entertainer slowly, in time.",
+    "hints": ["Bar 1 is right hand alone; bar 2 answers in the left hand.", "In bar 4, the first C5 starts on the “and” of beat one; the last is tied into bar 5."],
+    "grade": 8,
+    "skills": ["syncopation", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "joplin-the-entertainer--noctave-easy", "from": 1, "to": 7 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 72, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l06-e4",
+    "title": "The Entertainer, complete (easy version), both hands",
+    "prompt": "Play the complete easy Entertainer in time. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["The left hand mostly plays on beats one and three.", "Bars 16 and 17 have the same right-hand figure."],
+    "grade": 8,
+    "skills": ["syncopation", "repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "joplin-the-entertainer--noctave-easy", "from": 1, "to": 19 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 88, "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l07-e1",
+    "title": "Lantern at the crossing (KeyFlow study)",
+    "prompt": "Play a melody with off-beat entries over steady left-hand broken chords.",
+    "hints": ["The left hand plays four quarter notes in most bars.", "In bar 3 the right hand starts after an eighth rest."],
+    "grade": 7,
+    "skills": ["hand-independence", "phrasing"],
+    "source": { "kind": "study", "study": "keyflow-lantern" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l07-e2",
+    "title": "Minuet in G Major, bars 1–8 (original score), both hands",
+    "prompt": "Learn the first phrase of the Minuet in G, where each hand has its own rhythm.",
+    "hints": ["Bar 1 starts with a three-note chord in the left hand.", "In bar 8 the left hand moves in eighth notes while the right holds A4."],
+    "grade": 8,
+    "skills": ["hand-independence", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--score", "from": 1, "to": 8 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l07-e3",
+    "title": "Minuet in G Major, bars 9–16 (original score), both hands",
+    "prompt": "Play the second phrase of the Minuet in G in time.",
+    "hints": ["In bar 12 the left hand has four eighth notes under the right hand's quarter notes.", "The phrase ends on G4 over G3, then G2."],
+    "grade": 8,
+    "skills": ["hand-independence", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--score", "from": 9, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 96, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l07-e4",
+    "title": "Minuet in G Major, bars 1–16 (original score), both hands",
+    "prompt": "Play the first half of the Minuet in G in time. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["Keep the left hand's long notes held while the right hand moves.", "Bars 9–12 begin like bars 1–4."],
+    "grade": 9,
+    "skills": ["hand-independence", "repertoire", "tempo-consistency"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--score", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 104, "countInBeats": 3 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l08-e1",
+    "title": "Old French Song (Album for the Young, No. 16), bars 0–8 (original score), both hands",
+    "prompt": "Learn the opening phrase of Tchaikovsky's Old French Song.",
+    "hints": ["Bar 0 is a one-note pickup: D4.", "The left hand holds G3 while it plays other notes above it."],
+    "grade": 8,
+    "skills": ["expression", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-old-french-song-op-39-no-16--score", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w09-l08-e2",
+    "title": "Old French Song (Album for the Young, No. 16), bars 9–16 (original score), both hands",
+    "prompt": "Learn the repeat of the opening melody.",
+    "hints": ["Bars 9–15 repeat bars 1–7.", "B♭ and E♭ come from G minor's key signature."],
+    "grade": 8,
+    "skills": ["expression", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-old-french-song-op-39-no-16--score", "from": 10, "to": 17 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l08-e3",
+    "title": "Old French Song (Album for the Young, No. 16), bars 17–24 (original score), both hands",
+    "prompt": "Play the middle section in time, with the left hand's broken chords supporting the melody.",
+    "hints": ["In bars 17–20 the left hand plays broken chords in eighth notes.", "Bar 22 places a three-note chord under the right hand."],
+    "grade": 8,
+    "skills": ["expression", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-old-french-song-op-39-no-16--score", "from": 18, "to": 25 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 56, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l08-e4",
+    "title": "Old French Song (Album for the Young, No. 16), complete (original score), both hands",
+    "prompt": "Perform the complete Old French Song with a singing melody. Reach 90% of the notes, 75% on time and 80% from each hand.",
+    "hints": ["Let the melody sing above a softer left hand.", "The last bar is a G minor chord: G2, D3, B♭3 and G4."],
+    "grade": 9,
+    "skills": ["expression", "repertoire", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-old-french-song-op-39-no-16--score", "from": 1, "to": 33 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 60, "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.75 },
+      { "kind": "hand", "hand": "left", "min": 0.8 },
+      { "kind": "hand", "hand": "right", "min": 0.8 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w09-l09-e1",
+    "title": "Prelude in C Major (Well-Tempered Clavier I), complete (easy version), both hands, at 72 BPM",
+    "prompt": "Play the complete easy Prelude at its own tempo.",
+    "hints": ["Hold each left-hand note to the end of the bar.", "Bar 15 ends on a C major chord in both hands."],
+    "grade": 8,
+    "skills": ["broken-chords", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "bach-prelude-in-c-major-bwv-846--noctave-easy", "from": 1, "to": 15 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l09-e2",
+    "title": "The Entertainer, complete (easy version), both hands, at 100 BPM",
+    "prompt": "Play the complete easy Entertainer at its own tempo.",
+    "hints": ["Bars 1–2 pass the opening run from the right hand to the left.", "Count the ties across the bar lines after bars 4, 8 and 12."],
+    "grade": 8,
+    "skills": ["syncopation", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "joplin-the-entertainer--noctave-easy", "from": 1, "to": 19 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l09-e3",
+    "title": "Minuet in G Major, complete (original score), both hands",
+    "prompt": "Play the complete Minuet in G in time.",
+    "hints": ["Bars 17–24 move toward D major, with C♯.", "The last bar is a G major chord over a falling bass."],
+    "grade": 9,
+    "skills": ["hand-independence", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--score", "from": 1, "to": 32 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 112, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w09-l09-e4",
+    "title": "Intermediate Challenge",
+    "prompt": "Play the eight-bar Intermediate Challenge: a scale, an Alberti bass, an arpeggio and a syncopation, with long notes held. Reach 90% of the notes, 80% on time, 80% accuracy and 85% from each hand.",
+    "hints": ["Bar 1 is a scale and bar 5 an arpeggio in both hands.", "Bars 3–4 put an Alberti bass under long melody notes."],
+    "grade": 9,
+    "skills": ["scales", "arpeggios", "broken-chords", "syncopation", "dynamics", "performance"],
+    "source": {
+      "kind": "steps",
+      "tempo": 72,
+      "right": [
+        "C4:e:1 D4:e:2 E4:e:3 F4:e:1 G4:e:2 A4:e:3 B4:e:4 C5:e:5",
+        "B4:e:4 A4:e:3 G4:e:2 F4:e:1 E4:e:3 D4:e:2 C4:q:1",
+        "E5:h:3 D5:h:2",
+        "C5:w:1",
+        "A4:e:1 C5:e:2 E5:e:3 A5:e:5 E5:e:3 C5:e:2 A4:q:1",
+        "D5:e:2 F5:q:4 D5:e:2 B4:h:1",
+        "E5:q.:3 D5:e:2 C5:q:1 D5:q:2",
+        "E4+G4+C5:w:1+2+5"
+      ],
+      "left": [
+        "C3+G3:w:5+1",
+        "G2+D3:h:5+1 C3+G3:h:5+1",
+        "C3:e:5 G3:e:1 E3:e:3 G3:e:1 B2:e:5 G3:e:1 D3:e:3 G3:e:1",
+        "C3:e:5 A3:e:1 F3:e:2 A3:e:1 C3:e:5 G3:e:1 E3:e:3 G3:e:1",
+        "A2:e:5 C3:e:4 E3:e:2 A3:e:1 E3:e:2 C3:e:4 A2:q:5",
+        "D3+A3:h:5+1 G2+D3:h:5+1",
+        "C3+G3:h:5+1 G2+F3:h:5+1",
+        "C2+C3:w:5+1"
+      ],
+      "dynamics": ["mf", "mf", "p", "p", "mf", "mf", "f", "f"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.8 },
+      { "kind": "accuracy", "min": 80 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  }
+]

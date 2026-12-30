@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w05-l06",
+  "kind": "lesson",
+  "title": "Repeated Bass Patterns",
+  "description": "Play bass patterns that loop: Satie's swaying bass and a waltz pattern in three.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Recognise a repeated bass pattern, or ostinato.",
+    "Play Gymnopédie No. 1's alternating bass.",
+    "Keep a waltz pattern steady for eight bars."
+  ],
+  "prerequisites": ["keyflow-academy-w05-l05"],
+  "skills": ["bass-patterns", "left-hand-basics", "counting"],
+  "teach": {
+    "summary": "A repeated bass pattern, or ostinato, loops under the music, so once learned it frees your attention for the rest.",
+    "paragraphs": [
+      "Many pieces repeat a short bass pattern again and again. Musicians call it an ostinato, from the Italian for “stubborn”. You already met one: the Canon's ground bass.",
+      "Satie's Gymnopédie No. 1, from 1888, sways between two bass notes, G and D, one per bar, under a floating melody in 3/4. The Library's simplified version keeps that swaying bass. Each note lasts the whole bar, three beats.",
+      "A waltz accompaniment in 3/4 plays the root on beat one and a higher note on beats two and three: “oom, pah, pah”. Play beat one a little stronger and the two “pahs” lighter.",
+      "With a repeating pattern, learn the first loop carefully, then let the hand repeat it while your attention moves to timing and evenness. Be careful where the pattern changes; that is where slips happen."
+    ],
+    "facts": [
+      "An ostinato is a repeating pattern.",
+      "Gymnopédie No. 1 sways between G and D in 3/4.",
+      "Waltz: “oom, pah, pah”, root on beat one.",
+      "Watch for the bar where a pattern changes."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l06-e2",
+    "keys": ["G2", "C3", "D3", "G3"],
+    "directions": [
+      "Listen for the “oom, pah, pah” of the waltz pattern.",
+      "Watch the little finger play the root and the thumb the two lighter notes.",
+      "See where the pattern moves from C to G and back."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l06-e1",
+      "prompt": "Play the swaying bass of Gymnopédie No. 1, bars 1–8.",
+      "hint": "G2 and D2, one per bar; count three."
+    },
+    {
+      "exercise": "keyflow-academy-w05-l06-e2",
+      "prompt": "Play a waltz pattern: root, then two lighter notes.",
+      "hint": "“Oom, pah, pah”."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l06-e3"],
+  "assessment": "keyflow-academy-w05-l06-e4",
+  "completion": {
+    "learned": ["Ostinato patterns", "Satie's swaying bass", "Waltz accompaniment"],
+    "next": "Left-Hand Rhythm: quicker notes and rests in the bass.",
+    "practiseMore": "Play the waltz pattern while counting “ONE, two, three” aloud."
+  }
+}

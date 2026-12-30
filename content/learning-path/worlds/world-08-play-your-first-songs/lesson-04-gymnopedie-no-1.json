@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l04",
+  "kind": "lesson",
+  "title": "Gymnopédie No. 1",
+  "description": "Play the whole of Satie's Gymnopédie No. 1 in the Library's melody-and-bass arrangement, with its long, held notes.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Keep a slow 3/4 pulse through long notes and silences.",
+    "Learn a long piece in sections.",
+    "Perform the complete piece with long notes held."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l03"],
+  "skills": ["repertoire", "hand-independence", "phrasing"],
+  "teach": {
+    "summary": "Gymnopédie No. 1 is slow and spacious: the hard part is keeping a steady pulse when very little is moving.",
+    "paragraphs": [
+      "Erik Satie wrote his three Gymnopédies in 1888. The first is marked “slow and painful” and has become one of the best-loved quiet piano pieces. KeyFlow's arrangement keeps Satie's melody and gives the left hand one low bass note in every bar, so the whole 47-bar piece is playable after World 7.",
+      "You already know the opening from World 7. In the middle section the melody climbs and the bass sinks lower, to B1 and then A1. In bars 19 to 21 the right hand holds a single E4 for nine beats while the bass moves underneath. Count all nine beats; it is easy to let go too early.",
+      "Slow music needs an inner pulse. Count “one, two, three” quietly through every bar, including the bars where you only hold. In Continuous Play, KeyFlow's clock keeps moving whether you play or not, so the counting is what keeps you with it.",
+      "The final assessment checks that long notes are held as well as started. Lift each one as the next note in the same hand begins, and let the bass ring for its full three beats."
+    ],
+    "facts": [
+      "Satie wrote the Gymnopédies in 1888.",
+      "47 bars, one bass note per bar.",
+      "Bars 19–21: one E4 held for nine beats.",
+      "Count three through every bar, even silent ones."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l04-e1",
+    "keys": ["A1", "B1", "D2", "E2", "F#2", "E4", "A4", "B4", "C5", "C#5", "D5", "E5", "F5", "G5", "A5", "F#5"],
+    "directions": [
+      "Listen to the middle section with both hands.",
+      "Watch the right hand hold E4 across three bars.",
+      "Notice the bass sinking to A1 in bar 22."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l04-e1",
+      "prompt": "Learn bars 17–31 with both hands.",
+      "hint": "Count all nine beats of the held E4."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l04-e2",
+      "prompt": "Learn bars 32–47 with both hands.",
+      "hint": "The bass stays on E2 from bar 40 to bar 45."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l04-e3"],
+  "assessment": "keyflow-academy-w08-l04-e4",
+  "completion": {
+    "learned": ["A slow inner pulse", "Holding long notes across bars", "The complete Gymnopédie No. 1"],
+    "next": "Jingle Bells: a quick, cheerful song with both hands.",
+    "practiseMore": "Play bars 17–24 while counting aloud, especially through the long held E4."
+  }
+}

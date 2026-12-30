@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w02-l06",
+  "kind": "lesson",
+  "title": "Rests",
+  "description": "Count silent beats as carefully as played ones, and lift on time so the silence is heard.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Recognise quarter, half and whole rests and say how long each lasts.",
+    "Lift the hand for a rest and keep counting through it.",
+    "Re-enter exactly on the beat after a rest."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l05"],
+  "skills": ["rests", "counting"],
+  "teach": {
+    "summary": "A rest is a measured silence: it lasts a set number of beats, just like a note.",
+    "paragraphs": [
+      "Every note value has a matching rest. A quarter rest, a squiggle, lasts one beat. A half rest, a small block sitting on the middle line, lasts two. A whole rest, a block hanging below the fourth line, fills a whole bar. An eighth rest, like a small 7, lasts half a beat.",
+      "A rest is not a pause to catch up. The beat continues and you count the silent beats exactly as you would count notes. Saying “rest” or the beat number quietly on the silent beats keeps you in time.",
+      "To make the silence heard, lift the key at the start of the rest. A key held through a rest blurs it; where KeyFlow assesses releases, holding into a rest counts as a mistake.",
+      "Rests are also your best moment to prepare: move your hand to its next position or put your finger over the next key during the silence, so you come back in exactly on the beat."
+    ],
+    "facts": [
+      "Quarter rest: 1 beat. Half rest: 2 beats. Whole rest: a whole bar.",
+      "The half rest sits on a line; the whole rest hangs below one.",
+      "Lift the key so the rest is silent.",
+      "Keep counting; use rests to prepare the next note."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l06-e1",
+    "keys": ["C4", "E4", "G4"],
+    "directions": [
+      "Watch the gaps between tiles: those are the rests.",
+      "Listen to the click carry on through the silence.",
+      "Find the quarter-rest squiggles on the score between the notes."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l06-e1",
+      "prompt": "Play on beats one and three; say “rest” on beats two and four.",
+      "hint": "Lift fully as each rest begins."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l06-e2",
+      "prompt": "Hold the half notes, count the half rests, then a whole silent bar before the last note.",
+      "hint": "Count all four beats of the empty bar."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l06-e3", "keyflow-academy-w02-l06-e4"],
+  "assessment": "keyflow-academy-w02-l06-e5",
+  "completion": {
+    "learned": ["Quarter, half and whole rests", "Counting silent beats", "Lifting on time and re-entering on the beat"],
+    "next": "Counting: two and three beats in a bar, and dotted notes.",
+    "practiseMore": "Play the rest study with the score showing, pointing at each rest as it passes."
+  }
+}

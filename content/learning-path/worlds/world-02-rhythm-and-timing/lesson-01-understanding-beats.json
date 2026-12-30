@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w02-l01",
+  "kind": "lesson",
+  "title": "Understanding Beats",
+  "description": "Feel the steady beat, count bars of four, and land keys with the click in Continuous Play.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Explain what a beat and a tempo in beats per minute are.",
+    "Count four beats per bar in 4/4 and feel beat one as the strongest.",
+    "Play one key per beat inside the timing window."
+  ],
+  "prerequisites": [],
+  "skills": ["steady-pulse", "counting"],
+  "teach": {
+    "summary": "A beat is the steady pulse of music; the tempo says how many beats pass each minute, and bars group the beats into fours.",
+    "paragraphs": [
+      "The beat is the steady pulse you tap your foot to. Music measures time in beats rather than seconds, so the same piece can be played faster or slower and still have the same rhythm.",
+      "Tempo is the speed of the beat in beats per minute (BPM). At 60 BPM each beat lasts exactly one second, like a clock; at 120 BPM each beat lasts half a second. KeyFlow's metronome clicks once per beat, and the count-in gives you a bar of clicks before the first note.",
+      "Beats are grouped into bars, also called measures, separated by bar lines. The top number of the time signature says how many beats are in a bar: 4/4 has four. Count “one, two, three, four, one, two…”, and feel beat one, the downbeat, as the strongest.",
+      "In Continuous Play the tiles keep falling at the tempo; they do not wait for you. Each key must land in a short window around its beat. At these slow tempos KeyFlow accepts a note up to about a fifth of a second early or late. Outside that window it marks the note early or late, and a key you never play is missed.",
+      "Listen to the count-in, then breathe in on beat four and play on beat one. Counting aloud while you play is the single best habit for good timing."
+    ],
+    "facts": [
+      "At 60 BPM one beat lasts one second.",
+      "4/4 time has four beats in every bar.",
+      "Beat one of each bar is the downbeat.",
+      "Continuous Play does not wait: timing counts."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l01-e2",
+    "keys": ["C4", "E4"],
+    "directions": [
+      "Listen to the click and count “one, two, three, four” aloud.",
+      "Watch middle C land on every beat one and E on beats two, three and four.",
+      "Notice that the tiles fall at the same speed whether or not you play."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l01-e1",
+      "prompt": "After the count-in, play middle C on every beat for two bars.",
+      "hint": "Count aloud with the click and press exactly on each number."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l01-e2",
+      "prompt": "Play C on beat one and E on beats two to four.",
+      "hint": "Thumb on C, finger 3 on E; the change of key marks the start of each bar."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l01-e3", "keyflow-academy-w02-l01-e4"],
+  "assessment": "keyflow-academy-w02-l01-e5",
+  "completion": {
+    "learned": ["Beat, tempo and BPM", "Bars of four in 4/4", "Playing on the beat in Continuous Play"],
+    "next": "Quarter Notes: one beat each, held until the next.",
+    "practiseMore": "Clap along with the click for a minute, counting aloud, then play the exercise again."
+  }
+}

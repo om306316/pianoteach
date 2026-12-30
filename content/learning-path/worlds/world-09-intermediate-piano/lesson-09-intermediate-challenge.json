@@ -1,0 +1,55 @@
+{
+  "id": "keyflow-academy-w09-l09",
+  "kind": "boss",
+  "title": "Intermediate Challenge",
+  "description": "Prove your intermediate technique: three complete pieces, then an eight-bar challenge combining scales, arpeggios, broken chords, syncopation and dynamics.",
+  "estimatedMinutes": 18,
+  "objectives": [
+    "Play complete intermediate pieces at tempo.",
+    "Combine scales, arpeggios and broken chords in one study.",
+    "Pass the Intermediate Challenge with long notes held."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l08"],
+  "skills": ["scales", "arpeggios", "broken-chords", "performance"],
+  "teach": {
+    "summary": "The Intermediate Challenge brings together scales, arpeggios, broken chords, syncopation and dynamics, with long notes held.",
+    "paragraphs": [
+      "First come three complete pieces: Bach's Prelude in C in its easy version at 72 BPM, the easy Entertainer at 100 BPM and the complete Minuet in G at 112 BPM, a little slower than its written 140.",
+      "The Intermediate Challenge has eight bars. Bar 1 is a C major scale in the right hand over a held fifth, and bar 2 comes back down. Bars 3 and 4 put long melody notes over an Alberti bass, and bar 5 is an A minor arpeggio in both hands.",
+      "Bar 6 has a syncopation: F5 starts on the “and” of beat one. Bar 7 begins with a dotted quarter, and bar 8 ends on a C major chord over a low C octave. The dynamics move from mf down to p and back, ending f.",
+      "To pass you need 90% of the notes, 80% on time, 80% accuracy and at least 85% from each hand. KeyFlow also checks that long notes are held for their written length."
+    ],
+    "facts": [
+      "Bar 1 is a scale; bar 5 is an arpeggio.",
+      "Bars 3–4 use an Alberti bass.",
+      "Bar 6 has a syncopation.",
+      "The challenge needs 85% from each hand."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l09-e4",
+    "keys": ["C2", "G2", "C3", "D3", "E3", "G3", "A3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "A5"],
+    "directions": [
+      "Listen to the scale run up and back down.",
+      "Watch the Alberti bass in bars 3 and 4.",
+      "Notice the arpeggio in both hands in bar 5."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l09-e1",
+      "prompt": "Play the easy Prelude in C at 72 BPM.",
+      "hint": "Hold the bass to the end of each bar."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l09-e2", "keyflow-academy-w09-l09-e3"],
+  "assessment": "keyflow-academy-w09-l09-e4",
+  "completion": {
+    "learned": ["Complete intermediate pieces", "Combined techniques in one study", "Long notes held for their full length"],
+    "next": "World 10, Performance and Mastery.",
+    "practiseMore": "Play bars 3–6 of the Challenge slowly, then at full tempo."
+  }
+}

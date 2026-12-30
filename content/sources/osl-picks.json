@@ -1,0 +1,13 @@
+{
+ "note": "Easy-piano arrangements written and engraved by Open Score Library and released by it under CC0 1.0. fetch-osl.mjs refuses anything whose page and MusicXML header do not both say so. Titles are the arrangement titles shown in KeyFlow.",
+ "picks": [
+  { "songId": "pachelbel-canon-in-d", "slug": "canon-in-d-easy-piano", "arrangementId": "pachelbel-canon-in-d--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--osl-easy-piano.musicxml" },
+  { "songId": "beethoven-fur-elise-woo-59", "slug": "fur-elise-main-theme-easy-piano", "arrangementId": "beethoven-fur-elise-woo-59--osl-main-theme-easy", "title": "Main theme, easy piano (Open Score Library, CC0)", "file": "content/arrangements/beethoven-fur-elise-woo-59/beethoven-fur-elise-woo-59--osl-main-theme-easy.musicxml" },
+  { "songId": "ode-to-joy", "slug": "ode-to-joy-easy-piano", "arrangementId": "ode-to-joy--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/ode-to-joy/ode-to-joy--osl-easy-piano.musicxml" },
+  { "songId": "twinkle-twinkle-little-star", "slug": "twinkle-twinkle-little-star-easy-piano", "arrangementId": "twinkle-twinkle-little-star--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/twinkle-twinkle-little-star/twinkle-twinkle-little-star--osl-easy-piano.musicxml" },
+  { "songId": "amazing-grace", "slug": "amazing-grace-easy-piano", "arrangementId": "amazing-grace--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/amazing-grace/amazing-grace--osl-easy-piano.musicxml" },
+  { "songId": "jingle-bells", "slug": "jingle-bells-easy-piano", "arrangementId": "jingle-bells--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/jingle-bells/jingle-bells--osl-easy-piano.musicxml" },
+  { "songId": "silent-night", "slug": "silent-night-easy-piano", "arrangementId": "silent-night--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/silent-night/silent-night--osl-easy-piano.musicxml" },
+  { "songId": "frere-jacques", "slug": "frere-jacques-easy-piano", "arrangementId": "frere-jacques--osl-easy-piano", "title": "Easy piano, both hands (Open Score Library, CC0)", "file": "content/arrangements/frere-jacques/frere-jacques--osl-easy-piano.musicxml" }
+ ]
+}

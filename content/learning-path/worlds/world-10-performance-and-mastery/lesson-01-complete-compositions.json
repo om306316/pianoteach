@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w10-l01",
+  "kind": "lesson",
+  "title": "Complete Compositions",
+  "description": "Learn Burgmüller's La Candeur section by section, then perform it as one complete piece.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Learn a complete piece section by section.",
+    "Join the sections without stopping.",
+    "Perform La Candeur with long notes held."
+  ],
+  "prerequisites": [],
+  "skills": ["repertoire", "performance", "tempo-consistency"],
+  "teach": {
+    "summary": "A complete composition has a beginning, a middle and an end: learn it in sections, then join them into one performance.",
+    "paragraphs": [
+      "Friedrich Burgmüller wrote his 25 Easy and Progressive Studies, Op. 100, for young pianists, and each is a complete little piece with a character of its own. The first, La Candeur, means candour or innocence. KeyFlow uses the original score, typeset by Bas Wassink for the Mutopia Project and in the public domain.",
+      "The piece falls into sections. Bars 1–8 set even right-hand eighth notes over held left-hand chords. In bars 9–12 the left hand moves in eighth notes too, under held thirds in the right hand in bars 10 and 12. Bars 17–20 alternate a C major chord in the left hand with a darker F minor chord, and bars 21–23 close on C major.",
+      "Learn a complete piece section by section, then join the sections, practising the moment you move from one into the next. The joins are where performances most often stop.",
+      "KeyFlow's score plays it at 152 BPM, which is fast. Your practice runs at 104 BPM and the assessment at 120 BPM, where KeyFlow also checks that long notes are held. Keep the eighth notes even everywhere: a performance is judged as a whole."
+    ],
+    "facts": [
+      "Burgmüller's Op. 100 has 25 short studies.",
+      "La Candeur: even eighths over held chords.",
+      "Learn in sections, then practise the joins.",
+      "The assessment is at 120 BPM, long notes held."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w10-l01-e1",
+    "keys": ["B2", "C3", "D3", "E3", "F3", "F#3", "G3", "A3", "B3", "C4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "C6"],
+    "directions": [
+      "Listen to the right hand's even eighth notes.",
+      "Watch the left hand hold each chord.",
+      "Notice bar 4, where the left hand still holds bar 3's chord."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w10-l01-e1",
+      "prompt": "Learn bars 1–8.",
+      "hint": "The left hand holds its chords."
+    },
+    {
+      "exercise": "keyflow-academy-w10-l01-e2",
+      "prompt": "Learn bars 9–16.",
+      "hint": "In bars 9–12 the left hand moves in eighth notes too."
+    }
+  ],
+  "practice": ["keyflow-academy-w10-l01-e3"],
+  "assessment": "keyflow-academy-w10-l01-e4",
+  "completion": {
+    "learned": ["Learning a piece in sections", "Joining sections smoothly", "La Candeur, complete"],
+    "next": "Advanced Coordination: leaps and parallel hands.",
+    "practiseMore": "Practise the joins: the last bar of each section together with the first bar of the next."
+  }
+}

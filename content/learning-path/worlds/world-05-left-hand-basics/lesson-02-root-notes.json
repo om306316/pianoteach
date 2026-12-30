@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w05-l02",
+  "kind": "lesson",
+  "title": "Root Notes",
+  "description": "Support a melody by playing one low root note per bar.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Explain what the root of a chord is.",
+    "Play the roots C, F and G in the bass.",
+    "Accompany a melody with one root note per bar."
+  ],
+  "prerequisites": ["keyflow-academy-w05-l01"],
+  "skills": ["root-notes", "left-hand-basics"],
+  "teach": {
+    "summary": "The root is the note a chord is named after; playing it low in the left hand gives a melody its foundation.",
+    "paragraphs": [
+      "A chord is several notes sounding together, and you will build chords in World 6. Every chord is named after one note, its root: the C chord's root is C, the G chord's root is G. A single low root note is often enough to suggest the whole chord.",
+      "Most simple melodies in C major use three chords, built on C, F and G. Their roots are the first, fourth and fifth notes of the scale. Changing the bass note between them makes harmony you can hear.",
+      "Play the left hand alone, then turn on Hear other hand in Playback to add the right-hand melody. Listen to how your root note changes the colour of the tune above it. Au clair de la lune's bass moves from C to A and back, and Brahms's Lullaby holds one root through each bar.",
+      "The root usually falls on beat one. Play it firmly on the downbeat and hold it through the bar, so the melody has something to rest on."
+    ],
+    "facts": [
+      "A chord's root is the note it is named after.",
+      "In C major the main roots are C, F and G.",
+      "The root usually lands on beat one.",
+      "KeyFlow can play the other hand while you practise one."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l02-e2",
+    "keys": ["A2", "C3"],
+    "directions": [
+      "Listen to the root notes of Au clair de la lune on their own.",
+      "Watch the left hand play one low note per bar.",
+      "Hear the colour change when the bass moves from C to A in bar 3."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l02-e1",
+      "prompt": "Play the roots C, F, G and C, one whole note per bar.",
+      "hint": "C position: C3 is finger 5, F3 finger 2, G3 the thumb."
+    },
+    {
+      "exercise": "keyflow-academy-w05-l02-e2",
+      "prompt": "Play the bass of Au clair de la lune, bars 1–8.",
+      "hint": "Each bass note lasts a whole 2/4 bar."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l02-e3"],
+  "assessment": "keyflow-academy-w05-l02-e4",
+  "completion": {
+    "learned": ["Chord roots", "The C, F and G roots", "Accompanying a melody with root notes"],
+    "next": "Simple Bass Notes: moving bass lines in half notes.",
+    "practiseMore": "Play the Au clair bass alone, then with the melody, and listen to the difference."
+  }
+}

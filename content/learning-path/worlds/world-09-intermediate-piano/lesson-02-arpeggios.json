@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l02",
+  "kind": "lesson",
+  "title": "Arpeggios",
+  "description": "Spread chords across the keyboard as arpeggios, over one octave and then two, with the thumb crossing between them.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Play one-octave arpeggios evenly.",
+    "Cross the thumb to extend arpeggios over two octaves.",
+    "Play arpeggios hands together on C, F and G."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l01"],
+  "skills": ["arpeggios", "finger-numbers", "hands-together"],
+  "teach": {
+    "summary": "An arpeggio plays a chord's notes one after another; with thumb crossings it can climb across several octaves.",
+    "paragraphs": [
+      "Arpeggio comes from the Italian word for harp: the notes of a chord are played one at a time, as a harpist would. A one-octave arpeggio on C uses C, E, G and the next C, with fingers 1, 2, 3 and 5 in the right hand. Move the arm sideways with the hand instead of stretching the fingers.",
+      "To go further, cross. In a two-octave right-hand arpeggio, play C, E and G with 1, 2 and 3, pass the thumb under to the next C, play 1, 2, 3 again and end on the top C with finger 5. On the way down, finger 3 crosses over the thumb. A minor works the same way, starting on A.",
+      "The left hand goes up with 5, 4, 2 and 1, then finger 4 crosses over the thumb and 2 and 1 finish the second octave. Coming down, the thumb passes under after finger 4.",
+      "Keep every note even: a crossing should not leave a gap or make an accent. Practise the crossing alone, two notes back and forth, before playing the whole arpeggio. Then put the hands together on C, F and G, the three main chords of C major."
+    ],
+    "facts": [
+      "An arpeggio is a chord played one note at a time.",
+      "Right hand, one octave: 1, 2, 3, 5.",
+      "Left hand, one octave: 5, 4, 2, 1.",
+      "Crossings must not leave a gap."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l02-e2",
+    "keys": ["A3", "C4", "E4", "G4", "A4", "C5", "E5", "G5", "A5", "C6"],
+    "directions": [
+      "Watch the thumb pass under to C5 on the way up.",
+      "Notice finger 3 cross over the thumb coming down.",
+      "Listen for an even sound with no gap at the crossings."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l02-e1",
+      "prompt": "Play four one-octave arpeggios.",
+      "hint": "Fingers 1, 2, 3, 5."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l02-e2",
+      "prompt": "Extend C major and A minor over two octaves.",
+      "hint": "Thumb under to the next root."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l02-e3"],
+  "assessment": "keyflow-academy-w09-l02-e4",
+  "completion": {
+    "learned": ["Even one-octave arpeggios", "Thumb crossings in arpeggios", "Arpeggios with both hands together"],
+    "next": "Broken Chords: the Alberti bass and Bach's Prelude in C.",
+    "practiseMore": "Play the two-octave arpeggios slowly, hands separately, listening for an even sound at each crossing."
+  }
+}

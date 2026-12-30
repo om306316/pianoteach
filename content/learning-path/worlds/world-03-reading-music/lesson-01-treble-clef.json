@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w03-l01",
+  "kind": "lesson",
+  "title": "Treble Clef",
+  "description": "Meet the staff and the treble clef, and read notes around treble G.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Describe the five-line staff and how higher notes sit higher on it.",
+    "Recognise the treble clef and find the G it marks.",
+    "Read and play notes stepping up and down from treble G."
+  ],
+  "prerequisites": [],
+  "skills": ["treble-clef", "staff-lines"],
+  "teach": {
+    "summary": "The treble clef curls around the second line of the staff and names that line G, the G above middle C.",
+    "paragraphs": [
+      "Music is written on a staff of five lines and the four spaces between them. Notes sit either on a line, with the line through the middle of the note head, or in a space between two lines. The higher a note sits on the staff, the higher it sounds and the further right it is on the keyboard.",
+      "A clef at the start of the staff tells you which notes the lines mean. The treble clef, also called the G clef, is the tall curly sign. Its inner curl wraps around the second line from the bottom, and that line is G4, the G just above middle C.",
+      "The treble staff is usually played by the right hand. Once you know where G is, you can read every other note by counting steps: the space just above G is A, the line above that is B, and the space just below G is F.",
+      "In this world you read from the score, so before each note, look at where it sits relative to G, name it, and then find it on the keyboard. Wait for Me gives you as long as you need."
+    ],
+    "facts": [
+      "A staff has five lines and four spaces.",
+      "Higher on the staff means higher in pitch.",
+      "The treble clef circles the G line: G4.",
+      "From one line to the next space is one letter step."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l01-e1",
+    "keys": ["E4", "F4", "G4"],
+    "directions": [
+      "Look at the treble clef: its curl wraps around the second line.",
+      "Watch G4 light up each time a note sits on that line.",
+      "See the notes just below G on the score: F in the space and E on the bottom line."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l01-e1",
+      "prompt": "Find every treble G on the score and play it, then the notes just below it.",
+      "hint": "G sits on the line the treble clef curls around."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l01-e2",
+      "prompt": "Read the first two bars of the treble study, naming each note from G before you play it.",
+      "hint": "One step up or down from G is A or F."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l01-e3"],
+  "assessment": "keyflow-academy-w03-l01-e4",
+  "completion": {
+    "learned": ["The staff and its lines and spaces", "The treble clef and treble G", "Reading steps from a landmark note"],
+    "next": "Bass Clef: the staff for the left hand.",
+    "practiseMore": "Point at notes on the treble study's score and name them from G before playing."
+  }
+}

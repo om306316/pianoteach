@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l03",
+  "kind": "lesson",
+  "title": "Simple Stepwise Melodies",
+  "description": "Play melodies that move between neighbouring notes, from Tchaikovsky and Bach.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Recognise stepwise motion on the score and in the hand.",
+    "Play stepwise melodies with neighbouring fingers.",
+    "Play a stepwise melody in time."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l02"],
+  "skills": ["stepwise-motion", "right-hand-melody", "finger-numbers"],
+  "teach": {
+    "summary": "A step moves to the very next letter: the next line or space on the staff and the next finger in the hand.",
+    "paragraphs": [
+      "Melodies that move by step go to the neighbouring letter each time: C to D, or B down to A. On the staff a step moves from a line to the next space or from a space to the next line. In a five-finger position, a step is simply the next finger.",
+      "Stepwise melodies sound smooth and singable, and they are the easiest to play legato, meaning joined up with no gaps. Let each finger rise exactly as the next one goes down, like walking.",
+      "Tchaikovsky's Morning Prayer, from his Album for the Young, opens with a gentle phrase in G position that moves almost entirely by step: B, B, A, then a small skip up to C, and B, A, G, A, B. Bach's Minuet in G runs up and down in steps of eighth notes after a first leap.",
+      "Read the direction before the notes: is the melody going up or down? Then read how far. With steps, the answer is always “one”."
+    ],
+    "facts": [
+      "A step moves to the next letter name.",
+      "On the staff: line to space or space to line.",
+      "In position: the next finger.",
+      "Legato: each finger lifts as the next presses."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l03-e1",
+    "keys": ["G4", "A4", "B4", "C5"],
+    "directions": [
+      "Follow Morning Prayer's opening on the score: after the first repeat, nearly every note is a step from the last.",
+      "Watch the fingers pass the melody from one to the next without gaps.",
+      "Notice the long notes at the end of bars 2 and 4."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l03-e1",
+      "prompt": "Play the first four bars of Morning Prayer in G position.",
+      "hint": "Thumb on G4; B4 is finger 3."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l03-e2",
+      "prompt": "Play a stepwise melody that wanders up and down C position.",
+      "hint": "Every move is one finger."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l03-e3"],
+  "assessment": "keyflow-academy-w04-l03-e4",
+  "completion": {
+    "learned": ["Stepwise motion", "Legato from finger to finger", "Morning Prayer and the Minuet in G"],
+    "next": "Skipping Notes: melodies that jump over a key.",
+    "practiseMore": "Sing the Morning Prayer phrase, then play it, matching the smoothness of your voice."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l05",
+  "kind": "lesson",
+  "title": "Jingle Bells",
+  "description": "Play the verse and chorus of Jingle Bells in the Open Score Library's easy-piano arrangement, with held left-hand fifths under a lively melody.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Hold a left-hand fifth for a whole bar under a moving melody.",
+    "Play repeated notes lightly and evenly.",
+    "Play the complete song with both hands at a lively tempo."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l04"],
+  "skills": ["repertoire", "hands-together", "tempo-consistency"],
+  "teach": {
+    "summary": "Jingle Bells puts a quick melody over a left hand that holds one open fifth for each whole bar.",
+    "paragraphs": [
+      "James Lord Pierpont first published this song in 1857 as “The One Horse Open Sleigh”. KeyFlow uses the Open Score Library's easy-piano arrangement in C major, which is dedicated to the public domain under CC0.",
+      "The song has two halves. Bars 1–16 are the verse, “Dashing through the snow”, and bars 17–32 are the chorus, “Jingle bells, jingle bells”. The chorus starts with three repeated E5s twice over; keep repeated notes light, letting the key rise just enough to play it again.",
+      "The left hand plays an open fifth on the first beat of each bar and holds it for all four beats: C with G, F with C, G with D, and once, in bar 23, D with A. Because each shape lasts a whole bar, you have time to look ahead and prepare the next one.",
+      "Bars 19, 21, 27 and 29 have a dotted quarter note followed by an eighth: long, then short. In the final assessment at 112 BPM, KeyFlow also checks that notes written together, the left-hand fifth and the melody's first note, start together."
+    ],
+    "facts": [
+      "Published by James Lord Pierpont in 1857.",
+      "Verse: bars 1–16. Chorus: bars 17–32.",
+      "Each left-hand fifth lasts a whole bar.",
+      "Bar 23 has the only D–A fifth."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l05-e1",
+    "keys": ["F2", "G2", "C3", "D3", "G3", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5"],
+    "directions": [
+      "Listen to the verse with both hands.",
+      "Watch the left hand hold each fifth for a whole bar.",
+      "Notice the shape change to F and C in bar 4."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l05-e1",
+      "prompt": "Learn the verse with both hands.",
+      "hint": "Each left-hand fifth lasts the whole bar."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l05-e2",
+      "prompt": "Learn the chorus with both hands.",
+      "hint": "Keep the repeated E5s light."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l05-e3"],
+  "assessment": "keyflow-academy-w08-l05-e4",
+  "completion": {
+    "learned": ["Held fifths under a moving melody", "Light repeated notes", "Jingle Bells with both hands"],
+    "next": "Greensleeves: a melody in 6/8 time.",
+    "practiseMore": "Play the chorus, bars 17–24, at a slow tempo, then speed it up a little each time."
+  }
+}

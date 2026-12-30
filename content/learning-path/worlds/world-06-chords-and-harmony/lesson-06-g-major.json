@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w06-l06",
+  "kind": "lesson",
+  "title": "G Major",
+  "description": "Learn the G major chord in both hands, play the three main chords of G major, and accompany Amazing Grace.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Play the G major triad in both hands.",
+    "Play G, C and D major, the main chords of the key of G.",
+    "Accompany a complete melody in 3/4 with chord shapes."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l05"],
+  "skills": ["triads", "root-notes", "chord-progressions"],
+  "teach": {
+    "summary": "G major, G–B–D, is the V chord in C, which pulls strongly back to C, and the home chord of the key of G.",
+    "paragraphs": [
+      "Count up the C major scale to its fifth note, G. The triad there, G, B, D, is the V chord in the key of C, said “five”. Its note B sits just below C, so G major leans toward C and makes you expect to hear C next.",
+      "G major uses only white keys. The right hand plays G, B, D with 1, 3 and 5; the left hand plays G, B, D with 5, 3 and 1, often low, from G2. With C, F and G you now know the I, IV and V chords of C major, enough to accompany a great many songs.",
+      "G major is also a home chord. In the key of G major, with F♯ in the key signature, the I, IV and V chords are G, C and D. D major's third is F♯, the key's sharp. The same three chord shapes simply move to new roots.",
+      "Amazing Grace is in G major and 3/4 time. Its left hand holds mostly one shape per bar, G with D at home, and changes on beat three in some bars. The melody starts with a one-beat pickup, so wait for bar 1 before you play."
+    ],
+    "facts": [
+      "G major is G, B, D: all white keys.",
+      "In C, G is the V (five) chord: it pulls home to C.",
+      "In G major, the I, IV and V chords are G, C and D.",
+      "D major's third is F♯."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l06-e1",
+    "keys": ["G2", "B2", "D3", "G4", "B4", "D5"],
+    "directions": [
+      "Watch G major played broken, then blocked, in the right hand.",
+      "See the left hand play it low, from G2.",
+      "Listen to how the chord seems to lean toward something next."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l06-e1",
+      "prompt": "Play G major broken and blocked in each hand.",
+      "hint": "Left hand: little finger on G2."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l06-e2",
+      "prompt": "Accompany the first line of Amazing Grace with chord shapes.",
+      "hint": "Wait through the pickup in bar 0."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l06-e3"],
+  "assessment": "keyflow-academy-w06-l06-e4",
+  "completion": {
+    "learned": ["The G major chord", "I, IV and V in C and in G", "Amazing Grace's chord shapes"],
+    "next": "Chord Inversions: the same chord in a new order.",
+    "practiseMore": "Play C, F, G and C major in a row, then G, C, D and G."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l04",
+  "kind": "lesson",
+  "title": "Chord Accompaniment",
+  "description": "Play a right-hand melody over left-hand chords, from triads to the chord shapes of Twinkle, Twinkle, Little Star.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Hold a left-hand chord under a moving melody.",
+    "Change chords in time while the melody continues.",
+    "Play Twinkle, Twinkle, Little Star with both hands."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l03"],
+  "skills": ["hands-together", "triads"],
+  "teach": {
+    "summary": "A chord accompaniment supports the melody with harmony: the left hand holds a chord while the right hand sings.",
+    "paragraphs": [
+      "In World 6 you learned the C, F and G chords. Now the left hand plays them under a melody. Land the chord together with the melody note above it, hold it, and change only when the harmony changes.",
+      "Balance matters. A chord has three keys and a melody note only one, so the chord can easily drown the tune. Play the chord a little lighter than the melody: weight in the right-hand finger, less in the left hand.",
+      "Changing chords while the melody moves is the hardest part. Look ahead in the score. If the chord changes on beat three, move the left hand during beat two while the right hand is still playing.",
+      "Twinkle, Twinkle, Little Star's easy-piano arrangement gives the left hand root-and-fifth shapes on C, F and G. In bars 2 to 4 the shape changes on beat three; from bar 5 it changes every two beats. KeyFlow also checks that each shape lands as a chord."
+    ],
+    "facts": [
+      "Land the chord with the melody note.",
+      "Play the chord lighter than the melody.",
+      "Move the left hand during the beat before the change.",
+      "Shapes must land together to count as chords."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l04-e1",
+    "keys": ["C3", "E3", "G3", "G2", "B2", "D3", "C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Watch the left hand hold a triad under each bar of the tune.",
+      "Listen to the melody sing above the softer chord.",
+      "See the chord change from C to G and back."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l04-e1",
+      "prompt": "Play a melody over held C and G triads.",
+      "hint": "Chord and first melody note together."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l04-e2",
+      "prompt": "Play the first phrase of Twinkle with both hands.",
+      "hint": "The left hand changes on beat three in bars 2–4."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l04-e3"],
+  "assessment": "keyflow-academy-w07-l04-e4",
+  "completion": {
+    "learned": ["Holding chords under a melody", "Balancing melody and chords", "Twinkle, Twinkle, Little Star with both hands"],
+    "next": "Playing Different Rhythms: two rhythms at once.",
+    "practiseMore": "Play Twinkle's left hand alone while humming the tune, then add the right hand."
+  }
+}

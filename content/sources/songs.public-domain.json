@@ -1,0 +1,2120 @@
+{
+ "schemaVersion": 1,
+ "note": "Curated metadata for works whose notes are (or can be) bundled. Facts here describe the composition; the rights of each individual file live in content/licensing-manifest.json.",
+ "composers": {
+  "keynata": {
+   "name": "Keynata Commons (machine-composed)",
+   "years": "",
+   "era": "Contemporary"
+  },
+  "tagore": {
+   "name": "Rabindranath Tagore",
+   "years": "1861–1941",
+   "era": "Bengal Renaissance"
+  },
+  "bach": {
+   "name": "Johann Sebastian Bach",
+   "years": "1685–1750",
+   "era": "Baroque"
+  },
+  "bach-nb": {
+   "name": "Johann Sebastian Bach (attribution uncertain; from the Notebook for Anna Magdalena Bach)",
+   "years": "1685–1750",
+   "era": "Baroque"
+  },
+  "beethoven": {
+   "name": "Ludwig van Beethoven",
+   "years": "1770–1827",
+   "era": "Classical"
+  },
+  "mozart": {
+   "name": "Wolfgang Amadeus Mozart",
+   "years": "1756–1791",
+   "era": "Classical"
+  },
+  "satie": {
+   "name": "Erik Satie",
+   "years": "1866–1925",
+   "era": "Early modern"
+  },
+  "debussy": {
+   "name": "Claude Debussy",
+   "years": "1862–1918",
+   "era": "Impressionist"
+  },
+  "chopin": {
+   "name": "Frédéric Chopin",
+   "years": "1810–1849",
+   "era": "Romantic"
+  },
+  "schumann": {
+   "name": "Robert Schumann",
+   "years": "1810–1856",
+   "era": "Romantic"
+  },
+  "tchaikovsky": {
+   "name": "Pyotr Ilyich Tchaikovsky",
+   "years": "1840–1893",
+   "era": "Romantic"
+  },
+  "grieg": {
+   "name": "Edvard Grieg",
+   "years": "1843–1907",
+   "era": "Romantic"
+  },
+  "joplin": {
+   "name": "Scott Joplin",
+   "years": "c.1868–1917",
+   "era": "Ragtime"
+  },
+  "burgmuller": {
+   "name": "Friedrich Burgmüller",
+   "years": "1806–1874",
+   "era": "Romantic"
+  },
+  "brahms": {
+   "name": "Johannes Brahms",
+   "years": "1833–1897",
+   "era": "Romantic"
+  },
+  "liszt": {
+   "name": "Franz Liszt",
+   "years": "1811–1886",
+   "era": "Romantic"
+  },
+  "trad": {
+   "name": "Traditional",
+   "years": "",
+   "era": "Traditional"
+  },
+  "trad-new-britain": {
+   "name": "Traditional (New Britain)",
+   "years": "",
+   "era": "Traditional"
+  },
+  "trad-fr-ah-vous-dirai-je": {
+   "name": "Traditional (French melody \"Ah! vous dirai-je, maman\")",
+   "years": "",
+   "era": "Traditional"
+  },
+  "trad-japan": {
+   "name": "Traditional (Japanese folk song)",
+   "years": "",
+   "era": "Traditional"
+  },
+  "pachelbel": {
+   "name": "Johann Pachelbel",
+   "years": "1653–1706",
+   "era": "Baroque"
+  },
+  "pierpont": {
+   "name": "James Lord Pierpont",
+   "years": "1822–1893",
+   "era": "Romantic"
+  },
+  "gruber": {
+   "name": "Franz Xaver Gruber",
+   "years": "1787–1863",
+   "era": "Romantic"
+  },
+  "duff": {
+   "name": "Alexander Duff",
+   "years": "",
+   "era": "Romantic"
+  }
+ },
+ "songs": [
+  {
+   "id": "bach-prelude-in-c-major-bwv-846",
+   "title": "Prelude in C Major (Well-Tempered Clavier I)",
+   "composer": "bach",
+   "opus": "BWV 846",
+   "year": 1722,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Prelude in C",
+    "Praeludium I",
+    "WTC",
+    "Ave Maria Bach Gounod"
+   ]
+  },
+  {
+   "id": "bach-minuet-in-g-major-bwv-anh-114",
+   "title": "Minuet in G Major",
+   "composer": "bach-nb",
+   "opus": "BWV Anh. 114",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Menuet in G",
+    "Petzold minuet",
+    "Minuet in G major",
+    "Anna Magdalena"
+   ]
+  },
+  {
+   "id": "bach-menuet-bwv-anh-113",
+   "title": "Menuet, BWV Anh. 113",
+   "composer": "bach-nb",
+   "opus": "BWV Anh. 113",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Menuet",
+    "Anna Magdalena Notebook"
+   ]
+  },
+  {
+   "id": "bach-menuet-bwv-anh-115",
+   "title": "Menuet, BWV Anh. 115",
+   "composer": "bach-nb",
+   "opus": "BWV Anh. 115",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Menuet in G minor",
+    "Anna Magdalena Notebook"
+   ]
+  },
+  {
+   "id": "bach-musette-bwv-anh-126",
+   "title": "Musette in D Major",
+   "composer": "bach-nb",
+   "opus": "BWV Anh. 126",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Musette",
+    "Anna Magdalena Notebook"
+   ]
+  },
+  {
+   "id": "bach-aria-bwv-515",
+   "title": "Aria, BWV 515",
+   "composer": "bach-nb",
+   "opus": "BWV 515",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Aria",
+    "Willst du dein Herz mir schenken",
+    "Anna Magdalena Notebook"
+   ]
+  },
+  {
+   "id": "bach-polonaise-in-g-minor-bwv-anh-119",
+   "title": "Polonaise in G Minor",
+   "composer": "bach-nb",
+   "opus": "BWV Anh. 119",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Polonaise",
+    "Anna Magdalena Notebook"
+   ]
+  },
+  {
+   "id": "bach-minuet-in-a-minor-bwv-anh-120",
+   "title": "Minuet in A Minor",
+   "composer": "bach-nb",
+   "opus": "BWV Anh. 120",
+   "year": 1725,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Minuet",
+    "Anna Magdalena Notebook"
+   ]
+  },
+  {
+   "id": "bach-invention-13-bwv-784",
+   "title": "Invention No. 13 in A Minor",
+   "composer": "bach",
+   "opus": "BWV 784",
+   "year": 1723,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Two-Part Invention 13",
+    "Invention 13"
+   ]
+  },
+  {
+   "id": "bach-invention-8-bwv-779",
+   "title": "Invention No. 8 in F Major",
+   "composer": "bach",
+   "opus": "BWV 779",
+   "year": 1723,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Two-Part Invention 8",
+    "Invention 8"
+   ]
+  },
+  {
+   "id": "bach-invention-4-bwv-775",
+   "title": "Invention No. 4 in D Minor",
+   "composer": "bach",
+   "opus": "BWV 775",
+   "year": 1723,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Two-Part Invention 4",
+    "Invention 4"
+   ]
+  },
+  {
+   "id": "beethoven-fur-elise-woo-59",
+   "title": "Für Elise",
+   "composer": "beethoven",
+   "opus": "WoO 59",
+   "year": 1810,
+   "category": "classical",
+   "genres": [
+    "classical"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Fur Elise",
+    "Bagatelle No. 25 in A minor",
+    "Für Elise Beethoven",
+    "Elise"
+   ]
+  },
+  {
+   "id": "beethoven-pathetique-adagio-cantabile",
+   "title": "Sonata No. 8 “Pathétique”, 2nd movement (Adagio cantabile)",
+   "composer": "beethoven",
+   "opus": "Op. 13",
+   "year": 1799,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "sonata"
+   ],
+   "collections": [
+    "classical-essentials",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Pathetique",
+    "Adagio cantabile",
+    "Sonata 8"
+   ]
+  },
+  {
+   "id": "beethoven-sonata-20-tempo-di-menuetto",
+   "title": "Sonata No. 20, 2nd movement (Tempo di Menuetto)",
+   "composer": "beethoven",
+   "opus": "Op. 49 No. 2",
+   "year": 1796,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "sonata"
+   ],
+   "collections": [
+    "classical-essentials",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Sonatina in G",
+    "Sonata Op 49 No 2",
+    "Menuetto"
+   ]
+  },
+  {
+   "id": "beethoven-moonlight-sonata-op-27-2",
+   "title": "Moonlight Sonata, 1st movement (Adagio sostenuto)",
+   "composer": "beethoven",
+   "opus": "Op. 27 No. 2",
+   "year": 1801,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "sonata"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Moonlight Sonata",
+    "Mondscheinsonate",
+    "Sonata No. 14",
+    "Quasi una fantasia"
+   ]
+  },
+  {
+   "id": "mozart-rondo-alla-turca-k-331",
+   "title": "Turkish March (Rondo alla Turca)",
+   "composer": "mozart",
+   "opus": "K. 331, 3rd movement",
+   "year": 1783,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "sonata"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Turkish March",
+    "Rondo alla Turca",
+    "Sonata K331",
+    "Marcia alla turca"
+   ]
+  },
+  {
+   "id": "mozart-sonata-k-331-theme",
+   "title": "Sonata K. 331, Theme and Variations (Andante grazioso)",
+   "composer": "mozart",
+   "opus": "K. 331, 1st movement",
+   "year": 1783,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "sonata"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Sonata in A major",
+    "K331 theme"
+   ]
+  },
+  {
+   "id": "mozart-sonata-facile-k-545-i",
+   "title": "Sonata Facile in C Major, 1st movement (Allegro)",
+   "composer": "mozart",
+   "opus": "K. 545",
+   "year": 1788,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "sonata"
+   ],
+   "collections": [
+    "classical-essentials",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Sonata facile",
+    "Sonata semplice",
+    "K545",
+    "Sonata in C"
+   ]
+  },
+  {
+   "id": "satie-gymnopedie-no-1",
+   "title": "Gymnopédie No. 1",
+   "composer": "satie",
+   "year": 1888,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Gymnopedie 1",
+    "Gymnopedie No 1",
+    "Satie Gymnopedie"
+   ]
+  },
+  {
+   "id": "satie-gymnopedie-no-2",
+   "title": "Gymnopédie No. 2",
+   "composer": "satie",
+   "year": 1888,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Gymnopedie 2",
+    "Gymnopedie No 2"
+   ]
+  },
+  {
+   "id": "satie-gymnopedie-no-3",
+   "title": "Gymnopédie No. 3",
+   "composer": "satie",
+   "year": 1888,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Gymnopedie 3",
+    "Gymnopedie No 3"
+   ]
+  },
+  {
+   "id": "satie-gnossienne-no-1",
+   "title": "Gnossienne No. 1",
+   "composer": "satie",
+   "year": 1890,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "classical-essentials",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Gnossienne 1",
+    "Gnossienne No 1"
+   ]
+  },
+  {
+   "id": "satie-gnossienne-no-2",
+   "title": "Gnossienne No. 2",
+   "composer": "satie",
+   "year": 1890,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Gnossienne 2",
+    "Gnossienne No 2"
+   ]
+  },
+  {
+   "id": "satie-gnossienne-no-3",
+   "title": "Gnossienne No. 3",
+   "composer": "satie",
+   "year": 1890,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Gnossienne 3",
+    "Gnossienne No 3"
+   ]
+  },
+  {
+   "id": "debussy-clair-de-lune",
+   "title": "Clair de lune (Suite bergamasque)",
+   "composer": "debussy",
+   "opus": "L. 75",
+   "year": 1890,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Clair de Lune",
+    "Suite bergamasque",
+    "Moonlight Debussy"
+   ]
+  },
+  {
+   "id": "debussy-premiere-arabesque",
+   "title": "Première Arabesque",
+   "composer": "debussy",
+   "opus": "L. 66 No. 1",
+   "year": 1891,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Arabesque No. 1",
+    "Arabesque 1 Debussy"
+   ]
+  },
+  {
+   "id": "debussy-deuxieme-arabesque",
+   "title": "Deuxième Arabesque",
+   "composer": "debussy",
+   "opus": "L. 66 No. 2",
+   "year": 1891,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "impressionist"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Arabesque No. 2",
+    "Arabesque 2 Debussy"
+   ]
+  },
+  {
+   "id": "chopin-prelude-op-28-no-4",
+   "title": "Prelude in E Minor, Op. 28 No. 4",
+   "composer": "chopin",
+   "opus": "Op. 28 No. 4",
+   "year": 1839,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Prelude 4",
+    "Suffocation prelude",
+    "Chopin Prelude E minor"
+   ]
+  },
+  {
+   "id": "chopin-prelude-op-28-no-6",
+   "title": "Prelude in B Minor, Op. 28 No. 6",
+   "composer": "chopin",
+   "opus": "Op. 28 No. 6",
+   "year": 1839,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Prelude 6",
+    "Chopin Prelude B minor"
+   ]
+  },
+  {
+   "id": "chopin-prelude-op-28-no-7",
+   "title": "Prelude in A Major, Op. 28 No. 7",
+   "composer": "chopin",
+   "opus": "Op. 28 No. 7",
+   "year": 1839,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Prelude 7",
+    "Chopin Prelude A major"
+   ]
+  },
+  {
+   "id": "chopin-prelude-op-28-no-15-raindrop",
+   "title": "Prelude in D-flat Major “Raindrop”, Op. 28 No. 15",
+   "composer": "chopin",
+   "opus": "Op. 28 No. 15",
+   "year": 1839,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Raindrop Prelude",
+    "Prelude 15",
+    "Regentropfen"
+   ]
+  },
+  {
+   "id": "chopin-prelude-op-28-no-20",
+   "title": "Prelude in C Minor, Op. 28 No. 20",
+   "composer": "chopin",
+   "opus": "Op. 28 No. 20",
+   "year": 1839,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Prelude 20",
+    "Chopin Prelude C minor",
+    "Funeral march prelude"
+   ]
+  },
+  {
+   "id": "chopin-minute-waltz-op-64-no-1",
+   "title": "Waltz in D-flat Major “Minute Waltz”, Op. 64 No. 1",
+   "composer": "chopin",
+   "opus": "Op. 64 No. 1",
+   "year": 1847,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic",
+    "waltz"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Minute Waltz",
+    "Valse du petit chien",
+    "Waltz Op 64 No 1"
+   ]
+  },
+  {
+   "id": "chopin-waltz-in-b-minor-op-69-no-2",
+   "title": "Waltz in B Minor, Op. 69 No. 2",
+   "composer": "chopin",
+   "opus": "Op. 69 No. 2",
+   "year": 1829,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic",
+    "waltz"
+   ],
+   "collections": [
+    "classical-essentials",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Waltz in B minor",
+    "Valse Op 69 No 2"
+   ]
+  },
+  {
+   "id": "chopin-fantaisie-impromptu-op-66",
+   "title": "Fantaisie-Impromptu in C-sharp Minor, Op. 66",
+   "composer": "chopin",
+   "opus": "Op. 66",
+   "year": 1834,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Fantasie Impromptu",
+    "Fantaisie Impromptu",
+    "I'm Always Chasing Rainbows"
+   ]
+  },
+  {
+   "id": "chopin-revolutionary-etude-op-10-no-12",
+   "title": "Revolutionary Étude in C Minor, Op. 10 No. 12",
+   "composer": "chopin",
+   "opus": "Op. 10 No. 12",
+   "category": "classical",
+   "genres": ["classical", "romantic", "etude"],
+   "collections": ["classical-essentials"],
+   "searchHints": ["Revolutionary Study", "Étude in C Minor", "革命のエチュード"]
+  },
+  {
+   "id": "chopin-ballade-no-1-op-23",
+   "title": "Ballade No. 1 in G Minor, Op. 23",
+   "composer": "chopin",
+   "opus": "Op. 23",
+   "year": 1836,
+   "category": "classical",
+   "genres": ["classical", "romantic", "ballade"],
+   "collections": ["classical-essentials", "romantic-piano"],
+   "searchHints": ["Première Ballade", "Ballade 1", "バラード第1番"]
+  },
+  {
+   "id": "chopin-etude-op-10-no-1",
+   "title": "Étude in C Major, Op. 10 No. 1",
+   "composer": "chopin",
+   "opus": "Op. 10 No. 1",
+   "year": 1830,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic",
+    "etude"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Etude Op 10 No 1",
+    "Waterfall etude"
+   ]
+  },
+  {
+   "id": "chopin-etude-op-25-no-1",
+   "title": "Étude in A-flat Major “Aeolian Harp”, Op. 25 No. 1",
+   "composer": "chopin",
+   "opus": "Op. 25 No. 1",
+   "year": 1836,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic",
+    "etude"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Etude Op 25 No 1",
+    "Aeolian Harp",
+    "Harp etude"
+   ]
+  },
+  {
+   "id": "chopin-nocturne-op-9-no-2",
+   "title": "Nocturne in E-flat Major, Op. 9 No. 2",
+   "composer": "chopin",
+   "opus": "Op. 9 No. 2",
+   "year": 1832,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic",
+    "nocturne"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Nocturne Op 9 No 2",
+    "Chopin Nocturne",
+    "Nocturne in E flat"
+   ]
+  },
+  {
+   "id": "schumann-traumerei-op-15-no-7",
+   "title": "Träumerei (Kinderszenen No. 7)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 7",
+   "year": 1838,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "emotional-piano",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Traumerei",
+    "Dreaming",
+    "Kinderszenen 7",
+    "Scenes from Childhood"
+   ]
+  },
+  {
+   "id": "schumann-of-foreign-lands-op-15-no-1",
+   "title": "Of Foreign Lands and Peoples (Kinderszenen No. 1)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 1",
+   "year": 1838,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Von fremden Ländern und Menschen",
+    "Kinderszenen 1"
+   ]
+  },
+  {
+   "id": "schumann-happy-enough-op-15-no-5",
+   "title": "Happy Enough (Kinderszenen No. 5)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 5",
+   "year": 1838,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Glückes genug",
+    "Kinderszenen 5"
+   ]
+  },
+  {
+   "id": "schumann-romanze-op-28-no-2",
+   "title": "Romanze in F-sharp Major, Op. 28 No. 2",
+   "composer": "schumann",
+   "opus": "Op. 28 No. 2",
+   "year": 1839,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Romance Op 28 No 2",
+    "Romanzen"
+   ]
+  },
+  {
+   "id": "schumann-curious-story-op-15-no-2",
+   "title": "A Curious Story (Kinderszenen No. 2)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 2",
+   "year": 1838,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Curiose Geschichte",
+    "Kinderszenen 2"
+   ]
+  },
+  {
+   "id": "schumann-blind-mans-buff-op-15-no-3",
+   "title": "Blind Man's Buff (Kinderszenen No. 3)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 3",
+   "year": 1838,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Hasche-Mann",
+    "Kinderszenen 3"
+   ]
+  },
+  {
+   "id": "schumann-pleading-child-op-15-no-4",
+   "title": "Pleading Child (Kinderszenen No. 4)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 4",
+   "year": 1838,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Bittendes Kind",
+    "Kinderszenen 4"
+   ]
+  },
+  {
+   "id": "schumann-an-important-event-op-15-no-6",
+   "title": "An Important Event (Kinderszenen No. 6)",
+   "composer": "schumann",
+   "opus": "Op. 15 No. 6",
+   "year": 1838,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Wichtige Begebenheit",
+    "Kinderszenen 6"
+   ]
+  },
+  {
+   "id": "schumann-melodie-op-68-no-1",
+   "title": "Melodie (Album for the Young, No. 1)",
+   "composer": "schumann",
+   "opus": "Op. 68 No. 1",
+   "year": 1848,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Album für die Jugend",
+    "Album for the Young",
+    "Melody Op 68"
+   ]
+  },
+  {
+   "id": "schumann-soldiers-march-op-68-no-2",
+   "title": "Soldiers' March (Album for the Young, No. 2)",
+   "composer": "schumann",
+   "opus": "Op. 68 No. 2",
+   "year": 1848,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Soldatenmarsch",
+    "Marche militaire Op 68",
+    "Album for the Young"
+   ]
+  },
+  {
+   "id": "schumann-wild-rider-op-68-no-8",
+   "title": "The Wild Rider (Album for the Young, No. 8)",
+   "composer": "schumann",
+   "opus": "Op. 68 No. 8",
+   "year": 1848,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Wilder Reiter",
+    "Le cavalier sauvage",
+    "Wild Horseman",
+    "Album for the Young"
+   ]
+  },
+  {
+   "id": "schumann-happy-farmer-op-68-no-10",
+   "title": "The Happy Farmer (Album for the Young, No. 10)",
+   "composer": "schumann",
+   "opus": "Op. 68 No. 10",
+   "year": 1848,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Fröhlicher Landmann",
+    "Le gai laboureur",
+    "Merry Peasant",
+    "Album for the Young"
+   ]
+  },
+  {
+   "id": "tchaikovsky-morning-prayer-op-39-no-1",
+   "title": "Morning Prayer (Album for the Young, No. 1)",
+   "composer": "tchaikovsky",
+   "opus": "Op. 39 No. 1",
+   "year": 1878,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Utrennyaya molitva",
+    "Children's Album",
+    "Album for the Young Tchaikovsky"
+   ]
+  },
+  {
+   "id": "tchaikovsky-march-of-the-wooden-soldiers-op-39-no-5",
+   "title": "March of the Wooden Soldiers (Album for the Young, No. 5)",
+   "composer": "tchaikovsky",
+   "opus": "Op. 39 No. 5",
+   "year": 1878,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Marsh derevyannykh soldatikov",
+    "Children's Album",
+    "Album for the Young Tchaikovsky"
+   ]
+  },
+  {
+   "id": "tchaikovsky-old-french-song-op-39-no-16",
+   "title": "Old French Song (Album for the Young, No. 16)",
+   "composer": "tchaikovsky",
+   "opus": "Op. 39 No. 16",
+   "year": 1878,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Chanson française ancienne",
+    "Children's Album",
+    "Album for the Young Tchaikovsky"
+   ]
+  },
+  {
+   "id": "grieg-wedding-day-at-troldhaugen-op-65-no-6",
+   "title": "Wedding Day at Troldhaugen (Lyric Pieces, Op. 65 No. 6)",
+   "composer": "grieg",
+   "opus": "Op. 65 No. 6",
+   "year": 1896,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Bryllupsdag på Troldhaugen",
+    "Lyric Pieces",
+    "Lyriske stykker"
+   ]
+  },
+  {
+   "id": "grieg-in-the-hall-of-the-mountain-king",
+   "title": "In the Hall of the Mountain King (Peer Gynt)",
+   "composer": "grieg",
+   "opus": "Op. 46 No. 4",
+   "year": 1875,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Peer Gynt",
+    "Dovregubbens hall",
+    "Mountain King"
+   ]
+  },
+  {
+   "id": "grieg-march-of-the-dwarfs-op-54-no-3",
+   "title": "March of the Dwarfs (Lyric Pieces, Op. 54 No. 3)",
+   "composer": "grieg",
+   "opus": "Op. 54 No. 3",
+   "year": 1891,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Troldtog",
+    "Trolls' procession",
+    "Lyric Pieces"
+   ]
+  },
+  {
+   "id": "grieg-aases-death-op-46-no-2",
+   "title": "Åse's Death (Peer Gynt)",
+   "composer": "grieg",
+   "opus": "Op. 46 No. 2",
+   "year": 1875,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Ases Tod",
+    "Aases Tod",
+    "Peer Gynt",
+    "Death of Ase"
+   ]
+  },
+  {
+   "id": "grieg-albumblatt-op-12-no-7",
+   "title": "Albumblatt in E Minor (Lyric Pieces, Op. 12 No. 7)",
+   "composer": "grieg",
+   "opus": "Op. 12 No. 7",
+   "year": 1867,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "emotional-piano",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Album Leaf",
+    "Lyric Pieces",
+    "Lyriske stykker"
+   ]
+  },
+  {
+   "id": "joplin-the-entertainer",
+   "title": "The Entertainer",
+   "composer": "joplin",
+   "year": 1902,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Entertainer ragtime",
+    "The Sting theme",
+    "Joplin Entertainer"
+   ]
+  },
+  {
+   "id": "joplin-maple-leaf-rag",
+   "title": "Maple Leaf Rag",
+   "composer": "joplin",
+   "year": 1899,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Maple Leaf",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "joplin-peacherine-rag",
+   "title": "Peacherine Rag",
+   "composer": "joplin",
+   "year": 1901,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Peacherine",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "joplin-the-easy-winners",
+   "title": "The Easy Winners",
+   "composer": "joplin",
+   "year": 1901,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Easy Winners",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "joplin-elite-syncopations",
+   "title": "Elite Syncopations",
+   "composer": "joplin",
+   "year": 1902,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Elite Syncopations",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "joplin-solace",
+   "title": "Solace (A Mexican Serenade)",
+   "composer": "joplin",
+   "year": 1909,
+   "category": "romantic_emotional",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Solace",
+    "Mexican Serenade",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "joplin-sunflower-slow-drag",
+   "title": "Sunflower Slow Drag",
+   "composer": "joplin",
+   "year": 1901,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Sun Flower Slow Drag",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "joplin-bethena",
+   "title": "Bethena (A Concert Waltz)",
+   "composer": "joplin",
+   "year": 1905,
+   "category": "romantic_emotional",
+   "genres": [
+    "ragtime",
+    "waltz"
+   ],
+   "collections": [
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Bethena waltz",
+    "Joplin waltz"
+   ]
+  },
+  {
+   "id": "joplin-pineapple-rag",
+   "title": "Pineapple Rag",
+   "composer": "joplin",
+   "year": 1908,
+   "category": "classical",
+   "genres": [
+    "ragtime"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Pineapple",
+    "Joplin rag"
+   ]
+  },
+  {
+   "id": "burgmuller-la-candeur-op-100-no-1",
+   "title": "La Candeur (25 Easy Studies, No. 1)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 1",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Candour",
+    "Frankness",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-arabesque-op-100-no-2",
+   "title": "L'Arabesque (25 Easy Studies, No. 2)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 2",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Arabesque Burgmuller",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-pastorale-op-100-no-3",
+   "title": "La Pastorale (25 Easy Studies, No. 3)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 3",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Pastoral",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-innocence-op-100-no-5",
+   "title": "Innocence (25 Easy Studies, No. 5)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 5",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Innocence Burgmuller",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-progres-op-100-no-6",
+   "title": "Progrès (25 Easy Studies, No. 6)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 6",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Progress",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-the-limpid-stream-op-100-no-7",
+   "title": "Le Courant limpide (25 Easy Studies, No. 7)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 7",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "The Limpid Stream",
+    "Clear Stream",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-the-chase-op-100-no-9",
+   "title": "La Chasse (25 Easy Studies, No. 9)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 9",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "The Hunt",
+    "The Chase",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-tender-flower-op-100-no-10",
+   "title": "Tendre fleur (25 Easy Studies, No. 10)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 10",
+   "year": 1851,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Tender Flower",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-the-wagtail-op-100-no-11",
+   "title": "La Bergeronnette (25 Easy Studies, No. 11)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 11",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "The Wagtail",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-la-styrienne-op-100-no-14",
+   "title": "La Styrienne (25 Easy Studies, No. 14)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 14",
+   "year": 1851,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Styrienne",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "burgmuller-ballade-op-100-no-15",
+   "title": "Ballade (25 Easy Studies, No. 15)",
+   "composer": "burgmuller",
+   "opus": "Op. 100 No. 15",
+   "year": 1851,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "etude",
+    "educational"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Ballade Burgmuller",
+    "25 Progressive Pieces"
+   ]
+  },
+  {
+   "id": "brahms-waltz-in-a-flat-op-39-no-15",
+   "title": "Waltz in A-flat Major, Op. 39 No. 15",
+   "composer": "brahms",
+   "opus": "Op. 39 No. 15",
+   "year": 1865,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic",
+    "waltz"
+   ],
+   "collections": [
+    "emotional-piano",
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Brahms Waltz",
+    "Waltz No. 15",
+    "Walzer Op 39"
+   ]
+  },
+  {
+   "id": "brahms-intermezzo-op-118-no-2",
+   "title": "Intermezzo in A Major, Op. 118 No. 2",
+   "composer": "brahms",
+   "opus": "Op. 118 No. 2",
+   "year": 1893,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "emotional-piano",
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Brahms Intermezzo",
+    "Intermezzo A major"
+   ]
+  },
+  {
+   "id": "liszt-consolation-no-3",
+   "title": "Consolation No. 3 in D-flat Major",
+   "composer": "liszt",
+   "opus": "S. 172",
+   "year": 1850,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "romantic"
+   ],
+   "collections": [
+    "emotional-piano",
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Consolations",
+    "Liszt Consolation",
+    "Lento placido"
+   ]
+  },
+  {
+   "id": "liszt-liebestraum-no-3",
+   "title": "Liebestraum No. 3",
+   "composer": "liszt",
+   "opus": "S. 541",
+   "year": 1850,
+   "category": "classical",
+   "genres": [
+    "classical"
+   ],
+   "collections": [
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "Liebestraum",
+    "Love Dream",
+    "Notturno 3",
+    "Liszt Liebestraum"
+   ],
+   "note": "Public-domain composition. The bundled file is Noctave's CC0 easy version (theme, last verse and ending, 29 bars). No full edition is bundled: the full transcriptions reviewed write the cadenzas as over-full bars, which KeyFlow cannot time."
+  },
+  {
+   "id": "ode-to-joy",
+   "title": "Ode to Joy",
+   "composer": "beethoven",
+   "opus": "from Symphony No. 9",
+   "year": 1824,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "hymn"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Ode an die Freude",
+    "Freude schöner Götterfunken",
+    "Symphony 9 theme",
+    "Hymn to Joy"
+   ]
+  },
+  {
+   "id": "greensleeves",
+   "title": "Greensleeves",
+   "composer": "trad",
+   "year": 1580,
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "classical-essentials"
+   ],
+   "searchHints": [
+    "What Child Is This",
+    "Lady Greensleeves",
+    "Greensleeves to a ground"
+   ]
+  },
+  {
+   "id": "au-clair-de-la-lune",
+   "title": "Au clair de la lune",
+   "composer": "trad",
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "children"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Au Clair De La Lune",
+    "In the moonlight",
+    "French folk song"
+   ]
+  },
+  {
+   "id": "alouette",
+   "title": "Alouette",
+   "composer": "trad",
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "children",
+    "french-canadian"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Alouette gentille alouette",
+    "Alouette, gentille Alouette",
+    "French-Canadian folk song",
+    "Lucerne-in-Quebec Alouette",
+    "chanson Alouette"
+   ],
+   "note": "Traditional French-Canadian song with two separate arrangements: a CC0 engraving of the traditional melody by Nachtbold (right hand, 2023), and a reviewed KeyFlow transcription of the piano staves of the 1929 Lucerne-in-Quebec publication (Internet Archive 1929lucerne81837alouette, marked Public Domain Mark 1.0; both hands, no vocal staff)."
+  },
+  {
+   "id": "pachelbel-canon-in-d",
+   "title": "Canon in D",
+   "composer": "pachelbel",
+   "year": 1690,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "baroque",
+    "wedding"
+   ],
+   "collections": [
+    "classical-essentials",
+    "popular-piano-pieces"
+   ],
+   "searchHints": [
+    "Canon in D Pachelbel",
+    "Pachelbel Canon",
+    "Pachelbel's Canon",
+    "Kanon und Gigue",
+    "Canon per 3 Violini e Basso"
+   ],
+   "note": "Public-domain composition (written for three violins and continuo). The bundled piano files are arrangements: Noctave's 57-bar piano arrangement and 11-bar easy version (CC BY 4.0, after the Mutopia Project string edition 2047 by Michael Fischer v. Mollard), and an Open Score Library easy-piano setting (CC0). None plays all three violin parts."
+  },
+  {
+   "id": "twinkle-twinkle-little-star",
+   "title": "Twinkle, Twinkle, Little Star",
+   "composer": "trad-fr-ah-vous-dirai-je",
+   "year": 1761,
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "children"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Twinkle Twinkle",
+    "Ah vous dirai-je maman",
+    "Alphabet song",
+    "Baa Baa Black Sheep"
+   ]
+  },
+  {
+   "id": "amazing-grace",
+   "title": "Amazing Grace",
+   "composer": "trad-new-britain",
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "hymn"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Amazing Grace",
+    "New Britain hymn"
+   ]
+  },
+  {
+   "id": "jingle-bells",
+   "title": "Jingle Bells",
+   "composer": "pierpont",
+   "year": 1857,
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "christmas"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Jingle Bells",
+    "One Horse Open Sleigh"
+   ]
+  },
+  {
+   "id": "silent-night",
+   "title": "Silent Night",
+   "composer": "gruber",
+   "year": 1818,
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "christmas"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Silent Night",
+    "Stille Nacht"
+   ]
+  },
+  {
+   "id": "duff-montreal-bazaar-waltz",
+   "title": "The Montreal Bazaar Waltz",
+   "composer": "duff",
+   "year": 1833,
+   "category": "classical",
+   "genres": [
+    "classical",
+    "waltz",
+    "canadian",
+    "historical"
+   ],
+   "collections": [],
+   "searchHints": [
+    "Montreal Bazaar Waltz",
+    "The Montreal bazaar waltz",
+    "Duff Montreal Bazaar",
+    "Alexander Duff waltz 1833",
+    "Dubois & Stodart 1833"
+   ],
+   "note": "Public-domain composition published in New York by Dubois & Stodart, [1833?]. The bundled arrangement is a reviewed KeyFlow transcription of the one-page print (University of Toronto copy, Internet Archive 1833duff56684montreal, Public Domain Mark 1.0); it is not a published edition and no digital edition of the print exists on IMSLP, Mutopia or Commons."
+  },
+  {
+   "id": "sakura-sakura",
+   "title": "Sakura Sakura",
+   "composer": "trad-japan",
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "japanese"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "さくら さくら",
+    "桜 桜",
+    "さくらさくら",
+    "櫻",
+    "Cherry Blossoms",
+    "Sakura",
+    "Sakura Sakura Japanese folk song",
+    "Sakura Sakura Yokoyama",
+    "Sōkyokushū 1888",
+    "箏曲集"
+   ],
+   "note": "Traditional Japanese folk song, believed to date from the Edo period; 1888 is the date of the earliest print used here, not of the tune. The bundled arrangement is a reviewed KeyFlow right-hand transcription of the song line printed as No. 2 「櫻」 in 箏曲集 Sōkyokushū (Ministry of Education Music Investigation Committee, October 1888; National Diet Library, info:ndljp/pid/857651, marked PDM). It omits the koto part and the lyrics, is not a published edition and has no licence applied. Not the koto piece Sakura-Miyotote. The IMSLP piano MIDI (CC BY 3.0) and PDF (CC BY-SA 4.0) were not fetched because the host redirects scripted downloads to a bot check."
+  },
+  {
+   "id": "frere-jacques",
+   "title": "Frère Jacques",
+   "composer": "trad",
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional",
+    "children"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Frere Jacques",
+    "Are You Sleeping",
+    "Brother John"
+   ]
+  },
+  {
+   "id": "auld-lang-syne",
+   "title": "Auld Lang Syne",
+   "composer": "trad",
+   "year": 1788,
+   "category": "traditional_folk",
+   "genres": [
+    "folk",
+    "traditional"
+   ],
+   "collections": [
+    "beginner-favourites"
+   ],
+   "searchHints": [
+    "Auld Lang Syne Burns",
+    "New Year song",
+    "Should auld acquaintance"
+   ]
+  },
+  {
+   "id": "brahms-lullaby",
+   "title": "Lullaby (Wiegenlied)",
+   "composer": "brahms",
+   "opus": "Op. 49 No. 4",
+   "year": 1868,
+   "category": "romantic_emotional",
+   "genres": [
+    "classical",
+    "lullaby"
+   ],
+   "collections": [
+    "beginner-favourites",
+    "emotional-piano"
+   ],
+   "searchHints": [
+    "Brahms Lullaby",
+    "Wiegenlied",
+    "Guten Abend gut Nacht",
+    "Cancion de cuna"
+   ]
+  },
+  {
+   "id": "tagore-ekla-cholo-re",
+   "title": "Ekla Cholo Re",
+   "composer": "tagore",
+   "year": 1905,
+   "category": "bollywood",
+   "genres": ["bollywood", "film", "rabindra-sangeet", "melody"],
+   "collections": ["bollywood-piano", "movie-soundtracks", "beginner-favourites"],
+   "bollywood": ["instrumental"],
+   "searchHints": ["Ekla Chalo Re", "একলা চলো রে", "एकला चलो रे", "Rabindra Sangeet - Ekla Cholo Re", "Amitabh Bachchan - Ekla Cholo Re"],
+   "note": "Tagore’s Bengali song, featured in Kahaani. The MIDI is a separate melody transcription, not the film arrangement."
+  },
+  {
+   "id": "keynata-karaoke-12716",
+   "title": "J-Pop Study 12716 (Komuro progression)",
+   "composer": "keynata",
+   "year": 2026,
+   "category": "modern_pop",
+   "genres": ["pop", "j-pop", "melody"],
+   "collections": ["modern-pop"],
+   "searchHints": ["karaoke_12716", "Jpop piano guide 12716"],
+   "note": "Keynata Commons dedicated its machine-composed track and MIDI to the public domain under CC0. Study title describes the published guide, not a commercial song."
+  },
+  {
+   "id": "keynata-karaoke-12280",
+   "title": "J-Pop Study 12280 (Royal Road progression)",
+   "composer": "keynata",
+   "year": 2026,
+   "category": "modern_pop",
+   "genres": ["pop", "j-pop", "melody"],
+   "collections": ["modern-pop"],
+   "searchHints": ["karaoke_12280", "Jpop piano guide 12280", "Oudou progression"],
+   "note": "Keynata Commons dedicated its machine-composed track and MIDI to the public domain under CC0. Study title describes the published guide, not a commercial song."
+  }
+ ]
+}

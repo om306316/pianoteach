@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l02",
+  "kind": "lesson",
+  "title": "Melody with Bass Notes",
+  "description": "Play a right-hand melody over a left hand that holds one bass note per bar.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Start a bass note and a melody note at the same moment.",
+    "Hold a bass note while the right hand moves.",
+    "Play complete melodies over a simple bass."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l01"],
+  "skills": ["hands-together", "root-notes"],
+  "teach": {
+    "summary": "A held bass note anchors the melody: both hands start together, then the left hand holds while the right hand moves.",
+    "paragraphs": [
+      "The simplest two-hand texture is a melody over a bass note that changes once a bar. On the first beat of each bar both hands play together; for the rest of the bar the left hand holds and only the right hand moves.",
+      "Think of the left hand as an anchor. Prepare its next note during the bar, so that it lands exactly with the right hand on the next downbeat. If the two hands do not land together, slow down: Wait for Me will not move on until both keys are down.",
+      "In Au clair de la lune the left hand plays one root per 2/4 bar while the right hand plays mostly eighth notes. In bars 4, 8 and 12 the right hand stops on beat two while the bass keeps holding.",
+      "Auld Lang Syne starts with a pickup: the right hand plays A3 alone before the first full bar. Its melody uses long-short dotted rhythms over a steady bass. Count the dotted rhythms in the right hand and let the left hand simply mark each downbeat."
+    ],
+    "facts": [
+      "Both hands land together on the downbeat.",
+      "The left hand holds while the right hand moves.",
+      "Prepare the next bass note during the bar.",
+      "A pickup is played by the melody alone."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l02-e1",
+    "keys": ["C3", "F3", "G3", "C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Watch the left hand play one long note under each bar of the tune.",
+      "See both hands start each bar together.",
+      "Listen to the bass holding while the melody moves above."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l02-e1",
+      "prompt": "Play a tune over one held bass note per bar.",
+      "hint": "Bass and first melody note together."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l02-e2",
+      "prompt": "Play the first two phrases of Au clair de la lune with both hands.",
+      "hint": "One bass note per bar."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l02-e3"],
+  "assessment": "keyflow-academy-w07-l02-e4",
+  "completion": {
+    "learned": ["Landing both hands together", "Holding a bass under a melody", "Two complete two-hand pieces"],
+    "next": "Simultaneous Notes: both hands on every beat.",
+    "practiseMore": "Play the bass of Au clair alone while singing the melody, then put the hands together."
+  }
+}

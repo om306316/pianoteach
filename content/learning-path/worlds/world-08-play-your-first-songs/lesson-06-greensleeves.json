@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l06",
+  "kind": "lesson",
+  "title": "Greensleeves",
+  "description": "Learn Greensleeves in 6/8 time, counting two big beats per bar, with a simple bass under the melody.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Count 6/8 as two dotted-quarter beats.",
+    "Play the long-short rhythms of the melody.",
+    "Play the complete song with both hands in time."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l05"],
+  "skills": ["repertoire", "compound-meter", "hand-independence"],
+  "teach": {
+    "summary": "Greensleeves is in 6/8: six eighth notes per bar, grouped into two big beats of three.",
+    "paragraphs": [
+      "Greensleeves is a traditional English tune from the 16th century. KeyFlow's arrangement, derived from a public-domain Mutopia edition, keeps the melody in E minor and gives the left hand one bass note per bar.",
+      "In 6/8 time each bar holds six eighth notes, grouped in two sets of three. That makes two big beats, each a dotted quarter note long. Count “one-and-a, two-and-a”: the big beats fall on “one” and “two”. This lilting, swinging feel is called compound meter.",
+      "The melody often goes long-short: a quarter note, which fills two eighths, then an eighth. On the second big beat many bars have a dotted eighth, a sixteenth and an eighth. Bars 7 and 15 bring in C♯4 and D♯4, the raised notes that pull the tune back home to E.",
+      "Bar 0 is a single E4 pickup. After that, the left hand plays one note at the start of each bar and holds it for the whole bar, while the right hand carries the tune. Keep the bass soft and let the melody sing over it."
+    ],
+    "facts": [
+      "6/8: two big beats of three eighths each.",
+      "Count “one-and-a, two-and-a”.",
+      "Bar 0 is a pickup: E4 alone.",
+      "Bars 7 and 15 use C♯4 and D♯4."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l06-e1",
+    "keys": ["B2", "D3", "E3", "B3", "C#4", "D4", "D#4", "E4", "F#4", "G4", "A4", "B4", "C5"],
+    "directions": [
+      "Listen and feel two big beats in each bar.",
+      "Watch the long-short rhythm at the start of bar 1.",
+      "Notice the left hand holding one note per bar."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l06-e1",
+      "prompt": "Learn bars 0–8 with both hands.",
+      "hint": "Bar 0 is a pickup: E4 alone."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l06-e2",
+      "prompt": "Learn bars 9–16 with both hands.",
+      "hint": "Bar 9 starts high, on D5."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l06-e3"],
+  "assessment": "keyflow-academy-w08-l06-e4",
+  "completion": {
+    "learned": ["Counting 6/8 in two big beats", "Long-short compound rhythms", "Greensleeves with both hands"],
+    "next": "Träumerei: Schumann's dreamy melody.",
+    "practiseMore": "Clap the rhythm of bars 1–4 while counting “one-and-a, two-and-a” aloud."
+  }
+}

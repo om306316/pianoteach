@@ -1,0 +1,892 @@
+{
+ "schemaVersion": 1,
+ "note": "Hand-reviewed picks of Mutopia Project pieces. Run tools/content/fetch-mutopia.mjs to download and hash them.",
+ "picks": [
+  {
+   "mutopiaId": 743,
+   "songId": "chopin-revolutionary-etude-op-10-no-12",
+   "role": "playable",
+   "title": "Etüde c-moll",
+   "opus": "Opus 10, No. 12",
+   "licenseKey": "publicdomain",
+   "edition": "Peters, Herrmann Scholtz, 1900b",
+   "ftpPath": "ChopinFF/O10/op-10-12-wfi/op-10-12-wfi"
+  },
+  {
+   "mutopiaId": 1959,
+   "songId": "chopin-ballade-no-1-op-23",
+   "role": "playable",
+   "title": "Première Ballade",
+   "opus": "Op.23",
+   "licenseKey": "ccasa",
+   "edition": "Klindworth; Bote & Bock, n.d. [1880]",
+   "ftpPath": "ChopinFF/O23/chopin-op23-ballade-1/chopin-op23-ballade-1"
+  },
+  {
+   "mutopiaId": 5,
+   "songId": "bach-prelude-in-c-major-bwv-846",
+   "role": "playable",
+   "title": "Das Wohltemperierte Clavier I, Praeludium I",
+   "opus": "BWV 846",
+   "licenseKey": "publicdomain",
+   "edition": "Unknown",
+   "ftpPath": "BachJS/BWV846/wtk1-prelude1/wtk1-prelude1"
+  },
+  {
+   "mutopiaId": 75,
+   "songId": "bach-minuet-in-g-major-bwv-anh-114",
+   "role": "playable",
+   "title": "Menuet",
+   "opus": "BWV Anh. 114",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWVAnh114/anna-magdalena-04/anna-magdalena-04"
+  },
+  {
+   "mutopiaId": 74,
+   "songId": "bach-menuet-bwv-anh-113",
+   "role": "playable",
+   "title": "Menuet",
+   "opus": "BWV Anh. 113",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWVAnh113/anna-magdalena-03/anna-magdalena-03"
+  },
+  {
+   "mutopiaId": 76,
+   "songId": "bach-menuet-bwv-anh-115",
+   "role": "playable",
+   "title": "Menuet",
+   "opus": "BWV Anh. 115",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWVAnh115/anna-magdalena-05/anna-magdalena-05"
+  },
+  {
+   "mutopiaId": 79,
+   "songId": "bach-musette-bwv-anh-126",
+   "role": "playable",
+   "title": "Musette",
+   "opus": "BWV Anh. 126",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWVAnh126/anna-magdalena-22/anna-magdalena-22"
+  },
+  {
+   "mutopiaId": 78,
+   "songId": "bach-aria-bwv-515",
+   "role": "playable",
+   "title": "Aria",
+   "opus": "BWV 515",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWV515/anna-magdalena-20a/anna-magdalena-20a"
+  },
+  {
+   "mutopiaId": 1016,
+   "songId": "bach-polonaise-in-g-minor-bwv-anh-119",
+   "role": "playable",
+   "title": "Polonaise in G minor",
+   "opus": "BWV Anh. 119",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft Ausgabe 1851-1899 Band 43 (1894)",
+   "ftpPath": "BachJS/BWVAnh119/BWV-119/BWV-119"
+  },
+  {
+   "mutopiaId": 1612,
+   "songId": "bach-minuet-in-a-minor-bwv-anh-120",
+   "role": "playable",
+   "title": "Minuet in A minor",
+   "opus": "BWV Anh. 120",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft Ausgabe 1851-1899 Band 43 (1894)",
+   "ftpPath": "BachJS/BWVAnh120/BWV-120/BWV-120"
+  },
+  {
+   "mutopiaId": 59,
+   "songId": "bach-invention-13-bwv-784",
+   "role": "playable",
+   "title": "Invention 13",
+   "opus": "BWV 784",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWV784/bach-invention-13/bach-invention-13"
+  },
+  {
+   "mutopiaId": 61,
+   "songId": "bach-invention-8-bwv-779",
+   "role": "playable",
+   "title": "Invention 8",
+   "opus": "BWV 779",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWV779/bach-invention-08/bach-invention-08"
+  },
+  {
+   "mutopiaId": 67,
+   "songId": "bach-invention-4-bwv-775",
+   "role": "playable",
+   "title": "Invention 4",
+   "opus": "BWV 775",
+   "licenseKey": "publicdomain",
+   "edition": "Bach-Gesellschaft",
+   "ftpPath": "BachJS/BWV775/bach-invention-04/bach-invention-04"
+  },
+  {
+   "mutopiaId": 931,
+   "songId": "beethoven-fur-elise-woo-59",
+   "role": "playable",
+   "title": "Für Elise",
+   "opus": "WoO 59",
+   "licenseKey": "publicdomain",
+   "edition": "Breitkopf & Härtel, 1888",
+   "ftpPath": "BeethovenLv/WoO59/fur_Elise_WoO59/fur_Elise_WoO59"
+  },
+  {
+   "mutopiaId": 295,
+   "songId": "beethoven-pathetique-adagio-cantabile",
+   "role": "playable",
+   "title": "Sonata No. 8 “Pathétique” (2nd Movement: Adagio cantabile)",
+   "opus": "Op. 13",
+   "licenseKey": "publicdomain",
+   "edition": "Berners, 1908 (edited by A. Winterberger); Peters, 1910",
+   "ftpPath": "BeethovenLv/O13/pathetique-2/pathetique-2"
+  },
+  {
+   "mutopiaId": 777,
+   "songId": "beethoven-sonata-20-tempo-di-menuetto",
+   "role": "playable",
+   "title": "Sonata No. 20 (2nd Movement: Tempo di Menuetto)",
+   "opus": "Op. 49, No. 2",
+   "licenseKey": "publicdomain",
+   "edition": "Breitkopf & Hartel (1862-1865)",
+   "ftpPath": "BeethovenLv/O49/LVB_Sonate_49no2_2/LVB_Sonate_49no2_2"
+  },
+  {
+   "mutopiaId": 276,
+   "songId": "beethoven-moonlight-sonata-op-27-2",
+   "role": "playable",
+   "title": "Sonata No. 14 “Moonlight”, 1st movement (Adagio sostenuto)",
+   "opus": "Op. 27, No. 2",
+   "licenseKey": "ccasa",
+   "edition": "Berners, 1908 (edited by A. Winterberger)",
+   "ftpPath": "BeethovenLv/O27/moonlight/moonlight",
+   "zip": {
+    "midZip": "moonlight-mids.zip",
+    "midEntry": "moonlight1.mid",
+    "lyZip": "moonlight-lys.zip",
+    "lyEntry": "moonlight1-a4.ly"
+   }
+  },
+  {
+   "mutopiaId": 108,
+   "songId": "mozart-rondo-alla-turca-k-331",
+   "role": "playable",
+   "title": "Sonate Opus KV 331 - Rondo Alla Turca",
+   "opus": "KV 331",
+   "licenseKey": "publicdomain",
+   "edition": "IMSLP",
+   "ftpPath": "MozartWA/KV331/KV331_3_RondoAllaTurca/KV331_3_RondoAllaTurca"
+  },
+  {
+   "mutopiaId": 614,
+   "songId": "mozart-sonata-k-331-theme",
+   "role": "playable",
+   "title": "Sonate Opus KV 331 - Tema",
+   "opus": "KV 331",
+   "licenseKey": "publicdomain",
+   "edition": "Breitkopf & Hartel, Leipzig",
+   "ftpPath": "MozartWA/KV331/KV331_1_1_tema/KV331_1_1_tema"
+  },
+  {
+   "mutopiaId": 998,
+   "songId": "mozart-sonata-facile-k-545-i",
+   "role": "playable",
+   "title": "Sonata Facile - First movement",
+   "opus": "K 545",
+   "licenseKey": "ccasa",
+   "edition": "IMSLP",
+   "ftpPath": "MozartWA/KV545/K545-1/K545-1"
+  },
+  {
+   "mutopiaId": 37,
+   "songId": "satie-gymnopedie-no-1",
+   "role": "playable",
+   "title": "Gymnopédie No. 1",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Dover Edition",
+   "ftpPath": "SatieE/gymnopedie_1/gymnopedie_1"
+  },
+  {
+   "mutopiaId": 38,
+   "songId": "satie-gymnopedie-no-2",
+   "role": "playable",
+   "title": "Gymnopédie No. 2",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Dover Edition",
+   "ftpPath": "SatieE/gymnopedie_2/gymnopedie_2"
+  },
+  {
+   "mutopiaId": 39,
+   "songId": "satie-gymnopedie-no-3",
+   "role": "playable",
+   "title": "Gymnopédie No. 3",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Dover Edition",
+   "ftpPath": "SatieE/gymnopedie_3/gymnopedie_3"
+  },
+  {
+   "mutopiaId": 2035,
+   "songId": "satie-gnossienne-no-1",
+   "role": "playable",
+   "title": "Gnossienne No. 1",
+   "opus": "",
+   "licenseKey": "ccasa",
+   "edition": "EDITIONS SALABERT, 22, Rue Chauchat. Paris, 1913",
+   "ftpPath": "SatieE/Gnossienne/no_1/no_1"
+  },
+  {
+   "mutopiaId": 2130,
+   "songId": "satie-gnossienne-no-2",
+   "role": "playable",
+   "title": "Gnossienne No. 2",
+   "opus": "",
+   "licenseKey": "ccasa",
+   "edition": "Paris : Rouart, Lerolle & Cie., 1913. Plates R.L. 9884-9886 & Cie. Possibly scanned from the Dover reprint.",
+   "ftpPath": "SatieE/Gnossienne/no_2/no_2"
+  },
+  {
+   "mutopiaId": 2131,
+   "songId": "satie-gnossienne-no-3",
+   "role": "playable",
+   "title": "Gnossienne No. 3",
+   "opus": "",
+   "licenseKey": "ccasa",
+   "edition": "Paris : Rouart, Lerolle & Cie., 1913. Plates R.L. 9884-9886 & Cie. Possibly scanned from the Dover reprint.",
+   "ftpPath": "SatieE/Gnossienne/no_3/no_3"
+  },
+  {
+   "mutopiaId": 1778,
+   "songId": "debussy-clair-de-lune",
+   "role": "playable",
+   "title": "Suite Bergamasque: Clair de Lune",
+   "opus": "L75",
+   "licenseKey": "publicdomain",
+   "edition": "E. Fromont (1905)",
+   "ftpPath": "DebussyC/L75/debussy_Ste_Bergamesq_Clair/debussy_Ste_Bergamesq_Clair"
+  },
+  {
+   "mutopiaId": 1777,
+   "songId": "debussy-premiere-arabesque",
+   "role": "playable",
+   "title": "Première Arabesque",
+   "opus": "L66 No.1",
+   "licenseKey": "publicdomain",
+   "edition": "Durand et Fils (1904)",
+   "ftpPath": "DebussyC/L66/debussy_Arabesque_1/debussy_Arabesque_1"
+  },
+  {
+   "mutopiaId": 1994,
+   "songId": "debussy-deuxieme-arabesque",
+   "role": "playable",
+   "title": "Deuxième Arabesque",
+   "opus": "L66 No.2",
+   "licenseKey": "ccasa",
+   "edition": "Paris: Durand et Schoenewerk, n.d.[1891]. Plates D.S. 4395-96",
+   "ftpPath": "DebussyC/L66/debussy_Arabesque_2/debussy_Arabesque_2"
+  },
+  {
+   "mutopiaId": 468,
+   "songId": "chopin-prelude-op-28-no-4",
+   "role": "playable",
+   "title": "Prelude: Op. 28, No. 4 ('Suffocation')",
+   "opus": "Op. 28",
+   "licenseKey": "publicdomain",
+   "edition": "Peters, 1879",
+   "ftpPath": "ChopinFF/O28/Chop-28-4/Chop-28-4"
+  },
+  {
+   "mutopiaId": 469,
+   "songId": "chopin-prelude-op-28-no-6",
+   "role": "playable",
+   "title": "Prelude: Op. 28, No. 6",
+   "opus": "Op. 28",
+   "licenseKey": "publicdomain",
+   "edition": "Edition Peters",
+   "ftpPath": "ChopinFF/O28/Chop-28-6/Chop-28-6"
+  },
+  {
+   "mutopiaId": 470,
+   "songId": "chopin-prelude-op-28-no-7",
+   "role": "playable",
+   "title": "Prelude: Op. 28, No. 7",
+   "opus": "Op. 28",
+   "licenseKey": "publicdomain",
+   "edition": "Edition Peters",
+   "ftpPath": "ChopinFF/O28/Chop-28-7/Chop-28-7"
+  },
+  {
+   "mutopiaId": 471,
+   "songId": "chopin-prelude-op-28-no-15-raindrop",
+   "role": "playable",
+   "title": "Prelude: Op. 28, No. 15",
+   "opus": "Op. 28",
+   "licenseKey": "publicdomain",
+   "edition": "Edition Peters",
+   "ftpPath": "ChopinFF/O28/Chop-28-15/Chop-28-15"
+  },
+  {
+   "mutopiaId": 472,
+   "songId": "chopin-prelude-op-28-no-20",
+   "role": "playable",
+   "title": "Prelude: Op. 28, No. 20",
+   "opus": "Op. 28",
+   "licenseKey": "publicdomain",
+   "edition": "Edition Peters",
+   "ftpPath": "ChopinFF/O28/Chop-28-20/Chop-28-20"
+  },
+  {
+   "mutopiaId": 483,
+   "songId": "chopin-minute-waltz-op-64-no-1",
+   "role": "playable",
+   "title": "Valse Op. 64, No. 1 ('Minute Waltz')",
+   "opus": "Op. 64",
+   "licenseKey": "publicdomain",
+   "edition": "Edition Peters",
+   "ftpPath": "ChopinFF/O64/chopin_valse_op64_no1/chopin_valse_op64_no1"
+  },
+  {
+   "mutopiaId": 511,
+   "songId": "chopin-waltz-in-b-minor-op-69-no-2",
+   "role": "playable",
+   "title": "Walzer h-moll",
+   "opus": "Op. 69, No. 2",
+   "licenseKey": "publicdomain",
+   "edition": "Peters, Herrmann Scholtz, 1900a",
+   "ftpPath": "ChopinFF/O69/w10-h-moll-cfi/w10-h-moll-cfi"
+  },
+  {
+   "mutopiaId": 1693,
+   "songId": "chopin-fantaisie-impromptu-op-66",
+   "role": "playable",
+   "title": "Fantaisie-Impromptu",
+   "opus": "Op. 66",
+   "licenseKey": "publicdomain",
+   "edition": "Herrmann Scholtz (1845-1918)",
+   "ftpPath": "ChopinFF/O66/chopin_fantaisie-impromptu/chopin_fantaisie-impromptu"
+  },
+  {
+   "mutopiaId": 914,
+   "songId": "chopin-etude-op-10-no-1",
+   "role": "playable",
+   "title": "Etüde C-Dur",
+   "opus": "Opus 10, No. 1",
+   "licenseKey": "publicdomain",
+   "edition": "Peters, Herrmann Scholtz, 1900b",
+   "ftpPath": "ChopinFF/O10/chp-10-01/chp-10-01"
+  },
+  {
+   "mutopiaId": 489,
+   "songId": "chopin-etude-op-25-no-1",
+   "role": "playable",
+   "title": "Etüde As-Dur",
+   "opus": "Op. 25, No. 1",
+   "licenseKey": "publicdomain",
+   "edition": "Peters, Herrmann Scholtz, 1900b",
+   "ftpPath": "ChopinFF/O25/chopin-op-25-01/chopin-op-25-01"
+  },
+  {
+   "mutopiaId": 1590,
+   "songId": "chopin-nocturne-op-9-no-2",
+   "role": "playable",
+   "title": "Nocturne",
+   "opus": "Op. 9, No. 2",
+   "licenseKey": "ccasa",
+   "edition": "G. Schirmer, New York, 1881",
+   "ftpPath": "ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2"
+  },
+  {
+   "mutopiaId": 504,
+   "songId": "schumann-traumerei-op-15-no-7",
+   "role": "playable",
+   "title": "Kinderscenen - Traümerei",
+   "opus": "O 15 N 7",
+   "licenseKey": "publicdomain",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No07/SchumannOp15No07"
+  },
+  {
+   "mutopiaId": 354,
+   "songId": "schumann-of-foreign-lands-op-15-no-1",
+   "role": "playable",
+   "title": "Kinderscenen - Von fremden Ländern und Menschen",
+   "opus": "O 15 N 1",
+   "licenseKey": "publicdomain",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No01/SchumannOp15No01"
+  },
+  {
+   "mutopiaId": 372,
+   "songId": "schumann-happy-enough-op-15-no-5",
+   "role": "playable",
+   "title": "Kinderscenen - Glückes genug",
+   "opus": "Op. 15, No. 5",
+   "licenseKey": "publicdomain",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No05/SchumannOp15No05"
+  },
+  {
+   "mutopiaId": 314,
+   "songId": "schumann-romanze-op-28-no-2",
+   "role": "playable",
+   "title": "Romanzen",
+   "opus": "Op. 28, No. 2",
+   "licenseKey": "publicdomain",
+   "edition": "Ed. Peters",
+   "ftpPath": "SchumannR/O28/romanze-op28-2/romanze-op28-2"
+  },
+  {
+   "mutopiaId": 355,
+   "songId": "schumann-curious-story-op-15-no-2",
+   "role": "playable",
+   "title": "Kinderscenen - Curiose Geschichte",
+   "opus": "Op. 15, No. 2",
+   "licenseKey": "cca",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No02/SchumannOp15No02"
+  },
+  {
+   "mutopiaId": 365,
+   "songId": "schumann-blind-mans-buff-op-15-no-3",
+   "role": "playable",
+   "title": "Kinderscenen - Hasche-Mann",
+   "opus": "Op. 15, No. 3",
+   "licenseKey": "cca",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No03/SchumannOp15No03"
+  },
+  {
+   "mutopiaId": 366,
+   "songId": "schumann-pleading-child-op-15-no-4",
+   "role": "playable",
+   "title": "Kinderscenen - Bittendes Kind",
+   "opus": "Op. 15, No. 4",
+   "licenseKey": "cca",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No04/SchumannOp15No04"
+  },
+  {
+   "mutopiaId": 374,
+   "songId": "schumann-an-important-event-op-15-no-6",
+   "role": "playable",
+   "title": "Kinderscenen - Wichtige Begebenheit",
+   "opus": "Op. 15, No. 6",
+   "licenseKey": "cca",
+   "edition": "Leichte Stucke, 1900",
+   "ftpPath": "SchumannR/O15/SchumannOp15No06/SchumannOp15No06"
+  },
+  {
+   "mutopiaId": 647,
+   "songId": "schumann-melodie-op-68-no-1",
+   "role": "playable",
+   "title": "Album pour la jeunesse - 1.Mélodie",
+   "opus": "O 68 n°1",
+   "licenseKey": "ccasa",
+   "edition": "Peters",
+   "ftpPath": "SchumannR/O68/schumann-op68-01-melodie/schumann-op68-01-melodie"
+  },
+  {
+   "mutopiaId": 650,
+   "songId": "schumann-soldiers-march-op-68-no-2",
+   "role": "playable",
+   "title": "Album pour la jeunesse - 2.Marche militaire",
+   "opus": "O 68 n°2",
+   "licenseKey": "ccasa",
+   "edition": "Peters",
+   "ftpPath": "SchumannR/O68/schumann-op68-02-marche-militaire/schumann-op68-02-marche-militaire"
+  },
+  {
+   "mutopiaId": 655,
+   "songId": "schumann-wild-rider-op-68-no-8",
+   "role": "playable",
+   "title": "Album pour la jeunesse - 8.Le cavalier sauvage",
+   "opus": "O 68 n°8",
+   "licenseKey": "ccasa",
+   "edition": "Peters",
+   "ftpPath": "SchumannR/O68/schumann-op68-08-cavalier-sauvage/schumann-op68-08-cavalier-sauvage"
+  },
+  {
+   "mutopiaId": 659,
+   "songId": "schumann-happy-farmer-op-68-no-10",
+   "role": "playable",
+   "title": "Album pour la jeunesse - 10.Le gai laboureur",
+   "opus": "O 68 n°10",
+   "licenseKey": "ccasa",
+   "edition": "Peters",
+   "ftpPath": "SchumannR/O68/schumann-op68-10-gai-laboureur/schumann-op68-10-gai-laboureur"
+  },
+  {
+   "mutopiaId": 2032,
+   "songId": "tchaikovsky-morning-prayer-op-39-no-1",
+   "role": "playable",
+   "title": "Morning Prayer",
+   "opus": "Op. 39, No. 1",
+   "licenseKey": "publicdomain",
+   "edition": "Schirmer, 1904",
+   "ftpPath": "TchaikovskyPI/O39/01MorningPrayer/01MorningPrayer"
+  },
+  {
+   "mutopiaId": 1806,
+   "songId": "tchaikovsky-march-of-the-wooden-soldiers-op-39-no-5",
+   "role": "playable",
+   "title": "March of the Wooden Soldiers",
+   "opus": "Op. 39, No. 5",
+   "licenseKey": "publicdomain",
+   "edition": "Schirmer, 1904",
+   "ftpPath": "TchaikovskyPI/O39/05MarchOfTheWoodenSoldiers/05MarchOfTheWoodenSoldiers"
+  },
+  {
+   "mutopiaId": 2080,
+   "songId": "tchaikovsky-old-french-song-op-39-no-16",
+   "role": "playable",
+   "title": "Old French Song",
+   "opus": "Op. 39, No. 16",
+   "licenseKey": "publicdomain",
+   "edition": "Schirmer, 1904",
+   "ftpPath": "TchaikovskyPI/O39/16OldFrenchSong/16OldFrenchSong"
+  },
+  {
+   "mutopiaId": 781,
+   "songId": "grieg-wedding-day-at-troldhaugen-op-65-no-6",
+   "role": "playable",
+   "title": "Wedding-day at Troldhaugen",
+   "opus": "O 65",
+   "licenseKey": "publicdomain",
+   "edition": "Schirmer, 1903",
+   "ftpPath": "GriegE/O65/troldhaugen/troldhaugen"
+  },
+  {
+   "mutopiaId": 1888,
+   "songId": "grieg-in-the-hall-of-the-mountain-king",
+   "role": "playable",
+   "title": "In the Hall of the Mountain King",
+   "opus": "Op. 46, No. 4",
+   "licenseKey": "publicdomain",
+   "edition": "The University Society, 1918",
+   "ftpPath": "GriegE/O46/Dans_l_antre_du_roi_de_la_montagne/Dans_l_antre_du_roi_de_la_montagne"
+  },
+  {
+   "mutopiaId": 2014,
+   "songId": "grieg-march-of-the-dwarfs-op-54-no-3",
+   "role": "playable",
+   "title": "Troldtog (March of the Dwarfs)",
+   "opus": "Op. 54, No. 3",
+   "licenseKey": "publicdomain",
+   "edition": "C.F. Peters, n.d.(ca.1891)",
+   "ftpPath": "GriegE/O54/Troldtog/Troldtog"
+  },
+  {
+   "mutopiaId": 246,
+   "songId": "grieg-aases-death-op-46-no-2",
+   "role": "playable",
+   "title": "Ases Tod",
+   "opus": "O 46, No. 2",
+   "licenseKey": "publicdomain",
+   "edition": "Kunkel Brothers 1891 - Kunkel's Musical Review, May 1893",
+   "ftpPath": "GriegE/O46/02-lamortdase/02-lamortdase"
+  },
+  {
+   "mutopiaId": 2194,
+   "songId": "grieg-albumblatt-op-12-no-7",
+   "role": "playable",
+   "title": "Albumblatt in E minor",
+   "opus": "Op 12, No 7",
+   "licenseKey": "ccasa",
+   "edition": "G. Schirmer, Inc. 1902",
+   "ftpPath": "GriegE/O12/No03_Albumblatt/No03_Albumblatt"
+  },
+  {
+   "mutopiaId": 263,
+   "songId": "joplin-the-entertainer",
+   "role": "playable",
+   "title": "The Entertainer",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Reproduction of original edition (1902)",
+   "ftpPath": "JoplinS/entertainer/entertainer"
+  },
+  {
+   "mutopiaId": 23,
+   "songId": "joplin-maple-leaf-rag",
+   "role": "playable",
+   "title": "Maple Leaf Rag",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Reproduction of original edition (1899)",
+   "ftpPath": "JoplinS/maple/maple"
+  },
+  {
+   "mutopiaId": 335,
+   "songId": "joplin-peacherine-rag",
+   "role": "playable",
+   "title": "Peacherine Rag",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Reproduction of original edition (1901)",
+   "ftpPath": "JoplinS/peacherine/peacherine"
+  },
+  {
+   "mutopiaId": 352,
+   "songId": "joplin-the-easy-winners",
+   "role": "playable",
+   "title": "The Easy Winners",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Reproduction of Original Edition",
+   "ftpPath": "JoplinS/winners/winners"
+  },
+  {
+   "mutopiaId": 1540,
+   "songId": "joplin-elite-syncopations",
+   "role": "playable",
+   "title": "Elite Syncopations",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "John Stark & Son",
+   "ftpPath": "JoplinS/EliteSyncopations/EliteSyncopations"
+  },
+  {
+   "mutopiaId": 482,
+   "songId": "joplin-solace",
+   "role": "playable",
+   "title": "Solace",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Original Manuscript (1909)",
+   "ftpPath": "JoplinS/solace/solace"
+  },
+  {
+   "mutopiaId": 465,
+   "songId": "joplin-sunflower-slow-drag",
+   "role": "playable",
+   "title": "Sun Flower Slow Drag",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Reproduction of original edition (1901)",
+   "ftpPath": "JoplinS/sun-flower-slow-drag/sun-flower-slow-drag"
+  },
+  {
+   "mutopiaId": 463,
+   "songId": "joplin-bethena",
+   "role": "playable",
+   "title": "Bethena",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Original Manuscript",
+   "ftpPath": "JoplinS/bethena/bethena"
+  },
+  {
+   "mutopiaId": 1899,
+   "songId": "joplin-pineapple-rag",
+   "role": "playable",
+   "title": "Pineapple Rag",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Seminary Music Co., 1908.",
+   "ftpPath": "JoplinS/PineappleRag/PineappleRag"
+  },
+  {
+   "mutopiaId": 202,
+   "songId": "burgmuller-la-candeur-op-100-no-1",
+   "role": "playable",
+   "title": "La Candeur",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-01/25EF-01"
+  },
+  {
+   "mutopiaId": 203,
+   "songId": "burgmuller-arabesque-op-100-no-2",
+   "role": "playable",
+   "title": "l'Arabesque",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-02/25EF-02"
+  },
+  {
+   "mutopiaId": 218,
+   "songId": "burgmuller-pastorale-op-100-no-3",
+   "role": "playable",
+   "title": "La Pastorale",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-03/25EF-03"
+  },
+  {
+   "mutopiaId": 214,
+   "songId": "burgmuller-innocence-op-100-no-5",
+   "role": "playable",
+   "title": "Innocence",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-05/25EF-05"
+  },
+  {
+   "mutopiaId": 215,
+   "songId": "burgmuller-progres-op-100-no-6",
+   "role": "playable",
+   "title": "Progrès",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-06/25EF-06"
+  },
+  {
+   "mutopiaId": 216,
+   "songId": "burgmuller-the-limpid-stream-op-100-no-7",
+   "role": "playable",
+   "title": "Le Courant Limpide",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-07/25EF-07"
+  },
+  {
+   "mutopiaId": 220,
+   "songId": "burgmuller-the-chase-op-100-no-9",
+   "role": "playable",
+   "title": "La Chasse",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-09/25EF-09"
+  },
+  {
+   "mutopiaId": 221,
+   "songId": "burgmuller-tender-flower-op-100-no-10",
+   "role": "playable",
+   "title": "Tendre Fleur",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-10/25EF-10"
+  },
+  {
+   "mutopiaId": 222,
+   "songId": "burgmuller-the-wagtail-op-100-no-11",
+   "role": "playable",
+   "title": "La Bergeronnette",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-11/25EF-11"
+  },
+  {
+   "mutopiaId": 225,
+   "songId": "burgmuller-la-styrienne-op-100-no-14",
+   "role": "playable",
+   "title": "La Styrienne",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-14/25EF-14"
+  },
+  {
+   "mutopiaId": 227,
+   "songId": "burgmuller-ballade-op-100-no-15",
+   "role": "playable",
+   "title": "Ballade",
+   "opus": "Opus 100.",
+   "licenseKey": "publicdomain",
+   "edition": "Collection Litolff, 19th Century",
+   "ftpPath": "BurgmullerJFF/O100/25EF-15/25EF-15"
+  },
+  {
+   "mutopiaId": 794,
+   "songId": "brahms-waltz-in-a-flat-op-39-no-15",
+   "role": "playable",
+   "title": "Waltz No. 15",
+   "opus": "Op. 39",
+   "licenseKey": "publicdomain",
+   "edition": "Ed. R. Joseffy",
+   "ftpPath": "BrahmsJ/O39/waltz-op39-15/waltz-op39-15"
+  },
+  {
+   "mutopiaId": 535,
+   "songId": "brahms-intermezzo-op-118-no-2",
+   "role": "playable",
+   "title": "2. Intermezzo",
+   "opus": "Op. 118, No. 2",
+   "licenseKey": "publicdomain",
+   "edition": "N. Simrock, 1892",
+   "ftpPath": "BrahmsJ/O118/intermezzo/intermezzo"
+  },
+  {
+   "mutopiaId": 1647,
+   "songId": "liszt-consolation-no-3",
+   "role": "playable",
+   "title": "Consolation, S.172 No.3",
+   "opus": "S.172",
+   "licenseKey": "cca",
+   "edition": "Breitkopf & Härtel, 1850",
+   "ftpPath": "LisztF/S.172/liszt-consolation-no3/liszt-consolation-no3"
+  },
+  {
+   "mutopiaId": 528,
+   "songId": "ode-to-joy",
+   "role": "derivation-source",
+   "title": "Ode to Joy",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Various",
+   "ftpPath": "BeethovenLv/ode/ode"
+  },
+  {
+   "mutopiaId": 1247,
+   "songId": "greensleeves",
+   "role": "derivation-source",
+   "title": "Greensleeves (hymntune)",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "www.cyberhymnal.org",
+   "ftpPath": "Traditional/greensleeves/greensleeves"
+  },
+  {
+   "mutopiaId": 1111,
+   "songId": "au-clair-de-la-lune",
+   "role": "derivation-source",
+   "title": "Nº. 21. Au Clair De la Lune.",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Boije collection #268",
+   "ftpPath": "HoretzkyF/horetzky21/horetzky21"
+  },
+  {
+   "mutopiaId": 1121,
+   "songId": "auld-lang-syne",
+   "role": "derivation-source",
+   "title": "Nº. 31. Auld Lang Syne.",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Boije collection #268",
+   "ftpPath": "HoretzkyF/horetzky31/horetzky31"
+  },
+  {
+   "mutopiaId": 481,
+   "songId": "brahms-lullaby",
+   "role": "derivation-source",
+   "title": "Cancion de Cuna",
+   "opus": "",
+   "licenseKey": "publicdomain",
+   "edition": "Arranged by typesetter",
+   "ftpPath": "BrahmsJ/LullabyBrahms-C/LullabyBrahms-C"
+  }
+ ]
+}

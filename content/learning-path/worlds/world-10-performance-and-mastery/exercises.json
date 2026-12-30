@@ -1,0 +1,297 @@
+[
+  {
+    "id": "keyflow-academy-w10-l01-e1",
+    "title": "La Candeur (25 Easy Studies, No. 1), bars 1–8 (original score), both hands",
+    "prompt": "Learn the first phrase of Burgmüller's La Candeur.",
+    "hints": ["The right hand plays even eighth notes while the left hand holds chords.", "Bar 3's left-hand chord is held through bar 4."],
+    "grade": 8,
+    "skills": ["repertoire", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "burgmuller-la-candeur-op-100-no-1--score", "from": 1, "to": 8 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w10-l01-e2",
+    "title": "La Candeur (25 Easy Studies, No. 1), bars 9–16 (original score), both hands",
+    "prompt": "Learn the middle section, where the left hand moves in eighth notes too.",
+    "hints": ["In bars 9–12 the left hand moves in eighth notes.", "Bars 10 and 12 hold a C5–E5 third in the right hand."],
+    "grade": 8,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "burgmuller-la-candeur-op-100-no-1--score", "from": 9, "to": 16 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 80 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l01-e3",
+    "title": "La Candeur (25 Easy Studies, No. 1), complete (original score), both hands, at 104 BPM",
+    "prompt": "Play the complete study in time, below its full tempo.",
+    "hints": ["Keep the eighth notes even across the bar lines.", "In bars 17–20 the right hand repeats a two-bar pattern."],
+    "grade": 9,
+    "skills": ["repertoire", "tempo-consistency"],
+    "source": { "kind": "arrangement", "arrangement": "burgmuller-la-candeur-op-100-no-1--score", "from": 1, "to": 23 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 104, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l01-e4",
+    "title": "La Candeur (25 Easy Studies, No. 1), complete (original score), both hands, at 120 BPM",
+    "prompt": "Perform the complete study with its long notes held. Reach 90% of the notes, 80% on time and 85% from each hand.",
+    "hints": ["Keep the eighth notes even from the first bar to the last.", "The piece ends on C major chords over a low C."],
+    "grade": 9,
+    "skills": ["repertoire", "performance", "tempo-consistency"],
+    "source": { "kind": "arrangement", "arrangement": "burgmuller-la-candeur-op-100-no-1--score", "from": 1, "to": 23 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 120, "countInBeats": 4, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.8 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w10-l02-e1",
+    "title": "Musette in D Major, bars 1–8 (original score), both hands",
+    "prompt": "Learn the first section of the Musette, with octave leaps in the left hand.",
+    "hints": ["The left hand leaps between D2 and D3 in eighth notes.", "In bars 3–4 and 7–8 both hands play the same notes an octave apart."],
+    "grade": 8,
+    "skills": ["hand-independence", "octave-bass"],
+    "source": { "kind": "arrangement", "arrangement": "bach-musette-bwv-anh-126--score", "from": 1, "to": 8 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w10-l02-e2",
+    "title": "Musette in D Major, bars 9–20 (original score), both hands",
+    "prompt": "Learn the second section, where the music moves away from D major.",
+    "hints": ["From bar 9 the left hand leaps between A2 and A3, then between E2 and E3.", "Bar 17 is a run of sixteenth notes: E5, D♯5, C♯5, D♯5, twice."],
+    "grade": 8,
+    "skills": ["hand-independence", "octave-bass"],
+    "source": { "kind": "arrangement", "arrangement": "bach-musette-bwv-anh-126--score", "from": 9, "to": 20 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 80 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l02-e3",
+    "title": "Musette in D Major, complete (original score), both hands, at 96 BPM",
+    "prompt": "Play the complete Musette in time, below its full tempo.",
+    "hints": ["Let the left hand's leaps land exactly on the beat and the half-beat.", "In bars 13 and 15 the right hand's D5 is held across the bar line."],
+    "grade": 9,
+    "skills": ["hand-independence", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "bach-musette-bwv-anh-126--score", "from": 1, "to": 20 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 96, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l02-e4",
+    "title": "Musette in D Major, complete (original score), both hands, at 112 BPM",
+    "prompt": "Perform the complete Musette. Reach 90% of the notes, 80% on time and 85% from each hand.",
+    "hints": ["Watch the left hand's leaps, not the right hand's tune.", "Keep the sixteenth notes in bar 17 even."],
+    "grade": 9,
+    "skills": ["hand-independence", "repertoire", "performance"],
+    "source": { "kind": "arrangement", "arrangement": "bach-musette-bwv-anh-126--score", "from": 1, "to": 20 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 112, "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.8 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w10-l03-e1",
+    "title": "Turkish March (Rondo alla Turca), bars 0–8 (easy version), both hands",
+    "prompt": "Learn the opening of the Rondo alla Turca refrain.",
+    "hints": ["Bar 0 is a pickup: B4, A4, G♯4, A4.", "In bars 1–4 the left hand plays A3, then C4 and E4 together."],
+    "grade": 8,
+    "skills": ["tempo-consistency", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "mozart-rondo-alla-turca-k-331--noctave-easy", "from": 1, "to": 9 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w10-l03-e2",
+    "title": "Turkish March (Rondo alla Turca), bars 9–16 (easy version), both hands",
+    "prompt": "Learn the refrain's second phrase.",
+    "hints": ["Bars 9 and 11 begin with two repeated G5s.", "Bars 13 and 15 begin with two repeated E5s."],
+    "grade": 8,
+    "skills": ["tempo-consistency", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "mozart-rondo-alla-turca-k-331--noctave-easy", "from": 10, "to": 17 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 80 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l03-e3",
+    "title": "Turkish March (Rondo alla Turca), complete (easy version), both hands, at 92 BPM",
+    "prompt": "Play the complete refrain at a steady 92 BPM, without rushing the repeated figures.",
+    "hints": ["The four-note turn B, A, G♯, A must not hurry.", "Keep the left hand's half notes exactly two beats long."],
+    "grade": 9,
+    "skills": ["tempo-consistency", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "mozart-rondo-alla-turca-k-331--noctave-easy", "from": 1, "to": 25 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 92, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l03-e4",
+    "title": "Turkish March (Rondo alla Turca), complete (easy version), both hands, at 112 BPM",
+    "prompt": "Play the complete refrain at its own tempo, with 85% of the notes on time. Reach 90% of the notes and 85% from each hand.",
+    "hints": ["Hold the same tempo in bars 17–19 as in bars 1–3.", "The last bar is a single A4 over A and E."],
+    "grade": 9,
+    "skills": ["tempo-consistency", "repertoire", "performance"],
+    "source": { "kind": "arrangement", "arrangement": "mozart-rondo-alla-turca-k-331--noctave-easy", "from": 1, "to": 25 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.85 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w10-l04-e1",
+    "title": "Liebestraum No. 3, bars 0–6 (easy version), both hands",
+    "prompt": "Learn the opening of Liszt's Liebestraum: a long melody over flowing broken chords.",
+    "hints": ["Bar 0 is a one-note pickup: E♭4, the same key as D♯4.", "The left hand goes up and down a chord in each half of the bar."],
+    "grade": 8,
+    "skills": ["expression", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "liszt-liebestraum-no-3--noctave-easy", "from": 1, "to": 7 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w10-l04-e2",
+    "title": "Liebestraum No. 3, bars 7–12 (easy version), both hands",
+    "prompt": "Learn the melody's second phrase.",
+    "hints": ["Bars 7–9 begin like bars 1–3.", "In bar 10 the melody leaps up to F5."],
+    "grade": 8,
+    "skills": ["expression", "repertoire"],
+    "source": { "kind": "arrangement", "arrangement": "liszt-liebestraum-no-3--noctave-easy", "from": 8, "to": 13 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 80 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l04-e3",
+    "title": "Liebestraum No. 3, bars 13–24 (easy version), both hands",
+    "prompt": "Play the last verse in time, holding the long melody notes.",
+    "hints": ["In bars 18 and 20 the right hand holds one note for a whole bar.", "Count six beats in every bar."],
+    "grade": 9,
+    "skills": ["expression", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "liszt-liebestraum-no-3--noctave-easy", "from": 14, "to": 25 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 80, "countInBeats": 6 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l04-e4",
+    "title": "Liebestraum No. 3, complete (easy version), both hands",
+    "prompt": "Perform the complete easy Liebestraum, with every long note held. Reach 90% of the notes, 80% on time and 85% from each hand.",
+    "hints": ["Hold each long melody note for its full length.", "Keep the left hand's broken chords softer than the melody."],
+    "grade": 9,
+    "skills": ["expression", "phrasing", "performance"],
+    "source": { "kind": "arrangement", "arrangement": "liszt-liebestraum-no-3--noctave-easy", "from": 1, "to": 29 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 88, "countInBeats": 6, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.8 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w10-l05-e1",
+    "title": "Morning Prayer (Album for the Young, No. 1), bars 1–8 (original score), both hands",
+    "prompt": "Learn the first phrase of Tchaikovsky's Morning Prayer, a chorale in four voices.",
+    "hints": ["Each hand plays two notes together on most beats.", "Bar 4 holds D♯4 and B4 over B2 and F♯3."],
+    "grade": 8,
+    "skills": ["performance", "triads"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-morning-prayer-op-39-no-1--score", "from": 1, "to": 8 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l05-e2",
+    "title": "Gymnopédie No. 1, bars 1–16 (original score), both hands",
+    "prompt": "Learn the opening of Satie's original score, where the right hand plays chords and melody together.",
+    "hints": ["The right hand plays a chord on beat two and holds it.", "From bar 5 the right hand adds the melody above its chords."],
+    "grade": 8,
+    "skills": ["performance", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--score", "from": 1, "to": 16 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 80 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l05-e3",
+    "title": "Morning Prayer (Album for the Young, No. 1), complete (original score), both hands",
+    "prompt": "Perform the complete Morning Prayer in time, keeping the four voices joined.",
+    "hints": ["Keep all four voices joined, like a choir.", "From bar 16 the left hand repeats G2 in eighth notes under its other notes."],
+    "grade": 9,
+    "skills": ["performance", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-morning-prayer-op-39-no-1--score", "from": 1, "to": 24 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 56, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l05-e4",
+    "title": "Gymnopédie No. 1, complete (original score), both hands",
+    "prompt": "Perform Satie's complete original score with every chord and long note held. Reach 90% of the notes, 80% on time and 85% from each hand.",
+    "hints": ["Hold the right hand's chords for two beats while the melody moves above them.", "In bars 19–21 the right hand holds E4 for nine beats over a moving left hand."],
+    "grade": 9,
+    "skills": ["performance", "hand-independence", "expression"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--score", "from": 1, "to": 47 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.8 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  },
+  {
+    "id": "keyflow-academy-w10-l06-e1",
+    "title": "Canon in D, bars 1–18 (piano arrangement), both hands",
+    "prompt": "Learn the first section of the full Canon in D: the ground bass in fifths, then the melody and its first variations.",
+    "hints": ["The left hand plays the ground bass as fifths in quarter notes throughout.", "Bars 5–6 add a second voice under the melody."],
+    "grade": 9,
+    "skills": ["repertoire", "hands-together"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-piano", "from": 1, "to": 18 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 80 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l06-e2",
+    "title": "Canon in D, bars 19–34 (piano arrangement), both hands, slow practice",
+    "prompt": "Play the middle section slowly in time, including the fast runs.",
+    "hints": ["Bars 19–22 are fast runs: practise them slowly first.", "In bars 25–26 the right hand plays between the beats."],
+    "grade": 9,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-piano", "from": 19, "to": 34 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 40, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l06-e3",
+    "title": "Canon in D, bars 35–57 (piano arrangement), both hands, slow practice",
+    "prompt": "Play the last section slowly in time.",
+    "hints": ["Bars 35–38 mix sixteenth and thirty-second notes.", "The last bar is a single D5 over D3 and A3."],
+    "grade": 9,
+    "skills": ["repertoire", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-piano", "from": 35, "to": 57 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 44, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w10-l06-e4",
+    "title": "Canon in D, complete (piano arrangement), both hands",
+    "prompt": "Perform the complete 57-bar Canon in D at its own tempo, with long notes held. Reach 90% of the notes, 80% on time, 85% accuracy and 85% from each hand.",
+    "hints": ["The ground bass never stops: let it carry you through the hard bars.", "Hold the final D5 over D3 and A3 for its full beat."],
+    "grade": 10,
+    "skills": ["repertoire", "performance", "tempo-consistency", "hand-independence"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--noctave-piano", "from": 1, "to": 57 },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [
+      { "kind": "hits", "min": 0.9 },
+      { "kind": "onTime", "min": 0.8 },
+      { "kind": "accuracy", "min": 85 },
+      { "kind": "hand", "hand": "left", "min": 0.85 },
+      { "kind": "hand", "hand": "right", "min": 0.85 }
+    ]
+  }
+]

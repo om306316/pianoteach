@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w06-l05",
+  "kind": "lesson",
+  "title": "F Major",
+  "description": "Learn the F major chord in both hands, move between C and F, and play the chord shapes of Twinkle, Twinkle, Little Star.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Play the F major triad in both hands.",
+    "Move smoothly between the C and F major chords.",
+    "Accompany a complete melody with C, F and G chord shapes."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l04"],
+  "skills": ["triads", "root-notes", "chord-progressions"],
+  "teach": {
+    "summary": "F major, F–A–C, is the chord on the fourth note of C major; it shares the note C with the home chord.",
+    "paragraphs": [
+      "Count up the C major scale, C, D, E, F, and the fourth note is F. The triad built there, F, A, C, is called the IV chord in the key of C, said “four”. It is the most common chord to move to from home.",
+      "F major uses only white keys. The right hand plays F, A, C with 1, 3 and 5. The left hand plays F, A, C with 5, 3 and 1, little finger on F. Notice that C belongs to both the C chord and the F chord: a note the two chords share.",
+      "Moving between C and F in root position, the whole hand shifts up three white keys, so the thumb goes from C to F. Look ahead to F before you leave C, move the hand as one unit, and let all three fingers land together.",
+      "Twinkle, Twinkle, Little Star's easy-piano left hand uses root-and-fifth shapes on C, F and G: C with G, F with C, and G with D. The F shape is F2 and C3. From bar 5 the shapes change every two beats."
+    ],
+    "facts": [
+      "F major is F, A, C: all white keys.",
+      "F is the IV (four) chord in the key of C.",
+      "C and F major share the note C.",
+      "Look at the next chord before you move."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l05-e1",
+    "keys": ["F3", "A3", "C4", "F4", "A4", "C5"],
+    "directions": [
+      "Watch F major played broken, then blocked, in the right hand.",
+      "See the left hand play the same chord an octave lower.",
+      "Listen to the F chord's warm, settled sound."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l05-e1",
+      "prompt": "Play F major broken and blocked in each hand.",
+      "hint": "Left hand: little finger on F3."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l05-e2",
+      "prompt": "Move between the C and F major chords.",
+      "hint": "The thumb moves from C up to F."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l05-e3"],
+  "assessment": "keyflow-academy-w06-l05-e4",
+  "completion": {
+    "learned": ["The F major chord", "Moving between C and F", "Twinkle's chord shapes"],
+    "next": "G Major: the chord that pulls back home.",
+    "practiseMore": "Alternate C and F major slowly, then try it with your eyes on the score instead of your hand."
+  }
+}

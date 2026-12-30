@@ -1,0 +1,342 @@
+{
+ "schemaVersion": 1,
+ "note": "Credits, aliases, collection memberships, screen-work associations and evidence for existing and new catalogue entries. Keys are song ids; build.ts rejects unknown ids, unknown collections and unknown roles. Credits are scoped: composers/lyricists are the writers of the composition, performers are the artists on the recording named by the entry, and arrangers are named only for the recording or edition they arranged. Retail listings are research evidence only; they give no right to bundle or play anything.",
+ "songs": {
+  "someone-like-you": {
+   "credits": [
+    { "role": "composer", "name": "Adele Adkins" }, { "role": "composer", "name": "Dan Wilson" }, { "role": "performer", "name": "Adele" }
+   ],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/someone-like-you/1544491998", "supports": "writer credits", "use": "credit-evidence" }]
+  },
+  "another-love": {
+   "credits": [{ "role": "composer", "name": "Tom Odell" }, { "role": "performer", "name": "Tom Odell" }],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/another-love/608400089", "supports": "writer credit", "use": "credit-evidence" }]
+  },
+  "perfect": {
+   "credits": [{ "role": "composer", "name": "Ed Sheeran" }, { "role": "performer", "name": "Ed Sheeran" }],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/perfect/1193701400", "supports": "writer credit", "use": "credit-evidence" }]
+  },
+  "all-of-me": {
+   "credits": [
+    { "role": "composer", "name": "John Roger Stephens" }, { "role": "composer", "name": "Toby Gad" }, { "role": "performer", "name": "John Legend" }
+   ],
+   "addHints": ["John Roger Stephens", "Toby Gad"],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits (John Roger Stephens is John Legend)", "url": "https://music.apple.com/us/song/all-of-me/1441844542", "supports": "writer credits", "use": "credit-evidence" }]
+  },
+  "fix-you": {
+   "credits": [
+    { "role": "composer", "name": "Guy Berryman" }, { "role": "composer", "name": "Will Champion" }, { "role": "composer", "name": "Jonny Buckland" },
+    { "role": "composer", "name": "Chris Martin" }, { "role": "performer", "name": "Coldplay" }
+   ],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/fix-you/1123076826", "supports": "writer credits", "use": "credit-evidence" }]
+  },
+  "golden-hour": {
+   "credits": [{ "role": "composer", "name": "Zac Lawson" }, { "role": "composer", "name": "Jake Lawson" }, { "role": "performer", "name": "JVKE" }],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/golden-hour/1640157165", "supports": "writer credits", "use": "credit-evidence" }]
+  },
+  "photograph": {
+   "credits": [
+    { "role": "composer", "name": "Ed Sheeran" }, { "role": "composer", "name": "Johnny McDaid" }, { "role": "composer", "name": "Martin Harrington" },
+    { "role": "composer", "name": "Tom Leonard" }, { "role": "performer", "name": "Ed Sheeran" }
+   ],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/photograph/1050204626", "supports": "writer credits", "use": "credit-evidence" }]
+  },
+  "let-her-go": {
+   "credits": [{ "role": "composer", "name": "Mike Rosenberg" }, { "role": "performer", "name": "Passenger" }],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits (Mike Rosenberg is Passenger)", "url": "https://music.apple.com/us/song/let-her-go/1623014090", "supports": "writer credit", "use": "credit-evidence" }]
+  },
+  "lovely": {
+   "credits": [
+    { "role": "composer", "name": "Khalid Robinson" }, { "role": "composer", "name": "Billie Eilish O'Connell" }, { "role": "composer", "name": "Finneas Baird O'Connell" },
+    { "role": "performer", "name": "Billie Eilish" }, { "role": "performer", "name": "Khalid" }
+   ],
+   "set": { "album": "13 Reasons Why (Season 2)" },
+   "appearsIn": [{ "title": "13 Reasons Why", "medium": "tv", "year": 2018, "note": "Season 2 soundtrack" }],
+   "addHints": ["13 Reasons Why", "13 Reasons Why Season 2", "Billie Eilish and Khalid lovely"],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits and album", "url": "https://music.apple.com/us/song/lovely/1381916691", "supports": "writer credits, album 13 Reasons Why (Season 2)", "use": "credit-evidence" }]
+  },
+  "shallow": {
+   "credits": [
+    { "role": "composer", "name": "Anthony Rossomando" }, { "role": "composer", "name": "Mark Ronson" }, { "role": "composer", "name": "Andrew Wyatt" },
+    { "role": "composer", "name": "Stefani Germanotta" }, { "role": "performer", "name": "Lady Gaga" }, { "role": "performer", "name": "Bradley Cooper" }
+   ],
+   "addHints": ["Stefani Germanotta", "Mark Ronson"],
+   "sources": [{ "label": "Apple Music, Composition & Lyrics credits", "url": "https://music.apple.com/us/song/shallow/1434367891", "supports": "writer credits, film A Star Is Born", "use": "credit-evidence" }]
+  },
+  "a-thousand-years": {
+   "credits": [{ "role": "composer", "name": "Christina Perri" }, { "role": "composer", "name": "David Hodges" }, { "role": "performer", "name": "Christina Perri" }],
+   "addCollections": ["romantic-piano", "emotional-piano", "movie-soundtracks"],
+   "addHints": ["David Hodges", "Twilight Breaking Dawn Part 1 soundtrack", "Twilight Saga"],
+   "sources": [{ "label": "Musicnotes product MN0097929 (credit lookup; retail listing, research only)", "supports": "co-writers Christina Perri and David Hodges", "use": "research-only" }]
+  },
+  "hedwigs-theme": {
+   "addHints": ["Harry Potter and the Sorcerer's Stone", "Hedwig's Theme Sorcerer's Stone", "Harry Potter Sorcerer's Stone theme"],
+   "sources": [{ "label": "Hal Leonard listings use the US title Harry Potter and the Sorcerer's Stone for the same film (regional alias, not a different arrangement)", "supports": "film title alias", "use": "research-only" }]
+  },
+  "nuvole-bianche": {
+   "addCollections": ["movie-soundtracks"],
+   "addHints": ["Insidious", "Einaudi Insidious"],
+   "appearsIn": [{ "title": "Insidious", "medium": "film", "note": "Einaudi's piece is listed with film music in the Hal Leonard book" }],
+   "sources": [{ "label": "Hal Leonard, Film Music", "url": "https://www.halleonard.com/product/14043804/film-music", "supports": "film association (Insidious)", "use": "research-only" }]
+  },
+  "experience": {
+   "addCollections": ["movie-soundtracks"],
+   "set": { "yearKind": "album-release" },
+   "appearsIn": [{ "title": "Samba", "medium": "film", "year": 2014, "note": "Used in the film; the 2013 date is the album In a Time Lapse" }],
+   "addHints": ["Samba", "Samba film Einaudi", "Experience Samba"],
+   "sources": [
+    { "label": "Film Music Reporter, Samba soundtrack details", "url": "https://filmmusicreporter.com/2014/10/09/samba-soundtrack-details/", "supports": "Samba (2014) film association", "use": "credit-evidence" },
+    { "label": "Hal Leonard, Cinema (Einaudi)", "url": "https://www.halleonard.com/product-family/PC25358/cinema", "supports": "cinema collection listing", "use": "research-only" }
+   ]
+  },
+  "mariage-damour": {
+   "credits": [{ "role": "composer", "name": "Paul de Senneville" }, { "role": "performer", "name": "Richard Clayderman" }],
+   "set": { "album": "Lettre à ma mère" },
+   "addHints": ["Lettre à ma mère", "Lettre a ma mere", "Mariage d'amour Lettre à ma mère", "Mariage d'amour Richard Clayderman"],
+   "addCollections": ["romantic-piano"],
+   "removeCollections": ["emotional-piano"],
+   "sources": [{ "label": "Richard Clayderman recording of Mariage d'amour (YouTube Topic channel); the album name Lettre à ma mère was relayed by the research session and the video page was not independently re-read", "url": "https://www.youtube.com/watch?v=oe9rK1jzNbA", "supports": "recording; album Lettre à ma mère", "use": "research-only" }]
+  },
+  "ballade-pour-adeline": {
+   "credits": [
+    { "role": "composer", "name": "Paul de Senneville" },
+    { "role": "arranger", "name": "Olivier Toussaint", "version": "Richard Clayderman recording, 1977" },
+    { "role": "performer", "name": "Richard Clayderman", "version": "1977 album Ballade pour Adeline" }
+   ],
+   "set": { "year": 1977, "yearKind": "album-release", "album": "Ballade pour Adeline" },
+   "addHints": ["Ballade pour Adeline Richard Clayderman", "Ballade for Adeline Clayderman", "Olivier Toussaint"],
+   "addCollections": ["romantic-piano"],
+   "removeCollections": ["emotional-piano"],
+   "sources": [
+    { "label": "Richard Clayderman Official, Ballade Pour Adeline (YouTube)", "url": "https://www.youtube.com/watch?v=vIPIDukRpBQ", "supports": "composer Paul de Senneville; arranger Olivier Toussaint on the 1977 recording (relayed by the research session)", "use": "research-only" },
+    { "label": "Apple Music, album Ballade pour Adeline", "url": "https://music.apple.com/us/album/ballade-pour-adeline/1616215000", "supports": "1977 is Clayderman's eponymous album release; the composition date is not established here", "use": "credit-evidence" }
+   ]
+  },
+  "river-flows-in-you": {
+   "credits": [{ "role": "composer", "name": "Yiruma" }, { "role": "performer", "name": "Yiruma" }],
+   "addHints": ["이루마", "이루마 River Flows in You", "이루마 강물이 흐르는 너"],
+   "addCollections": ["romantic-piano"]
+  },
+  "kiss-the-rain": {
+   "credits": [{ "role": "composer", "name": "Yiruma" }, { "role": "performer", "name": "Yiruma" }],
+   "addHints": ["이루마", "이루마 Kiss the Rain", "키스 더 레인"],
+   "addCollections": ["romantic-piano"]
+  },
+  "love-story-where-do-i-begin": { "addCollections": ["romantic-piano"] },
+  "mia-and-sebastians-theme": { "addCollections": ["romantic-piano"] },
+  "cinema-paradiso-love-theme": { "addCollections": ["romantic-piano"] },
+  "my-heart-will-go-on": { "addCollections": ["romantic-piano"] },
+  "liszt-liebestraum-no-3": { "addCollections": ["romantic-piano"] },
+  "chopin-waltz-in-a-minor": { "addCollections": ["romantic-piano"] },
+  "chopin-waltz-in-b-minor-op-69-no-2": { "addCollections": ["romantic-piano"], "removeCollections": ["emotional-piano"] },
+  "brahms-waltz-in-a-flat-op-39-no-15": { "addCollections": ["romantic-piano"], "removeCollections": ["emotional-piano"] },
+  "brahms-lullaby": { "addCollections": ["romantic-piano"], "removeCollections": ["emotional-piano"] },
+  "chopin-nocturne-op-9-no-2": { "addCollections": ["romantic-piano"] },
+  "schumann-traumerei-op-15-no-7": { "addCollections": ["romantic-piano"] },
+  "schumann-romanze-op-28-no-2": { "addCollections": ["romantic-piano"] },
+  "debussy-clair-de-lune": {
+   "addCollections": ["romantic-piano"],
+   "medium": ["anime"],
+   "appearsIn": [{ "title": "Your Lie in April", "medium": "anime", "year": 2014, "note": "Featured classical work; independent piano score, not the anime recording." }],
+   "addHints": ["Your Lie in April - Clair de Lune", "Shigatsu wa Kimi no Uso - Clair de Lune", "四月は君の嘘 月の光"],
+   "sources": [{ "label": "Your Lie in April, ESCL-4302, track 10", "url": "https://www.kimiuso.jp/sp/music/soundtrack.html", "supports": "Featured composition, not the performance", "use": "credit-evidence" }]
+  },
+  "chopin-revolutionary-etude-op-10-no-12": {
+   "medium": ["anime"],
+   "appearsIn": [{ "title": "Your Lie in April", "medium": "anime", "year": 2014, "note": "Featured classical work; independent piano score, not the anime recording." }],
+   "addHints": ["Your Lie in April - Revolutionary Etude", "Shigatsu wa Kimi no Uso - Revolutionary Etude", "四月は君の嘘 革命"],
+   "sources": [{ "label": "Your Lie in April, ESCL-4302, track 13", "url": "https://www.kimiuso.jp/sp/music/soundtrack.html", "supports": "Featured composition, not the performance", "use": "credit-evidence" }]
+  },
+  "chopin-ballade-no-1-op-23": {
+   "medium": ["anime"],
+   "appearsIn": [{ "title": "Your Lie in April", "medium": "anime", "year": 2014, "note": "Featured classical work; solo piano score, not the anime recording or violin adaptation." }],
+   "addHints": ["Your Lie in April - Ballade No. 1", "Shigatsu wa Kimi no Uso - Ballade No. 1", "四月は君の嘘 バラード", "Kousei Arima Ballade"],
+   "sources": [{ "label": "Your Lie in April, ESCL-4302, track 14", "url": "https://www.kimiuso.jp/sp/music/soundtrack.html", "supports": "Featured composition, not the performance", "use": "credit-evidence" }]
+  },
+  "tagore-ekla-cholo-re": {
+   "medium": ["film"],
+   "set": { "movie": "Kahaani" },
+   "appearsIn": [{ "title": "Kahaani", "medium": "film", "year": 2012, "note": "Amitabh Bachchan sings the film version. This edition follows Tagore’s original melody." }],
+   "sources": [
+    { "label": "Kahaani soundtrack, T-Series, track 6", "url": "https://music.apple.com/tm/album/kahaani-original-motion-picture-soundtrack/1117379563", "supports": "Song and film association only", "use": "credit-evidence" },
+    { "label": "Tagore in Bollywood", "url": "https://getbengal.com/tagore-in-bollywood-how-he-influenced-major-movie-songs/", "supports": "Tagore composition featured in Kahaani", "use": "credit-evidence" }
+   ]
+  },
+  "tchaikovsky-old-french-song-op-39-no-16": { "addCollections": ["romantic-piano"], "removeCollections": ["emotional-piano"] },
+  "grieg-albumblatt-op-12-no-7": { "addCollections": ["romantic-piano"], "removeCollections": ["emotional-piano"] },
+  "liszt-consolation-no-3": { "addCollections": ["romantic-piano"] },
+  "tum-hi-ho": {
+   "credits": [{ "role": "composer", "name": "Mithoon" }, { "role": "lyricist", "name": "Mithoon" }, { "role": "performer", "name": "Arijit Singh" }],
+   "sources": [{ "label": "Bollypiano song page (retail listing; research only)", "url": "https://bollypiano.com/song-name/tum-hi-ho/", "supports": "music and lyrics credit", "use": "research-only" }]
+  },
+  "channa-mereya": {
+   "credits": [{ "role": "composer", "name": "Pritam" }, { "role": "lyricist", "name": "Amitabh Bhattacharya" }, { "role": "performer", "name": "Arijit Singh" }],
+   "sources": [{ "label": "Bollypiano song page (retail listing; research only)", "url": "https://bollypiano.com/song-name/channa-mereya/", "supports": "music and lyrics credit", "use": "research-only" }]
+  },
+  "agar-tum-saath-ho": {
+   "credits": [
+    { "role": "composer", "name": "A. R. Rahman" }, { "role": "lyricist", "name": "Irshad Kamil" },
+    { "role": "performer", "name": "Alka Yagnik" }, { "role": "performer", "name": "Arijit Singh" }
+   ],
+   "sources": [{ "label": "Apple Music, Agar Tum Saath Ho (Alka Yagnik and Arijit Singh)", "url": "https://music.apple.com/in/song/agar-tum-saath-ho/1071074558", "supports": "both singers credited on the soundtrack", "use": "credit-evidence" }]
+  },
+  "kal-ho-naa-ho": {
+   "credits": [{ "role": "composer", "name": "Shankar–Ehsaan–Loy" }, { "role": "lyricist", "name": "Javed Akhtar" }, { "role": "performer", "name": "Sonu Nigam" }],
+   "sources": [{ "label": "Bollypiano song page (retail listing; research only)", "url": "https://bollypiano.com/song-name/kal-ho-naa-ho/", "supports": "music and lyrics credit", "use": "research-only" }]
+  },
+  "kabira": {
+   "credits": [
+    { "role": "composer", "name": "Pritam" }, { "role": "lyricist", "name": "Amitabh Bhattacharya" },
+    { "role": "performer", "name": "Tochi Raina" }, { "role": "performer", "name": "Rekha Bhardwaj" }
+   ],
+   "removeHints": ["Kabira Encore"],
+   "avoidMatching": ["Kabira (Encore)", "Kabira Encore"],
+   "sources": [
+    { "label": "Apple Music, Kabira (Tochi Raina and Rekha Bhardwaj)", "url": "https://music.apple.com/in/song/kabira/1070912818", "supports": "performers of the song this entry represents", "use": "credit-evidence" },
+    { "label": "Apple Music, Kabira (Encore)", "url": "https://music.apple.com/in/song/kabira-encore/1070912834", "supports": "a different recording: not an exact match for Kabira, so it is excluded from automatic matching", "use": "credit-evidence" }
+   ]
+  },
+  "kesariya": {
+   "credits": [
+    { "role": "composer", "name": "Pritam" }, { "role": "lyricist", "name": "Amitabh Bhattacharya" },
+    { "role": "performer", "name": "Arijit Singh" }, { "role": "performer", "name": "Nikhita Gandhi", "version": "also credited on vocals" }
+   ],
+   "sources": [{ "label": "Apple Music, Kesariya (from Brahmastra)", "url": "https://music.apple.com/in/song/kesariya-from-brahmastra/1635014240", "supports": "Arijit Singh; Nikhita Gandhi also credited on vocals", "use": "credit-evidence" }]
+  },
+  "zara-zara": {
+   "credits": [{ "role": "composer", "name": "Harris Jayaraj" }, { "role": "lyricist", "name": "Sameer" }, { "role": "performer", "name": "Bombay Jayashri" }],
+   "sources": [{ "label": "Saregama, Zara Zara", "url": "https://www.saregama.com/song/zara-zara_78551", "supports": "Bombay Jayashri recording; catalogue title Zara Zara Behekta Hai", "use": "credit-evidence" }]
+  },
+  "pehla-nasha": {
+   "credits": [
+    { "role": "composer", "name": "Jatin–Lalit" }, { "role": "lyricist", "name": "Majrooh Sultanpuri" },
+    { "role": "performer", "name": "Udit Narayan" }, { "role": "performer", "name": "Sadhana Sargam" }
+   ],
+   "addHints": ["Pehla Nasha 1992", "Pehla Nasha Udit Narayan Sadhana Sargam"],
+   "avoidMatching": ["Pehla Nasha (film)"],
+   "sources": [{ "label": "Saregama, Pehla Nasha (match the 1992 film Jo Jeeta Wohi Sikandar, not the film titled Pehla Nasha)", "url": "https://www.saregama.com/song/pehla-nasha_24818", "supports": "recording and film", "use": "credit-evidence" }]
+  },
+  "hawayein": {
+   "credits": [{ "role": "composer", "name": "Pritam" }, { "role": "lyricist", "name": "Irshad Kamil" }, { "role": "performer", "name": "Arijit Singh" }],
+   "sources": [{ "label": "Bollypiano song page (retail listing; research only)", "url": "https://bollypiano.com/song-name/hawayein/", "supports": "music and lyrics credit", "use": "research-only" }]
+  },
+  "raabta": {
+   "credits": [{ "role": "composer", "name": "Pritam" }, { "role": "lyricist", "name": "Amitabh Bhattacharya" }],
+   "sources": [{ "label": "Apple Music, Raabta (Kehte Hain Khuda Ne), Shreya Ghoshal and Arijit Singh", "url": "https://music.apple.com/in/song/raabta-kehte-hain-khuda-ne/1117420387", "supports": "the duet is a specific cut; retail sheet editions do not identify which cut they follow", "use": "credit-evidence" }]
+  },
+  "phir-le-aya-dil": {
+   "credits": [
+    { "role": "composer", "name": "Pritam" },
+    { "role": "composer", "name": "Sayeed Quadri", "version": "co-composer on Apple Music; credited as lyricist on the retail lead sheet" },
+    { "role": "lyricist", "name": "Sayeed Quadri" },
+    { "role": "performer", "name": "Rekha Bhardwaj", "version": "original, 2012-08-09" },
+    { "role": "performer", "name": "Arijit Singh", "version": "Reprise, 2012-12-14" }
+   ],
+   "addHints": ["Phir Le Aya Dil (Reprise)", "Phir Le Aaya Dil Reprise", "Rekha Bhardwaj", "Barfi! soundtrack", "Sayeed Quadri"],
+   "sources": [
+    { "label": "Apple Music, Phir Le Aya Dil (Rekha Bhardwaj and Pritam), Barfi! soundtrack, 2012-08-09", "url": "https://music.apple.com/in/song/phir-le-aya-dil/554641158", "supports": "original recording by Rekha Bhardwaj", "use": "credit-evidence" },
+    { "label": "Apple Music, Phir Le Aya Dil (Reprise) (Arijit Singh and Pritam), Barfi! soundtrack, 2012-12-14", "url": "https://music.apple.com/in/song/phir-le-aya-dil-reprise/554641151", "supports": "Reprise recording by Arijit Singh", "use": "credit-evidence" }
+   ]
+  },
+  "o-maahi": {
+   "credits": [{ "role": "composer", "name": "Pritam" }, { "role": "lyricist", "name": "Irshad Kamil" }, { "role": "performer", "name": "Arijit Singh" }],
+   "sources": [{ "label": "Apple Music, O Maahi (Dunki)", "url": "https://music.apple.com/in/song/o-maahi/1722326393", "supports": "Arijit Singh recording", "use": "credit-evidence" }]
+  },
+  "merry-go-round-of-life": {
+   "medium": ["anime"],
+   "addHints": ["The Merry-Go-Round Of Life", "Merry-Go-Round", "人生のメリーゴーランド", "久石譲", "ハウルの動く城"]
+  },
+  "one-summers-day": { "medium": ["anime"], "addHints": ["あの夏へ", "久石譲", "千と千尋の神隠し"] },
+  "path-of-the-wind": { "medium": ["anime"] },
+  "always-with-me": { "medium": ["anime"] },
+  "your-name-sparkle": {
+   "credits": [{ "role": "composer", "name": "Yojiro Noda" }, { "role": "lyricist", "name": "Yojiro Noda" }, { "role": "performer", "name": "RADWIMPS" }],
+   "medium": ["anime"],
+   "addHints": ["Sparkle (movie ver.)", "スパークル (movie ver.)", "Sparkle (original ver.)", "スパークル", "Yojiro Noda", "野田洋次郎", "君の名は。 スパークル"],
+   "avoidMatching": ["スパークル 幾田りら", "SPARKLE 山下達郎"]
+  },
+  "your-name-nandemonaiya": {
+   "credits": [{ "role": "composer", "name": "Yojiro Noda" }, { "role": "lyricist", "name": "Yojiro Noda" }, { "role": "performer", "name": "RADWIMPS" }],
+   "medium": ["anime"],
+   "addHints": ["なんでもないや (movie ver.)", "Nandemonaiya (movie ver.)", "Yojiro Noda", "野田洋次郎"]
+  },
+  "unravel": {
+   "medium": ["anime"],
+   "addHints": ["unravel (TV size)", "東京喰種トーキョーグール", "凛として時雨", "TK from 凛として時雨", "Tokyo Ghoul opening"]
+  },
+  "gurenge": { "medium": ["anime"] },
+  "a-cruel-angels-thesis": { "medium": ["anime"] },
+  "tank": { "medium": ["anime"] },
+  "hikaru-nara": { "medium": ["anime"] },
+  "blue-bird": { "medium": ["anime"] },
+  "kimi-no-shiranai-monogatari": { "medium": ["anime"] },
+  "summer-kikujiro": { "medium": ["film"], "addCollections": ["anime-japanese"] },
+  "zeldas-lullaby": { "medium": ["game"], "addHints": ["ゼルダの子守歌", "Zelda themes: Zelda's Lullaby"] },
+  "song-of-storms": { "medium": ["game"], "addHints": ["The Legend of Zelda: Ocarina of Time Song of Storms", "Ocarina of Time Song of Storms", "Zelda themes: Song of Storms"] },
+  "minecraft-sweden": { "medium": ["game"] },
+  "undertale-his-theme": { "medium": ["game"] },
+  "undertale-megalovania": { "medium": ["game"] },
+  "to-zanarkand": { "medium": ["game"], "addHints": ["Zanarkand", "ザナルカンドにて", "Final Fantasy X Zanarkand", "Final Fantasy piano arrangements: To Zanarkand"] },
+  "aeriths-theme": { "medium": ["game"], "addHints": ["Aeris's Theme", "Aeris Theme", "Aeris Theme Final Fantasy VII", "エアリスのテーマ", "Final Fantasy piano arrangements: Aerith's Theme"] },
+  "super-mario-bros-theme": { "medium": ["game"] },
+  "fairy-tail-main-theme": {
+   "credits": [{ "role": "composer", "name": "Yasuharu Takanashi" }],
+   "medium": ["anime"],
+   "set": { "yearKind": "first-broadcast" },
+   "sources": [{ "label": "Canon Score, FAIRY TAIL Main Theme (retail listing; research only)", "url": "https://www.canon-score.com/scores/2395", "supports": "composer Yasuharu Takanashi (高梨康治)", "use": "research-only" }]
+  },
+  "mezase-pokemon-master": {
+   "addHints": ["Pokémon themes: Mezase Pokémon Master"],
+   "credits": [
+    { "role": "composer", "name": "Hirokazu Tanaka" }, { "role": "lyricist", "name": "Shogo Toda" }, { "role": "performer", "name": "Rika Matsumoto" }
+   ],
+   "medium": ["anime"],
+   "set": { "yearKind": "first-broadcast" },
+   "sources": [{ "label": "Yamaha print-gakufu 556846 (retail listing; research only)", "url": "https://www.print-gakufu.com/score/detail/556846/", "supports": "credits: performer 松本梨香, composer たなかひろかず, lyricist 戸田昭吾", "use": "research-only" }]
+  },
+  "pokemon-theme": {
+   "addHints": ["Pokémon themes: Pokémon Theme"],
+   "credits": [
+    { "role": "composer", "name": "John Siegler", "version": "Apple Music songwriter credit; Hal Leonard prints J. Siegler" },
+    { "role": "composer", "name": "Tamara Loeffler", "version": "Apple Music songwriter credit; Hal Leonard prints T. Loeffler, not expanded on its pages" },
+    { "role": "performer", "name": "Jason Paige" }
+   ],
+   "medium": ["anime"],
+   "sources": [
+    { "label": "Apple Music, Pokémon Theme (1999)", "url": "https://music.apple.com/us/song/pok%C3%A9mon-theme/1833899281", "supports": "songwriters John Siegler and Tamara Loeffler; vocals Jason Paige (recording credits, not score credits)", "use": "credit-evidence" },
+    { "label": "Hal Leonard, Pokémon Theme – Easy Piano (HL 02500139)", "url": "https://www.halleonard.com/product/2500139/pokemon-theme-easy-piano", "supports": "the Hal Leonard edition prints the writers as T. Loeffler and J. Siegler; sources disagree on the second writer (Tamara or John Loeffler), so every variant is a search hint", "use": "research-only" }
+   ]
+  },
+  "we-are-one-piece": {
+   "addHints": ["One Piece themes: We Are!"],
+   "credits": [
+    { "role": "composer", "name": "Kohei Tanaka" }, { "role": "lyricist", "name": "Seiko Fujibayashi" }, { "role": "performer", "name": "Hiroshi Kitadani" }
+   ],
+   "medium": ["anime"],
+   "set": { "yearKind": "single-release" },
+   "sources": [{ "label": "Yamaha print-gakufu 413926 (retail listing; research only)", "url": "https://www.print-gakufu.com/score/detail/413926/", "supports": "credits: composer 田中公平, lyricist 藤林聖子, performer きただにひろし", "use": "research-only" }]
+  },
+  "guren-no-yumiya": {
+   "addHints": ["Attack on Titan themes: Guren no Yumiya"],
+   "credits": [{ "role": "composer", "name": "Revo" }, { "role": "lyricist", "name": "Revo" }, { "role": "performer", "name": "Linked Horizon" }],
+   "medium": ["anime"],
+   "set": { "yearKind": "single-release" },
+   "sources": [{ "label": "Yamaha print-gakufu 100909 (retail listing; research only)", "url": "https://www.print-gakufu.com/score/detail/100909/", "supports": "composer and lyricist Revo", "use": "research-only" }]
+  },
+  "gate-of-steiner": {
+   "credits": [{ "role": "composer", "name": "Takeshi Abo" }],
+   "medium": ["anime", "game"],
+   "set": { "yearKind": "game-release" },
+   "appearsIn": [
+    { "title": "Steins;Gate", "medium": "game", "year": 2009, "note": "Visual novel by 5pb. and Nitroplus; the work originates here" },
+    { "title": "Steins;Gate", "medium": "anime", "note": "Anime adaptation" }
+   ],
+   "sources": [{ "label": "Yamaha print-gakufu 147050 (retail listing; research only)", "url": "https://www.print-gakufu.com/score/detail/147050/", "supports": "composer 阿保剛; transcriber 村上由紀", "use": "research-only" }]
+  },
+  "sakura-sakura": {
+   "sources": [
+    { "label": "IMSLP, Sakura Sakura (Yokoyama, Shin-Itchiro): piano MIDI #288248 (Spyridon Papanastasiou, CC BY 3.0) and PDF/engraving files #480023/4 (CC BY-SA 4.0), listed as separate files", "url": "https://imslp.org/wiki/Sakura_Sakura_(Yokoyama,_Shin-Itchiro)", "supports": "lead only: the file host redirects scripted downloads to a bot check, so no file was fetched, hashed or bundled", "use": "research-only" }
+   ]
+  }
+ }
+}

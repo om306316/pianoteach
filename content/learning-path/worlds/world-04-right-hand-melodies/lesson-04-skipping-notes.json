@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l04",
+  "kind": "lesson",
+  "title": "Skipping Notes",
+  "description": "Play melodies that skip over a key, using the Canon in D and Brahms's Lullaby.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Recognise skips of a third and larger leaps on the score.",
+    "Skip a finger in position to play a third.",
+    "Combine steps and skips in time."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l03"],
+  "skills": ["skips", "stepwise-motion", "right-hand-melody"],
+  "teach": {
+    "summary": "A skip jumps over one letter, a third; on the staff it moves line to line or space to space, and in the hand it skips a finger.",
+    "paragraphs": [
+      "A skip jumps over a letter: C to E skips D. Musicians call this distance a third, because it spans three letters including both ends. On the staff a third moves from a line to the next line or a space to the next space.",
+      "In a five-finger position you play a third by skipping a finger: 1 to 3, 2 to 4 or 3 to 5. The finger you skip stays ready above its key. Larger leaps, such as a fourth or fifth, skip more fingers or move the hand.",
+      "The later part of the Library's Canon in D melody climbs in skips: D, F-sharp, A, then back. Brahms's Lullaby begins with a leap from E up to G and later leaps from G up to C.",
+      "Leaps are where wrong notes happen. Look at the gap on the staff, count the lines or spaces, and prepare the finger before the leap arrives."
+    ],
+    "facts": [
+      "A skip jumps over one letter: a third.",
+      "On the staff: line to line or space to space.",
+      "In position: skip one finger.",
+      "Prepare the finger before a leap."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l04-e1",
+    "keys": ["C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Watch C jump to E while finger 2 hovers over D.",
+      "See each skip on the score: line to line, space to space.",
+      "Compare the sound of skips with the steps you played before."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l04-e1",
+      "prompt": "Play thirds in C position, skipping one finger each time.",
+      "hint": "1 to 3, 2 to 4, 3 to 5."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l04-e2",
+      "prompt": "Play the skipping bars of the Canon in D melody.",
+      "hint": "Bar 11 dips to B3 below middle C."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l04-e3"],
+  "assessment": "keyflow-academy-w04-l04-e4",
+  "completion": {
+    "learned": ["Thirds and larger leaps", "Skipping fingers in position", "Mixing steps and skips"],
+    "next": "Playing with Correct Timing: melodies against the click.",
+    "practiseMore": "Before each leap in the Lullaby, say the size of the jump aloud."
+  }
+}

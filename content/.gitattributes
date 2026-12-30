@@ -1,0 +1,3 @@
+# Content files are hashed byte for byte (content/licensing-manifest.json, content/scores.json).
+# Never let Git rewrite their line endings on checkout.
+* -text

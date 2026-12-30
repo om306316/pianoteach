@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w05-l07",
+  "kind": "lesson",
+  "title": "Left-Hand Rhythm",
+  "description": "Give the left hand quarter notes, eighth notes, dotted rhythms and rests.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Play quarter-note and eighth-note rhythms in the left hand.",
+    "Count rests in the bass part.",
+    "Play the rhythmic bass line of Ode to Joy's second half."
+  ],
+  "prerequisites": ["keyflow-academy-w05-l06"],
+  "skills": ["left-hand-basics", "bass-patterns", "counting"],
+  "teach": {
+    "summary": "The left hand needs the same rhythmic precision as the right; count its quick notes and rests as carefully as the melody's.",
+    "paragraphs": [
+      "So far the left hand has mostly held long notes. Real bass parts also move in quarter notes, eighth notes and dotted rhythms, and stop for rests. Everything you learned in World 2 applies to the left hand too.",
+      "Low notes ring longer and can sound blurred if they are held into a rest. Lift the left hand cleanly at each rest. Where KeyFlow assesses releases, holding into a rest counts as a mistake.",
+      "The Library's Ode to Joy bass line gives the left hand its own tune. In bars 9–12 it repeats D on every beat, then moves up by a half step, D to D-sharp to E, before dropping to A and D. Bar 14 has the dotted quarter and eighth rhythm you played with the right hand.",
+      "Practise new left-hand rhythms on one key first, counting aloud, then add the notes."
+    ],
+    "facts": [
+      "The left hand plays every note value the right hand does.",
+      "Lift cleanly at rests: low notes ring.",
+      "Practise a rhythm on one key, then add the notes.",
+      "D to D♯ to E moves by half steps."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l07-e2",
+    "keys": ["C3", "D3", "E3", "F3", "G3"],
+    "directions": [
+      "Listen to the eighth notes and rests in the left hand.",
+      "Watch the hand lift during each rest.",
+      "Count “one-and, two, (three), four” with the score."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l07-e1",
+      "prompt": "Play a left-hand line in quarter notes in C position.",
+      "hint": "Keep every beat even."
+    },
+    {
+      "exercise": "keyflow-academy-w05-l07-e2",
+      "prompt": "Play eighth notes and rests in the left hand.",
+      "hint": "Lift exactly as each rest begins."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l07-e3"],
+  "assessment": "keyflow-academy-w05-l07-e4",
+  "completion": {
+    "learned": ["Left-hand quarter and eighth notes", "Rests in the bass", "Ode to Joy's moving bass"],
+    "next": "Bass Challenge: everything the left hand can do.",
+    "practiseMore": "Tap the left-hand rhythm on your knee while counting, then play it."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "keyflow-academy-w10-l06",
+  "kind": "boss",
+  "title": "Full-Song Evaluation",
+  "description": "The final evaluation: perform the complete 57-bar Canon in D, from its ground bass to its last note.",
+  "estimatedMinutes": 22,
+  "objectives": [
+    "Learn a long piece in three sections.",
+    "Keep the ground bass steady through every variation.",
+    "Pass the full-song evaluation of the Canon in D."
+  ],
+  "prerequisites": ["keyflow-academy-w10-l05"],
+  "skills": ["repertoire", "performance", "tempo-consistency", "hand-independence"],
+  "teach": {
+    "summary": "The full-song evaluation is the complete Canon in D: 57 bars over a ground bass that never stops.",
+    "paragraphs": [
+      "Johann Pachelbel (1653–1706) wrote his Canon for three violins over a repeating bass. Each violin plays the same tune, entering one after another, and the tune keeps changing while the bass stays the same. In World 8 you played an easy version. Here you play Noctave's complete piano arrangement, after Michael Fischer von Mollard's Mutopia edition, licensed under CC BY 4.0.",
+      "The left hand plays the ground bass as fifths in quarter notes: D–A, A–E, B–F♯, F♯–C♯, then G–D, D–A, G–D, A–E. The pattern lasts two bars and is heard 28 times before the last bar. Let it carry you: whatever the right hand is doing, the bass keeps the beat.",
+      "The right hand has three sections. In bars 1–18 the melody enters in bar 3, two voices appear in bars 5–6, and eighth notes start in bar 7. In bars 19–34 come fast runs in thirty-second notes (bars 19–22), then notes between the beats (bars 25–26). In bars 35–57 the right hand mixes sixteenth and thirty-second notes (bars 35–38) and plays sixteenths in bars 43–46. It ends on a single D5 over D3 and A3.",
+      "Practise the middle and last sections slowly first, at 40 and 44 BPM. Then perform the whole Canon at its own 56 BPM. To pass you need 90% of the notes, 80% on time, 85% accuracy and at least 85% from each hand, with long notes held for their written length. Play without the sustain pedal. If you slip, keep the bass going and rejoin the melody at the next bar."
+    ],
+    "facts": [
+      "Pachelbel lived from 1653 to 1706.",
+      "The ground bass is heard 28 times.",
+      "Bars 19–22 have thirty-second-note runs.",
+      "The evaluation needs 85% from each hand."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w10-l06-e1",
+    "keys": ["F#2", "G2", "A2", "B2", "C#3", "D3", "E3", "F#3", "A3", "D4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5"],
+    "directions": [
+      "Listen to the ground bass alone in bars 1–2.",
+      "Watch the melody enter in bar 3.",
+      "Notice the second voice under the melody in bars 5–6."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w10-l06-e1",
+      "prompt": "Learn bars 1–18.",
+      "hint": "Keep the ground bass in quarter notes."
+    }
+  ],
+  "practice": ["keyflow-academy-w10-l06-e2", "keyflow-academy-w10-l06-e3"],
+  "assessment": "keyflow-academy-w10-l06-e4",
+  "completion": {
+    "learned": ["A long piece learned in sections", "A steady ground bass under changing variations", "A complete full-song performance"],
+    "next": "You have completed the KeyFlow Academy. Choose any piece in the Library, or import your own licensed arrangement, and keep playing.",
+    "practiseMore": "Play bars 19–22 slowly until the runs are even, then join them to bars 17–18 and 23–24."
+  }
+}

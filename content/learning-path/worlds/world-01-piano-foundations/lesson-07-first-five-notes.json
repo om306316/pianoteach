@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w01-l07",
+  "kind": "lesson",
+  "title": "First Five Notes",
+  "description": "Place one right-hand finger on each key from middle C to G and play them in any order.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Number the fingers 1 to 5 from the thumb.",
+    "Set the right hand in C position: thumb on C4, little finger on G4.",
+    "Play the five notes in and out of order without moving the hand."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l06"],
+  "skills": ["five-finger-position", "middle-c", "note-accuracy"],
+  "teach": {
+    "summary": "In C position each right-hand finger owns one key: 1 on C4, 2 on D4, 3 on E4, 4 on F4 and 5 on G4.",
+    "paragraphs": [
+      "Pianists number the fingers from the thumb: the thumb is 1, the index finger 2, the middle finger 3, the ring finger 4 and the little finger 5. The numbers are the same on both hands, which you will use again in World 5.",
+      "Place your right thumb on middle C and let the other fingers fall naturally on D, E, F and G, one finger per key. This is the C five-finger position. In it you can play five different notes without moving your hand at all, so your eyes can stay on the music.",
+      "Keep each fingertip resting lightly on its key, with the fingers curved and the wrist level. Play by moving only the finger that sounds; the others stay in contact with their keys, ready. Fingers 4 and 5 are weaker at first, so give them a little more attention.",
+      "The KeyFlow study Right-hand arch uses these five keys in steps and skips. Play it in Wait for Me and look at the tile labels and finger numbers rather than your hand."
+    ],
+    "facts": [
+      "Fingers are numbered 1 (thumb) to 5 (little finger).",
+      "C position: 1-C4, 2-D4, 3-E4, 4-F4, 5-G4.",
+      "Only the finger that plays moves.",
+      "The hand stays still in a five-finger position."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l07-e1",
+    "keys": ["C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Watch each finger number appear on its key, 1 on middle C up to 5 on G.",
+      "Notice the hand never moves; only one finger presses at a time.",
+      "Listen to five rising steps, then the long G."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l07-e1",
+      "prompt": "Play up from middle C with fingers 1, 2, 3, 4, then hold G with finger 5.",
+      "hint": "Rest every finger on its key before you start."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l07-e2",
+      "prompt": "Play back down from G to middle C with fingers 5, 4, 3, 2, 1.",
+      "hint": "Keep the thumb resting on C while the other fingers play."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l07-e3", "keyflow-academy-w01-l07-e4"],
+  "assessment": "keyflow-academy-w01-l07-e5",
+  "completion": {
+    "learned": ["Finger numbers", "The C five-finger position", "Playing five notes without moving the hand"],
+    "next": "First Melody Challenge: a whole melody from middle C.",
+    "practiseMore": "Play the five notes slowly with each finger, keeping the others resting on their keys."
+  }
+}

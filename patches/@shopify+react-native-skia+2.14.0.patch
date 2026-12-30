@@ -1,0 +1,65 @@
+diff --git a/node_modules/@shopify/react-native-skia/src/sksg/Container.native.ts b/node_modules/@shopify/react-native-skia/src/sksg/Container.native.ts
+--- a/node_modules/@shopify/react-native-skia/src/sksg/Container.native.ts
++++ b/node_modules/@shopify/react-native-skia/src/sksg/Container.native.ts
+@@ -1,2 +1,3 @@
++import { scheduleOnUI } from "react-native-worklets";
+ import Rea from "../external/reanimated/ReanimatedProxy";
+ import type { Skia } from "../skia/types";
+@@ -20,8 +21,4 @@
+  * Records the scene graph on the JS thread and hands the native recorder to
+- * the view, which owns it and replays it on every draw. The Reanimated mapper
+- * only pushes the shared values into that recorder through the view id: no
+- * Skia object is captured by a worklet, so nothing on the UI runtime holds
+- * native memory. The JS wrapper is disposed right after the handoff, so the
+- * view is the sole owner and the resources referenced by the recording
+- * (images, pictures) are released when the view replaces it or is torn down,
+- * not when a garbage collector gets around to a wrapper.
++ * the view on the UI runtime with a fresh pose. Only the one-shot handoff
++ * holds the wrapper; the long-lived mapper still uses the recording ID and
++ * only the view retains the native recording after the handoff.
+@@ -33,2 +30,4 @@
+ class NativeReanimatedContainer extends Container {
+   private mapperId: number | null = null;
++  private recordedRoot?: Container["root"];
++  private commitsOnUI = false;
+@@ -50,3 +49,4 @@
+   unmount() {
+     super.unmount();
++    this.recordedRoot = undefined;
+     this.stopMapper();
+@@ -55,6 +55,6 @@
+   redraw() {
+-    this.stopMapper();
+-    if (this.unmounted) {
++    // resetAfterCommit and render() both request this persistent child set.
++    if (this.unmounted || this.root === this.recordedRoot) {
+       return;
+     }
+     const recorder = new ReanimatedRecorder(this.Skia);
+@@ -68,7 +68,21 @@
+     const recorderId = nativeRecorder.getId();
+-    // The view takes ownership of the recorder and draws the first frame. The
+-    // wrapper is disposed right away: it would otherwise co-own the recording
+-    // until the JS garbage collector finalizes it.
+-    SkiaViewApi.setJsiProperty(nativeId, "recorder", nativeRecorder);
+-    nativeRecorder.dispose();
++    this.recordedRoot = this.root;
++    this.stopMapper();
++    if (!this.commitsOnUI && sharedValues.length === 0) {
++      SkiaViewApi.setJsiProperty(nativeId, "recorder", nativeRecorder);
++      nativeRecorder.dispose();
++      return;
++    }
++    // Keep replacements (including a return to static) in the mapper queue.
++    // Never draw the values sampled piecemeal by visit() on the JS thread.
++    this.commitsOnUI = true;
++    scheduleOnUI(function commitLiveRecorder() {
++      "worklet";
++      try {
++        nativeRecorder.applyUpdates(sharedValues);
++        SkiaViewApi.setJsiProperty(nativeId, "recorder", nativeRecorder);
++      } finally {
++        nativeRecorder.dispose();
++      }
++    });
+     if (sharedValues.length > 0) {

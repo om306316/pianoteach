@@ -1,0 +1,29 @@
+{
+ "files": {
+  "alouette": {
+   "songId": "alouette",
+   "commonsTitle": "File:Alouette (Folk Song).pdf",
+   "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Alouette_(Folk_Song).pdf",
+   "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/9/92/Alouette_%28Folk_Song%29.pdf",
+   "licence": {
+    "name": "CC0",
+    "url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "template": "self|cc-zero"
+   },
+   "author": "Nachtbold",
+   "authorUrl": "https://commons.wikimedia.org/wiki/User:Nachtbold",
+   "uploader": "Nachtbold",
+   "uploadedAt": "2023-04-19T19:07:13Z",
+   "pageRevisionId": 1032594995,
+   "pageRevisionAt": "2025-05-17T16:18:53Z",
+   "retrievedAt": "2026-12-26",
+   "file": "content/sources/raw/alouette.commons-nachtbold-2023.pdf",
+   "bytes": 71785,
+   "sha256": "299a1b131af24dda1bac6367aeaf42c4a2eefe66c0d0debc249aaed4d7a4b2b5",
+   "sha1": "75109996ef6eea286305b54ec6b9107614c900ea",
+   "lilypondFile": "content/sources/raw/alouette.commons-nachtbold-2023.ly",
+   "lilypondBytes": 622,
+   "lilypondSha256": "2fde581645884cd17b498fff5cc622ca47e1ee06ca67b1c3e46475bfe6ce58b1"
+  }
+ }
+}

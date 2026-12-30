@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w03-l07",
+  "kind": "lesson",
+  "title": "Reading Simple Melodies",
+  "description": "Read real melodies from the score: Alouette, Sakura Sakura and Ode to Joy.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Read a melody by its first note and then its shape.",
+    "Spot repeated phrases on the score.",
+    "Read a complete melody with few mistakes."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l06"],
+  "skills": ["sight-reading", "treble-clef", "ledger-lines"],
+  "teach": {
+    "summary": "Read the first note carefully, then follow the shape: repeats, steps and skips.",
+    "paragraphs": [
+      "Real music is not read one isolated note at a time. Name the first note carefully, then follow the shape: a note on the same line or space is a repeat, the next line or space is a step, and jumping over one is a skip.",
+      "Look for patterns before you play. Alouette, a French-Canadian folk song, repeats its opening two bars several times. Sakura Sakura, a Japanese folk melody printed in Tokyo in 1888, repeats its first bar and uses B3 below middle C's ledger line. Spotting repeats means less to read.",
+      "Ode to Joy's second half begins with a new phrase that moves in steps around the middle of the staff and dips to D4 at the end of bar 12, in the space just below the bottom line of the treble staff.",
+      "Keep your eyes on the score rather than your hands. Your five-finger positions from World 1 let your fingers find the keys while your eyes read ahead."
+    ],
+    "facts": [
+      "Name the first note, then read the shape.",
+      "Same line or space = repeat; next = step; jump = skip.",
+      "Spot repeated bars before you play.",
+      "D4 sits in the space below the treble staff."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l07-e1",
+    "keys": ["D4", "G4", "A4", "B4"],
+    "directions": [
+      "Follow Alouette's opening on the score: G on the second line, then A in the space above.",
+      "Notice bars 1 and 3 look the same on the score.",
+      "Watch the last note of bar 2 drop to D below the staff."
+    ],
+    "noteNames": false,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l07-e1",
+      "prompt": "Read the first four bars of Alouette, a CC0 engraving of the traditional melody.",
+      "hint": "Start on G4, the treble clef's line, with your thumb."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l07-e2",
+      "prompt": "Read the first six bars of Sakura Sakura, including B3 below middle C.",
+      "hint": "Bars 1 and 2 are the same; bar 6 ends on B3."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l07-e3"],
+  "assessment": "keyflow-academy-w03-l07-e4",
+  "completion": {
+    "learned": ["Reading by shape", "Spotting repeated phrases", "Reading a complete melody"],
+    "next": "Sheet Music Challenge: read across both staves.",
+    "practiseMore": "Before playing, find and circle in your mind every repeated bar of the melody."
+  }
+}

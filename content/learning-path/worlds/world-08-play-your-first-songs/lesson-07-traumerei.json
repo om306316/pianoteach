@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l07",
+  "kind": "lesson",
+  "title": "Träumerei",
+  "description": "Learn Schumann's Träumerei, from Kinderszenen, as a singing melody over a simple two-note-per-bar bass.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Shape a long, singing melody.",
+    "Read B♭ from F major's key signature and the E♭ accidental.",
+    "Play the complete piece with both hands at a slow tempo."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l06"],
+  "skills": ["repertoire", "phrasing", "hand-independence"],
+  "teach": {
+    "summary": "Träumerei is a slow, singing melody in F major; the bass moves only on beats one and three.",
+    "paragraphs": [
+      "Robert Schumann wrote Kinderszenen, “Scenes from Childhood”, Op. 15, in 1838. Its seventh piece, Träumerei, means “Dreaming”. KeyFlow's simplified arrangement keeps Schumann's melody and gives the left hand one note on beat one and one on beat three of each bar.",
+      "The piece is in F major, whose key signature has one flat, B♭. You will see it first in bar 3. In bar 10 an E♭5 appears as an accidental, briefly colouring the music towards B♭ major. Bar 13's bass is B♭1, the lowest note in the piece.",
+      "The melody starts with a one-beat pickup on middle C and rises to F4, held for two and a half beats. Many phrases climb with eighth notes to a long, high note and then fall back. Learn the right hand first, then add the bass.",
+      "Bars 17–24 bring back the opening and end quietly on F4. Play slowly and evenly. The final assessment needs 85% of the notes, 70% on time and 80% from each hand."
+    ],
+    "facts": [
+      "From Schumann's Kinderszenen, Op. 15 (1838).",
+      "F major: one flat, B♭.",
+      "Bar 10 adds E♭5 as an accidental.",
+      "The left hand plays on beats one and three."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l07-e2",
+    "keys": ["F2", "C3", "D3", "F3", "G3", "A3", "C4", "F4", "A4", "C5", "F5", "A5"],
+    "directions": [
+      "Listen to the opening with both hands.",
+      "Watch the melody climb from middle C to F5 in bar 2.",
+      "Notice the bass moving only on beats one and three."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l07-e1",
+      "prompt": "Learn the melody of bars 0–8.",
+      "hint": "Bar 0 is a pickup on middle C."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l07-e2",
+      "prompt": "Add the left hand to bars 0–8.",
+      "hint": "The bass plays on beats one and three."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l07-e3"],
+  "assessment": "keyflow-academy-w08-l07-e4",
+  "completion": {
+    "learned": ["Shaping a singing melody", "Key signature and accidentals in F major", "Träumerei with both hands"],
+    "next": "First Recital: perform four complete pieces.",
+    "practiseMore": "Play the melody alone and sing along, then play it again with the bass."
+  }
+}

@@ -1,0 +1,189 @@
+name: KeyFlow verification
+
+on:
+  push:
+    branches: [om306316-keyflow-android-engineering]
+    paths-ignore: ['**/*.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  verify:
+    name: ${{ matrix.abi == 'x86_64' && 'Android emulator' || 'ARM64 and host tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    env:
+      KEYFLOW_HOSTED_VISUALS: ${{ matrix.abi == 'x86_64' && github.repository == 'om306316/pianoteach' && github.ref == 'refs/heads/om306316-keyflow-android-engineering' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Add the runner's Android SDK tools to the job path
+        run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - uses: actions/setup-python@v7
+        if: matrix.abi == 'arm64-v8a'
+        with:
+          python-version: '3.12'
+      - name: Install locked app dependencies
+        run: npm ci
+      - name: Install host test dependencies
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          python -m pip install Pillow==11.3.0
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o kotlin.zip https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip
+          echo 'eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27  kotlin.zip' | sha256sum -c -
+          unzip -q kotlin.zip
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+      - name: Assemble Android debug and release variants
+        id: android
+        env:
+          NODE_ENV: production
+          CMAKE_BUILD_PARALLEL_LEVEL: '2'
+        run: |
+          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1' </dev/null
+          npm run prebuild:android
+          android/gradlew -p android :app:assembleDebug :app:assembleRelease \
+            -PreactNativeArchitectures=${{ matrix.abi }} \
+            "-Porg.gradle.java.installations.paths=$JAVA_HOME_17_X64,$JAVA_HOME" \
+            -Porg.gradle.java.installations.auto-download=false \
+            -Pkotlin.compiler.execution.strategy=in-process \
+            '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+            --no-daemon --max-workers=2 --console=plain
+      - name: Check types, lint, lessons, imports, UI, native MIDI, audio, performance and APKs
+        if: ${{ !cancelled() && matrix.abi == 'arm64-v8a' && steps.android.outcome != 'skipped' }}
+        env:
+          KEYFLOW_REQUIRE_NATIVE: '1'
+          KEYFLOW_REQUIRE_APKS: '1'
+        run: npm run test:all
+      - name: Verify x86_64 APKs and release isolation
+        if: matrix.abi == 'x86_64'
+        shell: bash
+        run: |
+          mkdir -p test-results/logs
+          npm run test:apk | tee test-results/logs/apk.log
+      - name: Run Android A-F, both MIDI routes, offline release and hosted visual study
+        if: matrix.abi == 'x86_64'
+        timeout-minutes: 35
+        shell: bash
+        env:
+          KEYFLOW_EMULATOR_SERIAL: emulator-5554
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+          EXPO_OFFLINE: '1'
+        run: |
+          # Grant just the current user access on this disposable hosted VM.
+          test -c /dev/kvm
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo chown "$(id -u)" /dev/kvm; fi
+          sdkmanager 'emulator' </dev/null
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -accel-check
+          image='system-images;android-37.0;default;x86_64'
+          sdkmanager "$image" </dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | avdmanager create avd -n KeyFlow_Test -d pixel_7 -k "$image"
+          adb start-server
+          "$emulator" -avd KeyFlow_Test -port 5554 -accel on -no-window -no-snapshot \
+            -no-boot-anim -no-audio -gpu swiftshader -cores 2 -memory 3072 \
+            >test-results/logs/avd.log 2>&1 &
+          avd_pid=$!
+          # Track the actual Metro process, not an npm wrapper that can leave it running.
+          # The lab flag is only supplied to debug Metro, never to the release build.
+          EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY="$KEYFLOW_HOSTED_VISUALS" \
+            node node_modules/expo/bin/cli start --dev-client --localhost --port 8081 >test-results/logs/metro.log 2>&1 &
+          metro_pid=$!
+          trap 'kill "$metro_pid" "$avd_pid" 2>/dev/null || true' EXIT
+          metro_status=$(curl -fsS --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8081/status)
+          if [[ "$metro_status" != 'packager-status:running' ]]; then
+            echo "::error::Metro did not report ready; see metro.log"
+            exit 1
+          fi
+          device=(adb -s "$KEYFLOW_EMULATOR_SERIAL")
+          echo 'Metro ready; waiting for the test AVD'
+          timeout 120 "${device[@]}" wait-for-device
+          # The emulator console can return CRLF and a trailing OK line on Linux.
+          name=$("${device[@]}" emu avd name | tr -d '\r' | sed -n '1p')
+          if [[ "$name" != KeyFlow_Test ]]; then
+            echo "::error::Expected KeyFlow_Test, received '$name'"
+            exit 1
+          fi
+          echo "Verified $name; waiting for Android to finish booting"
+          for attempt in {1..120}; do
+            if [[ "$("${device[@]}" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          if [[ "$("${device[@]}" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]]; then
+            echo '::error::KeyFlow_Test did not finish booting; see avd.log'
+            exit 1
+          fi
+          "${device[@]}" shell svc power stayon true
+          "${device[@]}" shell wm dismiss-keyguard
+          launch_diagnostics() {
+            # In the visual study, only app-scoped signal counts are retained.
+            if [[ "$KEYFLOW_HOSTED_VISUALS" == 1 ]]; then return; fi
+            "${device[@]}" shell dumpsys window | grep -E 'mCurrentFocus=|mFocusedApp=|isKeyguardShowing=' \
+              >test-results/logs/window.log || true
+            "${device[@]}" logcat -d -t 2500 AndroidRuntime:E ReactNativeJS:E ActivityTaskManager:I '*:S' \
+              >test-results/logs/launch.log || true
+          }
+          if ! npm run test:android 2>&1 | tee test-results/logs/android.log; then
+            launch_diagnostics
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/heads/om306316-keyflow-android-engineering ]]; then
+            kill -TERM "$metro_pid"
+            wait "$metro_pid" || [[ $? == 143 ]]
+            trap 'kill "$avd_pid" 2>/dev/null || true' EXIT
+            if ! node --import tsx tools/android/flows.mjs --offline-release 2>&1 | tee -a test-results/logs/android.log; then
+              launch_diagnostics
+              exit 1
+            fi
+          fi
+      - name: Require Android journey, landscape and offline release evidence
+        if: ${{ !cancelled() && matrix.abi == 'x86_64' && steps.android.outcome == 'success' }}
+        run: node tools/testing/run.mjs --android-report
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: keyflow-${{ matrix.abi }}
+          path: |
+            test-results/summary.md
+            test-results/summary.json
+            test-results/logs/apk.log
+            test-results/logs/android.log
+            test-results/logs/types.log
+            test-results/logs/lint.log
+            test-results/logs/node.log
+            test-results/logs/jest.log
+            test-results/logs/python*.log
+            test-results/logs/native.log
+            test-results/logs/midi.log
+            test-results/logs/performance.log
+            test-results/logs/emulator.log
+            test-results/logs/runner.json
+            test-results/screenshots/*.png
+            test-results/realistic-piano-vfx/debug.json
+            test-results/realistic-piano-vfx/release.json
+            test-results/realistic-piano-vfx/screenshots/*.png
+            test-results/realistic-piano-vfx/recordings/*.apng
+            test-results/realistic-piano-vfx/frames/*/*.png
+          retention-days: 1

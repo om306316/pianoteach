@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l01",
+  "kind": "lesson",
+  "title": "Scales",
+  "description": "Play major and minor scales over a full octave by crossing the thumb, first hands separately, then together.",
+  "estimatedMinutes": 15,
+  "objectives": [
+    "Play C major and G major scales with smooth thumb crossings.",
+    "Hear the difference between natural and harmonic minor.",
+    "Play scales with both hands together in time."
+  ],
+  "prerequisites": [],
+  "skills": ["scales", "finger-numbers", "hands-together"],
+  "teach": {
+    "summary": "A scale climbs eight notes from one key note to the next; crossing the thumb lets five fingers cover all eight.",
+    "paragraphs": [
+      "A major scale follows the pattern whole, whole, half, whole, whole, whole, half steps. In C major every note is a white key. Five fingers cannot cover eight notes, so the hand must move: in the right hand, after finger 3 on E, pass the thumb under to F, then carry on with 2, 3, 4 and 5 up to C. On the way down, finger 3 crosses over the thumb onto E.",
+      "The left hand mirrors this. Going up from C, play 5, 4, 3, 2, 1, then cross finger 3 over the thumb onto A and finish with 2 and 1. Going down, the thumb passes under after finger 3. G major uses the same fingering in each hand, and every F becomes F♯.",
+      "A minor shares C major's white keys but starts and ends on A: that is natural minor. Harmonic minor raises the seventh note, G, to G♯, so the last step up to A is only a half step and pulls strongly home. The fingering stays the same as in C major: the right thumb passes under on D, and the left hand crosses finger 3 over onto F.",
+      "When the hands play together, the crossings happen at different moments: in C major the right thumb passes under on F, while the left hand crosses on A. Practise each crossing slowly until the hand moves smoothly with no bump in the sound, then build speed."
+    ],
+    "facts": [
+      "Major: whole, whole, half, whole, whole, whole, half.",
+      "Right hand, C major: 1 2 3, thumb under, 1 2 3 4 5.",
+      "Left hand, C major: 5 4 3 2 1, 3 over, 2 1.",
+      "Harmonic minor raises G to G♯ in A minor."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l01-e4",
+    "keys": ["C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "G#3", "G#5"],
+    "directions": [
+      "Watch where the right thumb passes under, on F.",
+      "Watch the left hand cross finger 3 over, onto A.",
+      "Listen for G♯ leading up to A in bars 6 and 7."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l01-e1",
+      "prompt": "Play C major with the right hand.",
+      "hint": "Thumb under to F4."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l01-e2",
+      "prompt": "Compare natural and harmonic A minor.",
+      "hint": "G becomes G♯ in bars 3 and 4."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l01-e3"],
+  "assessment": "keyflow-academy-w09-l01-e4",
+  "completion": {
+    "learned": ["Thumb crossings in both hands", "Natural and harmonic minor", "Scales with both hands together"],
+    "next": "Arpeggios: chords spread across the keyboard.",
+    "practiseMore": "Play C major hands separately, then together, slowly, before you practise your pieces each day."
+  }
+}

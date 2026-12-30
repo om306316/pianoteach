@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w01-l05",
+  "kind": "lesson",
+  "title": "Learning the Musical Alphabet",
+  "description": "Move up and down by letter, cross the octave number at C, and hear steps and skips in a real melody.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Say the musical alphabet forwards from any letter and backwards from any letter.",
+    "Know that the octave number goes up at C, so B3 is followed by C4.",
+    "Tell a step (next letter) from a skip (one letter missed)."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l04"],
+  "skills": ["musical-alphabet", "white-keys", "note-accuracy"],
+  "teach": {
+    "summary": "Moving right on the white keys follows the alphabet A to G forwards; moving left follows it backwards.",
+    "paragraphs": [
+      "Going up the keyboard, each white key takes the next letter: A, B, C, D, E, F, G, and then A again. Going down, the alphabet runs backwards: G, F, E, D, C, B, A, and then G again. Practise saying it both ways until the backwards order is as quick as the forwards one.",
+      "The octave number does not change at A. It changes at C. That is why the white key just below middle C is B3, and the one just above it is D4. A3, B3, C4, D4 are four neighbouring keys even though the number changes in the middle.",
+      "Moving to the very next letter is a step: C to D, or F to E. Missing out one letter is a skip: C to E, or G to E. Steps feel like walking to the next finger; skips jump over a finger. Most melodies are built from steps with a few skips, as you will hear in the opening of Ode to Joy.",
+      "When you practise, say the letter of each note just before you play it. Saying the name trains your eyes and fingers to connect the letter with the key, which you will need when you read music in World 3."
+    ],
+    "facts": [
+      "Up: A B C D E F G A. Down: G F E D C B A G.",
+      "Octave numbers change at C: B3, C4, D4.",
+      "A step goes to the next letter; a skip misses one letter.",
+      "Say the letter before you play it."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l05-e1",
+    "keys": ["A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"],
+    "directions": [
+      "Watch the keys light up one letter at a time from A3 to A4.",
+      "Look at the labels: the octave number changes from 3 to 4 at C, not at A.",
+      "Listen: every note is one step above the last."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l05-e1",
+      "prompt": "Play up the alphabet from A3 to A4, saying each letter.",
+      "hint": "B3 and C4 sit side by side with no black key between them."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l05-e2",
+      "prompt": "Play down the alphabet from G4 to G3, saying each letter.",
+      "hint": "Backwards: G, F, E, D, C, B, A, G."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l05-e3", "keyflow-academy-w01-l05-e4"],
+  "assessment": "keyflow-academy-w01-l05-e5",
+  "completion": {
+    "learned": ["The musical alphabet forwards and backwards", "Octave numbers changing at C", "Steps and skips"],
+    "next": "Finding Notes Across the Keyboard: the same letter in every octave.",
+    "practiseMore": "Choose a starting key, say the next five letters up and down, then play them."
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "note": "Reviewed discovery sources. Listing a source here makes it searchable; it grants no download or redistribution rights. Repository licences are recorded, never applied to music files. See docs/MIDI_SOURCES.md.",
+  "github": [
+    {
+      "id": "ladoger",
+      "owner": "LaDoger",
+      "repo": "music-library",
+      "commit": "ecb8652209c437b82c4b4cbadddc20044dc82243",
+      "format": "ladoger-items",
+      "register": "docs/CONTENT_LICENSING_REGISTER.md#ladoger-distinguish-copies-reconstructions-and-recordings",
+      "repositoryLicence": {
+        "spdx": null,
+        "note": "GitHub detects no repository licence. No single music grant: vendor licences and collection notes apply only in context; item fields such as verified and licence_status are the mirror's own claims."
+      }
+    },
+    {
+      "id": "marmooo",
+      "owner": "marmooo",
+      "repo": "classical-midi-db",
+      "commit": "6847e718a9255162300cd21d2e6d2f9456aed541",
+      "format": "marmooo-collections",
+      "register": "docs/MIDI_SOURCES.md#github-indexes",
+      "repositoryLicence": {
+        "spdx": null,
+        "note": "GitHub detects no repository licence. docs/collections.json mixes CC, public-domain and custom terms per collection; a collection default is not file-level permission and per-file records carry no licence, edition or arranger."
+      }
+    },
+    {
+      "id": "tactilegalactic",
+      "owner": "tactilegalactic",
+      "repo": "public-domain-midi",
+      "commit": "09b39605e6654f3e71756ce19c1b505d63f90054",
+      "format": "tactilegalactic-catalog",
+      "register": "docs/MIDI_SOURCES.md#github-indexes",
+      "repositoryLicence": {
+        "spdx": null,
+        "note": "LICENSE limits MIT to the packaging scripts, tests and workflow configuration. Each MIDI's Public Domain or CC0 status, source, scope and hash are per-record claims in catalog.json for manual verification; compilation and evidence rights are separate (NOTICE, PROVENANCE.md)."
+      }
+    }
+  ],
+  "authorized": []
+}

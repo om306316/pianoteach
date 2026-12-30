@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w05-l04",
+  "kind": "lesson",
+  "title": "Octaves",
+  "description": "Stretch the left hand to an octave and play octave bass notes, broken and together.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Span an octave with left-hand fingers 5 and 1.",
+    "Play broken octaves, one note after the other.",
+    "Play blocked octaves, both notes together, in time."
+  ],
+  "prerequisites": ["keyflow-academy-w05-l03"],
+  "skills": ["octave-bass", "left-hand-basics"],
+  "teach": {
+    "summary": "An octave spans eight white keys from one letter to the same letter; in the bass it doubles the root for a deep, full sound.",
+    "paragraphs": [
+      "From any key to the next key with the same letter name is an octave, eight white keys including both ends. You met octaves in World 1; now the left hand plays them as a bass.",
+      "Open the hand so the little finger, 5, rests on the lower note and the thumb, 1, on the upper. Keep the fingers in between relaxed and the wrist loose. Do not force the stretch: if an octave is too wide for your hand yet, play the lower note only and keep practising.",
+      "A broken octave plays the two notes one after the other. A blocked octave plays them together, like a two-note chord, which KeyFlow checks as a chord: both keys must go down together.",
+      "To move between octaves, keep the hand's shape and move the whole arm. Look at the lower note, the little finger's target, and let the thumb follow."
+    ],
+    "facts": [
+      "An octave spans eight white keys, same letter to same letter.",
+      "Left-hand octaves: finger 5 below, thumb above.",
+      "Broken octave: one after the other. Blocked: together.",
+      "Keep the shape and move the arm between octaves."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l04-e2",
+    "keys": ["C2", "C3", "F2", "F3", "G2", "G3"],
+    "directions": [
+      "Watch the little finger and thumb land together on each octave.",
+      "Listen to how deep and full the doubled bass sounds.",
+      "See the two stacked note heads on the bass staff."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l04-e1",
+      "prompt": "Play broken octaves on C, F and G.",
+      "hint": "Thumb on the upper note, little finger on the lower."
+    },
+    {
+      "exercise": "keyflow-academy-w05-l04-e2",
+      "prompt": "Play blocked octaves on C, F, G and C.",
+      "hint": "Both keys down at the same moment."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l04-e3"],
+  "assessment": "keyflow-academy-w05-l04-e4",
+  "completion": {
+    "learned": ["The left-hand octave span", "Broken and blocked octaves", "Octave bass under a melody"],
+    "next": "Basic Accompaniment: supporting a whole melody.",
+    "practiseMore": "Shape an octave over C, lift the hand, and land it on F without changing the shape."
+  }
+}

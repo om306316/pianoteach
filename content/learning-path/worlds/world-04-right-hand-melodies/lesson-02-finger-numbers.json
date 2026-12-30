@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l02",
+  "kind": "lesson",
+  "title": "Finger Numbers",
+  "description": "Read the finger numbers printed above notes and use them to play smoothly.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Read finger numbers on the score and in KeyFlow's key labels.",
+    "Play patterns that skip fingers, such as 1-3-5 and 2-4.",
+    "Use printed fingering to stay in position."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l01"],
+  "skills": ["finger-numbers", "five-finger-position"],
+  "teach": {
+    "summary": "Finger numbers printed by notes tell you which finger to use, so your hand stays in position and the melody flows.",
+    "paragraphs": [
+      "Each finger has a number: thumb 1, index 2, middle 3, ring 4, little finger 5. The numbers are the same for both hands, counting outward from the thumb. Editors print small numbers above or below notes to show the best finger.",
+      "Good fingering keeps the hand still. If a melody runs C, E, G inside C position, fingers 1, 3 and 5 play it without moving. Using the wrong finger often runs out of fingers mid-phrase and forces a jump.",
+      "Fingers 3, 4 and 5 are weaker than 1 and 2 at first. Practise patterns that use them on their own, such as 2-4 and 3-5, and keep each finger curved so it presses from the knuckle.",
+      "KeyFlow shows the printed finger numbers on the keys and the score, but it can only check which keys you press, not which fingers you use. Following the numbers is up to you, and it is what makes later pieces possible."
+    ],
+    "facts": [
+      "Thumb 1, index 2, middle 3, ring 4, little 5.",
+      "Both hands number from the thumb outward.",
+      "Good fingering keeps the hand in position.",
+      "KeyFlow checks keys; you are responsible for the fingers."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l02-e1",
+    "keys": ["C4", "E4", "G4"],
+    "directions": [
+      "Watch fingers 1, 3 and 5 play C, E and G without the hand moving.",
+      "Read the finger numbers shown over each note.",
+      "Notice fingers 2 and 4 hover over D and F, ready."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l02-e1",
+      "prompt": "Play the 1-3-5 pattern in C position.",
+      "hint": "Keep fingers 2 and 4 resting above D and F."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l02-e2",
+      "prompt": "Play the patterns for fingers 2-4 and 3-5.",
+      "hint": "Curve the weaker fingers; press from the knuckle."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l02-e3"],
+  "assessment": "keyflow-academy-w04-l02-e4",
+  "completion": {
+    "learned": ["Finger numbers 1 to 5", "Patterns that skip fingers", "Following printed fingering"],
+    "next": "Simple Stepwise Melodies: tunes that move to neighbouring notes.",
+    "practiseMore": "Say each finger number aloud as you play the G-position melody."
+  }
+}

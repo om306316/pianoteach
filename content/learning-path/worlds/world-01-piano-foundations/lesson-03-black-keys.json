@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w01-l03",
+  "kind": "lesson",
+  "title": "Understanding Black Keys",
+  "description": "Name the black keys as sharps and flats and move between the groups of two and three.",
+  "estimatedMinutes": 8,
+  "objectives": [
+    "Explain that a sharp is one key higher and a flat one key lower.",
+    "Give both names of each black key between C4 and C5.",
+    "Play the groups of two and three with fingers 2, 3 and 4."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l02"],
+  "skills": ["black-keys", "note-accuracy"],
+  "teach": {
+    "summary": "Each black key is named from its white neighbours: a sharp (#) is one key up, a flat (b) is one key down.",
+    "paragraphs": [
+      "The distance from one key to the very next key, black or white, is a half step. A sharp sign (#) raises a note by a half step and a flat sign (b) lowers it by a half step. So the black key just to the right of C is C-sharp, and the same key, seen from D, is D-flat.",
+      "Every black key therefore has two names. In the pair: C# or Db, then D# or Eb. In the group of three: F# or Gb, G# or Ab, and A# or Bb. The written music chooses one name, but the key you press is the same.",
+      "Because E–F and B–C have no black key between them, E-sharp would land on F and B-sharp on C. Those spellings appear in advanced music; for now, remember that the black keys belong to the two groups.",
+      "Black keys are narrower and further back, so play them with the longer middle fingers, 2, 3 and 4, and keep the thumb on the white keys. Move your hand sideways from the pair to the group of three rather than reaching with one finger."
+    ],
+    "facts": [
+      "A half step is the very next key, black or white.",
+      "Sharp (#) is one half step up; flat (b) is one half step down.",
+      "The pair is C#/Db and D#/Eb; the three are F#/Gb, G#/Ab and A#/Bb.",
+      "Use fingers 2, 3 and 4 on black keys."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l03-e1",
+    "keys": ["C#4", "D#4"],
+    "directions": [
+      "Watch fingers 2 and 3 play the pair of black keys: C-sharp, then D-sharp.",
+      "Listen to the half step from C-sharp to D-sharp and back.",
+      "Notice that the label says C#4; the same key could be written Db4."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l03-e1",
+      "prompt": "Play the pair of black keys with fingers 2 and 3.",
+      "hint": "Rest your thumb lightly on C4 so your hand stays in place."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l03-e2",
+      "prompt": "Play the group of three with fingers 2, 3 and 4.",
+      "hint": "Slide your hand right until finger 2 sits on F-sharp, the first key of the three."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l03-e3", "keyflow-academy-w01-l03-e4"],
+  "assessment": "keyflow-academy-w01-l03-e5",
+  "completion": {
+    "learned": ["Half steps, sharps and flats", "Both names of each black key", "Fingers 2, 3 and 4 on the black-key groups"],
+    "next": "Finding Middle C: the C that every other note is measured from.",
+    "practiseMore": "Play each black key from C#4 to A#4 and say both of its names aloud."
+  }
+}

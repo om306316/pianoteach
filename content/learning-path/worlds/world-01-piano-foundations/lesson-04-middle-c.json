@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w01-l04",
+  "kind": "lesson",
+  "title": "Finding Middle C",
+  "description": "Find C4, MIDI note 60, at once, and play its neighbours and the opening of a real tune.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Find middle C on any keyboard without counting from the end.",
+    "Name its neighbours B3, C#4 and D4.",
+    "Start a melody on middle C with the right thumb."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l03"],
+  "skills": ["middle-c", "keyboard-navigation", "note-accuracy"],
+  "teach": {
+    "summary": "Middle C is C4, MIDI note 60: the C just left of the pair of black keys closest to the centre of the keyboard.",
+    "paragraphs": [
+      "Middle C is the C nearest the middle of the keyboard, usually right under the maker's name. Its scientific name is C4: the number counts octaves, and it changes at each C. In MIDI, the language digital keyboards use, middle C is note number 60, and every other key is counted up or down from it.",
+      "On an 88-key piano middle C is the fourth C from the left; on a 61-key keyboard it is the third. Faster than counting: find the pair of black keys closest to the centre and take the white key just to its left.",
+      "Its neighbours are B3, the white key immediately to its left with no black key between them; C#4 or Db4, the black key just above it; and D4, the next white key to the right. Notes below middle C are usually played by the left hand and notes above it by the right hand.",
+      "In written music middle C sits on its own short line, a ledger line, halfway between the treble and bass staves. You will read it in World 3. For now, rest your right thumb (finger 1) on middle C. Many first melodies, including the folk song Au clair de la lune, start there."
+    ],
+    "facts": [
+      "Middle C = C4 = MIDI note 60.",
+      "It is just left of the pair of black keys nearest the centre.",
+      "B3 is directly below it, C#4 and D4 directly above.",
+      "Below middle C usually means left hand; above it usually means right."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l04-e2",
+    "keys": ["B3", "C4", "C#4", "D4"],
+    "directions": [
+      "Watch middle C light up under finger 2 of the right hand.",
+      "See its neighbours light in turn: D4 above, B3 below, then C#4.",
+      "Each time, the music comes home to middle C."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l04-e1",
+      "prompt": "Find middle C and play it three times, holding the last one for two beats.",
+      "hint": "Find the two black keys nearest the centre, then the white key on their left."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l04-e2",
+      "prompt": "Step from middle C to each neighbour and back.",
+      "hint": "Thumb on B3, finger 2 on middle C, finger 3 for D4 and C#4."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l04-e3", "keyflow-academy-w01-l04-e4"],
+  "assessment": "keyflow-academy-w01-l04-e5",
+  "completion": {
+    "learned": ["Middle C is C4, MIDI note 60", "Middle C's neighbours", "The opening of a real tune from middle C"],
+    "next": "Learning the Musical Alphabet: move up and down by letter from any C.",
+    "practiseMore": "Close your eyes, find the centre pair of black keys by touch, and play middle C."
+  }
+}

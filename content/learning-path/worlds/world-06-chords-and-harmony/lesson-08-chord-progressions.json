@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w06-l08",
+  "kind": "lesson",
+  "title": "Chord Progressions",
+  "description": "Play chords in sequence: I–IV–V–I, the I–vi–IV–V pop progression and the eight-chord pattern of Pachelbel's Canon in D.",
+  "estimatedMinutes": 13,
+  "objectives": [
+    "Name chords by their scale number: I, IV, V and vi.",
+    "Play I–IV–V–I and I–vi–IV–V in C.",
+    "Play the Canon in D progression in time."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l07"],
+  "skills": ["chord-progressions", "triads", "inversions"],
+  "teach": {
+    "summary": "A chord progression is a series of chords; naming them by scale number, such as I–IV–V–I, lets the same pattern work in any key.",
+    "paragraphs": [
+      "Build a triad on each note of the C major scale using only the scale's notes. The chords on the first, fourth and fifth notes, C, F and G, are major; the chords on the second, third and sixth notes, D, E and A, are minor. Musicians number them with Roman numerals, capitals for major and small letters for minor: I, ii, iii, IV, V, vi.",
+      "I–IV–V–I, C–F–G–C, leaves home, travels and returns; the move from V back to I is the strongest ending in music. Countless folk songs, hymns and blues use only these three chords.",
+      "I–vi–IV–V in C is C, A minor, F and G. Played in close position, C–E–G, C–E–A, C–F–A, B–D–G, the thumb barely moves. Turn on Hear other hand in Playback to hear the bass walk C, A, F, G. Variations of this pattern run through decades of popular songs.",
+      "Pachelbel's Canon in D repeats eight chords: D, A, B minor, F♯ minor, G, D, G, A. In the easy-piano arrangement the left hand plays each as a root and fifth, two per bar, while the melody unfolds above. Play it, and you will recognise the progression in many pieces written since."
+    ],
+    "facts": [
+      "Roman numerals name chords by scale position.",
+      "In a major key: I, IV, V major; ii, iii, vi minor.",
+      "I–IV–V–I in C: C, F, G, C.",
+      "Canon in D: D, A, Bm, F♯m, G, D, G, A."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l08-e1",
+    "keys": ["C4", "E4", "G4", "F4", "A4", "C5", "B4", "D5"],
+    "directions": [
+      "Listen to I–IV–V–I: home, away, tension, home.",
+      "Watch the right hand play each triad. Name the root under your thumb.",
+      "Hear the strong pull of G major back to C at the end."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l08-e1",
+      "prompt": "Play I–IV–V–I in C with your right hand.",
+      "hint": "C, F, G, C, all in root position."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l08-e2",
+      "prompt": "Play the Canon in D progression once in the left hand.",
+      "hint": "Two shapes per bar."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l08-e3"],
+  "assessment": "keyflow-academy-w06-l08-e4",
+  "completion": {
+    "learned": ["Roman-numeral chord names", "I–IV–V–I and I–vi–IV–V", "Pachelbel's progression"],
+    "next": "Chord Challenge: every chord skill in one test.",
+    "practiseMore": "Play I–IV–V–I in G major: G, C, D, G."
+  }
+}

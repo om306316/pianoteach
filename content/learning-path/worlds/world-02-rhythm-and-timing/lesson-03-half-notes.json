@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w02-l03",
+  "kind": "lesson",
+  "title": "Half Notes",
+  "description": "Hold notes for two beats while the count keeps going.",
+  "estimatedMinutes": 9,
+  "objectives": [
+    "Recognise a half note and say how long it lasts.",
+    "Keep a key down through two beats while counting.",
+    "Combine half and quarter notes, including the melody of Pachelbel's Canon."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l02"],
+  "skills": ["half-notes", "counting"],
+  "teach": {
+    "summary": "A half note lasts two beats: press on one beat and keep holding through the next.",
+    "paragraphs": [
+      "A half note is an open oval with a stem. It lasts two beats, so two half notes fill a bar of 4/4, and one half note takes as long as two quarter notes.",
+      "Count through it. Press on “one”, keep holding while you say “two”, and lift only as “three” arrives. The most common rhythm mistake is lifting a long note early because nothing seems to be happening; keep counting so the silence of your fingers does not become silence in the music.",
+      "On the tiles a half note is twice as tall as a quarter note. On the score, the open note head tells you at a glance that it is long.",
+      "The famous melody of Pachelbel's Canon in D moves in calm half notes. The Library's simplified right-hand melody descends through the black keys F-sharp and C-sharp, which you learned in World 1."
+    ],
+    "facts": [
+      "Half note: open oval with a stem.",
+      "A half note lasts two beats in 4/4.",
+      "Two half notes, or one half and two quarters, fill a bar.",
+      "Count “one-two” while you hold."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l03-e1",
+    "keys": ["C4", "E4", "G4"],
+    "directions": [
+      "Listen to two clicks pass under every note.",
+      "Watch each key stay down for the whole of its tall tile.",
+      "See the open note heads of the half notes on the score."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l03-e1",
+      "prompt": "Hold C, E, G and E for two beats each, counting “one-two, three-four”.",
+      "hint": "Lift only when the next tile reaches the line."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l03-e2",
+      "prompt": "Mix one half note with two quarter notes in each bar.",
+      "hint": "Long, short-short: “one-two, three, four”."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l03-e3", "keyflow-academy-w02-l03-e4"],
+  "assessment": "keyflow-academy-w02-l03-e5",
+  "completion": {
+    "learned": ["The half note and its two-beat length", "Counting through held notes", "The opening of Pachelbel's Canon in half notes"],
+    "next": "Whole Notes: one note for a whole bar.",
+    "practiseMore": "Play the half notes again while saying every beat aloud, including the ones where nothing new is pressed."
+  }
+}

@@ -1,0 +1,116 @@
+{
+ "schemaVersion": 1,
+ "note": "KeyFlow transcriptions of public-domain printed scores. Each file was transcribed and reviewed by the KeyFlow music-recognition work, not generated from a digital edition, so it is ingested byte for byte and checked rather than regenerated. The scan is only the source of the transcription and is never offered for playback. No licence is applied to the transcription itself.",
+ "items": [
+  {
+   "arrangementId": "duff-montreal-bazaar-waltz--keyflow-transcription",
+   "songId": "duff-montreal-bazaar-waltz",
+   "title": "Full piano score, both staves (KeyFlow transcription)",
+   "file": "content/arrangements/duff-montreal-bazaar-waltz/duff-montreal-bazaar-waltz--keyflow-scan-transcription.musicxml",
+   "bytes": 74223,
+   "sha256": "4b8ae6fe6e6f665890f31c04750114c9735805d2fe4eb6a4225162425032cf6f",
+   "transcriber": "KeyFlow music-recognition session (reviewed transcription)",
+   "retrievedAt": "2026-12-26",
+   "printCredit": "“The Montreal Bazaar Waltz”, Alexander Duff, 1833 (New York: Dubois & Stodart, [1833?]; University of Toronto Music Library copy, digitised by the Internet Archive, Public Domain Mark 1.0)",
+   "publicDomainBasis": "First published in 1833; the scan is marked Public Domain Mark 1.0 by the digitising library.",
+   "clearanceNote": "The composer's dates are not recorded, so the public-domain status of this print under life-plus-years rules outside the United States was not independently established; it rests on the 1833 publication date and the library's mark.",
+   "limits": [
+    "The Public Domain Mark is the digitising library's statement about the print; it does not dedicate KeyFlow's transcription."
+   ],
+   "scan": {
+    "kind": "internet-archive",
+    "recordUrl": "https://archive.org/details/1833duff56684montreal",
+    "pdfUrl": "https://archive.org/download/1833duff56684montreal/1833duff56684montreal.pdf",
+    "file": "content/sources/raw/duff-montreal-bazaar-waltz.ia-scan.pdf",
+    "bytes": 696608,
+    "sha256": "a174d5128523524424ad8440746914f99e6dc989228f542701b16e397d25816b",
+    "sha1": "9a05533eaf363b996f90a9011fbe7b0474547b7a",
+    "sha1Source": "Internet Archive metadata API (https://archive.org/metadata/1833duff56684montreal), file 1833duff56684montreal.pdf",
+    "licenceName": "Public Domain Mark 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "printEdition": "New York : Dubois & Stodart, [1833?]. 1 score (1 page). Solo piano.",
+    "digitisedFrom": "University of Toronto Music Library copy (uploaded to the Internet Archive by music.library@utoronto.ca, 2025-11-26)",
+    "musicPage": "PDF page 1 (page 2 is blank)"
+   },
+   "review": {
+    "file": "content/sources/review/duff-montreal-bazaar-waltz.review.md",
+    "bytes": 4105,
+    "sha256": "eca1086ef1b010e804a5495dff923b709555ce2a9d6d6f79a7cf5b1635da72a3",
+    "status": "verified full transcription"
+   },
+   "expected": {
+    "noteEvents": 749,
+    "playedBars": 88,
+    "totalQuarterBeats": 120,
+    "timeSignature": "3/8",
+    "keySignature": "B-flat major",
+    "pickupBeats": 0.5
+   },
+   "sourceTempo": null,
+   "tempoNote": "The print gives no metronome mark, only the word \"Lively\". The file carries no tempo, so KeyFlow plays it at its 120 BPM default.",
+   "editorialNotes": [
+    "Both staves are transcribed as printed: right hand is staff 1 and left hand is staff 2, with no cross-staff passages.",
+    "Repeats are expanded: first strain and second strain repeated, trio repeated under 8va. The printed D.C. al Fine is written out without repeats (53 written measures, 88 played bars).",
+    "The same-pitch arcs F-F (trio bars 1 to 2 and 9 to 10) and B-flat to B-flat (bars 3 to 4 and 11 to 12) are read as ties; a turn sign under the tied-to F means a player might re-strike it. This is the one interpretive reading.",
+    "Not encoded: ornaments (turns), staccato dots, accents, slurs, tenuto marks, the crescendo text and the hairpins. Only the main dynamics (f, p, fz) and the fermata are kept.",
+    "Checked bar by bar against the 300 dpi scan and two independent machine readings; corrections are listed in the review notes. The opening bars match the KeyFlow recognition benchmark on 15 of 15 rows."
+   ]
+  },
+  {
+   "arrangementId": "alouette--keyflow-1929-piano",
+   "songId": "alouette",
+   "title": "1929 Lucerne-in-Quebec piano accompaniment, both hands (KeyFlow transcription)",
+   "file": "content/arrangements/alouette/alouette--keyflow-1929-piano-transcription.musicxml",
+   "bytes": 47841,
+   "sha256": "76a0e409475f651872fc229b28097a0a3a94334d1139bfadb1fbcb1d3de0dc9e",
+   "transcriber": "KeyFlow music-recognition session (reviewed transcription)",
+   "retrievedAt": "2026-12-26",
+   "printCredit": "“Alouette”, traditional French-Canadian folk song, piano staves of the 1929 Lucerne-in-Quebec Community Association publication (Montreal: Lucerne in Quebec, [1929]; University of Toronto Music Library copy, digitised by the Internet Archive, Public Domain Mark 1.0)",
+   "publicDomainBasis": "Traditional song; the 1929 print is marked Public Domain Mark 1.0 by the digitising library. The arranger of the piano part is not named in the review notes, so the copyright term of the 1929 arrangement outside the United States was not independently established.",
+   "clearanceNote": "The arranger of the 1929 piano part is not named, so the copyright term of this arrangement outside the United States was not independently established; it rests on the 1929 publication date and the library's mark.",
+   "limits": [
+    "The Public Domain Mark is the digitising library's statement about the print; it does not dedicate KeyFlow's transcription.",
+    "This is the 1929 piano accompaniment only (no vocal staff). It is not the 2023 CC0 right-hand melody, which is a separate arrangement of the same song."
+   ],
+   "scan": {
+    "kind": "internet-archive",
+    "recordUrl": "https://archive.org/details/1929lucerne81837alouette",
+    "pdfUrl": "https://archive.org/download/1929lucerne81837alouette/1929lucerne81837alouette.pdf",
+    "file": "content/sources/raw/alouette-1929-lucerne.ia-scan.pdf",
+    "bytes": 1511942,
+    "sha256": "870fc6a6b6ddbd791df42256049bae58e20e162b4ddf7c9a63af2985b92d08b4",
+    "sha1": "b3bda95ea7c0e070bfbd2063841eecd605bf073c",
+    "sha1Source": "Internet Archive metadata API (https://archive.org/metadata/1929lucerne81837alouette), file 1929lucerne81837alouette.pdf",
+    "licenceName": "Public Domain Mark 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "printEdition": "Montreal : Lucerne in Quebec, [1929]. 1 score (2 pages). Voice (solo and unison choir) and piano.",
+    "digitisedFrom": "University of Toronto Music Library copy (uploaded to the Internet Archive by music.library@utoronto.ca, 2025-11-25)",
+    "musicPage": "PDF page 2 (pages 1, 3 and 4 are cover or text pages)"
+   },
+   "review": {
+    "file": "content/sources/review/alouette-1929-piano.review.md",
+    "bytes": 3876,
+    "sha256": "75384550c5cd6555124d9ea63b431690e6aef643d4444b6832003ef90d20b42e",
+    "status": "verified transcription of the printed piano part"
+   },
+   "expected": {
+    "noteEvents": 297,
+    "playedBars": 19,
+    "totalQuarterBeats": 75,
+    "timeSignature": "4/4",
+    "keySignature": "G major",
+    "pickupBeats": 0
+   },
+   "sourceTempo": null,
+   "tempoNote": "The print gives no metronome mark. The file carries no tempo, so KeyFlow plays it at its 120 BPM default.",
+   "editorialNotes": [
+    "Both piano staves are transcribed as printed: right hand is staff 1 and left hand is staff 2. The vocal staff, which doubles the right-hand melody and carries the lyrics, is not included.",
+    "One pass of the 19 printed bars in 4/4, G major. Bar 14 is printed as a one-bar repeat sign and is written out as a copy of bar 13. The final bar is incomplete as printed (3 beats); the D.S. sign returns to the segno on beat 4 of bar 8, so the two together make a full bar.",
+    "The D.S. return is not written out: the song is cumulative (each verse adds a part of the bird), so the number of returns is up to the performer. The segno is kept as a marking.",
+    "Bar 12, beat 3, left hand: an irregular ink mark beside the stem is treated as a printing blot, not a note.",
+    "Not encoded: the crescendo hairpin, the SOLO/CHOEUR labels and the lyrics. The dynamics p, f and ff are kept.",
+    "Checked bar by bar against the 300 dpi scan and two independent machine readings. The opening bars match the KeyFlow recognition benchmark on 25 of 25 rows."
+   ]
+  }
+ ]
+}

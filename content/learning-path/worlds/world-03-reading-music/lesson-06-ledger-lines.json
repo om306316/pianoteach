@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w03-l06",
+  "kind": "lesson",
+  "title": "Ledger Lines",
+  "description": "Read notes beyond the staff on short ledger lines, starting with middle C.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Explain what ledger lines are and why they are needed.",
+    "Read middle C on its ledger line in both clefs.",
+    "Read ledger notes above the treble staff and below the bass staff."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l05"],
+  "skills": ["ledger-lines", "middle-c", "treble-clef", "bass-clef"],
+  "teach": {
+    "summary": "Ledger lines are short extra lines that extend the staff; middle C sits on the first one between the staves.",
+    "paragraphs": [
+      "Notes can go higher or lower than the five lines allow. Short lines called ledger lines extend the staff for just that note. They keep the same pattern: line, space, line, space.",
+      "Middle C sits on one ledger line between the two staves. In the treble clef it is the first ledger line below the staff; in the bass clef it is the first ledger line above. It is the same key, C4, either way. B3 sits just below the treble staff's ledger line, and D4 just above the bass staff's.",
+      "Above the treble staff, G5 sits just above the top line, A5 on the first ledger line, B5 above it and C6 on the second ledger line. Below the bass staff, F2 sits under the bottom line, E2 on the first ledger line and C2 on the second.",
+      "Count ledger lines from the staff outward, never from the note inward. If there are two ledger lines, the note is on or beyond the second one."
+    ],
+    "facts": [
+      "Ledger lines extend the staff above or below.",
+      "Middle C: one ledger line below treble, or above bass.",
+      "A5 is the first ledger line above the treble staff.",
+      "E2 is the first ledger line below the bass staff."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l06-e1",
+    "keys": ["B3", "C4", "D4"],
+    "directions": [
+      "Find middle C's short ledger line under the treble staff.",
+      "Watch the same key light when the left hand plays C on the ledger line above the bass staff.",
+      "See B3 just below the ledger line and D4 just above."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l06-e1",
+      "prompt": "Play middle C from the treble staff with your right hand, then from the bass staff with your left.",
+      "hint": "Same key, two ways of writing it."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l06-e2",
+      "prompt": "Climb above the treble staff to A5, B5 and C6.",
+      "hint": "Place your thumb on F5 and play up to C6 with finger 5."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l06-e3"],
+  "assessment": "keyflow-academy-w03-l06-e4",
+  "completion": {
+    "learned": ["Ledger lines", "Middle C in both clefs", "High and low ledger notes"],
+    "next": "Reading Simple Melodies: put it all together in real music.",
+    "practiseMore": "Count the ledger lines aloud before each note in the mixed exercise."
+  }
+}

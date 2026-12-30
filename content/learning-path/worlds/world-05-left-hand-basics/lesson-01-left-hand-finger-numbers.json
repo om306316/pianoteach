@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w05-l01",
+  "kind": "lesson",
+  "title": "Left-Hand Finger Numbers",
+  "description": "Number the left-hand fingers and play C and G positions below middle C.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Number the left-hand fingers from the thumb outward.",
+    "Place the left hand in C and G positions in the bass.",
+    "Play a left-hand melody in time."
+  ],
+  "prerequisites": [],
+  "skills": ["left-hand-basics", "finger-numbers", "bass-clef"],
+  "teach": {
+    "summary": "Left-hand fingers are numbered from the thumb too, so in C position the little finger plays C and the thumb plays G.",
+    "paragraphs": [
+      "The left hand uses the same numbers as the right: thumb 1, index 2, middle 3, ring 4, little finger 5. Because the hands are mirror images, the left thumb points up the keyboard and the little finger down.",
+      "In left-hand C position the little finger rests on C3, an octave below middle C, and the thumb on G3. Going up the keyboard, the finger numbers go down: 5, 4, 3, 2, 1. That reversal feels strange at first, so say the numbers aloud as you play.",
+      "Left-hand G position starts lower, on G2 with finger 5, and reaches up to D3 with the thumb. Both positions are written in the bass clef, so use what you learned in Reading Music.",
+      "Most people's left hand is less practised than the right. Keep it rounded and relaxed, with the same curved fingers, and give it extra slow practice. Its strength grows quickly."
+    ],
+    "facts": [
+      "Left-hand numbers: thumb 1 to little finger 5.",
+      "Left C position: little finger C3, thumb G3.",
+      "Going up the keyboard, left-hand numbers go down.",
+      "Give the left hand extra slow practice."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l01-e1",
+    "keys": ["C3", "D3", "E3", "F3", "G3"],
+    "directions": [
+      "Watch the left little finger play C3 and the thumb reach G3.",
+      "Follow the finger numbers counting down as the notes go up.",
+      "Read the notes on the bass staff as they pass."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l01-e1",
+      "prompt": "Play up and down left-hand C position.",
+      "hint": "Little finger on C3, thumb on G3."
+    },
+    {
+      "exercise": "keyflow-academy-w05-l01-e2",
+      "prompt": "Play the KeyFlow left-hand study, which mirrors a right-hand pattern.",
+      "hint": "It starts at the top, on G3 with the thumb."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l01-e3"],
+  "assessment": "keyflow-academy-w05-l01-e4",
+  "completion": {
+    "learned": ["Left-hand finger numbers", "Left-hand C and G positions", "A left-hand melody in time"],
+    "next": "Root Notes: the bass note that names a chord.",
+    "practiseMore": "Play left-hand C position up and down slowly, saying the finger numbers aloud."
+  }
+}

@@ -1,0 +1,391 @@
+[
+  {
+    "id": "keyflow-academy-w05-l01-e1",
+    "title": "Left-hand C position",
+    "prompt": "Play up and down left-hand C position, from C3 with finger 5 to G3 with the thumb.",
+    "hints": ["Going up, the finger numbers go down: 5, 4, 3, 2, 1.", "Keep the hand rounded."],
+    "grade": 5,
+    "skills": ["left-hand-basics", "finger-numbers"],
+    "source": { "kind": "steps", "tempo": 66, "left": ["C3:q:5 D3:q:4 E3:q:3 F3:q:2", "G3:q:1 F3:q:2 E3:q:3 D3:q:4", "C3:w:5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w05-l01-e2",
+    "title": "Left-hand mirror (KeyFlow study)",
+    "prompt": "Play the KeyFlow study that mirrors a right-hand pattern in the left hand.",
+    "hints": ["Start on G3 with the thumb.", "Bar 3 skips: G, E, C."],
+    "grade": 5,
+    "skills": ["left-hand-basics", "finger-numbers", "bass-clef"],
+    "source": { "kind": "study", "study": "keyflow-left" },
+    "practice": { "mode": "wait", "hand": "left" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w05-l01-e3",
+    "title": "Left-hand G position",
+    "prompt": "Play steps and skips in left-hand G position, from G2 with finger 5 to D3 with the thumb.",
+    "hints": ["Little finger on G2, the bottom line of the bass staff.", "B2 is finger 3."],
+    "grade": 5,
+    "skills": ["left-hand-basics", "finger-numbers", "bass-clef"],
+    "source": {
+      "kind": "steps", "tempo": 66, "key": "G major",
+      "left": ["G2:q:5 B2:q:3 D3:q:1 B2:q:3", "A2:q:4 C3:q:2 B2:q:3 G2:q:5", "D3:q:1 C3:q:2 B2:q:3 A2:q:4", "G2:w:5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l01-e4",
+    "title": "Left-hand mirror (KeyFlow study), in time",
+    "prompt": "Play the left-hand study in Continuous Play at its own tempo.",
+    "hints": ["Count four in each bar.", "The last note is a half note."],
+    "grade": 5,
+    "skills": ["left-hand-basics", "finger-numbers"],
+    "source": { "kind": "study", "study": "keyflow-left" },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l02-e1",
+    "title": "Roots of C, F and G",
+    "prompt": "Play the roots C, F, G and C, holding each for a whole bar.",
+    "hints": ["C3 is finger 5, F3 finger 2, G3 the thumb.", "Play each root on beat one."],
+    "grade": 5,
+    "skills": ["root-notes", "left-hand-basics"],
+    "source": { "kind": "steps", "tempo": 66, "left": ["C3:w:5", "F3:w:2", "G3:w:1", "C3:w:5"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l02-e2",
+    "title": "Au clair de la lune, bars 1–8 (melody + simple bass), left hand",
+    "prompt": "Play a root note on the first beat of each bar for the first two phrases.",
+    "hints": ["Each bass note fills a whole 2/4 bar.", "Bar 3 moves down to A2."],
+    "grade": 5,
+    "skills": ["root-notes", "left-hand-basics"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l3-two-hands", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l02-e3",
+    "title": "Lullaby (Wiegenlied), bars 0–8 (melody + simple bass), left hand",
+    "prompt": "Play one root per bar under the Lullaby's first phrases at 66 BPM.",
+    "hints": ["Count the pickup in bar 0 before your first note.", "Each root lasts three beats."],
+    "grade": 5,
+    "skills": ["root-notes", "left-hand-basics"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l3-two-hands", "from": 1, "to": 9 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 66, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l02-e4",
+    "title": "Au clair de la lune, complete (melody + simple bass), left hand",
+    "prompt": "Accompany the whole melody with root notes, including the C♯ in bar 10.",
+    "hints": ["Bars 9–12 move to D, C♯, D and G.", "Bars 13–16 return to the opening roots."],
+    "grade": 6,
+    "skills": ["root-notes", "left-hand-basics", "bass-clef"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l3-two-hands", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l03-e1",
+    "title": "A half-note bass line",
+    "prompt": "Play a bass line that changes note every two beats, inside left-hand C position.",
+    "hints": ["Prepare each new note during the current one.", "Bar 3 skips from D up to G."],
+    "grade": 5,
+    "skills": ["left-hand-basics", "root-notes"],
+    "source": { "kind": "steps", "tempo": 66, "left": ["C3:h:5 E3:h:3", "F3:h:2 E3:h:3", "D3:h:4 G3:h:1", "C3:w:5"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l03-e2",
+    "title": "Canon in D, bars 1–4 (left-hand bass line)",
+    "prompt": "Play Pachelbel's ground bass once: D, A, B, F♯, G, D, G, A.",
+    "hints": ["Open the hand for each leap of a fourth.", "F♯2 sits just below the bass staff."],
+    "grade": 5,
+    "skills": ["left-hand-basics", "root-notes", "bass-clef"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-bass-line", "from": 1, "to": 4 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l03-e3",
+    "title": "Canon in D, bars 1–8 (left-hand bass line)",
+    "prompt": "Play the ground bass twice through without a break.",
+    "hints": ["Bar 5 starts the pattern again on D.", "Keep each note for its full two beats."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "root-notes", "bass-patterns"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-bass-line", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l03-e4",
+    "title": "Canon in D, complete (left-hand bass line)",
+    "prompt": "Play the complete bass line, three times through the ground bass and the final D.",
+    "hints": ["Count the repeats: bars 1, 5 and 9 start the pattern.", "Hold the last D for four beats."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "root-notes", "bass-patterns"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-bass-line", "from": 1, "to": 13 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l04-e1",
+    "title": "Broken octaves",
+    "prompt": "Play octaves on C, F and G one note at a time, thumb above and little finger below.",
+    "hints": ["Keep the octave shape as the hand moves.", "Bar 1 starts on the upper C; bars 2–3 start on the lower note."],
+    "grade": 5,
+    "skills": ["octave-bass", "left-hand-basics"],
+    "source": {
+      "kind": "steps", "tempo": 66,
+      "left": ["C3:q:1 C2:q:5 C3:q:1 C2:q:5", "F2:q:5 F3:q:1 F2:q:5 F3:q:1", "G2:q:5 G3:q:1 G2:q:5 G3:q:1", "C3:h:1 C2:h:5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w05-l04-e2",
+    "title": "Blocked octaves",
+    "prompt": "Play both notes of each octave together: C, F, G and C.",
+    "hints": ["Both keys must go down at the same moment.", "Move the whole arm between octaves."],
+    "grade": 5,
+    "skills": ["octave-bass", "left-hand-basics"],
+    "source": { "kind": "steps", "tempo": 66, "left": ["C2+C3:w:5+1", "F2+F3:w:5+1", "G2+G3:w:5+1", "C2+C3:w:5+1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w05-l04-e3",
+    "title": "Octave bass under a melody",
+    "prompt": "Play blocked octaves. Land both notes of each octave together.",
+    "hints": ["One octave per bar, then two in the last bar.", "Keep the octaves soft enough for the melody to sing."],
+    "grade": 6,
+    "skills": ["octave-bass", "root-notes"],
+    "source": {
+      "kind": "steps", "tempo": 63,
+      "right": ["E4:q:3 G4:q:5 E4:q:3 C4:q:1", "D4:q:2 F4:q:4 E4:q:3 D4:q:2", "C4:q:1 F4:q:4 E4:q:3 F4:q:4", "E4:q:3 D4:q:2 C4:h:1"],
+      "left": ["C2+C3:w:5+1", "G2+G3:w:5+1", "F2+F3:w:5+1", "G2+G3:h:5+1 C2+C3:h:5+1"]
+    },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l04-e4",
+    "title": "Octaves in time",
+    "prompt": "Mix broken and blocked octaves in Continuous Play, with 90% of notes, 75% on time and 75% of octaves together.",
+    "hints": ["Bars 1–3: two broken notes, then a blocked octave.", "Prepare the next octave during the half note."],
+    "grade": 6,
+    "skills": ["octave-bass", "left-hand-basics"],
+    "source": {
+      "kind": "steps", "tempo": 63,
+      "left": ["C3:q:1 C2:q:5 C2+C3:h:5+1", "F2:q:5 F3:q:1 F2+F3:h:5+1", "G2:q:5 G3:q:1 G2+G3:h:5+1", "C2+C3:w:5+1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l05-e1",
+    "title": "Ode to Joy, bars 1–4 (melody + simple bass), left hand",
+    "prompt": "Keep the half notes even through the first phrase.",
+    "hints": ["Two half notes per bar.", "Bar 3 starts on B3, just above the bass staff."],
+    "grade": 5,
+    "skills": ["bass-patterns", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l3-two-hands", "from": 1, "to": 4 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l05-e2",
+    "title": "Root and fifth",
+    "prompt": "Play the root and then the fifth of C, F, G and C in half notes.",
+    "hints": ["Little finger on the root, thumb on the fifth.", "The hand keeps the same stretch for every chord."],
+    "grade": 5,
+    "skills": ["bass-patterns", "root-notes"],
+    "source": { "kind": "steps", "tempo": 66, "left": ["C3:h:5 G3:h:1", "F2:h:5 C3:h:1", "G2:h:5 D3:h:1", "C3:h:5 G3:h:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l05-e3",
+    "title": "Ode to Joy, bars 1–8 (melody + simple bass), left hand",
+    "prompt": "Accompany both opening phrases.",
+    "hints": ["Bars 5–7 repeat bars 1–3.", "Bar 8 ends on low G2."],
+    "grade": 6,
+    "skills": ["bass-patterns", "root-notes", "left-hand-basics"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l3-two-hands", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l05-e4",
+    "title": "Ode to Joy, complete (melody + simple bass), left hand",
+    "prompt": "Accompany the whole melody with 90% of notes and 75% on time.",
+    "hints": ["Bars 9–11 stay on D, then rise to D♯.", "Keep the half notes even under the melody's eighth notes."],
+    "grade": 6,
+    "skills": ["bass-patterns", "root-notes", "left-hand-basics"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l3-two-hands", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l06-e1",
+    "title": "Gymnopédie No. 1, bars 1–8 (melody + simple bass), left hand",
+    "prompt": "Alternate G and D in Satie's bass, one note per bar.",
+    "hints": ["Each note lasts three beats.", "D2 is below G2: move down, then back up."],
+    "grade": 5,
+    "skills": ["bass-patterns", "left-hand-basics"],
+    "source": { "kind": "arrangement", "arrangement": "satie-gymnopedie-no-1--l3-two-hands", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l06-e2",
+    "title": "Oom, pah, pah",
+    "prompt": "Play a waltz pattern in 3/4: the root on beat one, then a lighter fifth on beats two and three.",
+    "hints": ["Little finger on the root, thumb on the fifth.", "Bar 3 moves down to G2."],
+    "grade": 6,
+    "skills": ["bass-patterns", "counting"],
+    "source": { "kind": "steps", "tempo": 72, "meter": [3, 4], "left": ["C3:q:5 G3:q:1 G3:q:1", "C3:q:5 G3:q:1 G3:q:1", "G2:q:5 D3:q:1 D3:q:1", "C3:h.:5"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l06-e3",
+    "title": "Ode to Joy, bars 1–8 (left-hand bass line)",
+    "prompt": "Play the Library's left-hand bass line for Ode to Joy, with its repeated G's and dotted rhythms.",
+    "hints": ["Bar 1 repeats G3 on every beat.", "Bars 2 and 4 start with a dotted quarter."],
+    "grade": 6,
+    "skills": ["bass-patterns", "left-hand-basics"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l2-bass-line", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l06-e4",
+    "title": "An eight-bar waltz accompaniment",
+    "prompt": "Keep the waltz pattern steady for eight bars as the roots change from C to F to G and home.",
+    "hints": ["Bar 3 is F2 and C3; bars 5–7 are G2 and D3.", "Bar 7 ends on B2, leading home to C."],
+    "grade": 6,
+    "skills": ["bass-patterns", "root-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 76, "meter": [3, 4],
+      "left": [
+        "C3:q:5 G3:q:1 G3:q:1", "C3:q:5 G3:q:1 G3:q:1", "F2:q:5 C3:q:1 C3:q:1", "C3:q:5 G3:q:1 G3:q:1",
+        "G2:q:5 D3:q:1 D3:q:1", "G2:q:5 D3:q:1 D3:q:1", "G2:q:5 D3:q:1 B2:q:3", "C3:h.:5"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l07-e1",
+    "title": "Left-hand quarter notes",
+    "prompt": "Play a left-hand line in quarter notes, steps and skips in C position.",
+    "hints": ["Keep every beat even.", "Bar 2 ends on a half note G3."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "counting"],
+    "source": { "kind": "steps", "tempo": 72, "left": ["C3:q:5 E3:q:3 G3:q:1 E3:q:3", "D3:q:4 F3:q:2 G3:h:1", "E3:q:3 C3:q:5 D3:q:4 E3:q:3", "C3:w:5"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l07-e2",
+    "title": "Left-hand eighths and rests",
+    "prompt": "Play pairs of eighth notes and lift for every rest.",
+    "hints": ["Count “one-and, two, (three), four” in bar 1.", "Bar 2 ends with a half rest."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "counting", "rests"],
+    "source": {
+      "kind": "steps", "tempo": 66,
+      "left": ["C3:e:5 D3:e:4 E3:q:3 r:q G3:q:1", "F3:e:2 E3:e:3 D3:q:4 r:h", "E3:e:3 F3:e:2 G3:q:1 r:q E3:q:3", "C3:h:5 r:h"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l07-e3",
+    "title": "Ode to Joy, bars 9–16 (left-hand bass line)",
+    "prompt": "Play the moving second half of the Ode to Joy bass line.",
+    "hints": ["Bars 9–10 repeat D3 on every beat.", "Bar 11 rises from D to D♯; bar 14 has a dotted quarter."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "bass-patterns", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l2-bass-line", "from": 9, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l07-e4",
+    "title": "Left-hand rhythm check",
+    "prompt": "Play quarter notes, eighth notes, a dotted quarter and rests in the left hand, with 90% of notes and 75% on time.",
+    "hints": ["Bar 2 opens with a dotted quarter: “one, two-and”.", "Lift for the rests in bars 3 and 4."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "counting", "rests"],
+    "source": {
+      "kind": "steps", "tempo": 69,
+      "left": ["C3:q:5 C3:e:5 D3:e:4 E3:q:3 G3:q:1", "F3:q.:2 E3:e:3 D3:h:4", "E3:e:3 D3:e:4 C3:q:5 r:q G3:q:1", "C3:h:5 r:h"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l08-e1",
+    "title": "Canon in D, complete (left-hand bass line), at 72 BPM",
+    "prompt": "Play the complete ground bass a little quicker than before.",
+    "hints": ["The pattern repeats every four bars.", "Open the hand early for each leap."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "bass-patterns", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-bass-line", "from": 1, "to": 13 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 72, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l08-e2",
+    "title": "Ode to Joy, complete (left-hand bass line)",
+    "prompt": "Play all 16 bars of the Ode to Joy bass line.",
+    "hints": ["Bars 1–8 and 9–16 each have their own character.", "Bar 15 walks down C, B, A, G."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "bass-patterns", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l2-bass-line", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l08-e3",
+    "title": "Lullaby (Wiegenlied), complete (melody + simple bass), left hand",
+    "prompt": "Accompany the whole Lullaby with one root per bar at its own tempo.",
+    "hints": ["Bar 9 drops to F2.", "Count three through every bar."],
+    "grade": 6,
+    "skills": ["left-hand-basics", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l3-two-hands", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w05-l08-e4",
+    "title": "Bass Challenge",
+    "prompt": "Eight bars of roots, fifths, blocked octaves, quick notes and rests. Reach 90% hits, 80% on time, 75% accuracy and 75% of octaves together.",
+    "hints": ["Blocked octaves in bars 2, 4 and 8.", "Bar 6 runs up in eighth notes to D3."],
+    "grade": 7,
+    "skills": ["left-hand-basics", "root-notes", "bass-patterns", "octave-bass"],
+    "source": {
+      "kind": "steps", "tempo": 69,
+      "left": [
+        "C3:h:5 G3:h:1",
+        "C2+C3:w:5+1",
+        "F2:h:5 C3:h:1",
+        "F2+F3:w:5+1",
+        "G2:q:5 B2:q:3 D3:q:1 r:q",
+        "G2:e:5 A2:e:4 B2:e:3 C3:e:2 D3:h:1",
+        "E3:q:3 D3:q:4 C3:q:5 r:q",
+        "C2+C3:w:5+1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.75 }]
+  }
+]

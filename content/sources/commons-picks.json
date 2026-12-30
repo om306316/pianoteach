@@ -1,0 +1,12 @@
+{
+ "note": "Wikimedia Commons files published by their author under CC0 that include the LilyPond source. fetch-commons.mjs refuses anything that is not CC0 and not the uploader's own work.",
+ "picks": [
+  {
+   "songId": "alouette",
+   "title": "File:Alouette (Folk Song).pdf",
+   "author": "Nachtbold",
+   "file": "content/sources/raw/alouette.commons-nachtbold-2023.pdf",
+   "lilypondFile": "content/sources/raw/alouette.commons-nachtbold-2023.ly"
+  }
+ ]
+}

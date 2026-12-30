@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l01",
+  "kind": "lesson",
+  "title": "Five-Finger Position",
+  "description": "Set up C, G and D five-finger positions and move between them.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Place the right hand in C, G and D positions with one finger per key.",
+    "Move cleanly from one position to another.",
+    "Play F-sharp with finger 3 in D position."
+  ],
+  "prerequisites": [],
+  "skills": ["five-finger-position", "finger-numbers", "right-hand-melody"],
+  "teach": {
+    "summary": "A five-finger position puts one finger over each of five neighbouring keys, so a melody inside them needs no searching.",
+    "paragraphs": [
+      "Most beginner melodies stay within five notes. Rest your thumb on the lowest of them and let fingers 2, 3, 4 and 5 fall on the next keys up. That is a five-finger position, named after the thumb's note.",
+      "C position covers C, D, E, F, G. G position covers G, A, B, C, D. In D position the third note is F-sharp, the black key between F and G, so finger 3 reaches slightly forward onto it. Only the hand's shape changes, not the fingering.",
+      "Keep a rounded hand, as if holding a small ball, with fingertips resting on the keys and the wrist level. Curved fingers press from the knuckle and stay ready for the next note.",
+      "To change position, lift the whole hand and land it with the thumb on the new note. Do it during a rest or a long note, look ahead on the score, and check the thumb before you play."
+    ],
+    "facts": [
+      "C position: C D E F G. G position: G A B C D.",
+      "D position: D E F♯ G A, with finger 3 on the black key.",
+      "Rounded hand, fingertips on the keys, level wrist.",
+      "Move the whole hand; land the thumb first."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l01-e2",
+    "keys": ["G4", "A4", "B4", "C5", "D5"],
+    "directions": [
+      "Watch the thumb land on G4 and each finger take the next key.",
+      "See the fingers play up to D5 and back without the hand moving.",
+      "Notice the finger numbers 1 to 5 above the notes on the score."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l01-e1",
+      "prompt": "Play up and down C position with fingers 1 to 5.",
+      "hint": "Thumb on middle C."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l01-e2",
+      "prompt": "Play up and down G position.",
+      "hint": "Thumb on G4, the treble clef's line."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l01-e3"],
+  "assessment": "keyflow-academy-w04-l01-e4",
+  "completion": {
+    "learned": ["C, G and D five-finger positions", "A rounded hand shape", "Moving between positions"],
+    "next": "Finger Numbers: follow the fingering on the score.",
+    "practiseMore": "Place your hand in each position with your eyes closed, then check with the keyboard."
+  }
+}

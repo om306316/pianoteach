@@ -1,0 +1,40 @@
+{
+ "editions": [
+  {
+   "songId": "tagore-ekla-cholo-re",
+   "kind": "tagore-swaralipi",
+   "retrievedAt": "2026-12-27",
+   "original": "ekla-chalo-re.mid",
+   "bytes": 3302,
+   "sha256": "e2c8b336f2a6a697e3f10a02f5c925e5346d2d2dfeb08e0dc5cb2a4a883945d4",
+   "metadataSha256": "24add738887f01dccb7d814b8a4010f8259732e64217b55c53a4a59aa2628720",
+   "track": 1,
+   "attacks": 359,
+   "melodySha256": "f26e7aa8273c8502c2f1dee1c64ee3088e58c142d386f4ecd14149065a616cd6"
+  },
+  {
+   "songId": "keynata-karaoke-12716",
+   "kind": "keynata-commons",
+   "retrievedAt": "2026-12-27",
+   "original": "karaoke_12716_guide.mid",
+   "bytes": 23518,
+   "sha256": "2f26dfaca2b3e2a179b24077a8e75ce0224a3db025226e59973d0285c5ab43c7",
+   "metadataSha256": "b9d15a9635b54989fc713a9287877f54e1221aa4cd16d745835b886fc4544713",
+   "track": 5,
+   "attacks": 450,
+   "melodySha256": "ad41e374afafbf2692541e54aba58b4bb5471ac07a013d15976b624f7ac41adc"
+  },
+  {
+   "songId": "keynata-karaoke-12280",
+   "kind": "keynata-commons",
+   "retrievedAt": "2026-12-27",
+   "original": "karaoke_12280_guide.mid",
+   "bytes": 27363,
+   "sha256": "4cbcb305ea80eca89baa33c2d2b9a3b3792d5c96bbc4ef1c6d8172599c267ea0",
+   "metadataSha256": "1d9954259f1f5596bdb7367efd7abf3e875efaf3175a6d35844c7506d83c6a02",
+   "track": 5,
+   "attacks": 524,
+   "melodySha256": "14c163dc347af05e784771b0dbeed9f8d5a5cef81cea9b8d336d0a83b2761f1d"
+  }
+ ]
+}

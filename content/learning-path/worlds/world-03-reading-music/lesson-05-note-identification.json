@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w03-l05",
+  "kind": "lesson",
+  "title": "Note Identification",
+  "description": "Read single notes anywhere on either staff, quickly and without mistakes.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Identify any line or space note in the treble and bass clefs.",
+    "Switch between clefs without confusing them.",
+    "Identify ten notes in a row without a mistake."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l04"],
+  "skills": ["sight-reading", "treble-clef", "bass-clef", "staff-lines", "staff-spaces"],
+  "teach": {
+    "summary": "Identify a note in three moves: check the clef, find the nearest landmark, then count steps.",
+    "paragraphs": [
+      "You now know every line and space in two clefs. Identifying a note quickly is a habit made of three moves: check the clef, find the nearest landmark you know instantly, then count the steps to the note.",
+      "Good landmarks are treble G and bass F from the clefs, the top and bottom lines of each staff, and middle C, which sits between the two staves. With practice, more and more notes become landmarks of their own.",
+      "The most common mistake is reading a bass note as if it were treble. A note on the bottom line is E in treble but G in bass. When the music moves from one staff to the other, glance at the clef again.",
+      "Accuracy comes before speed. Take your time in Wait for Me and press only when you are sure. The challenge at the end of this lesson asks for ten notes in a row without a single wrong key."
+    ],
+    "facts": [
+      "Clef, landmark, count: three moves to any note.",
+      "Landmarks: treble G, bass F, middle C, the outer lines.",
+      "Bottom line: E in treble, G in bass.",
+      "Be accurate first; speed comes with practice."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l05-e1",
+    "keys": ["E4", "G4", "A4", "C5", "D5", "F5"],
+    "directions": [
+      "Read each note on the score before its key lights up.",
+      "Say the landmark you used: “line two is G, so this space is A”.",
+      "Check your answer against the highlighted key."
+    ],
+    "noteNames": false,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l05-e1",
+      "prompt": "Identify and play eight treble notes, one at a time.",
+      "hint": "Start from treble G or the bottom line E."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l05-e2",
+      "prompt": "Identify and play eight bass notes with your left hand.",
+      "hint": "Start from bass F or the bottom line G."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l05-e3"],
+  "assessment": "keyflow-academy-w03-l05-e4",
+  "completion": {
+    "learned": ["Fast note identification in both clefs", "Landmark reading", "Switching clefs safely"],
+    "next": "Ledger Lines: notes above and below the staff.",
+    "practiseMore": "Repeat the mixed exercise until you can play it without a wrong key."
+  }
+}

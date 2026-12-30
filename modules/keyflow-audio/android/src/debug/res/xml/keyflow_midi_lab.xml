@@ -1,0 +1,6 @@
+<devices>
+  <device name="KeyFlow MIDI Lab" private="true">
+    <input-port name="Packets" />
+    <output-port name="Loopback" />
+  </device>
+</devices>

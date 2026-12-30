@@ -1,0 +1,51 @@
+{
+ "schemaVersion": 1,
+ "scope": "qa",
+ "ready": false,
+ "checks": [
+  {
+   "id": "rights",
+   "label": "Rights and provenance audit",
+   "ok": true,
+   "detail": "126 of 126 arrangements traced to their locked source, rights basis supported"
+  },
+  {
+   "id": "provenance",
+   "label": "Provenance record per arrangement",
+   "ok": true,
+   "detail": "126 of 126"
+  },
+  {
+   "id": "online",
+   "label": "Online re-check of every current source lock",
+   "ok": false,
+   "detail": "6 not re-checked (mutopia:743, mutopia:1959, commons-midi:joplin-the-entertainer--ie-live-2007 and 3 more)"
+  },
+  {
+   "id": "loader",
+   "label": "Production loader (src/repertoire/arrangements.ts)",
+   "ok": true,
+   "detail": "src/repertoire/arrangements.ts"
+  },
+  {
+   "id": "renderer",
+   "label": "Score-time tile renderer",
+   "ok": true,
+   "detail": "score time renderer"
+  },
+  {
+   "id": "practice",
+   "label": "Every bundled arrangement played to completion",
+   "ok": true,
+   "detail": "126 of 126 bundled arrangements passed"
+  },
+  {
+   "id": "ui",
+   "label": "Mounted app tests",
+   "ok": false,
+   "detail": "not run in this invocation (run with --release: npx jest tests/repertoire.ui.test.tsx --ci)"
+  }
+ ],
+ "ownerDecisions": 24,
+ "withUncertainties": 4
+}

@@ -1,0 +1,18 @@
+{
+ "note": "Mechanical conversions of CC0 LilyPond sources (see commons-lock.json) into MusicXML. Notes and rhythms come only from the source file; the seed supplies the hand, the practice tempo and the curated level.",
+ "transcriptions": [
+  {
+   "id": "alouette--commons-cc0-melody-rh",
+   "songId": "alouette",
+   "source": "alouette",
+   "title": "Traditional melody, right hand (CC0 engraving by Nachtbold)",
+   "partName": "Right Hand",
+   "hand": "right",
+   "level": 2,
+   "tempo": 100,
+   "workTitle": "Alouette (traditional melody, right hand)",
+   "composer": "Traditional (French-Canadian folk song)",
+   "note": "Complete 13-bar melody exactly as engraved by Nachtbold on Wikimedia Commons (CC0). It is not the 1929 Lucerne-in-Quebec voice-and-piano arrangement. The source file plays at 150 BPM; KeyFlow ships 100 BPM as a practice tempo (notes and rhythms are unchanged)."
+  }
+ ]
+}

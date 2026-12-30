@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l06",
+  "kind": "lesson",
+  "title": "Short Musical Phrases",
+  "description": "Shape melodies into phrases, with a breath between them, like spoken sentences.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Recognise where a phrase begins and ends.",
+    "Lift at the end of a phrase and begin the next on time.",
+    "Play question-and-answer phrases from real melodies."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l05"],
+  "skills": ["phrasing", "right-hand-melody"],
+  "teach": {
+    "summary": "A phrase is a musical sentence: play it in one smooth line and breathe at its end.",
+    "paragraphs": [
+      "Melodies are built from phrases, usually two or four bars long, like sentences in speech. A phrase often ends on a longer note. Many melodies pair a “question” phrase that sounds unfinished with an “answer” phrase that comes home to the key note.",
+      "Play each phrase as one connected line: legato, without gaps. At the end of the phrase, lift the hand slightly as a singer would take a breath, then begin the next phrase exactly on its beat. The lift comes out of the last note's value, not out of the next note's time.",
+      "On a score a curved line called a slur often marks a phrase. On a MIDI keyboard you can also shape a phrase with dynamics, growing a little louder towards its high point and softer at its end. KeyFlow does not grade dynamics here.",
+      "Morning Prayer, the Canon in D and Brahms's Lullaby all have clear phrases. Before playing, find the end of each phrase on the score and plan your breath."
+    ],
+    "facts": [
+      "A phrase is a musical sentence, often 2 or 4 bars.",
+      "Question phrases sound open; answers come home.",
+      "Breathe at phrase ends, using the last note's time.",
+      "A slur on the score often marks a phrase."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l06-e1",
+    "keys": ["C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Listen to the first phrase rise and stop on G, like a question.",
+      "Listen to the second phrase fall home to C, like an answer.",
+      "Watch the hand lift during the rest at the end of each phrase."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l06-e1",
+      "prompt": "Play a question phrase and its answer, lifting during each rest.",
+      "hint": "The question ends on G; the answer ends on C."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l06-e2",
+      "prompt": "Play Morning Prayer's first phrase in time and breathe at its long final note.",
+      "hint": "Bar 4's B lasts three beats."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l06-e3"],
+  "assessment": "keyflow-academy-w04-l06-e4",
+  "completion": {
+    "learned": ["Phrases as musical sentences", "Question and answer", "Breathing between phrases"],
+    "next": "First Complete Melody: whole pieces from start to finish.",
+    "practiseMore": "Sing each phrase of the Lullaby on one breath, then play it the same way."
+  }
+}

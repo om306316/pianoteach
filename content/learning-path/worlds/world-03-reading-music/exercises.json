@@ -1,0 +1,390 @@
+[
+  {
+    "id": "keyflow-academy-w03-l01-e1",
+    "title": "Find treble G",
+    "prompt": "Play every G4 written on the treble clef's second line, and the F and E written just below it.",
+    "hints": ["G sits on the line the treble clef curls around.", "F is the space below G; E is the bottom line."],
+    "grade": 4,
+    "skills": ["treble-clef", "staff-lines"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["G4:h:5 r:h", "G4:q:5 F4:q:4 G4:h:5", "E4:q:3 F4:q:4 G4:h:5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l01-e2",
+    "title": "Read from treble G (KeyFlow study), bars 1–2",
+    "prompt": "Read the first two bars of the treble study, naming each note from G before you play it.",
+    "hints": ["Bar 1 starts on G and steps down.", "Bar 2 jumps from G up to B on the middle line."],
+    "grade": 4,
+    "skills": ["treble-clef", "staff-lines", "sight-reading"],
+    "source": { "kind": "study", "study": "keyflow-treble", "from": 1, "to": 2 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l01-e3",
+    "title": "Read from treble G (KeyFlow study)",
+    "prompt": "Read the whole study from the score, finding each note from treble G.",
+    "hints": ["A is the space above G; F is the space below.", "Bar 3 starts on A."],
+    "grade": 4,
+    "skills": ["treble-clef", "staff-lines", "sight-reading"],
+    "source": { "kind": "study", "study": "keyflow-treble" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l01-e4",
+    "title": "Around treble G",
+    "prompt": "Read four bars that move by step around treble G, with at least 85% accuracy.",
+    "hints": ["Place your thumb on E4 so each finger covers one note up to B4.", "Every note is within two steps of G."],
+    "grade": 4,
+    "skills": ["treble-clef", "staff-lines", "sight-reading"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["G4:q:3 A4:q:4 B4:q:5 G4:q:3", "F4:q:2 E4:q:1 F4:q:2 G4:q:3", "B4:h:5 A4:h:4", "G4:w:3"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l02-e1",
+    "title": "Find bass F",
+    "prompt": "Play every F3 written between the bass clef's dots, and its neighbours G, E and D.",
+    "hints": ["Left hand in C position: finger 2 on F3.", "G is the space above F; E the space below."],
+    "grade": 4,
+    "skills": ["bass-clef", "staff-lines"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["F3:h:2 r:h", "F3:q:2 G3:q:1 F3:h:2", "E3:q:3 D3:q:4 F3:h:2"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l02-e2",
+    "title": "Read from bass F (KeyFlow study), bars 1–2",
+    "prompt": "Read the first two bars of the bass study with your left hand, naming each note from F.",
+    "hints": ["The study begins on F itself.", "Bar 2 steps down to C, the second space."],
+    "grade": 4,
+    "skills": ["bass-clef", "staff-lines", "sight-reading"],
+    "source": { "kind": "study", "study": "keyflow-bass", "from": 1, "to": 2 },
+    "practice": { "mode": "wait", "hand": "left" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l02-e3",
+    "title": "Read from bass F (KeyFlow study)",
+    "prompt": "Read the whole bass study from the score.",
+    "hints": ["Bars 3 and 4 start with the same E–G skip.", "Check the clef: these are bass notes."],
+    "grade": 4,
+    "skills": ["bass-clef", "staff-lines", "sight-reading"],
+    "source": { "kind": "study", "study": "keyflow-bass" },
+    "practice": { "mode": "wait", "hand": "left" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l02-e4",
+    "title": "Around bass F",
+    "prompt": "Read four bars in the bass clef around F, with at least 85% accuracy.",
+    "hints": ["Left hand in C position, little finger on C3.", "Bar 3 starts with a skip down from E to C."],
+    "grade": 4,
+    "skills": ["bass-clef", "staff-lines", "sight-reading"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["F3:q:2 E3:q:3 D3:q:4 E3:q:3", "F3:q:2 G3:q:1 F3:h:2", "E3:q:3 C3:q:5 D3:q:4 E3:q:3", "F3:w:2"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l03-e1",
+    "title": "Treble lines up and down",
+    "prompt": "Play the five treble line notes E, G, B, D, F, up and back down.",
+    "hints": ["Every Good Boy Deserves Fruit.", "Each line is two white keys above the last."],
+    "grade": 4,
+    "skills": ["staff-lines", "treble-clef"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["E4:q G4:q B4:q D5:q", "F5:w", "F5:q D5:q B4:q G4:q", "E4:w"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l03-e2",
+    "title": "Bass lines up and down",
+    "prompt": "Play the five bass line notes G, B, D, F, A with your left hand, up and back down.",
+    "hints": ["Good Boys Do Fine Always.", "The fourth line is bass F."],
+    "grade": 4,
+    "skills": ["staff-lines", "bass-clef"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["G2:q B2:q D3:q F3:q", "A3:w", "A3:q F3:q D3:q B2:q", "G2:w"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l03-e3",
+    "title": "Lines out of order",
+    "prompt": "Read line notes in a jumbled order, the right hand on the treble staff and the left on the bass staff.",
+    "hints": ["Check the clef at each change of staff.", "Use treble G and bass F as landmarks."],
+    "grade": 5,
+    "skills": ["staff-lines", "treble-clef", "bass-clef", "sight-reading"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["G4:q B4:q E4:q D5:q", "r:w", "B4:q G4:q F5:h", "r:w"],
+      "left": ["r:w", "F3:q D3:q A3:q G2:q", "r:w", "B2:q D3:q F3:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l03-e4",
+    "title": "Line notes on the grand staff",
+    "prompt": "Read twelve line notes across both staves with at least 85% accuracy.",
+    "hints": ["The same line is a different note in each clef.", "Bar 3 starts on bass D, the middle line."],
+    "grade": 5,
+    "skills": ["staff-lines", "treble-clef", "bass-clef", "sight-reading"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["B4:q E4:q D5:q G4:q", "F5:h B4:h", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "D3:q A3:q G2:q F3:q", "B2:h D3:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l04-e1",
+    "title": "F-A-C-E",
+    "prompt": "Play the treble spaces F, A, C, E up, down and mixed.",
+    "hints": ["The spaces spell FACE from the bottom.", "Each space is two white keys above the last."],
+    "grade": 4,
+    "skills": ["staff-spaces", "treble-clef"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["F4:q A4:q C5:q E5:q", "E5:q C5:q A4:q F4:q", "A4:q C5:q F4:q E5:q", "C5:w"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l04-e2",
+    "title": "All Cows Eat Grass",
+    "prompt": "Play the bass spaces A, C, E, G with your left hand, up, down and mixed.",
+    "hints": ["All Cows Eat Grass, bottom space to top.", "G3 is the top space, just above bass F."],
+    "grade": 4,
+    "skills": ["staff-spaces", "bass-clef"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["A2:q C3:q E3:q G3:q", "G3:q E3:q C3:q A2:q", "C3:q E3:q A2:q G3:q", "E3:w"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l04-e3",
+    "title": "Line, space, line, space",
+    "prompt": "Step up the treble staff from the bottom line to the top line and back down, one letter at a time.",
+    "hints": ["Each step moves from a line to a space or from a space to a line.", "Cross your thumb under or move your hand as you need."],
+    "grade": 5,
+    "skills": ["staff-spaces", "staff-lines", "treble-clef"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["E4:q F4:q G4:q A4:q", "B4:q C5:q D5:q E5:q", "F5:q E5:q D5:q C5:q", "B4:q A4:q G4:q F4:q"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l04-e4",
+    "title": "Lines and spaces on the grand staff",
+    "prompt": "Read twelve line and space notes across both staves with at least 85% accuracy.",
+    "hints": ["Decide “line” or “space” first, then the letter.", "The left hand starts on the bottom space of the bass staff."],
+    "grade": 5,
+    "skills": ["staff-spaces", "staff-lines", "treble-clef", "bass-clef", "sight-reading"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["F4:q A4:q G4:q C5:q", "E5:h B4:h", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "A2:q C3:q B2:q E3:q", "G3:h D3:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l05-e1",
+    "title": "Eight treble notes",
+    "prompt": "Identify and play eight treble notes, one at a time.",
+    "hints": ["Find the nearest landmark: treble G or the bottom line E.", "Take your time; Wait for Me waits."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["G4:h E4:h", "C5:h A4:h", "D5:h F4:h", "B4:h F5:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l05-e2",
+    "title": "Eight bass notes",
+    "prompt": "Identify and play eight bass notes with your left hand.",
+    "hints": ["Find the nearest landmark: bass F or the bottom line G.", "Check the clef before naming."],
+    "grade": 5,
+    "skills": ["sight-reading", "bass-clef"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["F3:h C3:h", "A2:h E3:h", "G3:h B2:h", "D3:h A3:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l05-e3",
+    "title": "Switching clefs",
+    "prompt": "Identify twelve notes that switch between the staves every bar.",
+    "hints": ["Glance at the clef each time the staff changes.", "Bottom line: E in treble, G in bass."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef", "bass-clef"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["E5:q B4:q r:h", "r:w", "G4:q D5:q r:h", "r:w", "A4:q F5:q r:h", "r:w"],
+      "left": ["r:w", "D3:q G2:q r:h", "r:w", "E3:q B2:q r:h", "r:w", "C3:q A3:q r:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l05-e4",
+    "title": "Ten notes, no mistakes",
+    "prompt": "Identify ten notes across both staves without a single wrong key.",
+    "hints": ["A wrong key fails this challenge, so name each note before you press.", "Check the clef on every bar."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef", "bass-clef", "staff-lines", "staff-spaces"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C5:h G4:h", "F5:h E4:h", "r:w", "A4:h D5:h", "r:w"],
+      "left": ["r:w", "r:w", "F3:h B2:h", "r:w", "G3:h D3:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "maxMistakes", "max": 0 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l06-e1",
+    "title": "Middle C from both sides",
+    "prompt": "Play middle C and its neighbours from the treble staff with your right hand, then from the bass staff with your left.",
+    "hints": ["Middle C is on the ledger line between the staves.", "Same key, two ways of writing it."],
+    "grade": 5,
+    "skills": ["ledger-lines", "middle-c"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:h:1 D4:h:2", "C4:w:1", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "C4:h:1 B3:h:2", "C4:w:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l06-e2",
+    "title": "Above the treble staff",
+    "prompt": "Climb from F5 on the top line to C6 on the second ledger line above the staff.",
+    "hints": ["A5 is on the first ledger line; C6 on the second.", "Thumb on F5, finger 5 on C6."],
+    "grade": 5,
+    "skills": ["ledger-lines", "treble-clef"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["F5:q:1 G5:q:2 A5:h:3", "G5:q:2 A5:q:3 B5:h:4", "C6:q:5 B5:q:4 A5:q:3 G5:q:2", "F5:w:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l06-e3",
+    "title": "Below the bass staff",
+    "prompt": "Climb down from G2 on the bottom line to C2 on the second ledger line below the staff.",
+    "hints": ["E2 is on the first ledger line below; C2 on the second.", "Left hand: thumb on G2, little finger on C2."],
+    "grade": 5,
+    "skills": ["ledger-lines", "bass-clef"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["G2:q:1 F2:q:2 E2:h:3", "E2:q:3 D2:q:4 C2:h:5", "C2:q:5 E2:q:3 G2:h:1", "C2:w:5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l06-e4",
+    "title": "Ledger lines everywhere",
+    "prompt": "Read ledger notes below and above both staves, including middle C from each side, with at least 85% accuracy.",
+    "hints": ["Count ledger lines outward from the staff.", "B3 and A3 are below the treble staff; D4 and E4 above the bass staff."],
+    "grade": 5,
+    "skills": ["ledger-lines", "middle-c", "treble-clef", "bass-clef"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q B3:q A3:h", "r:w", "A5:q G5:q F5:h", "r:w"],
+      "left": ["r:w", "C4:q D4:q E4:h", "r:w", "E2:q F2:q G2:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l07-e1",
+    "title": "Alouette, bars 1–4 (traditional melody)",
+    "prompt": "Read the opening of Alouette from a CC0 engraving of the traditional melody.",
+    "hints": ["Start on G4, the treble clef's line, with your thumb.", "Bars 1 and 3 are identical."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef"],
+    "source": { "kind": "arrangement", "arrangement": "alouette--commons-cc0-melody-rh", "from": 1, "to": 4 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l07-e2",
+    "title": "Sakura Sakura, bars 1–6 (melody from the 1888 print)",
+    "prompt": "Read the first six bars of the Japanese folk melody, from A4 down to B3 below middle C.",
+    "hints": ["Bars 1 and 2 are the same.", "B3 sits just below middle C's ledger line."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef", "ledger-lines"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 1, "to": 6 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l07-e3",
+    "title": "Alouette, complete (traditional melody)",
+    "prompt": "Read all thirteen bars of Alouette, including the repeated D's that climb above the staff's middle.",
+    "hints": ["Bars 7 and 8 jump an octave between D5 and D4.", "The last four bars repeat the opening."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef"],
+    "source": { "kind": "arrangement", "arrangement": "alouette--commons-cc0-melody-rh", "from": 1, "to": 13 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l07-e4",
+    "title": "Ode to Joy, bars 9–16 (simplified melody)",
+    "prompt": "Read the second half of Beethoven's melody with at least 85% accuracy.",
+    "hints": ["Bar 12 dips to D4 below the staff.", "Bars 13–16 repeat the opening phrase you know."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 9, "to": 16 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l08-e1",
+    "title": "Treble asks, bass answers",
+    "prompt": "The right hand reads a phrase on the treble staff; the left hand answers with the same letters on the bass staff.",
+    "hints": ["The left hand plays one octave lower.", "Watch the clef change between bars 2 and 3."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef", "bass-clef"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q:1 D4:q:2 E4:q:3 C4:q:1", "E4:q:3 D4:q:2 C4:h:1", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "C3:q:5 D3:q:4 E3:q:3 C3:q:5", "E3:q:3 D3:q:4 C3:h:5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w03-l08-e2",
+    "title": "Pass the phrase (KeyFlow study)",
+    "prompt": "Read a phrase that passes between the hands, sometimes within a bar.",
+    "hints": ["In bars 3 and 4 both hands play in the same bar, one after the other.", "Check which staff each note is on."],
+    "grade": 5,
+    "skills": ["sight-reading", "treble-clef", "bass-clef"],
+    "source": { "kind": "study", "study": "keyflow-hand-off" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l08-e3",
+    "title": "Sakura Sakura, complete (melody from the 1888 print)",
+    "prompt": "Read the whole Japanese folk melody from the score.",
+    "hints": ["Bar 13 begins with a rest.", "Bars 7–10 repeat bars 3–6."],
+    "grade": 6,
+    "skills": ["sight-reading", "treble-clef", "ledger-lines"],
+    "source": { "kind": "arrangement", "arrangement": "sakura-sakura--keyflow-1888-melody-rh", "from": 1, "to": 14 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w03-l08-e4",
+    "title": "Sheet Music Challenge",
+    "prompt": "Read eight bars across the grand staff, with lines, spaces and ledger notes in both clefs. Reach 85% accuracy.",
+    "hints": ["Bars 5–6 go high above and just below the treble staff.", "Bars 7–8 read middle C from the bass clef, then low E on a ledger line."],
+    "grade": 6,
+    "skills": ["sight-reading", "treble-clef", "bass-clef", "staff-lines", "staff-spaces", "ledger-lines"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["E4:q G4:q F4:q A4:q", "C5:h E5:h", "r:w", "r:w", "D5:q B4:q A5:q F5:q", "C4:h B3:h", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "G2:q B2:q A2:q C3:q", "F3:h A3:h", "r:w", "r:w", "E3:q G3:q C4:q D4:q", "E2:h G2:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w02",
+  "order": 2,
+  "title": "Rhythm and Timing",
+  "goal": "Understand musical timing.",
+  "description": "Play in time with the click. Learn how beats, bars and tempo measure time, how long quarter, half, whole and eighth notes last, how to count rests, and how to keep counting while you play. Every exercise here runs in Continuous Play, so the timing of each key counts.",
+  "prerequisites": ["keyflow-academy-w01"],
+  "skills": ["steady-pulse", "quarter-notes", "half-notes", "whole-notes", "eighth-notes", "rests", "counting"]
+}

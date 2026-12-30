@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l02",
+  "kind": "lesson",
+  "title": "Für Elise",
+  "description": "Learn the main theme of Beethoven's Für Elise in the Open Score Library's easy-piano arrangement.",
+  "estimatedMinutes": 13,
+  "objectives": [
+    "Play the theme's rocking E–D♯ figure evenly.",
+    "Land left-hand shapes with the right hand on the downbeats.",
+    "Play the main theme with both hands at its own tempo."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l01"],
+  "skills": ["repertoire", "hands-together", "counting"],
+  "teach": {
+    "summary": "Für Elise's main theme rocks between E and D♯, then outlines A minor and E major chords over a simple left hand.",
+    "paragraphs": [
+      "Beethoven's Bagatelle in A minor, known as Für Elise, is one of the most recognised piano pieces ever written. This easy-piano arrangement of its main theme comes from the Open Score Library and is dedicated to the public domain under CC0.",
+      "The piece is in 3/8 time: three eighth-note beats per bar, and the theme moves mostly in sixteenth notes, two to each eighth. It starts with a pickup, E5 and D♯5, before the first full bar. Keep the rocking E–D♯ figure light and even, using two neighbouring fingers.",
+      "The right hand then breaks chords upward: A–C–E for A minor and E–G♯–B for E major. G♯ is the leading note of A minor, which is why it sounds as if it wants to rise to A. Under these, the left hand plays an open fifth on the downbeat, A with E, or E with B.",
+      "Bars 1 and 5 are right hand alone. In bars 2–4 and 6–8, land the left-hand shape exactly with the right hand's first note, then let the right hand continue on its own."
+    ],
+    "facts": [
+      "Easy-piano arrangement: Open Score Library, CC0.",
+      "3/8 time: three eighth-note beats per bar.",
+      "Starts with a pickup: E5, D♯5.",
+      "G♯ leads up to A in A minor."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l02-e2",
+    "keys": ["A2", "E3", "B3", "E5", "D#5", "B4", "D5", "C5", "A4", "C4", "E4", "G#4"],
+    "directions": [
+      "Listen to the theme with both hands.",
+      "Watch the right hand rock between E5 and D♯5.",
+      "See the left hand land on the downbeats of bars 2, 3 and 4."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l02-e1",
+      "prompt": "Learn the theme's right hand.",
+      "hint": "Keep the E–D♯ rocking light and even."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l02-e2",
+      "prompt": "Put the hands together in Wait for Me.",
+      "hint": "Bars 1 and 5 are right hand alone."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l02-e3"],
+  "assessment": "keyflow-academy-w08-l02-e4",
+  "completion": {
+    "learned": ["Sixteenth notes in 3/8", "Broken A minor and E major chords", "Für Elise's main theme with both hands"],
+    "next": "Sakura Sakura: a Japanese melody from an 1888 print.",
+    "practiseMore": "Play the E–D♯ figure ten times in a row, slowly and evenly, before each practice session."
+  }
+}

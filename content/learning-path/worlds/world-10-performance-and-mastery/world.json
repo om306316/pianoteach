@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w10",
+  "order": 10,
+  "title": "Performance and Mastery",
+  "goal": "Perform complete compositions with consistent tempo, coordination and expression.",
+  "description": "Bring everything together in complete performances: Burgmüller's La Candeur, the Musette in D with its octave leaps, the Rondo alla Turca at a steady tempo, Liszt's Liebestraum No. 3, Tchaikovsky's Morning Prayer and Satie's original Gymnopédie No. 1. The final evaluation is the complete 57-bar Canon in D. Every piece is public domain or openly licensed, with its editor credited. After the Academy, choose any playable piece in the Library, or import your own licensed arrangements, and practise it with the same tools.",
+  "prerequisites": ["keyflow-academy-w09"],
+  "skills": ["repertoire", "hand-independence", "tempo-consistency", "expression", "performance"]
+}

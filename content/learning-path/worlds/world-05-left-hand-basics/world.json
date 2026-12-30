@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w05",
+  "order": 5,
+  "title": "Left-Hand Basics",
+  "goal": "Develop left-hand independence.",
+  "description": "Give the left hand its own job. Learn left-hand fingering, play root notes and simple bass lines, add octaves and keep a steady rhythm. Practise alone or add the melody with Hear other hand where available. The bass lines come from the Library's arrangements of Au clair de la lune, Brahms's Lullaby, Ode to Joy, Gymnopédie No. 1 and Pachelbel's Canon in D.",
+  "prerequisites": ["keyflow-academy-w04"],
+  "skills": ["left-hand-basics", "finger-numbers", "root-notes", "bass-patterns", "octave-bass"]
+}

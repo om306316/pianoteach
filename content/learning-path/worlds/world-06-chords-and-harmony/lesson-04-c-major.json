@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w06-l04",
+  "kind": "lesson",
+  "title": "C Major",
+  "description": "Play the C major chord in both hands and in several octaves, blocked and broken, and use its root and fifth to accompany Frère Jacques.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Find the C major chord in several octaves with either hand.",
+    "Play C major as a broken and a blocked chord in time.",
+    "Accompany a melody with the C chord's root and fifth."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l03"],
+  "skills": ["triads", "root-notes", "broken-chords"],
+  "teach": {
+    "summary": "C major, C–E–G, is the home chord of the key of C; pieces in C usually begin and end on it.",
+    "paragraphs": [
+      "In the key of C major, the chord built on C is the tonic, or home chord. Melodies in C tend to start near it and almost always finish on it, which is why it sounds like arriving home.",
+      "C major is the same three letters, C, E and G, wherever you play it. The right hand plays it with 1, 3 and 5 from middle C or the C above; the left hand plays it with 5, 3 and 1 from the C below middle C or lower still. Low chords sound deep and full; high ones sound light.",
+      "A broken chord spreads the notes in time: up, down, or in a pattern such as C–E–G–E. Keep all three fingers over their keys even while only one is playing, so the hand never has to search.",
+      "In Frère Jacques the left hand holds just C and G, the root and fifth, under the whole tune. The melody supplies the missing E. In the last two bars the shape moves quickly from C to G and back, one beat each, so prepare the move in advance."
+    ],
+    "facts": [
+      "C major is the home (tonic) chord in the key of C.",
+      "Right hand C chord: 1-3-5. Left hand: 5-3-1.",
+      "The same chord sounds deeper lower down.",
+      "Keep unused fingers over their keys in broken chords."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l04-e1",
+    "keys": ["C2", "E2", "G2", "C3", "E3", "G3", "C4", "E4", "G4", "C5", "E5", "G5"],
+    "directions": [
+      "Watch the C chord appear in four different octaves.",
+      "Notice the hands taking turns, right then left.",
+      "Listen to the chord grow deeper as it moves down."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l04-e1",
+      "prompt": "Play the C major chord in four places, taking turns between the hands.",
+      "hint": "Right hand 1-3-5, left hand 5-3-1."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l04-e2",
+      "prompt": "Accompany Frère Jacques with the C chord's root and fifth.",
+      "hint": "Bars 7–8 change C, G, C on beats one, two and three."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l04-e3"],
+  "assessment": "keyflow-academy-w06-l04-e4",
+  "completion": {
+    "learned": ["The C major home chord", "C major in both hands and several octaves", "Broken and blocked C chords in time"],
+    "next": "F Major: the chord a step away from home.",
+    "practiseMore": "Find C major in every octave on your keyboard with each hand, eyes closed after the first."
+  }
+}

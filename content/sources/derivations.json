@@ -1,0 +1,406 @@
+{
+ "schemaVersion": 1,
+ "note": "Recipes for KeyFlow's own simplified arrangements. Every recipe reads the notes of one lawfully sourced public-domain Mutopia file (content/sources/mutopia-lock.json) and applies a mechanical, reproducible rule: skyline (top melodic line), lowest (bottom melodic line) or bass-per-bar (the lowest sounding note at each window start). Nothing is typed in by hand, so pitches and rhythms stay faithful to the source. Output goes to content/arrangements/<songId>/<id>.musicxml with rightsStatus original.",
+ "recipes": [
+  {
+   "id": "ode-to-joy--l1-melody",
+   "songId": "ode-to-joy",
+   "level": 1,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 66,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Soprano line of the SATB setting. Stays inside the five-finger position G-D."
+  },
+  {
+   "id": "ode-to-joy--l2-bass-line",
+   "songId": "ode-to-joy",
+   "level": 2,
+   "title": "Left-hand bass line",
+   "handMode": "left_hand",
+   "tempo": 72,
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "lowest"
+   },
+   "note": "Bass voice of the SATB setting, for left-hand-only practice."
+  },
+  {
+   "id": "ode-to-joy--l3-two-hands",
+   "songId": "ode-to-joy",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 72,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 2,
+    "holdBeats": 2
+   },
+   "note": "Soprano melody with one bass note every two beats."
+  },
+  {
+   "id": "greensleeves--l2-melody",
+   "songId": "greensleeves",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 60,
+   "key": "E minor",
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Soprano line of the hymn setting."
+  },
+  {
+   "id": "greensleeves--l2-bass-line",
+   "songId": "greensleeves",
+   "level": 2,
+   "title": "Left-hand bass line",
+   "handMode": "left_hand",
+   "tempo": 60,
+   "key": "E minor",
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "lowest"
+   },
+   "note": "Bass voice of the hymn setting, for left-hand-only practice."
+  },
+  {
+   "id": "greensleeves--l3-two-hands",
+   "songId": "greensleeves",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 60,
+   "key": "E minor",
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 3,
+    "holdBeats": 3
+   },
+   "note": "Soprano melody with one bass note per bar."
+  },
+  {
+   "id": "au-clair-de-la-lune--l1-melody",
+   "songId": "au-clair-de-la-lune",
+   "level": 1,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 60,
+   "transpose": -12,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline",
+    "minPitch": 67
+   },
+   "note": "Top line of the guitar setting, placed an octave lower (guitar music sounds an octave below its written pitch) so it sits at middle C."
+  },
+  {
+   "id": "au-clair-de-la-lune--l3-two-hands",
+   "songId": "au-clair-de-la-lune",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 60,
+   "transpose": -12,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline",
+    "minPitch": 67
+   },
+   "left": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 2,
+    "holdBeats": 2
+   },
+   "note": "Top line with the lowest guitar note of each bar as a bass, both an octave lower than written."
+  },
+  {
+   "id": "auld-lang-syne--l2-melody",
+   "songId": "auld-lang-syne",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 72,
+   "transpose": -12,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline",
+    "minPitch": 69
+   },
+   "note": "Top line of the guitar setting, an octave lower than written."
+  },
+  {
+   "id": "auld-lang-syne--l3-two-hands",
+   "songId": "auld-lang-syne",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 72,
+   "transpose": -12,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline",
+    "minPitch": 69
+   },
+   "left": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 2,
+    "holdBeats": 2
+   },
+   "note": "Top line with the lowest guitar note of each bar as a bass, both an octave lower than written."
+  },
+  {
+   "id": "brahms-lullaby--l2-melody",
+   "songId": "brahms-lullaby",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 72,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Melody part of the two-part setting."
+  },
+  {
+   "id": "brahms-lullaby--l3-two-hands",
+   "songId": "brahms-lullaby",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 72,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 3,
+    "holdBeats": 3,
+    "transpose": -12
+   },
+   "note": "Melody with the lowest note of each accompaniment chord, an octave lower, as the bass."
+  },
+  {
+   "id": "beethoven-fur-elise-woo-59--l3-theme-a",
+   "songId": "beethoven-fur-elise-woo-59",
+   "level": 3,
+   "title": "Main theme, melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 54,
+   "measures": [
+    1,
+    8
+   ],
+   "lastBarBeats": 1,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 1.5,
+    "holdBeats": 1.5
+   },
+   "note": "The opening theme only (pick-up and eight bars), slowed down, with the left-hand arpeggios reduced to one bass note per bar."
+  },
+  {
+   "id": "satie-gymnopedie-no-1--l3-two-hands",
+   "songId": "satie-gymnopedie-no-1",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 60,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 3,
+    "holdBeats": 3
+   },
+   "note": "Melody line with the bass note of each bar held for the bar; the chords are left out."
+  },
+  {
+   "id": "schumann-traumerei-op-15-no-7--l3-two-hands",
+   "songId": "schumann-traumerei-op-15-no-7",
+   "level": 3,
+   "title": "Melody + simple bass",
+   "handMode": "both_hands",
+   "tempo": 56,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "left": {
+    "tracks": [
+     "t3"
+    ],
+    "rule": "bass-per-bar",
+    "everyBeats": 2,
+    "holdBeats": 2
+   },
+   "note": "Top melodic line with one bass note every two beats; inner voices are left out."
+  },
+  {
+   "id": "bach-minuet-in-g-major-bwv-anh-114--l2-melody",
+   "songId": "bach-minuet-in-g-major-bwv-anh-114",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 100,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Top line of the right-hand part only, so the melody can be learned before the left hand is added."
+  },
+  {
+   "id": "satie-gymnopedie-no-1--l2-melody",
+   "songId": "satie-gymnopedie-no-1",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 60,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Top melodic line of the right-hand part; the chords under it are left out."
+  },
+  {
+   "id": "schumann-traumerei-op-15-no-7--l2-melody",
+   "songId": "schumann-traumerei-op-15-no-7",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 56,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Top melodic line of the right-hand part; the inner voices are left out."
+  },
+  {
+   "id": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody",
+   "songId": "tchaikovsky-morning-prayer-op-39-no-1",
+   "level": 2,
+   "title": "Melody",
+   "handMode": "right_hand",
+   "tempo": 56,
+   "right": {
+    "tracks": [
+     "t2"
+    ],
+    "rule": "skyline"
+   },
+   "note": "Top line (soprano) of the right-hand part; the lower voices are left out."
+  },
+  {
+   "id": "pachelbel-canon-in-d--l2-melody-right-hand",
+   "songId": "pachelbel-canon-in-d",
+   "from": "pachelbel-canon-in-d--osl-easy-piano",
+   "level": 2,
+   "title": "Melody, right hand",
+   "handMode": "right_hand",
+   "tempo": 60,
+   "right": {
+    "tracks": [
+     "t1"
+    ],
+    "staff": 1,
+    "rule": "skyline"
+   },
+   "note": "Right-hand (upper staff) line of the Open Score Library easy-piano arrangement, slowed to 60 BPM. Single notes, mostly stepwise, in even note values; it spans an octave and a fifth, which is why it is level 2 rather than level 1."
+  },
+  {
+   "id": "pachelbel-canon-in-d--l2-bass-line",
+   "songId": "pachelbel-canon-in-d",
+   "from": "pachelbel-canon-in-d--osl-easy-piano",
+   "level": 2,
+   "title": "Left-hand bass line",
+   "handMode": "left_hand",
+   "tempo": 66,
+   "left": {
+    "tracks": [
+     "t1"
+    ],
+    "staff": 2,
+    "rule": "lowest"
+   },
+   "note": "The famous eight-note bass (D A B F-sharp G D G A) from the lower staff of the Open Score Library easy-piano arrangement, for left-hand-only practice."
+  }
+ ]
+}

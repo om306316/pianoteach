@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l06",
+  "kind": "lesson",
+  "title": "Coordinating Both Hands",
+  "description": "Coordinate hands that alternate, overlap and accompany: Gymnopédie No. 1, a waltz and the opening of Für Elise.",
+  "estimatedMinutes": 13,
+  "objectives": [
+    "Play hands that alternate within the beat.",
+    "Keep a waltz accompaniment under a melody.",
+    "Play the main theme of Für Elise with both hands."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l05"],
+  "skills": ["hand-independence", "hands-together", "bass-patterns"],
+  "teach": {
+    "summary": "Real pieces mix textures: hands that alternate, hands that strike together, and an accompaniment pattern that runs under a melody.",
+    "paragraphs": [
+      "In Gymnopédie No. 1 the hands alternate: the left hand plays a low note on beat one, and the right hand answers on beat two. Let the bass ring through the bar and play the right hand softly, so the two parts blend into a slow sway.",
+      "A waltz accompaniment, “oom, pah, pah”, puts a bass note on beat one and lighter notes on beats two and three. In the KeyFlow waltz study the left hand plays a root followed by two pairs of notes, while the right hand plays a melody with its own rhythm on top.",
+      "Für Elise opens with the right hand alone, rocking between E and D♯. From bar 2 the left hand joins with a low A or E on most downbeats, landing together with the right hand, which then continues alone through the rest of the bar.",
+      "In each piece, decide which hand leads. Usually it is the melody, but in places the left hand sets the pulse. Knowing which hand leads tells you where to listen."
+    ],
+    "facts": [
+      "Gymnopédie: bass on beat one, right hand on beat two.",
+      "Waltz: “oom” on one, “pah, pah” on two and three.",
+      "Für Elise: the left hand joins on the downbeats from bar 2.",
+      "Decide which hand leads, then listen to it."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l06-e2",
+    "keys": ["C3", "E3", "G3", "F2", "F3", "G4", "A4", "F4", "B4", "E4"],
+    "directions": [
+      "Listen to the left hand's “oom, pah, pah” under the melody.",
+      "Watch the root on beat one and the lighter pairs after it.",
+      "Hear the melody's own rhythm on top."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l06-e1",
+      "prompt": "Play the opening of Gymnopédie No. 1 with both hands.",
+      "hint": "Left hand on beat one, right hand on beat two."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l06-e2",
+      "prompt": "Play the KeyFlow waltz study with both hands.",
+      "hint": "Root first, then two lighter pairs."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l06-e3"],
+  "assessment": "keyflow-academy-w07-l06-e4",
+  "completion": {
+    "learned": ["Alternating hands", "A waltz accompaniment under a melody", "Für Elise's main theme with both hands"],
+    "next": "Complete Beginner Piece: Pachelbel's Canon in D with both hands.",
+    "practiseMore": "Play Für Elise's right hand alone until the E–D♯ rocking is even, then add the left hand."
+  }
+}

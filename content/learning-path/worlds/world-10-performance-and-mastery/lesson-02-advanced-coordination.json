@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w10-l02",
+  "kind": "lesson",
+  "title": "Advanced Coordination",
+  "description": "Play the Musette in D Major, with octave leaps in the left hand and both hands moving together in octaves.",
+  "estimatedMinutes": 15,
+  "objectives": [
+    "Play octave leaps in the left hand in time.",
+    "Play both hands together in parallel octaves.",
+    "Perform the complete Musette."
+  ],
+  "prerequisites": ["keyflow-academy-w10-l01"],
+  "skills": ["hand-independence", "octave-bass", "repertoire"],
+  "teach": {
+    "summary": "The Musette asks the left hand to leap an octave on every eighth note while the right hand plays its own tune.",
+    "paragraphs": [
+      "A musette is a small French bagpipe, and dances called musettes imitate its drone. This Musette in D Major comes from the Notebook for Anna Magdalena Bach; who wrote it is uncertain. KeyFlow uses the original score, typeset by Allen Garvin for the Mutopia Project and in the public domain.",
+      "In bars 1–2 and 5–6 the left hand imitates the drone, leaping between D2 and D3 on every eighth note. Keep the hand light and let the thumb and fifth finger find the octave by feel, glancing at the keys only for the leaps. In bars 3–4 and 7–8 both hands play the same notes an octave apart, which needs perfect togetherness.",
+      "From bar 9 the music moves away from D major. The left hand's drone shifts to A, then to E, and the right hand brings in G♯ and D♯. In bars 13 and 15 the right hand's D5 is held across the bar line, and bar 17 is a run of sixteenth notes.",
+      "Practise the left hand alone until the leaps are automatic, then add the right hand slowly. The assessment at 112 BPM needs 85% from each hand."
+    ],
+    "facts": [
+      "A musette is a small French bagpipe.",
+      "The left hand leaps octaves like a drone.",
+      "Bars 3–4 and 7–8: both hands in octaves.",
+      "Who wrote this Musette is uncertain."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w10-l02-e1",
+    "keys": ["D2", "D3", "E3", "F#3", "G3", "A3", "D4", "E4", "F#4", "G4", "A4", "D5", "E5", "F#5", "G5", "A5"],
+    "directions": [
+      "Watch the left hand leap between D2 and D3.",
+      "Listen to both hands together in octaves in bar 3.",
+      "Notice the right hand's sixteenth notes in bar 1."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w10-l02-e1",
+      "prompt": "Learn bars 1–8.",
+      "hint": "Octave leaps in the left hand."
+    },
+    {
+      "exercise": "keyflow-academy-w10-l02-e2",
+      "prompt": "Learn bars 9–20.",
+      "hint": "The drone moves to A, then E."
+    }
+  ],
+  "practice": ["keyflow-academy-w10-l02-e3"],
+  "assessment": "keyflow-academy-w10-l02-e4",
+  "completion": {
+    "learned": ["Octave leaps", "Parallel octaves in both hands", "The complete Musette"],
+    "next": "Tempo Consistency: keeping every beat the same length.",
+    "practiseMore": "Play the left hand's leaps with your eyes on the score, not on the keys."
+  }
+}

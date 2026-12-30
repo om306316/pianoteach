@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w08",
+  "order": 8,
+  "title": "Play Your First Songs",
+  "goal": "Apply skills to actual music.",
+  "description": "Learn complete songs from your Library, each in a beginner arrangement that KeyFlow can play and grade: Pachelbel's Canon in D, Für Elise, Sakura Sakura, Gymnopédie No. 1, Jingle Bells, Greensleeves and Schumann's Träumerei, finishing with a short recital. Every song here is public domain or openly licensed, with its arranger credited. Favourites whose rights KeyFlow cannot clear, such as River Flows in You, Mariage d'Amour, film, anime, Bollywood and pop themes, are not included as lessons; you can add your own licensed arrangements of them through the Library's import and practise them with the same tools.",
+  "prerequisites": ["keyflow-academy-w07"],
+  "skills": ["repertoire", "hands-together", "phrasing", "compound-meter"]
+}

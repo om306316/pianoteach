@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l08",
+  "kind": "lesson",
+  "title": "Expressive Playing",
+  "description": "Shape a singing melody over a quieter accompaniment in Tchaikovsky's Old French Song, from his Album for the Young.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Shape phrases with a rise and fall.",
+    "Make the melody sing over the accompaniment.",
+    "Perform the complete Old French Song."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l07"],
+  "skills": ["expression", "phrasing", "repertoire"],
+  "teach": {
+    "summary": "Expressive playing shapes a melody: it rises and falls, breathes at the ends of phrases and sings above the accompaniment.",
+    "paragraphs": [
+      "Pyotr Ilyich Tchaikovsky wrote his Album for the Young, Op. 39, in 1878: 24 short pieces for young pianists. No. 16, Old French Song, is a gentle melody in G minor. KeyFlow uses the original score, typeset by David McNamara for the Mutopia Project and in the public domain.",
+      "G minor has two flats, B♭ and E♭, and F♯ is its leading note. The melody begins with a one-note pickup, D4, and moves mostly in quarter and eighth notes. Underneath, the left hand often holds G3 while it plays other notes above it, so keep that finger down.",
+      "Shape each phrase like a spoken sentence: grow slightly towards its highest note and relax at its end. Make the melody sing above a softer left hand. In bars 17–20 the left hand plays broken chords in eighth notes; keep them smooth and light.",
+      "Expression must not cost the beat. KeyFlow grades notes and timing, so shape the music with dynamics and touch rather than by slowing down. The final assessment asks for the complete piece."
+    ],
+    "facts": [
+      "Album for the Young, Op. 39, dates from 1878.",
+      "G minor has B♭ and E♭.",
+      "Shape phrases like sentences.",
+      "The left hand holds G3 under moving notes."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l08-e1",
+    "keys": ["G2", "D3", "F#3", "G3", "A#3", "C4", "D4", "D#4", "G4", "A4", "A#4", "C5", "D5", "D#5"],
+    "directions": [
+      "Listen to the pickup and the first phrase.",
+      "Watch the left hand hold G3 under its moving notes.",
+      "Notice how the phrase relaxes in bar 8."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l08-e1",
+      "prompt": "Learn bars 0–8.",
+      "hint": "Start with the pickup, D4."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l08-e2",
+      "prompt": "Learn bars 9–16.",
+      "hint": "The first seven bars repeat bars 1–7."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l08-e3"],
+  "assessment": "keyflow-academy-w09-l08-e4",
+  "completion": {
+    "learned": ["Shaping phrases", "Balancing melody and accompaniment", "Tchaikovsky's Old French Song"],
+    "next": "Intermediate Challenge: prove your intermediate skills.",
+    "practiseMore": "Sing the melody, then play it with the same rise and fall."
+  }
+}

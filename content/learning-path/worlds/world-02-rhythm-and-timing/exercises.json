@@ -1,0 +1,501 @@
+[
+  {
+    "id": "keyflow-academy-w02-l01-e1",
+    "title": "Middle C on the beat",
+    "prompt": "After the count-in, play middle C once on every click for two bars.",
+    "hints": ["Count “one, two, three, four” aloud with the click.", "Lift the key between beats so each press is a fresh note."],
+    "grade": 3,
+    "skills": ["steady-pulse", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 C4:q:1 C4:q:1 C4:q:1", "C4:q:1 C4:q:1 C4:q:1 C4:q:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l01-e2",
+    "title": "Beat one is C",
+    "prompt": "Play C on each downbeat and E on beats two, three and four.",
+    "hints": ["Thumb on C, finger 3 on E.", "Say “ONE, two, three, four”, louder on one."],
+    "grade": 3,
+    "skills": ["steady-pulse", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 E4:q:3 E4:q:3 E4:q:3", "C4:q:1 E4:q:3 E4:q:3 E4:q:3"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l01-e3",
+    "title": "A new key every bar",
+    "prompt": "Play each key four times, moving to the next key exactly on beat one of the next bar.",
+    "hints": ["Prepare the next finger during beat four.", "The change always comes on “one”."],
+    "grade": 3,
+    "skills": ["steady-pulse", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q:1 C4:q:1 C4:q:1 C4:q:1", "D4:q:2 D4:q:2 D4:q:2 D4:q:2", "E4:q:3 E4:q:3 E4:q:3 E4:q:3", "D4:q:2 D4:q:2 D4:q:2 D4:q:2"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l01-e4",
+    "title": "Same beat, quicker tempo",
+    "prompt": "Two presses on each key at 72 BPM: the clicks are closer together but still perfectly even.",
+    "hints": ["A faster tempo does not mean rushing: stay with the click.", "Each pair of keys takes half a bar."],
+    "grade": 3,
+    "skills": ["steady-pulse", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 72,
+      "right": ["G4:q:5 G4:q:5 E4:q:3 E4:q:3", "F4:q:4 F4:q:4 D4:q:2 D4:q:2", "E4:q:3 E4:q:3 C4:q:1 C4:q:1", "D4:q:2 D4:q:2 C4:q:1 C4:q:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l01-e5",
+    "title": "Four steady bars",
+    "prompt": "Play one key on every beat for four bars, with at least three in four notes inside the timing window.",
+    "hints": ["Keep counting even if you miss a key: the next beat is already coming.", "Watch the tiles, not your fingers."],
+    "grade": 4,
+    "skills": ["steady-pulse", "counting", "five-finger-position"],
+    "source": {
+      "kind": "steps", "tempo": 66,
+      "right": ["C4:q:1 E4:q:3 D4:q:2 F4:q:4", "E4:q:3 G4:q:5 F4:q:4 D4:q:2", "E4:q:3 C4:q:1 D4:q:2 E4:q:3", "F4:q:4 E4:q:3 D4:q:2 C4:q:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l02-e1",
+    "title": "Repeated quarter notes",
+    "prompt": "Play four G's and then four E's, each held for one beat.",
+    "hints": ["Lift the key at the very end of the beat, then press again on the next click.", "Keep your finger touching the key between presses."],
+    "grade": 3,
+    "skills": ["quarter-notes", "steady-pulse"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["G4:q:5 G4:q:5 G4:q:5 G4:q:5", "E4:q:3 E4:q:3 E4:q:3 E4:q:3"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l02-e2",
+    "title": "Walking quarter notes",
+    "prompt": "Walk up and down the five-finger position in quarter notes, holding each key until the next.",
+    "hints": ["One finger comes up as the next goes down.", "No gaps and no overlaps: an even walk."],
+    "grade": 3,
+    "skills": ["quarter-notes", "steady-pulse"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q:1 D4:q:2 E4:q:3 D4:q:2", "C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:q:5 F4:q:4 E4:q:3 D4:q:2", "E4:q:3 D4:q:2 C4:q:1 C4:q:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l02-e3",
+    "title": "Steps and skips in quarter notes",
+    "prompt": "Mix steps and skips while every note stays exactly one beat long.",
+    "hints": ["Skips need a quicker finger change, not an earlier press.", "Count aloud through the whole exercise."],
+    "grade": 3,
+    "skills": ["quarter-notes", "steady-pulse"],
+    "source": {
+      "kind": "steps", "tempo": 63,
+      "right": ["C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:q:5 F4:q:4 E4:q:3 D4:q:2", "C4:q:1 E4:q:3 G4:q:5 E4:q:3", "D4:q:2 F4:q:4 E4:q:3 C4:q:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l02-e4",
+    "title": "Ode to Joy, bars 1–3 (simplified melody), in time",
+    "prompt": "Play the first three bars of Beethoven's melody in G position: twelve quarter notes on the beat.",
+    "hints": ["Thumb on G4, little finger on D5.", "The repeated notes need a quick lift, not a gap."],
+    "grade": 4,
+    "skills": ["quarter-notes", "steady-pulse", "five-finger-position"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 1, "to": 3 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l02-e5",
+    "title": "A quarter-note melody in time",
+    "prompt": "Play sixteen quarter notes on the beat, each held for its full beat.",
+    "hints": ["Prepare the skip from G down to E in bar 1.", "Bar 3 repeats each key: lift just in time."],
+    "grade": 4,
+    "skills": ["quarter-notes", "steady-pulse", "five-finger-position"],
+    "source": {
+      "kind": "steps", "tempo": 69,
+      "right": ["G4:q:5 E4:q:3 F4:q:4 D4:q:2", "E4:q:3 C4:q:1 D4:q:2 E4:q:3", "F4:q:4 F4:q:4 E4:q:3 E4:q:3", "D4:q:2 E4:q:3 D4:q:2 C4:q:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l03-e1",
+    "title": "Two beats each",
+    "prompt": "Hold C, E, G and E for two beats each, counting “one-two, three-four”.",
+    "hints": ["Lift only as the next tile reaches the line.", "Keep counting while the key is down."],
+    "grade": 3,
+    "skills": ["half-notes", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:h:1 E4:h:3", "G4:h:5 E4:h:3"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l03-e2",
+    "title": "Long, short-short",
+    "prompt": "Each bar starts with a half note and ends with two quarter notes.",
+    "hints": ["Count “one-two, three, four”.", "Do not let the half note become a quarter note followed by silence."],
+    "grade": 3,
+    "skills": ["half-notes", "quarter-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:h:1 D4:q:2 E4:q:3", "F4:h:4 E4:q:3 D4:q:2", "E4:h:3 G4:q:5 F4:q:4", "E4:h:3 C4:h:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l03-e3",
+    "title": "Short-short, long",
+    "prompt": "Now the quarter notes come first and the half note closes each bar.",
+    "hints": ["Count “one, two, three-four”.", "Hold the half note right up to the next downbeat."],
+    "grade": 4,
+    "skills": ["half-notes", "quarter-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 63,
+      "right": ["C4:q:1 D4:q:2 E4:h:3", "D4:q:2 E4:q:3 F4:h:4", "E4:q:3 F4:q:4 G4:h:5", "F4:q:4 D4:q:2 C4:h:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l03-e4",
+    "title": "Canon in D, bars 1–4 (simplified melody)",
+    "prompt": "Play the opening of Pachelbel's melody: eight half notes descending from F-sharp.",
+    "hints": ["F♯ and C♯ are black keys.", "Use the two beats of each note to prepare the next key."],
+    "grade": 4,
+    "skills": ["half-notes", "counting", "black-keys"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-melody-right-hand", "from": 1, "to": 4 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l03-e5",
+    "title": "Canon in D, bars 1–8 (simplified melody)",
+    "prompt": "Play both phrases of the melody in half notes, holding every note for its two beats.",
+    "hints": ["The second phrase starts on D, one step below where the first began.", "Keep counting “one-two, three-four” through every bar."],
+    "grade": 4,
+    "skills": ["half-notes", "counting", "black-keys"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-melody-right-hand", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l04-e1",
+    "title": "A whole bar each",
+    "prompt": "Hold each key for a whole bar while you count four beats aloud.",
+    "hints": ["Lift only as the next bar's first click sounds.", "Rest your finger on the key; do not press harder."],
+    "grade": 3,
+    "skills": ["whole-notes", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:w:1", "E4:w:3", "D4:w:2", "C4:w:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l04-e2",
+    "title": "Three ways to fill a bar",
+    "prompt": "Play one whole note, then two half notes, then four quarter notes, then a final whole note.",
+    "hints": ["Every bar lasts four beats whatever the notes.", "Say the beat numbers aloud through the long notes."],
+    "grade": 3,
+    "skills": ["whole-notes", "half-notes", "quarter-notes"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:w:1", "D4:h:2 E4:h:3", "F4:q:4 E4:q:3 D4:q:2 C4:q:1", "C4:w:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l04-e3",
+    "title": "Whole notes in the left hand",
+    "prompt": "Hold C, E, G and C below middle C with your left hand, one whole bar each.",
+    "hints": ["Left hand: little finger on C3, thumb on G3.", "Count four for every key."],
+    "grade": 4,
+    "skills": ["whole-notes", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["C3:w:5", "E3:w:3", "G3:w:1", "C3:w:5"] },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l04-e4",
+    "title": "An anchor under the tune (KeyFlow study), left hand",
+    "prompt": "Play the left-hand anchor of this study: one whole note in every bar, C, F, G and C.",
+    "hints": ["If you turn on Hear other hand, hold each bass note through all four beats of the tune.", "Prepare the next key during beat four."],
+    "grade": 4,
+    "skills": ["whole-notes", "counting"],
+    "source": { "kind": "study", "study": "keyflow-coordination" },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 60, "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l04-e5",
+    "title": "Long notes, hand to hand",
+    "prompt": "The right hand plays a whole note and two halves; then the left hand answers with two halves and a whole note.",
+    "hints": ["Rest each hand in its position before you start.", "Count through the silent bars of each hand."],
+    "grade": 4,
+    "skills": ["whole-notes", "half-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:w:1", "E4:h:3 D4:h:2", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "G3:h:1 F3:h:2", "C3:w:5"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l05-e1",
+    "title": "Ta, ta, ti-ti, ta",
+    "prompt": "Two quarter notes, two eighth notes, then a quarter note in each bar.",
+    "hints": ["Say “one, two, three-and, four”.", "The two eighth notes together last one beat."],
+    "grade": 4,
+    "skills": ["eighth-notes", "quarter-notes", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 C4:q:1 C4:e:1 C4:e:1 C4:q:1", "E4:q:3 E4:q:3 E4:e:3 E4:e:3 E4:q:3"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l05-e2",
+    "title": "Find the “and” (KeyFlow study), bars 1–2",
+    "prompt": "A bar of quarter notes, then a bar that starts with four eighth notes, at 60 BPM.",
+    "hints": ["Keep the click as your guide: two eighths fit in one click.", "Count “one-and, two-and” in bar 2."],
+    "grade": 4,
+    "skills": ["eighth-notes", "counting"],
+    "source": { "kind": "study", "study": "keyflow-eighths", "from": 1, "to": 2 },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 60, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l05-e3",
+    "title": "Find the “and” (KeyFlow study)",
+    "prompt": "Play the whole study at its own tempo, including the bar that begins with a silent beat.",
+    "hints": ["Bar 4 starts after a one-beat rest: count “one” silently.", "Eighth notes are even, not hurried."],
+    "grade": 4,
+    "skills": ["eighth-notes", "counting", "rests"],
+    "source": { "kind": "study", "study": "keyflow-eighths" },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l05-e4",
+    "title": "Stepping in eighths",
+    "prompt": "Run four eighth notes up or down, then land on two quarter notes.",
+    "hints": ["“One-and two-and” for the run, “three, four” for the landing.", "Keep the run even: do not rush to the quarter notes."],
+    "grade": 4,
+    "skills": ["eighth-notes", "quarter-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": [
+        "C4:e:1 D4:e:2 E4:e:3 F4:e:4 G4:q:5 G4:q:5",
+        "G4:e:5 F4:e:4 E4:e:3 D4:e:2 C4:q:1 C4:q:1",
+        "E4:e:3 F4:e:4 G4:e:5 F4:e:4 E4:q:3 D4:q:2",
+        "C4:w:1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l05-e5",
+    "title": "Quarters and eighths",
+    "prompt": "Mix quarter notes, eighth notes and half notes in four bars at 66 BPM.",
+    "hints": ["Count every “and” where eighth notes appear.", "The half notes close bars 2 and 4: hold them."],
+    "grade": 5,
+    "skills": ["eighth-notes", "quarter-notes", "half-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 66,
+      "right": [
+        "C4:q:1 E4:e:3 D4:e:2 C4:q:1 G4:q:5",
+        "F4:e:4 E4:e:3 D4:e:2 E4:e:3 F4:h:4",
+        "E4:q:3 D4:e:2 E4:e:3 F4:q:4 E4:q:3",
+        "D4:e:2 C4:e:1 D4:e:2 E4:e:3 C4:h:1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l06-e1",
+    "title": "Quarter rests",
+    "prompt": "Play on beats one and three and lift your hand for the quarter rests on beats two and four.",
+    "hints": ["Say “rest” aloud on the silent beats.", "Lift the key fully: a rest is silence."],
+    "grade": 4,
+    "skills": ["rests", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 r:q C4:q:1 r:q", "E4:q:3 r:q E4:q:3 r:q", "G4:q:5 r:q E4:q:3 r:q", "C4:h:1 r:h"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l06-e2",
+    "title": "Half and whole rests",
+    "prompt": "Hold two half notes with half rests after them, count a whole bar of silence, then play a whole note.",
+    "hints": ["The whole-rest bar still has four beats: count them all.", "Come back in exactly on beat one of the last bar."],
+    "grade": 4,
+    "skills": ["rests", "half-notes", "whole-notes", "counting"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:h:1 r:h", "E4:h:3 r:h", "r:w", "C4:w:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l06-e3",
+    "title": "Count the silence (KeyFlow study)",
+    "prompt": "Half notes, quarter notes and silent beats: release every note on time so the rests are heard.",
+    "hints": ["Bars 2 and 4 have a silent third beat; bar 3 a silent second beat.", "Keep counting through every rest."],
+    "grade": 4,
+    "skills": ["rests", "half-notes", "counting"],
+    "source": { "kind": "study", "study": "keyflow-rhythm" },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l06-e4",
+    "title": "Au clair de la lune, bars 1–8 (simplified melody), in time",
+    "prompt": "Play the first two phrases in 2/4. Each phrase ends with a quarter note and a silent beat before the next begins.",
+    "hints": ["Count “one-and, two-and” in this two-beat time.", "Lift the C in bars 4 and 8 on beat two."],
+    "grade": 4,
+    "skills": ["rests", "eighth-notes", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l1-melody", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l06-e5",
+    "title": "Notes and rests",
+    "prompt": "Four bars mixing quarter rests with quarter and half notes. The rests must be silent.",
+    "hints": ["Bar 2 has a rest in the middle; bar 3 has two.", "Prepare the next key during each rest."],
+    "grade": 5,
+    "skills": ["rests", "quarter-notes", "half-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 63,
+      "right": ["C4:q:1 D4:q:2 E4:q:3 r:q", "G4:h:5 r:q E4:q:3", "D4:q:2 r:q F4:q:4 r:q", "E4:q:3 D4:q:2 C4:h:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l07-e1",
+    "title": "Count three",
+    "prompt": "In 3/4 each bar has three beats. Count “one, two, three” and hold the last note, a dotted half, for all three.",
+    "hints": ["A dot adds half the note's value: 2 + 1 = 3 beats.", "Beat one is still the strongest."],
+    "grade": 4,
+    "skills": ["counting", "steady-pulse", "half-notes"],
+    "source": { "kind": "steps", "tempo": 66, "meter": [3, 4], "right": ["C4:q:1 E4:q:3 G4:q:5", "F4:h:4 E4:q:3", "D4:q:2 F4:q:4 E4:q:3", "C4:h.:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l07-e2",
+    "title": "Count two",
+    "prompt": "In 2/4 each bar has just two beats. Count “one, two” and “one-and, two” where eighth notes appear.",
+    "hints": ["The final half note fills a whole 2/4 bar.", "Bars go by quickly: keep your place by counting."],
+    "grade": 4,
+    "skills": ["counting", "steady-pulse", "eighth-notes"],
+    "source": { "kind": "steps", "tempo": 72, "meter": [2, 4], "right": ["C4:q:1 G4:q:5", "E4:q:3 G4:q:5", "D4:e:2 E4:e:3 F4:q:4", "E4:h:3"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l07-e3",
+    "title": "Au clair de la lune, bars 9–16 (simplified melody), in time",
+    "prompt": "Play the second half in 2/4, moving down to G position for bars 9–12 and back for bar 13.",
+    "hints": ["Use the silent second beat of bar 12 to move your hand back to C position.", "Count “one-and, two-and”."],
+    "grade": 5,
+    "skills": ["counting", "eighth-notes", "rests"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l1-melody", "from": 9, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l07-e4",
+    "title": "Minuet in G Major, bars 1–2 (simplified melody), slower",
+    "prompt": "Play the opening of the minuet in 3/4 at 72 BPM: a quarter note and four eighth notes, then three quarter notes.",
+    "hints": ["G position: thumb on G4, little finger on D5.", "Count “one, two-and, three-and”, then “one, two, three”."],
+    "grade": 5,
+    "skills": ["counting", "eighth-notes", "five-finger-position"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--l2-melody", "from": 1, "to": 2 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 72, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l07-e5",
+    "title": "Counting in threes",
+    "prompt": "Six bars of 3/4 with quarter notes, eighth notes, a quarter rest and dotted half notes.",
+    "hints": ["Bar 3 ends with a rest; bars 4 and 6 hold for three beats.", "Count aloud: “one, two, three”."],
+    "grade": 5,
+    "skills": ["counting", "eighth-notes", "rests", "half-notes"],
+    "source": {
+      "kind": "steps", "tempo": 69, "meter": [3, 4],
+      "right": ["C4:q:1 D4:q:2 E4:q:3", "G4:h:5 E4:q:3", "F4:e:4 E4:e:3 D4:q:2 r:q", "E4:h.:3", "D4:q:2 F4:q:4 E4:e:3 D4:e:2", "C4:h.:1"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 3, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l08-e1",
+    "title": "Steady for 30 seconds",
+    "prompt": "Eight bars of quarter notes at 64 BPM, exactly 30 seconds. Keep at least 85% of the notes inside the timing window.",
+    "hints": ["Do not speed up when the pattern feels easy.", "If you slip, find the click again on the next downbeat."],
+    "grade": 5,
+    "skills": ["steady-pulse", "quarter-notes", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 64,
+      "right": [
+        "C4:q:1 E4:q:3 G4:q:5 E4:q:3", "D4:q:2 F4:q:4 E4:q:3 D4:q:2",
+        "C4:q:1 D4:q:2 E4:q:3 G4:q:5", "F4:q:4 E4:q:3 D4:q:2 C4:q:1",
+        "E4:q:3 E4:q:3 D4:q:2 D4:q:2", "C4:q:1 E4:q:3 D4:q:2 G4:q:5",
+        "F4:q:4 D4:q:2 E4:q:3 C4:q:1", "D4:q:2 E4:q:3 D4:q:2 C4:q:1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.95 }, { "kind": "onTime", "min": 0.85 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l08-e2",
+    "title": "Count the silence (KeyFlow study), at 72 BPM",
+    "prompt": "The rest study again, faster. The silent beats come round sooner, so count them precisely.",
+    "hints": ["Release each half note exactly on its second beat's end.", "Feel the rests as part of the rhythm."],
+    "grade": 5,
+    "skills": ["rests", "half-notes", "counting"],
+    "source": { "kind": "study", "study": "keyflow-rhythm" },
+    "practice": { "mode": "continuous", "hand": "both", "tempo": 72, "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l08-e3",
+    "title": "Au clair de la lune, complete (simplified melody), in time",
+    "prompt": "Play the whole 16-bar melody in Continuous Play with the click.",
+    "hints": ["Change hand position in the silent beats of bars 8 and 12.", "Count the eighth notes in bars 1, 3, 9 and 11 evenly."],
+    "grade": 5,
+    "skills": ["counting", "eighth-notes", "rests", "steady-pulse"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l1-melody", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w02-l08-e4",
+    "title": "Rhythm Challenge",
+    "prompt": "Eight bars with every value from this world: quarter, half, whole and eighth notes, and rests. Reach 90% hits, 80% on time and 75% accuracy.",
+    "hints": ["Bars 3 and 6 contain rests; bar 4 holds a whole note.", "Count aloud from the first click to the last beat."],
+    "grade": 5,
+    "skills": ["steady-pulse", "quarter-notes", "half-notes", "whole-notes", "eighth-notes", "rests", "counting"],
+    "source": {
+      "kind": "steps", "tempo": 69,
+      "right": [
+        "C4:q:1 C4:q:1 E4:h:3",
+        "D4:e:2 E4:e:3 F4:q:4 E4:h:3",
+        "G4:q:5 r:q E4:q:3 r:q",
+        "F4:w:4",
+        "E4:q:3 D4:e:2 C4:e:1 D4:q:2 E4:q:3",
+        "C4:h:1 r:h",
+        "G4:e:5 F4:e:4 E4:e:3 D4:e:2 E4:q:3 D4:q:2",
+        "C4:w:1"
+      ]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }, { "kind": "accuracy", "min": 75 }]
+  }
+]

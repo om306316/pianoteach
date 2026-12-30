@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l05",
+  "kind": "lesson",
+  "title": "Pedal Usage",
+  "description": "Use the sustain pedal to connect harmonies, changing it cleanly at every new chord.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Know what the sustain pedal does.",
+    "Change the pedal cleanly with each harmony.",
+    "Play a pedalled piece without blurring."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l04"],
+  "skills": ["pedal", "broken-chords", "hands-together"],
+  "teach": {
+    "summary": "The sustain pedal keeps the strings ringing after you lift your fingers; change it with each new harmony.",
+    "paragraphs": [
+      "The right-hand pedal on a piano is the sustain, or damper, pedal. Pressing it lifts all the dampers off the strings, so every note keeps sounding after your fingers let go, until you release the pedal.",
+      "Use the right foot, with the heel resting on the floor. For a clear, connected sound, play the new chord first and press the pedal just after it. When the harmony changes, lift the pedal exactly as you play the next chord, then press it down again. This is called legato or syncopated pedalling, and it stops one harmony blurring into the next.",
+      "In these exercises the pedal is marked in every bar. In Broken chords over the pedal the left hand plays a short bass note and lets go, and the pedal keeps that bass sounding under the right hand's broken chord.",
+      "KeyFlow grades the notes and their timing here, not the pedal itself. With a MIDI keyboard and pedal, KeyFlow treats a key as still sounding while the pedal is down. Without a pedal, hold the keys as long as the music allows instead."
+    ],
+    "facts": [
+      "The sustain pedal is the right-hand pedal.",
+      "Play first, then press the pedal.",
+      "Change the pedal with each new harmony.",
+      "KeyFlow grades notes and timing, not the pedal."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l05-e2",
+    "keys": ["F2", "G2", "A2", "C3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"],
+    "directions": [
+      "Listen to the bass note ring after the left hand lets go.",
+      "Hear each harmony cleared at the bar line.",
+      "Notice the final C major chord held to the end."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l05-e1",
+      "prompt": "Catch four chords with the pedal.",
+      "hint": "Play, then pedal."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l05-e2",
+      "prompt": "Pedal through broken chords.",
+      "hint": "Change at every bar line."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l05-e3"],
+  "assessment": "keyflow-academy-w09-l05-e4",
+  "completion": {
+    "learned": ["What the sustain pedal does", "Legato pedalling", "Clean changes with each harmony"],
+    "next": "More Complex Rhythms: syncopation, dotted notes and sixteenths.",
+    "practiseMore": "Play one chord per bar and practise only the pedal change, listening for a clean join with no blur and no gap."
+  }
+}

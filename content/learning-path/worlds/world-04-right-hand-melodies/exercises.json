@@ -1,0 +1,363 @@
+[
+  {
+    "id": "keyflow-academy-w04-l01-e1",
+    "title": "C position, fingers 1 to 5",
+    "prompt": "Play up and down C position, one finger per key.",
+    "hints": ["Thumb on middle C, little finger on G.", "Keep the hand rounded and still."],
+    "grade": 5,
+    "skills": ["five-finger-position", "finger-numbers"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:q:5 F4:q:4 E4:q:3 D4:q:2", "C4:w:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l01-e2",
+    "title": "G position, fingers 1 to 5",
+    "prompt": "Play up and down G position, from G4 to D5.",
+    "hints": ["Thumb on G4, little finger on D5.", "The hand shape is the same as in C position."],
+    "grade": 5,
+    "skills": ["five-finger-position", "finger-numbers"],
+    "source": { "kind": "steps", "tempo": 66, "key": "G major", "right": ["G4:q:1 A4:q:2 B4:q:3 C5:q:4", "D5:q:5 C5:q:4 B4:q:3 A4:q:2", "G4:w:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l01-e3",
+    "title": "From C position to G position",
+    "prompt": "Play a pattern in C position, then lift the hand during the rest and play the same pattern in G position.",
+    "hints": ["Move during the half rest.", "Land the thumb on G4 first."],
+    "grade": 5,
+    "skills": ["five-finger-position", "finger-numbers"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 E4:q:3 G4:q:5 E4:q:3", "C4:h:1 r:h", "G4:q:1 B4:q:3 D5:q:5 B4:q:3", "G4:h:1 r:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l01-e4",
+    "title": "D position, with F-sharp",
+    "prompt": "Play in D position, with finger 3 on the black key F-sharp, with at least 85% accuracy.",
+    "hints": ["Thumb on D4; finger 3 reaches forward onto F♯.", "The key signature's sharp applies to every F."],
+    "grade": 5,
+    "skills": ["five-finger-position", "finger-numbers", "black-keys"],
+    "source": {
+      "kind": "steps", "tempo": 66, "key": "D major",
+      "right": ["D4:q:1 E4:q:2 F#4:q:3 G4:q:4", "A4:q:5 G4:q:4 F#4:q:3 E4:q:2", "D4:q:1 F#4:q:3 A4:q:5 F#4:q:3", "D4:w:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l02-e1",
+    "title": "Fingers 1-3-5",
+    "prompt": "Play C, E and G with fingers 1, 3 and 5, in different orders.",
+    "hints": ["Fingers 2 and 4 rest above D and F.", "Do not move the hand."],
+    "grade": 5,
+    "skills": ["finger-numbers", "five-finger-position"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 E4:q:3 G4:q:5 E4:q:3", "C4:q:1 G4:q:5 E4:q:3 G4:q:5", "E4:q:3 C4:q:1 E4:q:3 G4:q:5", "C4:w:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l02-e2",
+    "title": "Fingers 2-4 and 3-5",
+    "prompt": "Strengthen the inner and outer fingers with 2-4 and 3-5 patterns.",
+    "hints": ["Curve finger 4; it is the least independent.", "Press from the knuckle, not the wrist."],
+    "grade": 5,
+    "skills": ["finger-numbers", "five-finger-position"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["D4:q:2 F4:q:4 D4:q:2 F4:q:4", "E4:q:3 G4:q:5 E4:q:3 G4:q:5", "F4:q:4 D4:q:2 G4:q:5 E4:q:3", "D4:h:2 C4:h:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l02-e3",
+    "title": "A melody from the numbers",
+    "prompt": "Play a G-position melody by following the finger numbers on the score.",
+    "hints": ["Thumb on G4.", "Finger 4 is C5; finger 5 is D5."],
+    "grade": 5,
+    "skills": ["finger-numbers", "five-finger-position", "right-hand-melody"],
+    "source": {
+      "kind": "steps", "tempo": 66, "key": "G major",
+      "right": ["G4:q:1 B4:q:3 A4:q:2 C5:q:4", "B4:q:3 D5:q:5 C5:q:4 A4:q:2", "B4:q:3 G4:q:1 A4:q:2 B4:q:3", "G4:w:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l02-e4",
+    "title": "Follow the fingering in D position",
+    "prompt": "Play a D-position melody from its finger numbers, with at least 85% accuracy.",
+    "hints": ["Finger 3 is always F♯ here.", "Bar 4 skips from E up to A: finger 2 to finger 5."],
+    "grade": 5,
+    "skills": ["finger-numbers", "five-finger-position", "right-hand-melody"],
+    "source": {
+      "kind": "steps", "tempo": 66, "key": "D major",
+      "right": ["F#4:q:3 E4:q:2 D4:q:1 E4:q:2", "F#4:q:3 G4:q:4 A4:h:5", "G4:q:4 E4:q:2 F#4:q:3 D4:q:1", "E4:q:2 A4:q:5 D4:h:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l03-e1",
+    "title": "Morning Prayer (Album for the Young, No. 1), bars 1–4 (simplified melody)",
+    "prompt": "Play the opening phrase of Tchaikovsky's Morning Prayer in G position.",
+    "hints": ["Thumb on G4; B4 is finger 3.", "Bar 4's B lasts three beats."],
+    "grade": 5,
+    "skills": ["stepwise-motion", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody", "from": 1, "to": 4 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l03-e2",
+    "title": "A stepwise walk",
+    "prompt": "Play a melody that only moves by step, wandering up and down C position.",
+    "hints": ["Every move is one finger.", "Join the notes smoothly."],
+    "grade": 5,
+    "skills": ["stepwise-motion", "right-hand-melody"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["E4:q:3 F4:q:4 G4:q:5 F4:q:4", "E4:q:3 D4:q:2 C4:h:1", "D4:q:2 E4:q:3 F4:q:4 E4:q:3", "D4:q:2 C4:q:1 D4:h:2"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l03-e3",
+    "title": "Minuet in G Major, bars 1–8 (simplified melody)",
+    "prompt": "Play the Minuet's first section, with its stepping runs of eighth notes.",
+    "hints": ["Bars 1–2 sit in G position.", "Bars 5 and 6 step downward in eighth notes."],
+    "grade": 6,
+    "skills": ["stepwise-motion", "right-hand-melody", "five-finger-position"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--l2-melody", "from": 1, "to": 8 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l03-e4",
+    "title": "Stepwise melody in time",
+    "prompt": "Play a stepwise melody in Continuous Play at 72 BPM.",
+    "hints": ["Each move is one finger, so keep your eyes on the score.", "Hold the half notes for two beats."],
+    "grade": 5,
+    "skills": ["stepwise-motion", "right-hand-melody", "steady-pulse"],
+    "source": { "kind": "steps", "tempo": 72, "right": ["C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:h:5 F4:q:4 E4:q:3", "D4:q:2 E4:q:3 F4:q:4 E4:q:3", "D4:q:2 C4:q:1 C4:h:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l04-e1",
+    "title": "Thirds in C position",
+    "prompt": "Play skips of a third, skipping one finger each time.",
+    "hints": ["1 to 3, 2 to 4, 3 to 5.", "The skipped finger stays above its key."],
+    "grade": 5,
+    "skills": ["skips", "finger-numbers"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 E4:q:3 D4:q:2 F4:q:4", "E4:q:3 G4:q:5 E4:q:3 C4:q:1", "G4:q:5 E4:q:3 F4:q:4 D4:q:2", "C4:w:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l04-e2",
+    "title": "Canon in D, bars 9–12 (simplified melody)",
+    "prompt": "Play the skipping quarter notes of the Canon melody, from D up to A and down to B3.",
+    "hints": ["Bar 9: D, F♯, A skip upward.", "Bar 11 dips to B3 below middle C."],
+    "grade": 5,
+    "skills": ["skips", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-melody-right-hand", "from": 9, "to": 12 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l04-e3",
+    "title": "Lullaby (Wiegenlied), bars 0–4 (simplified melody)",
+    "prompt": "Play the opening of Brahms's Lullaby, with its leaps from E up to G and from G up to C.",
+    "hints": ["Bar 0 is a pickup: two eighth-note E's before the first full bar.", "Bar 3 leaps up to C5."],
+    "grade": 5,
+    "skills": ["skips", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l2-melody", "from": 1, "to": 5 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l04-e4",
+    "title": "Steps and skips in time",
+    "prompt": "Play a melody mixing steps and skips in Continuous Play.",
+    "hints": ["Prepare each skip one beat early.", "Bar 2 ends with a half note: hold it."],
+    "grade": 6,
+    "skills": ["skips", "stepwise-motion", "right-hand-melody"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 E4:q:3 G4:q:5 E4:q:3", "F4:q:4 D4:q:2 E4:h:3", "D4:q:2 F4:q:4 E4:q:3 C4:q:1", "D4:q:2 E4:q:3 C4:h:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l05-e1",
+    "title": "Ode to Joy, bars 1–4 (simplified melody), in time",
+    "prompt": "Play the first phrase of Ode to Joy in Continuous Play, including the dotted rhythm in bar 4.",
+    "hints": ["Bar 4: “one, two-and, three-four”.", "Thumb on G4."],
+    "grade": 5,
+    "skills": ["right-hand-melody", "steady-pulse", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 1, "to": 4 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l05-e2",
+    "title": "Dotted quarter, then eighth",
+    "prompt": "Play long-short dotted rhythms in C position.",
+    "hints": ["The dotted quarter lasts one and a half beats.", "The eighth note lands on the “and” of beat two."],
+    "grade": 5,
+    "skills": ["right-hand-melody", "counting"],
+    "source": { "kind": "steps", "tempo": 63, "right": ["C4:q.:1 D4:e:2 E4:h:3", "E4:q.:3 F4:e:4 G4:h:5", "G4:q.:5 F4:e:4 E4:q:3 D4:q:2", "C4:w:1"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l05-e3",
+    "title": "Ode to Joy, bars 1–8 (simplified melody), in time",
+    "prompt": "Play both opening phrases in time. They differ only in their last bar.",
+    "hints": ["Bar 4 ends on A; bar 8 ends on G.", "Lift repeated notes just in time."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "steady-pulse", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l05-e4",
+    "title": "Ode to Joy, complete (simplified melody), in time",
+    "prompt": "Play all 16 bars of Ode to Joy in time, with 90% of notes played and 75% on time.",
+    "hints": ["Bars 10 and 11 have quick eighth notes.", "Bar 12 drops to D4 for one half note."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "steady-pulse", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l06-e1",
+    "title": "Question and answer",
+    "prompt": "Play a rising question phrase and a falling answer, lifting during the rest after each one.",
+    "hints": ["The question ends on G; the answer comes home to C.", "Lift exactly as each rest begins."],
+    "grade": 5,
+    "skills": ["phrasing", "right-hand-melody"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:h:5 r:h", "G4:q:5 F4:q:4 E4:q:3 D4:q:2", "C4:h:1 r:h"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l06-e2",
+    "title": "Morning Prayer (Album for the Young, No. 1), bars 1–4 (simplified melody), in time",
+    "prompt": "Play Morning Prayer's first phrase in time, as one smooth line ending on a long B.",
+    "hints": ["Count “one, two, three” in each bar.", "Bar 1's second B is a dotted quarter."],
+    "grade": 5,
+    "skills": ["phrasing", "right-hand-melody", "counting"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody", "from": 1, "to": 4 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l06-e3",
+    "title": "Canon in D, bars 9–13 (simplified melody), in time",
+    "prompt": "Play the Canon's final phrase in time and let the closing D ring for its whole bar.",
+    "hints": ["Four quarter notes in every bar.", "The phrase ends on a whole note."],
+    "grade": 6,
+    "skills": ["phrasing", "skips", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-melody-right-hand", "from": 9, "to": 13 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4, "assessRelease": true },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l06-e4",
+    "title": "Lullaby (Wiegenlied), bars 0–8 (simplified melody), in time",
+    "prompt": "Play the Lullaby's first two phrases in time at 66 BPM, with at least 90% of notes and 75% on time.",
+    "hints": ["Count the pickup as beat three: the first E's come before bar 1's downbeat.", "Bar 8 ends with two C4 eighth notes that lead into the next phrase."],
+    "grade": 6,
+    "skills": ["phrasing", "skips", "right-hand-melody"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l2-melody", "from": 1, "to": 9 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 66, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l07-e1",
+    "title": "Canon in D, complete (simplified melody)",
+    "prompt": "Play the whole Canon melody in Wait for Me: half notes, then skipping quarter notes, then the final whole note.",
+    "hints": ["Prepare the hand move down to D4 for bar 9.", "Bar 11 dips to B3."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "skips", "stepwise-motion"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-melody-right-hand", "from": 1, "to": 13 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l07-e2",
+    "title": "Lullaby (Wiegenlied), bars 9–16 (simplified melody)",
+    "prompt": "Learn the second half of the Lullaby in Wait for Me.",
+    "hints": ["Bars 9–10 and 13–14 are the same.", "Bar 15 has two quick sixteenth notes."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "skips"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l2-melody", "from": 10, "to": 17 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l07-e3",
+    "title": "Canon in D, complete (simplified melody), in time",
+    "prompt": "Perform the whole Canon melody in Continuous Play.",
+    "hints": ["Use the half notes to prepare each move.", "Hold the last D for four beats."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--l2-melody-right-hand", "from": 1, "to": 13 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l07-e4",
+    "title": "Lullaby (Wiegenlied), complete (simplified melody), in time",
+    "prompt": "Perform the whole Lullaby at 66 BPM with at least 90% of notes and 75% on time.",
+    "hints": ["Practise the join from bar 8 into bar 9 first.", "Keep counting three through the long notes."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "phrasing", "skips"],
+    "source": { "kind": "arrangement", "arrangement": "brahms-lullaby--l2-melody", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 66, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l08-e1",
+    "title": "Morning Prayer (Album for the Young, No. 1), complete (simplified melody)",
+    "prompt": "Read and play all 24 bars of Morning Prayer in Wait for Me.",
+    "hints": ["Look ahead for the jumps up to E5 in bar 7 and G5 in bar 16.", "Bars 9–10 begin like bars 1–2."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "five-finger-position", "stepwise-motion", "skips"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody", "from": 1, "to": 24 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w04-l08-e2",
+    "title": "Minuet in G Major, bars 1–8 (simplified melody), in time",
+    "prompt": "Play the Minuet's first section in Continuous Play at 72 BPM.",
+    "hints": ["Count “one, two-and, three-and” in the running bars.", "Bar 8 is a dotted half note."],
+    "grade": 6,
+    "skills": ["right-hand-melody", "stepwise-motion", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--l2-melody", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 72, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l08-e3",
+    "title": "Morning Prayer (Album for the Young, No. 1), complete (simplified melody), in time",
+    "prompt": "Perform all of Morning Prayer in Continuous Play at its own calm tempo.",
+    "hints": ["The quick notes in bars 7, 15, 17 and 19 come after a dotted eighth.", "Breathe at the long notes ending bars 4, 8 and 24."],
+    "grade": 7,
+    "skills": ["right-hand-melody", "phrasing", "skips"],
+    "source": { "kind": "arrangement", "arrangement": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody", "from": 1, "to": 24 },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }]
+  },
+  {
+    "id": "keyflow-academy-w04-l08-e4",
+    "title": "Minuet in G Major, bars 1–16 (simplified melody), in time",
+    "prompt": "Perform the Minuet's first 16 bars at 80 BPM with 90% of notes played, 80% on time and 75% accuracy.",
+    "hints": ["Bars 9–14 repeat the opening.", "Bar 15 steps down to F♯ before the final G."],
+    "grade": 7,
+    "skills": ["right-hand-melody", "five-finger-position", "stepwise-motion", "skips", "phrasing"],
+    "source": { "kind": "arrangement", "arrangement": "bach-minuet-in-g-major-bwv-anh-114--l2-melody", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "right", "tempo": 80, "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }, { "kind": "accuracy", "min": 75 }]
+  }
+]

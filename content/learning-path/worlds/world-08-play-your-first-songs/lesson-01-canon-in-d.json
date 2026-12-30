@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w08-l01",
+  "kind": "lesson",
+  "title": "Canon in D (Easy)",
+  "description": "Learn an easy two-hand version of Pachelbel's Canon in D: a ground bass in quarter notes under the famous melody and its first variations.",
+  "estimatedMinutes": 15,
+  "objectives": [
+    "Play the Canon's ground bass as a steady quarter-note line.",
+    "Follow printed fingering through eighth-note variations.",
+    "Perform the complete easy version with both hands."
+  ],
+  "prerequisites": [],
+  "skills": ["repertoire", "hands-together", "hand-independence"],
+  "teach": {
+    "summary": "This easy Canon in D puts the ground bass in left-hand quarter notes and the melody, then its first variations, in the right hand.",
+    "paragraphs": [
+      "Johann Pachelbel (1653–1706) wrote his Canon for three violins over a repeating bass line, a ground bass. This 11-bar easy version is by Noctave, based on Michael Fischer von Mollard's Mutopia edition, and is shared under the Creative Commons Attribution 4.0 licence, so KeyFlow credits it wherever it appears.",
+      "The left hand starts alone, playing the ground bass, D, A, B, F♯, G, D, G, A, as quarter notes over two bars. It repeats that pattern under everything that follows. The fingering is printed: thumb on D3, then fingers 4, 3 and 5 for A2, B2 and F♯2.",
+      "The right hand enters in bar 3 with the melody in quarter notes, starting on F♯5 with finger 5. From bar 7 the melody turns into flowing eighth notes, the first of the Canon's variations. Follow the printed finger numbers closely; they are chosen so the hand shifts smoothly between positions.",
+      "Learn the right hand's eighth notes on their own first, in Wait for Me. Then join the hands slowly. The bass is your clock: if it stays steady, the eighth notes have a place to fit."
+    ],
+    "facts": [
+      "Easy version by Noctave, CC BY 4.0.",
+      "The bass repeats D, A, B, F♯, G, D, G, A.",
+      "The left hand plays alone for two bars.",
+      "Eighth-note variations begin in bar 7."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l01-e1",
+    "keys": ["F#2", "G2", "A2", "B2", "D3", "F#5", "E5", "D5", "C#5", "B4", "A4"],
+    "directions": [
+      "Listen to the ground bass alone for two bars.",
+      "Watch the right hand enter on F♯5 in bar 3.",
+      "Notice the bass keep repeating under the melody."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l01-e1",
+      "prompt": "Play the introduction and the melody's entry with both hands.",
+      "hint": "The left hand plays alone for two bars."
+    },
+    {
+      "exercise": "keyflow-academy-w08-l01-e2",
+      "prompt": "Learn the right hand's eighth-note variations.",
+      "hint": "Follow the printed fingering."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l01-e3"],
+  "assessment": "keyflow-academy-w08-l01-e4",
+  "completion": {
+    "learned": ["The Canon's ground bass", "Following printed fingering", "A complete easy Canon in D"],
+    "next": "Für Elise: Beethoven's most famous theme.",
+    "practiseMore": "Play the eighth notes of bars 7–10 slowly with the printed fingering, three times without a stop."
+  }
+}

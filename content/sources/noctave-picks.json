@@ -1,0 +1,62 @@
+{
+ "note": "Piano editions published by Noctave (noctavepiano.com, 418 DevOps). Its legal notice keeps each catalogue score file under its own licence, separate from the app, art and site text, which are not used. fetch-noctave.mjs bundles only the MXL file, byte for byte, and refuses it unless the English piece page and the file's own rights field state the same licence (and, for CC BY, the same credit), Noctave is the file's arranger, and the bar count, staves and tempo match. Titles say how much of the piece each file covers.",
+ "legalNoticeUrl": "https://noctavepiano.com/en/legal-notice/",
+ "picks": [
+  {
+   "songId": "pachelbel-canon-in-d", "slug": "pachelbel-canon", "arrangementId": "pachelbel-canon-in-d--noctave-piano",
+   "title": "Piano arrangement, 57 bars: first violin over the bass (Noctave, CC BY 4.0)",
+   "file": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--noctave-piano.mxl",
+   "license": "CC-BY-4.0", "credit": "Noctave, d’après Michael Fischer v. Mollard / Mutopia Project, CC BY 4.0",
+   "scope": "The canon's 57 bars arranged for one piano: the first violin in the right hand (with the second violin in bars 5 to 8), the bass and its fifth in the left hand. The other violin parts are otherwise left out, the repeated sixteenths of bars 31 to 34 are written as eighths, and the gigue is not included.",
+   "upstream": { "kind": "mutopia-project", "pieceId": 2047, "pieceInfoUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047", "license": "CC-BY-4.0",
+     "maintainer": "Michael Fischer v. Mollard", "instrumentation": "3 violins and cello", "checkedAgainst": "Max Seiffert's edition (Kistner & Siegel, 1929)" },
+   "expected": { "measures": 57, "staves": 2, "tempo": 56 }
+  },
+  {
+   "songId": "pachelbel-canon-in-d", "slug": "pachelbel-canon-facile", "arrangementId": "pachelbel-canon-in-d--noctave-easy",
+   "title": "Easy version, 11 bars (Noctave, CC BY 4.0)",
+   "file": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--noctave-easy.mxl",
+   "license": "CC-BY-4.0", "credit": "Noctave, d’après Michael Fischer v. Mollard / Mutopia Project, CC BY 4.0",
+   "scope": "An 11-bar easy two-hand version, arranged by Noctave from the same Mutopia Project source and checked against Seiffert's edition. Not the whole canon.",
+   "upstream": { "kind": "mutopia-project", "pieceId": 2047, "pieceInfoUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047", "license": "CC-BY-4.0",
+     "maintainer": "Michael Fischer v. Mollard", "instrumentation": "3 violins and cello", "checkedAgainst": "Max Seiffert's edition (Kistner & Siegel, 1929, IMSLP 44549)" },
+   "expected": { "measures": 11, "staves": 2, "tempo": 56 }
+  },
+  {
+   "songId": "liszt-liebestraum-no-3", "slug": "liszt-reve-d-amour-3-facile", "arrangementId": "liszt-liebestraum-no-3--noctave-easy",
+   "title": "Easy version: theme, last verse and ending, 29 bars (Noctave, CC0)",
+   "file": "content/arrangements/liszt-liebestraum-no-3/liszt-liebestraum-no-3--noctave-easy.mxl",
+   "license": "CC0-1.0",
+   "scope": "An easy two-hand version of the theme (bars 0 to 14), the last verse (bars 69 to 78) and the ending (bars 84 to 87), with the melody in the right hand in the register of the last verse, arranged by Noctave after the Kistner edition (ed. C. Beving, c. 1903). Not the whole piece: the middle sections and both cadenzas are left out.",
+   "upstream": { "kind": "printed-edition", "edition": "Kistner, ed. C. Beving, c. 1903 (public domain)", "readWith": "MuseScore transcription 1578986 (CC0), read against that edition" },
+   "expected": { "measures": 29, "staves": 2, "tempo": 100 }
+  },
+  {
+   "songId": "bach-prelude-in-c-major-bwv-846", "slug": "bach-prelude-bwv846-facile", "arrangementId": "bach-prelude-in-c-major-bwv-846--noctave-easy",
+   "title": "Easy version: bars 1–11 and 32–35 (Noctave, CC0)",
+   "file": "content/arrangements/bach-prelude-in-c-major-bwv-846/bach-prelude-in-c-major-bwv-846--noctave-easy.mxl",
+   "license": "CC0-1.0",
+   "scope": "A simplified two-hand version of bars 1 to 11 and 32 to 35, written for Noctave without starting from an existing edition. Not the whole prelude.",
+   "upstream": null,
+   "expected": { "measures": 15, "staves": 2, "tempo": 72 }
+  },
+  {
+   "songId": "joplin-the-entertainer", "slug": "joplin-the-entertainer-facile", "arrangementId": "joplin-the-entertainer--noctave-easy",
+   "title": "Easy version: introduction and first theme (Noctave, CC0)",
+   "file": "content/arrangements/joplin-the-entertainer/joplin-the-entertainer--noctave-easy.mxl",
+   "license": "CC0-1.0",
+   "scope": "A simplified two-hand version of the introduction and the first theme, written for Noctave without starting from an existing edition. Not the whole rag.",
+   "upstream": null,
+   "expected": { "measures": 19, "staves": 2, "tempo": 100 }
+  },
+  {
+   "songId": "mozart-rondo-alla-turca-k-331", "slug": "mozart-marche-turque-facile", "arrangementId": "mozart-rondo-alla-turca-k-331--noctave-easy",
+   "title": "Easy version: the refrain (Noctave, CC0)",
+   "file": "content/arrangements/mozart-rondo-alla-turca-k-331/mozart-rondo-alla-turca-k-331--noctave-easy.mxl",
+   "license": "CC0-1.0",
+   "scope": "A simplified two-hand version of the refrain (bars 0 to 24), written for Noctave without starting from an existing edition. Not the whole movement.",
+   "upstream": null,
+   "expected": { "measures": 25, "staves": 2, "tempo": 112 }
+  }
+ ]
+}

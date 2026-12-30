@@ -1,0 +1,31 @@
+{
+ "schemaVersion": 1,
+ "outputs": [
+  {
+   "id": "alouette--commons-cc0-melody-rh",
+   "songId": "alouette",
+   "file": "content/arrangements/alouette/alouette--commons-cc0-melody-rh.musicxml",
+   "bytes": 9995,
+   "sha256": "56c155a535a409fb597760c343c553f002e34aab18c87d172956f725fb25c115",
+   "source": "alouette",
+   "sourceTempo": 150,
+   "noteCount": 68,
+   "bars": 13,
+   "key": "G major",
+   "timeSignature": "4/4",
+   "transcription": {
+    "id": "alouette--commons-cc0-melody-rh",
+    "songId": "alouette",
+    "source": "alouette",
+    "title": "Traditional melody, right hand (CC0 engraving by Nachtbold)",
+    "partName": "Right Hand",
+    "hand": "right",
+    "level": 2,
+    "tempo": 100,
+    "workTitle": "Alouette (traditional melody, right hand)",
+    "composer": "Traditional (French-Canadian folk song)",
+    "note": "Complete 13-bar melody exactly as engraved by Nachtbold on Wikimedia Commons (CC0). It is not the 1929 Lucerne-in-Quebec voice-and-piano arrangement. The source file plays at 150 BPM; KeyFlow ships 100 BPM as a practice tempo (notes and rhythms are unchanged)."
+   }
+  }
+ ]
+}

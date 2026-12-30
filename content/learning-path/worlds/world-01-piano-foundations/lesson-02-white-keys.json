@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w01-l02",
+  "kind": "lesson",
+  "title": "Understanding White Keys",
+  "description": "Name all seven white keys by their places around the black-key groups.",
+  "estimatedMinutes": 8,
+  "objectives": [
+    "Say the seven white-key letters A to G forwards and backwards.",
+    "Find C, E, F and B from the edges of the black-key groups.",
+    "Play any white key between C4 and C5 by name."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l01"],
+  "skills": ["white-keys", "musical-alphabet", "note-accuracy"],
+  "teach": {
+    "summary": "White keys use seven letters, A to G, repeating up the keyboard; the black-key groups tell you which letter is which.",
+    "paragraphs": [
+      "Music names the white keys with only seven letters: A, B, C, D, E, F and G. After G the alphabet starts again at A, so each letter appears many times along the keyboard, once in every group of seven white keys.",
+      "You never need to count from the end of the keyboard. Look for the pair of black keys: C is the white key immediately to its left, D sits between the two black keys, and E is immediately to its right.",
+      "The group of three black keys frames the other four letters. F is just to the left of the three, G and A sit between them, and B is just to the right. Between E and F, and between B and C, there is no black key: those white keys sit side by side.",
+      "Most piano learning starts from C, because the white keys from one C up to the next make the C major scale. In this lesson the target keys show their names. Before each press, try to say the name from the black-key pattern, then check it against the label."
+    ],
+    "facts": [
+      "Seven letters, A B C D E F G, then the alphabet repeats.",
+      "C is left of the two black keys; F is left of the three.",
+      "E–F and B–C have no black key between them.",
+      "D sits inside the pair; G and A sit inside the three."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l02-e1",
+    "keys": ["C4", "F4", "C5", "F5"],
+    "directions": [
+      "Watch C4 light up just left of the pair of black keys.",
+      "Then F4 lights up just left of the group of three.",
+      "C5 and F5 repeat the same places one group of seven keys higher."
+    ],
+    "noteNames": true,
+    "fingers": false,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l02-e1",
+      "prompt": "Play each C and F as it reaches the line.",
+      "hint": "Find the black-key group first, then take the white key on its left."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l02-e2",
+      "prompt": "Play D, E, G, A and B from their places in and beside the black-key groups.",
+      "hint": "D is inside the pair and E is just after it; G and A are inside the three and B is just after them."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l02-e3", "keyflow-academy-w01-l02-e4"],
+  "assessment": "keyflow-academy-w01-l02-e5",
+  "completion": {
+    "learned": ["The seven letter names of the white keys", "C and F as landmarks", "Reading the black-key groups to find any white key"],
+    "next": "Understanding Black Keys: name the groups of two and three with sharps and flats.",
+    "practiseMore": "Pick a letter, then find every key with that name from the bottom of the keyboard to the top."
+  }
+}

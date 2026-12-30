@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l05",
+  "kind": "lesson",
+  "title": "Playing Different Rhythms",
+  "description": "Keep two different rhythms going at once: slow over quick, quick over slow, and the Lullaby's melody over a held bass.",
+  "estimatedMinutes": 13,
+  "objectives": [
+    "Play slow notes in one hand over quick notes in the other.",
+    "Count a shared beat that both rhythms fit into.",
+    "Play Brahms's Lullaby with both hands."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l04"],
+  "skills": ["hand-independence", "broken-chords", "eighth-notes"],
+  "teach": {
+    "summary": "Two hands can play different rhythms if both follow one shared count; the slower hand marks the beats the quicker hand fills in.",
+    "paragraphs": [
+      "When the hands play different rhythms, do not try to think of two rhythms at once. Count one beat for both, and notice where the notes of each hand fall on that count. Usually the slower hand lands on the main beats and the quicker hand fills the spaces between.",
+      "Slow melody over busy bass: the right hand plays half notes on beats one and three, while the left hand plays a quarter-note broken chord on every beat. The hands meet on beats one and three; on beats two and four only the left hand plays.",
+      "Quick melody over slow bass: the right hand plays eighth notes, two to a beat, while the left hand plays half notes. Count “one-and, two-and, three-and, four-and”. The left hand only plays on “one” and “three”.",
+      "Practise each hand alone first, counting aloud, then put them together slowly in Wait for Me. Brahms's Lullaby combines both ideas: a moving melody with dotted rhythms over a bass note held for each three-beat bar."
+    ],
+    "facts": [
+      "Count one shared beat for both hands.",
+      "The slower hand usually marks the main beats.",
+      "Practise hands alone, counting aloud.",
+      "Then join them slowly in Wait for Me."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l05-e1",
+    "keys": ["C3", "E3", "G3", "G2", "B2", "D3", "C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Listen to the right hand's long notes over the left hand's quarter notes.",
+      "Watch where the hands meet: beats one and three.",
+      "Count four beats in each bar along with the left hand."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l05-e1",
+      "prompt": "Play right-hand half notes over left-hand quarter notes.",
+      "hint": "The hands meet on beats one and three."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l05-e2",
+      "prompt": "Play right-hand eighth notes over left-hand half notes in time.",
+      "hint": "Count “one-and, two-and”."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l05-e3"],
+  "assessment": "keyflow-academy-w07-l05-e4",
+  "completion": {
+    "learned": ["Two rhythms over one count", "Slow over quick and quick over slow", "Brahms's Lullaby with both hands"],
+    "next": "Coordinating Both Hands: hands that take turns and overlap.",
+    "practiseMore": "Tap quarter notes with the left hand and eighth notes with the right on your knees, counting aloud."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w10-l04",
+  "kind": "lesson",
+  "title": "Expression",
+  "description": "Shape Liszt's Liebestraum No. 3 in Noctave's easy version: a singing melody over flowing broken chords in 6/4.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Let a long melody sing above a flowing accompaniment.",
+    "Count six beats in every bar of 6/4.",
+    "Hold every long melody note for its full length."
+  ],
+  "prerequisites": ["keyflow-academy-w10-l03"],
+  "skills": ["expression", "phrasing", "compound-meter", "repertoire"],
+  "teach": {
+    "summary": "Expressive playing shapes a melody: long notes held to their end, phrases that breathe, and an accompaniment that stays beneath the tune.",
+    "paragraphs": [
+      "Franz Liszt published his three Liebesträume, or Dreams of Love, around 1850 as piano versions of his own songs. No. 3 sets Ferdinand Freiligrath's poem “O lieb, so lang du lieben kannst”: love as long as you can love. KeyFlow uses Noctave's easy version, dedicated to the public domain under CC0. It keeps the theme, the last verse and the ending, a pickup and 28 bars in all.",
+      "The piece is in A♭ major, which has four flats. On the keyboard A♭ is the same key as G♯, E♭ as D♯, B♭ as A♯ and D♭ as C♯, so you may see either name. The time signature is 6/4: six quarter-note beats in two groups of three. In each half of the bar the left hand plays a low note, then a broken chord in eighth notes that rises and falls.",
+      "The right hand sings the melody in long notes. In bar 2 C5 is held for five beats, and in bars 18 and 20 one note fills the whole bar. Expression means holding these notes to their very end, letting each phrase breathe before the next, and keeping the left hand quieter than the tune.",
+      "KeyFlow records how hard you press each key but doesn't grade loudness, so the balance between the hands is up to your ear. What the assessment does check is that each long note is held for its written length. Play it without the sustain pedal: a pedalled note counts as sounding until the pedal comes up, so it would be held too long."
+    ],
+    "facts": [
+      "Liebestraum means dream of love.",
+      "A♭ major has four flats.",
+      "6/4 has six beats in two groups of three.",
+      "Loudness is recorded, not graded."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w10-l04-e1",
+    "keys": ["D#2", "F2", "G2", "G#2", "A#2", "C3", "D#3", "G#3", "C4", "D#4", "F4", "G4", "G#4", "A#4", "C5", "C#5"],
+    "directions": [
+      "Listen to the one-note pickup, E♭4.",
+      "Watch the left hand rise and fall in each half-bar.",
+      "Notice how long the melody's C5 is held."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w10-l04-e1",
+      "prompt": "Learn bars 0–6.",
+      "hint": "Count six beats in each bar."
+    },
+    {
+      "exercise": "keyflow-academy-w10-l04-e2",
+      "prompt": "Learn bars 7–12.",
+      "hint": "In bar 10 the melody leaps up to F5."
+    }
+  ],
+  "practice": ["keyflow-academy-w10-l04-e3"],
+  "assessment": "keyflow-academy-w10-l04-e4",
+  "completion": {
+    "learned": ["A singing melody over broken chords", "Counting in 6/4", "Holding long notes to their end"],
+    "next": "Performance Challenges: two complete pieces.",
+    "practiseMore": "Play the right hand alone and sing along, then add the left hand quietly."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "keyflow-academy-w01-l08",
+  "kind": "boss",
+  "title": "First Melody Challenge",
+  "description": "Play the complete simplified melody of Au clair de la lune, moving out of C position and back.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Play five notes in a row without a wrong key.",
+    "Move the hand down for a phrase below middle C and return.",
+    "Complete a 16-bar melody with at least 75% accuracy."
+  ],
+  "prerequisites": ["keyflow-academy-w01-l07"],
+  "skills": ["five-finger-position", "middle-c", "musical-alphabet", "note-accuracy"],
+  "teach": {
+    "summary": "A melody combines everything in this world: middle C, the alphabet, steps and skips, and a hand that moves only when the music leaves its position.",
+    "paragraphs": [
+      "Au clair de la lune is a French folk song from the eighteenth century. The Library's simplified melody keeps the tune in the right hand, and almost all of it sits in C position: C, D and E with fingers 1, 2 and 3.",
+      "Bars 9 to 12 are different. The tune falls below middle C to A3 and G3, so the hand must move. In the silent second beat of bar 8, shift the hand down so the thumb sits on G3; then A3 is finger 2, B3 finger 3, C4 finger 4 and D4 finger 5. Return to C position in the silence at the end of bar 12, because the last four bars repeat the opening.",
+      "Look ahead. In Wait for Me nothing moves until you play, so use that time to find the next key before pressing. Accuracy counts every wrong key, so a slow, sure performance scores better than a fast one with corrections.",
+      "To pass the challenge, finish the whole melody with at least 75% accuracy, which also earns at least two stars. You can retry as often as you like; only the best result needs to pass."
+    ],
+    "facts": [
+      "Bars 1–8 and 13–16 stay in C position.",
+      "Bars 9–12 move down to G3 and A3.",
+      "Find the next key before pressing.",
+      "Pass mark: the complete melody at 75% accuracy or better."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l08-e4",
+    "keys": ["G3", "A3", "B3", "C4", "D4", "E4"],
+    "directions": [
+      "Listen to the whole melody once in Demo.",
+      "Watch the hand stay in C position, then move down in bar 9 and back in bar 13.",
+      "Follow the score to see the same opening return at the end."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l08-e1",
+      "prompt": "Warm up: play five notes up from middle C without a single wrong key.",
+      "hint": "Rest all five fingers first; a wrong key ends the challenge, so take your time."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l08-e2", "keyflow-academy-w01-l08-e3"],
+  "assessment": "keyflow-academy-w01-l08-e4",
+  "completion": {
+    "learned": ["Playing a complete melody", "Moving the hand between positions", "Accurate playing under a pass mark"],
+    "next": "World 2, Rhythm and Timing: play the same notes in time with the click.",
+    "practiseMore": "Loop bars 9 to 12 until the move down to G3 feels automatic, then play the whole melody again."
+  }
+}

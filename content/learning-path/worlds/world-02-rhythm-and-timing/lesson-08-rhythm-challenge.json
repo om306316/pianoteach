@@ -1,0 +1,54 @@
+{
+  "id": "keyflow-academy-w02-l08",
+  "kind": "boss",
+  "title": "Rhythm Challenge",
+  "description": "Keep a steady pulse for 30 seconds, then play every rhythm from this world in time.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Hold a steady quarter-note pulse for 30 seconds.",
+    "Play a complete melody in Continuous Play with the click.",
+    "Combine every note value and rest in one performance."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l07"],
+  "skills": ["steady-pulse", "quarter-notes", "half-notes", "whole-notes", "eighth-notes", "rests", "counting"],
+  "teach": {
+    "summary": "This challenge checks your timing: notes must land inside the timing window, not just be the right keys.",
+    "paragraphs": [
+      "A good rhythm player keeps the beat steady from the first bar to the last, holds long notes for their full value, counts rests and places eighth notes evenly. This challenge asks for all of it.",
+      "First comes a 30-second endurance test: eight bars of quarter notes at 64 BPM, with at least 85% of the notes on time. Then the rest study at a quicker tempo and the complete Au clair de la lune in time. The final Rhythm Challenge mixes every value and rest from this world.",
+      "If you slip, do not stop. Keep counting and come back in on the next downbeat; one late note costs far less than a lost bar. Before you start, count a bar aloud with the click and breathe in on the last beat of the count-in."
+    ],
+    "facts": [
+      "Timing counts: each note must land in its window.",
+      "8 bars of 4/4 at 64 BPM last exactly 30 seconds.",
+      "Keep counting after a mistake; rejoin on beat one.",
+      "The challenge needs 90% hits, 80% on time and 75% accuracy."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l08-e4",
+    "keys": ["C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Listen to the whole challenge once and count along.",
+      "Notice the rests in bars 3 and 6 and the whole notes in bars 4 and 8.",
+      "Follow the eighth-note pairs on the score: they fill one beat each."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l08-e1",
+      "prompt": "Warm up: keep a steady quarter-note pulse for 30 seconds.",
+      "hint": "Relax your shoulders and let the click lead."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l08-e2", "keyflow-academy-w02-l08-e3"],
+  "assessment": "keyflow-academy-w02-l08-e4",
+  "completion": {
+    "learned": ["A steady pulse over 30 seconds", "A complete melody in time", "Every basic note value and rest together"],
+    "next": "World 3, Reading Music: the notes on the treble and bass staves.",
+    "practiseMore": "Play the Rhythm Challenge at a slower tempo first, then return to 69 BPM."
+  }
+}

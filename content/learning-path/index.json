@@ -1,0 +1,2910 @@
+{
+ "exercises": {
+  "keyflow-academy-w01-l01-e1": {
+   "eventCount": 1,
+   "targets": 1,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l01-e2": {
+   "eventCount": 3,
+   "targets": 3,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l01-e3": {
+   "eventCount": 6,
+   "targets": 6,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l01-e4": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l01-e5": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l02-e1": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l02-e2": {
+   "eventCount": 6,
+   "targets": 6,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l02-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l02-e4": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l02-e5": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l03-e1": {
+   "eventCount": 5,
+   "targets": 5,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l03-e2": {
+   "eventCount": 5,
+   "targets": 5,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l03-e3": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 64
+  },
+  "keyflow-academy-w01-l03-e4": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 64
+  },
+  "keyflow-academy-w01-l03-e5": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l04-e1": {
+   "eventCount": 3,
+   "targets": 3,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l04-e2": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l04-e3": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l04-e4": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l04-e5": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l05-e1": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l05-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l05-e3": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l05-e4": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w01-l05-e5": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l06-e1": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l06-e2": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l06-e3": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 64
+  },
+  "keyflow-academy-w01-l06-e4": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l06-e5": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l07-e1": {
+   "eventCount": 5,
+   "targets": 5,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l07-e2": {
+   "eventCount": 5,
+   "targets": 5,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l07-e3": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 68
+  },
+  "keyflow-academy-w01-l07-e4": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l07-e5": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l08-e1": {
+   "eventCount": 5,
+   "targets": 5,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l08-e2": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w01-l08-e3": {
+   "eventCount": 30,
+   "targets": 30,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w01-l08-e4": {
+   "eventCount": 45,
+   "targets": 45,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l01-e1": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l01-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l01-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l01-e4": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w02-l01-e5": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w02-l02-e1": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l02-e2": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l02-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w02-l02-e4": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w02-l02-e5": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": false,
+   "tempo": 69
+  },
+  "keyflow-academy-w02-l03-e1": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l03-e2": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l03-e3": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w02-l03-e4": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l03-e5": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l04-e1": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l04-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l04-e3": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l04-e4": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": false,
+   "tempo": 60,
+   "backing": "right"
+  },
+  "keyflow-academy-w02-l04-e5": {
+   "eventCount": 6,
+   "targets": 6,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l05-e1": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l05-e2": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l05-e3": {
+   "eventCount": 19,
+   "targets": 19,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w02-l05-e4": {
+   "eventCount": 19,
+   "targets": 19,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l05-e5": {
+   "eventCount": 20,
+   "targets": 20,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w02-l06-e1": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l06-e2": {
+   "eventCount": 3,
+   "targets": 3,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l06-e3": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l06-e4": {
+   "eventCount": 22,
+   "targets": 22,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l06-e5": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w02-l07-e1": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w02-l07-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w02-l07-e3": {
+   "eventCount": 23,
+   "targets": 23,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l07-e4": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w02-l07-e5": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": false,
+   "tempo": 69
+  },
+  "keyflow-academy-w02-l08-e1": {
+   "eventCount": 32,
+   "targets": 32,
+   "microphone": true,
+   "tempo": 64
+  },
+  "keyflow-academy-w02-l08-e2": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w02-l08-e3": {
+   "eventCount": 45,
+   "targets": 45,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w02-l08-e4": {
+   "eventCount": 23,
+   "targets": 23,
+   "microphone": false,
+   "tempo": 69
+  },
+  "keyflow-academy-w03-l01-e1": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l01-e2": {
+   "eventCount": 6,
+   "targets": 6,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w03-l01-e3": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w03-l01-e4": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l02-e1": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l02-e2": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w03-l02-e3": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w03-l02-e4": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l03-e1": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l03-e2": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l03-e3": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l03-e4": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l04-e1": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l04-e2": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l04-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l04-e4": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l05-e1": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l05-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l05-e3": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l05-e4": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l06-e1": {
+   "eventCount": 6,
+   "targets": 6,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l06-e2": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l06-e3": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l06-e4": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l07-e1": {
+   "eventCount": 19,
+   "targets": 19,
+   "microphone": true,
+   "tempo": 100
+  },
+  "keyflow-academy-w03-l07-e2": {
+   "eventCount": 22,
+   "targets": 22,
+   "microphone": true,
+   "tempo": 120
+  },
+  "keyflow-academy-w03-l07-e3": {
+   "eventCount": 68,
+   "targets": 68,
+   "microphone": true,
+   "tempo": 100
+  },
+  "keyflow-academy-w03-l07-e4": {
+   "eventCount": 32,
+   "targets": 32,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w03-l08-e1": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w03-l08-e2": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w03-l08-e3": {
+   "eventCount": 50,
+   "targets": 50,
+   "microphone": true,
+   "tempo": 120
+  },
+  "keyflow-academy-w03-l08-e4": {
+   "eventCount": 24,
+   "targets": 24,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w04-l01-e1": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l01-e2": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l01-e3": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l01-e4": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l02-e1": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l02-e2": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l02-e3": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l02-e4": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l03-e1": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 56
+  },
+  "keyflow-academy-w04-l03-e2": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l03-e3": {
+   "eventCount": 33,
+   "targets": 33,
+   "microphone": true,
+   "tempo": 100
+  },
+  "keyflow-academy-w04-l03-e4": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w04-l04-e1": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l04-e2": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w04-l04-e3": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w04-l04-e4": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l05-e1": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l05-e2": {
+   "eventCount": 11,
+   "targets": 11,
+   "microphone": true,
+   "tempo": 63
+  },
+  "keyflow-academy-w04-l05-e3": {
+   "eventCount": 30,
+   "targets": 30,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l05-e4": {
+   "eventCount": 62,
+   "targets": 62,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l06-e1": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l06-e2": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 56
+  },
+  "keyflow-academy-w04-l06-e3": {
+   "eventCount": 17,
+   "targets": 17,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w04-l06-e4": {
+   "eventCount": 29,
+   "targets": 29,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l07-e1": {
+   "eventCount": 33,
+   "targets": 33,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w04-l07-e2": {
+   "eventCount": 25,
+   "targets": 25,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w04-l07-e3": {
+   "eventCount": 33,
+   "targets": 33,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w04-l07-e4": {
+   "eventCount": 54,
+   "targets": 54,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w04-l08-e1": {
+   "eventCount": 66,
+   "targets": 66,
+   "microphone": true,
+   "tempo": 56
+  },
+  "keyflow-academy-w04-l08-e2": {
+   "eventCount": 33,
+   "targets": 33,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w04-l08-e3": {
+   "eventCount": 66,
+   "targets": 66,
+   "microphone": true,
+   "tempo": 56
+  },
+  "keyflow-academy-w04-l08-e4": {
+   "eventCount": 65,
+   "targets": 65,
+   "microphone": true,
+   "tempo": 80
+  },
+  "keyflow-academy-w05-l01-e1": {
+   "eventCount": 9,
+   "targets": 9,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l01-e2": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 64
+  },
+  "keyflow-academy-w05-l01-e3": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l01-e4": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 64
+  },
+  "keyflow-academy-w05-l02-e1": {
+   "eventCount": 4,
+   "targets": 4,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l02-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l02-e3": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 66,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l02-e4": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 60,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l03-e1": {
+   "eventCount": 7,
+   "targets": 7,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l03-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l03-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l03-e4": {
+   "eventCount": 25,
+   "targets": 25,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l04-e1": {
+   "eventCount": 14,
+   "targets": 14,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l04-e2": {
+   "eventCount": 4,
+   "targets": 8,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l04-e3": {
+   "eventCount": 5,
+   "targets": 10,
+   "microphone": false,
+   "tempo": 63,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l04-e4": {
+   "eventCount": 10,
+   "targets": 14,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w05-l05-e1": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 72,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l05-e2": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l05-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 72,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l05-e4": {
+   "eventCount": 32,
+   "targets": 32,
+   "microphone": true,
+   "tempo": 72,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l06-e1": {
+   "eventCount": 8,
+   "targets": 8,
+   "microphone": true,
+   "tempo": 60,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l06-e2": {
+   "eventCount": 10,
+   "targets": 10,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w05-l06-e3": {
+   "eventCount": 30,
+   "targets": 30,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w05-l06-e4": {
+   "eventCount": 22,
+   "targets": 22,
+   "microphone": true,
+   "tempo": 76
+  },
+  "keyflow-academy-w05-l07-e1": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w05-l07-e2": {
+   "eventCount": 12,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w05-l07-e3": {
+   "eventCount": 30,
+   "targets": 30,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w05-l07-e4": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": false,
+   "tempo": 69
+  },
+  "keyflow-academy-w05-l08-e1": {
+   "eventCount": 25,
+   "targets": 25,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w05-l08-e2": {
+   "eventCount": 60,
+   "targets": 60,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w05-l08-e3": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 72,
+   "backing": "right"
+  },
+  "keyflow-academy-w05-l08-e4": {
+   "eventCount": 18,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 69
+  },
+  "keyflow-academy-w06-l01-e1": {
+   "eventCount": 8,
+   "targets": 16,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l01-e2": {
+   "eventCount": 8,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l01-e3": {
+   "eventCount": 7,
+   "targets": 14,
+   "microphone": false,
+   "tempo": 100,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l01-e4": {
+   "eventCount": 7,
+   "targets": 18,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l02-e1": {
+   "eventCount": 8,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l02-e2": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l02-e3": {
+   "eventCount": 4,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l02-e4": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l03-e1": {
+   "eventCount": 9,
+   "targets": 15,
+   "microphone": false,
+   "tempo": 64
+  },
+  "keyflow-academy-w06-l03-e2": {
+   "eventCount": 4,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l03-e3": {
+   "eventCount": 8,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l03-e4": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l04-e1": {
+   "eventCount": 4,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l04-e2": {
+   "eventCount": 12,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 92,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l04-e3": {
+   "eventCount": 10,
+   "targets": 14,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w06-l04-e4": {
+   "eventCount": 10,
+   "targets": 18,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l05-e1": {
+   "eventCount": 8,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l05-e2": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l05-e3": {
+   "eventCount": 15,
+   "targets": 30,
+   "microphone": false,
+   "tempo": 84,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l05-e4": {
+   "eventCount": 22,
+   "targets": 44,
+   "microphone": false,
+   "tempo": 92,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l06-e1": {
+   "eventCount": 8,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l06-e2": {
+   "eventCount": 10,
+   "targets": 20,
+   "microphone": false,
+   "tempo": 84,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l06-e3": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l06-e4": {
+   "eventCount": 20,
+   "targets": 40,
+   "microphone": false,
+   "tempo": 84,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l07-e1": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w06-l07-e2": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w06-l07-e3": {
+   "eventCount": 4,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 76,
+   "backing": "left"
+  },
+  "keyflow-academy-w06-l07-e4": {
+   "eventCount": 7,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w06-l08-e1": {
+   "eventCount": 4,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 60,
+   "backing": "left"
+  },
+  "keyflow-academy-w06-l08-e2": {
+   "eventCount": 8,
+   "targets": 16,
+   "microphone": false,
+   "tempo": 72,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l08-e3": {
+   "eventCount": 9,
+   "targets": 27,
+   "microphone": false,
+   "tempo": 72,
+   "backing": "left"
+  },
+  "keyflow-academy-w06-l08-e4": {
+   "eventCount": 25,
+   "targets": 50,
+   "microphone": false,
+   "tempo": 72,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l09-e1": {
+   "eventCount": 23,
+   "targets": 46,
+   "microphone": false,
+   "tempo": 92,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l09-e2": {
+   "eventCount": 12,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 60,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l09-e3": {
+   "eventCount": 32,
+   "targets": 64,
+   "microphone": false,
+   "tempo": 104,
+   "backing": "right"
+  },
+  "keyflow-academy-w06-l09-e4": {
+   "eventCount": 17,
+   "targets": 43,
+   "microphone": false,
+   "tempo": 66,
+   "backing": "left"
+  },
+  "keyflow-academy-w07-l01-e1": {
+   "eventCount": 16,
+   "targets": 16,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l01-e2": {
+   "eventCount": 11,
+   "targets": 22,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l01-e3": {
+   "eventCount": 13,
+   "targets": 26,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l01-e4": {
+   "eventCount": 32,
+   "targets": 56,
+   "microphone": false,
+   "tempo": 80
+  },
+  "keyflow-academy-w07-l02-e1": {
+   "eventCount": 14,
+   "targets": 18,
+   "microphone": false,
+   "tempo": 68
+  },
+  "keyflow-academy-w07-l02-e2": {
+   "eventCount": 22,
+   "targets": 30,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l02-e3": {
+   "eventCount": 45,
+   "targets": 61,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l02-e4": {
+   "eventCount": 56,
+   "targets": 72,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w07-l03-e1": {
+   "eventCount": 12,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l03-e2": {
+   "eventCount": 15,
+   "targets": 23,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l03-e3": {
+   "eventCount": 30,
+   "targets": 46,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l03-e4": {
+   "eventCount": 62,
+   "targets": 94,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l04-e1": {
+   "eventCount": 14,
+   "targets": 26,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l04-e2": {
+   "eventCount": 14,
+   "targets": 28,
+   "microphone": false,
+   "tempo": 100
+  },
+  "keyflow-academy-w07-l04-e3": {
+   "eventCount": 28,
+   "targets": 58,
+   "microphone": false,
+   "tempo": 84
+  },
+  "keyflow-academy-w07-l04-e4": {
+   "eventCount": 42,
+   "targets": 86,
+   "microphone": false,
+   "tempo": 92
+  },
+  "keyflow-academy-w07-l05-e1": {
+   "eventCount": 13,
+   "targets": 20,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l05-e2": {
+   "eventCount": 17,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w07-l05-e3": {
+   "eventCount": 29,
+   "targets": 37,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w07-l05-e4": {
+   "eventCount": 54,
+   "targets": 70,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w07-l06-e1": {
+   "eventCount": 18,
+   "targets": 21,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l06-e2": {
+   "eventCount": 13,
+   "targets": 29,
+   "microphone": false,
+   "tempo": 90
+  },
+  "keyflow-academy-w07-l06-e3": {
+   "eventCount": 36,
+   "targets": 43,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l06-e4": {
+   "eventCount": 35,
+   "targets": 41,
+   "microphone": false,
+   "tempo": 54
+  },
+  "keyflow-academy-w07-l07-e1": {
+   "eventCount": 8,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l07-e2": {
+   "eventCount": 8,
+   "targets": 24,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l07-e3": {
+   "eventCount": 17,
+   "targets": 35,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l07-e4": {
+   "eventCount": 33,
+   "targets": 83,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w07-l08-e1": {
+   "eventCount": 34,
+   "targets": 72,
+   "microphone": false,
+   "tempo": 84
+  },
+  "keyflow-academy-w07-l08-e2": {
+   "eventCount": 46,
+   "targets": 70,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w07-l08-e3": {
+   "eventCount": 62,
+   "targets": 108,
+   "microphone": false,
+   "tempo": 96
+  },
+  "keyflow-academy-w07-l08-e4": {
+   "eventCount": 29,
+   "targets": 45,
+   "microphone": false,
+   "tempo": 69
+  },
+  "keyflow-academy-w08-l01-e1": {
+   "eventCount": 24,
+   "targets": 40,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w08-l01-e2": {
+   "eventCount": 33,
+   "targets": 33,
+   "microphone": true,
+   "tempo": 56,
+   "backing": "left"
+  },
+  "keyflow-academy-w08-l01-e3": {
+   "eventCount": 33,
+   "targets": 51,
+   "microphone": false,
+   "tempo": 48
+  },
+  "keyflow-academy-w08-l01-e4": {
+   "eventCount": 57,
+   "targets": 91,
+   "microphone": false,
+   "tempo": 50
+  },
+  "keyflow-academy-w08-l02-e1": {
+   "eventCount": 35,
+   "targets": 35,
+   "microphone": true,
+   "tempo": 60,
+   "backing": "left"
+  },
+  "keyflow-academy-w08-l02-e2": {
+   "eventCount": 35,
+   "targets": 47,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l02-e3": {
+   "eventCount": 35,
+   "targets": 47,
+   "microphone": false,
+   "tempo": 48
+  },
+  "keyflow-academy-w08-l02-e4": {
+   "eventCount": 35,
+   "targets": 47,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l03-e1": {
+   "eventCount": 22,
+   "targets": 22,
+   "microphone": true,
+   "tempo": 120
+  },
+  "keyflow-academy-w08-l03-e2": {
+   "eventCount": 28,
+   "targets": 28,
+   "microphone": true,
+   "tempo": 120
+  },
+  "keyflow-academy-w08-l03-e3": {
+   "eventCount": 50,
+   "targets": 50,
+   "microphone": true,
+   "tempo": 84
+  },
+  "keyflow-academy-w08-l03-e4": {
+   "eventCount": 50,
+   "targets": 50,
+   "microphone": false,
+   "tempo": 100
+  },
+  "keyflow-academy-w08-l04-e1": {
+   "eventCount": 29,
+   "targets": 40,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l04-e2": {
+   "eventCount": 30,
+   "targets": 46,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l04-e3": {
+   "eventCount": 95,
+   "targets": 129,
+   "microphone": false,
+   "tempo": 54
+  },
+  "keyflow-academy-w08-l04-e4": {
+   "eventCount": 95,
+   "targets": 129,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l05-e1": {
+   "eventCount": 46,
+   "targets": 78,
+   "microphone": false,
+   "tempo": 120
+  },
+  "keyflow-academy-w08-l05-e2": {
+   "eventCount": 51,
+   "targets": 83,
+   "microphone": false,
+   "tempo": 120
+  },
+  "keyflow-academy-w08-l05-e3": {
+   "eventCount": 97,
+   "targets": 161,
+   "microphone": false,
+   "tempo": 96
+  },
+  "keyflow-academy-w08-l05-e4": {
+   "eventCount": 97,
+   "targets": 161,
+   "microphone": false,
+   "tempo": 112
+  },
+  "keyflow-academy-w08-l06-e1": {
+   "eventCount": 37,
+   "targets": 45,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l06-e2": {
+   "eventCount": 34,
+   "targets": 42,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w08-l06-e3": {
+   "eventCount": 71,
+   "targets": 87,
+   "microphone": false,
+   "tempo": 52
+  },
+  "keyflow-academy-w08-l06-e4": {
+   "eventCount": 71,
+   "targets": 87,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w08-l07-e1": {
+   "eventCount": 41,
+   "targets": 41,
+   "microphone": true,
+   "tempo": 56
+  },
+  "keyflow-academy-w08-l07-e2": {
+   "eventCount": 47,
+   "targets": 57,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w08-l07-e3": {
+   "eventCount": 40,
+   "targets": 50,
+   "microphone": false,
+   "tempo": 48
+  },
+  "keyflow-academy-w08-l07-e4": {
+   "eventCount": 135,
+   "targets": 166,
+   "microphone": false,
+   "tempo": 52
+  },
+  "keyflow-academy-w08-l08-e1": {
+   "eventCount": 50,
+   "targets": 50,
+   "microphone": true,
+   "tempo": 120
+  },
+  "keyflow-academy-w08-l08-e2": {
+   "eventCount": 135,
+   "targets": 166,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w08-l08-e3": {
+   "eventCount": 71,
+   "targets": 87,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w08-l08-e4": {
+   "eventCount": 57,
+   "targets": 91,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w09-l01-e1": {
+   "eventCount": 15,
+   "targets": 15,
+   "microphone": true,
+   "tempo": 76
+  },
+  "keyflow-academy-w09-l01-e2": {
+   "eventCount": 30,
+   "targets": 30,
+   "microphone": true,
+   "tempo": 80
+  },
+  "keyflow-academy-w09-l01-e3": {
+   "eventCount": 30,
+   "targets": 30,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l01-e4": {
+   "eventCount": 30,
+   "targets": 60,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l02-e1": {
+   "eventCount": 28,
+   "targets": 28,
+   "microphone": true,
+   "tempo": 78
+  },
+  "keyflow-academy-w09-l02-e2": {
+   "eventCount": 26,
+   "targets": 26,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w09-l02-e3": {
+   "eventCount": 26,
+   "targets": 26,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w09-l02-e4": {
+   "eventCount": 22,
+   "targets": 48,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w09-l03-e1": {
+   "eventCount": 29,
+   "targets": 29,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l03-e2": {
+   "eventCount": 29,
+   "targets": 39,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l03-e3": {
+   "eventCount": 64,
+   "targets": 64,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w09-l03-e4": {
+   "eventCount": 113,
+   "targets": 117,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w09-l04-e1": {
+   "eventCount": 21,
+   "targets": 21,
+   "microphone": true,
+   "tempo": 76
+  },
+  "keyflow-academy-w09-l04-e2": {
+   "eventCount": 24,
+   "targets": 24,
+   "microphone": true,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l04-e3": {
+   "eventCount": 54,
+   "targets": 70,
+   "microphone": false,
+   "tempo": 66
+  },
+  "keyflow-academy-w09-l04-e4": {
+   "eventCount": 28,
+   "targets": 52,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l05-e1": {
+   "eventCount": 4,
+   "targets": 12,
+   "microphone": false,
+   "tempo": 64
+  },
+  "keyflow-academy-w09-l05-e2": {
+   "eventCount": 29,
+   "targets": 37,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w09-l05-e3": {
+   "eventCount": 22,
+   "targets": 43,
+   "microphone": false,
+   "tempo": 52
+  },
+  "keyflow-academy-w09-l05-e4": {
+   "eventCount": 22,
+   "targets": 43,
+   "microphone": false,
+   "tempo": 63
+  },
+  "keyflow-academy-w09-l06-e1": {
+   "eventCount": 13,
+   "targets": 13,
+   "microphone": true,
+   "tempo": 66
+  },
+  "keyflow-academy-w09-l06-e2": {
+   "eventCount": 21,
+   "targets": 21,
+   "microphone": true,
+   "tempo": 60
+  },
+  "keyflow-academy-w09-l06-e3": {
+   "eventCount": 39,
+   "targets": 49,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l06-e4": {
+   "eventCount": 107,
+   "targets": 142,
+   "microphone": false,
+   "tempo": 88
+  },
+  "keyflow-academy-w09-l07-e1": {
+   "eventCount": 35,
+   "targets": 58,
+   "microphone": false,
+   "tempo": 84
+  },
+  "keyflow-academy-w09-l07-e2": {
+   "eventCount": 37,
+   "targets": 50,
+   "microphone": false,
+   "tempo": 140.00014000014
+  },
+  "keyflow-academy-w09-l07-e3": {
+   "eventCount": 35,
+   "targets": 52,
+   "microphone": false,
+   "tempo": 96
+  },
+  "keyflow-academy-w09-l07-e4": {
+   "eventCount": 72,
+   "targets": 102,
+   "microphone": false,
+   "tempo": 104
+  },
+  "keyflow-academy-w09-l08-e1": {
+   "eventCount": 30,
+   "targets": 47,
+   "microphone": false,
+   "tempo": 70.00007000007
+  },
+  "keyflow-academy-w09-l08-e2": {
+   "eventCount": 27,
+   "targets": 44,
+   "microphone": false,
+   "tempo": 70.00007000007
+  },
+  "keyflow-academy-w09-l08-e3": {
+   "eventCount": 31,
+   "targets": 49,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w09-l08-e4": {
+   "eventCount": 115,
+   "targets": 188,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w09-l09-e1": {
+   "eventCount": 113,
+   "targets": 117,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w09-l09-e2": {
+   "eventCount": 107,
+   "targets": 142,
+   "microphone": false,
+   "tempo": 100
+  },
+  "keyflow-academy-w09-l09-e3": {
+   "eventCount": 138,
+   "targets": 204,
+   "microphone": false,
+   "tempo": 112
+  },
+  "keyflow-academy-w09-l09-e4": {
+   "eventCount": 47,
+   "targets": 75,
+   "microphone": false,
+   "tempo": 72
+  },
+  "keyflow-academy-w10-l01-e1": {
+   "eventCount": 61,
+   "targets": 81,
+   "microphone": false,
+   "tempo": 152.00032426735845
+  },
+  "keyflow-academy-w10-l01-e2": {
+   "eventCount": 61,
+   "targets": 92,
+   "microphone": false,
+   "tempo": 152.00032426735845
+  },
+  "keyflow-academy-w10-l01-e3": {
+   "eventCount": 165,
+   "targets": 241,
+   "microphone": false,
+   "tempo": 104
+  },
+  "keyflow-academy-w10-l01-e4": {
+   "eventCount": 165,
+   "targets": 241,
+   "microphone": false,
+   "tempo": 120
+  },
+  "keyflow-academy-w10-l02-e1": {
+   "eventCount": 41,
+   "targets": 70,
+   "microphone": false,
+   "tempo": 120
+  },
+  "keyflow-academy-w10-l02-e2": {
+   "eventCount": 57,
+   "targets": 101,
+   "microphone": false,
+   "tempo": 120
+  },
+  "keyflow-academy-w10-l02-e3": {
+   "eventCount": 98,
+   "targets": 171,
+   "microphone": false,
+   "tempo": 96
+  },
+  "keyflow-academy-w10-l02-e4": {
+   "eventCount": 98,
+   "targets": 171,
+   "microphone": false,
+   "tempo": 112
+  },
+  "keyflow-academy-w10-l03-e1": {
+   "eventCount": 40,
+   "targets": 61,
+   "microphone": false,
+   "tempo": 112
+  },
+  "keyflow-academy-w10-l03-e2": {
+   "eventCount": 38,
+   "targets": 50,
+   "microphone": false,
+   "tempo": 112
+  },
+  "keyflow-academy-w10-l03-e3": {
+   "eventCount": 110,
+   "targets": 165,
+   "microphone": false,
+   "tempo": 92
+  },
+  "keyflow-academy-w10-l03-e4": {
+   "eventCount": 110,
+   "targets": 165,
+   "microphone": false,
+   "tempo": 112
+  },
+  "keyflow-academy-w10-l04-e1": {
+   "eventCount": 61,
+   "targets": 79,
+   "microphone": false,
+   "tempo": 100
+  },
+  "keyflow-academy-w10-l04-e2": {
+   "eventCount": 60,
+   "targets": 76,
+   "microphone": false,
+   "tempo": 100
+  },
+  "keyflow-academy-w10-l04-e3": {
+   "eventCount": 116,
+   "targets": 141,
+   "microphone": false,
+   "tempo": 80
+  },
+  "keyflow-academy-w10-l04-e4": {
+   "eventCount": 246,
+   "targets": 319,
+   "microphone": false,
+   "tempo": 88
+  },
+  "keyflow-academy-w10-l05-e1": {
+   "eventCount": 25,
+   "targets": 78,
+   "microphone": false,
+   "tempo": 62.00005993339127
+  },
+  "keyflow-academy-w10-l05-e2": {
+   "eventCount": 38,
+   "targets": 83,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w10-l05-e3": {
+   "eventCount": 95,
+   "targets": 246,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w10-l05-e4": {
+   "eventCount": 112,
+   "targets": 282,
+   "microphone": false,
+   "tempo": 60
+  },
+  "keyflow-academy-w10-l06-e1": {
+   "eventCount": 111,
+   "targets": 259,
+   "microphone": false,
+   "tempo": 56
+  },
+  "keyflow-academy-w10-l06-e2": {
+   "eventCount": 200,
+   "targets": 320,
+   "microphone": false,
+   "tempo": 40
+  },
+  "keyflow-academy-w10-l06-e3": {
+   "eventCount": 216,
+   "targets": 383,
+   "microphone": false,
+   "tempo": 44
+  },
+  "keyflow-academy-w10-l06-e4": {
+   "eventCount": 527,
+   "targets": 962,
+   "microphone": false,
+   "tempo": 56
+  }
+ },
+ "arrangements": [
+  "alouette--commons-cc0-melody-rh",
+  "amazing-grace--osl-easy-piano",
+  "au-clair-de-la-lune--l1-melody",
+  "au-clair-de-la-lune--l3-two-hands",
+  "auld-lang-syne--l3-two-hands",
+  "bach-minuet-in-g-major-bwv-anh-114--l2-melody",
+  "bach-minuet-in-g-major-bwv-anh-114--score",
+  "bach-musette-bwv-anh-126--score",
+  "bach-prelude-in-c-major-bwv-846--noctave-easy",
+  "beethoven-fur-elise-woo-59--l3-theme-a",
+  "beethoven-fur-elise-woo-59--osl-main-theme-easy",
+  "brahms-lullaby--l2-melody",
+  "brahms-lullaby--l3-two-hands",
+  "burgmuller-la-candeur-op-100-no-1--score",
+  "frere-jacques--osl-easy-piano",
+  "greensleeves--l3-two-hands",
+  "jingle-bells--osl-easy-piano",
+  "joplin-the-entertainer--noctave-easy",
+  "liszt-liebestraum-no-3--noctave-easy",
+  "mozart-rondo-alla-turca-k-331--noctave-easy",
+  "ode-to-joy--l1-melody",
+  "ode-to-joy--l2-bass-line",
+  "ode-to-joy--l3-two-hands",
+  "ode-to-joy--osl-easy-piano",
+  "pachelbel-canon-in-d--l2-bass-line",
+  "pachelbel-canon-in-d--l2-melody-right-hand",
+  "pachelbel-canon-in-d--noctave-easy",
+  "pachelbel-canon-in-d--noctave-piano",
+  "pachelbel-canon-in-d--osl-easy-piano",
+  "sakura-sakura--keyflow-1888-melody-rh",
+  "satie-gymnopedie-no-1--l3-two-hands",
+  "satie-gymnopedie-no-1--score",
+  "schumann-traumerei-op-15-no-7--l2-melody",
+  "schumann-traumerei-op-15-no-7--l3-two-hands",
+  "silent-night--osl-easy-piano",
+  "tchaikovsky-morning-prayer-op-39-no-1--l2-melody",
+  "tchaikovsky-morning-prayer-op-39-no-1--score",
+  "tchaikovsky-old-french-song-op-39-no-16--score",
+  "twinkle-twinkle-little-star--osl-easy-piano"
+ ],
+ "printedMeasures": {
+  "keyflow-academy-w01-l08-e2": [
+   "9",
+   "10",
+   "11",
+   "12"
+  ],
+  "keyflow-academy-w02-l07-e3": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w03-l07-e4": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w04-l04-e2": [
+   "9",
+   "10",
+   "11",
+   "12"
+  ],
+  "keyflow-academy-w04-l04-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "keyflow-academy-w04-l06-e3": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13"
+  ],
+  "keyflow-academy-w04-l06-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w04-l07-e2": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w04-l07-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w05-l02-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w05-l07-e3": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w05-l08-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w06-l06-e2": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w06-l06-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w07-l02-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w07-l05-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w07-l05-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w07-l06-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w07-l07-e2": [
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w07-l07-e3": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13"
+  ],
+  "keyflow-academy-w07-l08-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w08-l01-e2": [
+   "7",
+   "8",
+   "9",
+   "10",
+   "11"
+  ],
+  "keyflow-academy-w08-l01-e3": [
+   "7",
+   "8",
+   "9",
+   "10",
+   "11"
+  ],
+  "keyflow-academy-w08-l02-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l02-e2": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l02-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l02-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l03-e2": [
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14"
+  ],
+  "keyflow-academy-w08-l04-e1": [
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31"
+  ],
+  "keyflow-academy-w08-l04-e2": [
+   "32",
+   "33",
+   "34",
+   "35",
+   "36",
+   "37",
+   "38",
+   "39",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47"
+  ],
+  "keyflow-academy-w08-l05-e2": [
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32"
+  ],
+  "keyflow-academy-w08-l06-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l06-e2": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w08-l06-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w08-l06-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w08-l07-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l07-e2": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w08-l07-e3": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w08-l07-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "keyflow-academy-w08-l08-e2": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "keyflow-academy-w08-l08-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w09-l04-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w09-l07-e3": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w09-l08-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w09-l08-e2": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w09-l08-e3": [
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "keyflow-academy-w09-l08-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32"
+  ],
+  "keyflow-academy-w10-l01-e2": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w10-l02-e2": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20"
+  ],
+  "keyflow-academy-w10-l03-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ],
+  "keyflow-academy-w10-l03-e2": [
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16"
+  ],
+  "keyflow-academy-w10-l03-e3": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "keyflow-academy-w10-l03-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "keyflow-academy-w10-l04-e1": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6"
+  ],
+  "keyflow-academy-w10-l04-e2": [
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12"
+  ],
+  "keyflow-academy-w10-l04-e3": [
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ],
+  "keyflow-academy-w10-l04-e4": [
+   "0",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28"
+  ],
+  "keyflow-academy-w10-l06-e2": [
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34"
+  ],
+  "keyflow-academy-w10-l06-e3": [
+   "35",
+   "36",
+   "37",
+   "38",
+   "39",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "49",
+   "50",
+   "51",
+   "52",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57"
+  ]
+ }
+}

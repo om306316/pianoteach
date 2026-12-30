@@ -1,0 +1,465 @@
+[
+  {
+    "id": "keyflow-academy-w06-l01-e1",
+    "title": "Two fingers, one attack (KeyFlow study)",
+    "prompt": "Play pairs of notes a third apart, both keys at the same moment.",
+    "hints": ["Press both keys together, as one movement.", "Bar 3 starts with a short pair, then a rest."],
+    "grade": 5,
+    "skills": ["triads", "note-accuracy"],
+    "source": { "kind": "study", "study": "keyflow-thirds" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l01-e2",
+    "title": "Broken, then together",
+    "prompt": "Play the notes of the C and F chords one by one, then all three together.",
+    "hints": ["Fingers 1, 3 and 5 for every chord.", "Keep the hand shape when you move from C to F."],
+    "grade": 6,
+    "skills": ["triads", "broken-chords"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 E4:q:3 G4:h:5", "C4+E4+G4:w:1+3+5", "F4:q:1 A4:q:3 C5:h:5", "F4+A4+C5:w:1+3+5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l01-e3",
+    "title": "Twinkle, Twinkle, Little Star, bars 1–4 (easy piano), left hand",
+    "prompt": "Play the left hand's root and fifth together in each shape.",
+    "hints": ["Each shape is a root with its fifth: C–G, F–C, G–D.", "Bars 2–4 change shape on beat three."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "twinkle-twinkle-little-star--osl-easy-piano", "from": 1, "to": 4 },
+    "practice": { "mode": "wait", "hand": "left" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l01-e4",
+    "title": "Fifths and triads",
+    "prompt": "Play a root and fifth, then fill in the third to make a triad, on C, F and G. Reach 85% accuracy with 80% of chords together.",
+    "hints": ["The third goes under finger 3.", "Move the whole hand between C, F and G."],
+    "grade": 6,
+    "skills": ["triads", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+G4:h:1+5 C4+E4+G4:h:1+3+5", "F4+C5:h:1+5 F4+A4+C5:h:1+3+5", "G4+D5:h:1+5 G4+B4+D5:h:1+3+5", "C4+E4+G4:w:1+3+5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 85 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l02-e1",
+    "title": "Building a major triad",
+    "prompt": "Build the C and D major triads note by note, then play each one together.",
+    "hints": ["D major needs the black key F♯.", "Root to third is four half steps; third to fifth is three."],
+    "grade": 6,
+    "skills": ["triads", "major-minor"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 E4:q:3 G4:q:5 r:q", "C4+E4+G4:w:1+3+5", "D4:q:1 F#4:q:3 A4:q:5 r:q", "D4+F#4+A4:w:1+3+5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l02-e2",
+    "title": "Major triads around the keyboard",
+    "prompt": "Move the same major-triad shape between C, F, G and D.",
+    "hints": ["Keep fingers 1, 3 and 5 curved and ready.", "Only D major uses a black key."],
+    "grade": 6,
+    "skills": ["triads", "major-minor"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+E4+G4:h:1+3+5 F4+A4+C5:h:1+3+5", "G4+B4+D5:h:1+3+5 C4+E4+G4:h:1+3+5", "D4+F#4+A4:h:1+3+5 G4+B4+D5:h:1+3+5", "C4+E4+G4:w:1+3+5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l02-e3",
+    "title": "Left-hand major triads",
+    "prompt": "Play C, F, G and C major triads with the left hand.",
+    "hints": ["Left hand: little finger on the root, 3 on the third, thumb on the fifth.", "F and G sit below C3; move the arm down."],
+    "grade": 6,
+    "skills": ["triads", "left-hand-basics"],
+    "source": { "kind": "steps", "tempo": 60, "left": ["C3+E3+G3:w:5+3+1", "F2+A2+C3:w:5+3+1", "G2+B2+D3:w:5+3+1", "C3+E3+G3:w:5+3+1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l02-e4",
+    "title": "Major triads in time",
+    "prompt": "Play major triads in half notes in Continuous Play, with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["Move to the next chord during the second beat.", "Bar 2 goes from D up to G."],
+    "grade": 6,
+    "skills": ["triads", "major-minor", "steady-pulse"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["F4+A4+C5:h:1+3+5 C4+E4+G4:h:1+3+5", "D4+F#4+A4:h:1+3+5 G4+B4+D5:h:1+3+5", "C4+E4+G4:h:1+3+5 G4+B4+D5:h:1+3+5", "C4+E4+G4:w:1+3+5"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l03-e1",
+    "title": "Change just the third (KeyFlow study)",
+    "prompt": "Hear C major turn into C minor when the middle note moves down a half step.",
+    "hints": ["Only finger 3 moves: from E to E♭.", "Bar 4 plays C minor, then C major again."],
+    "grade": 6,
+    "skills": ["triads", "major-minor"],
+    "source": { "kind": "study", "study": "keyflow-chord-colour" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l03-e2",
+    "title": "White-key minor triads",
+    "prompt": "Play the minor triads on A, D and E, which need no black keys.",
+    "hints": ["Root to third is three half steps; third to fifth is four.", "A minor starts on A3, below middle C."],
+    "grade": 6,
+    "skills": ["triads", "major-minor"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["A3+C4+E4:w:1+3+5", "D4+F4+A4:w:1+3+5", "E4+G4+B4:w:1+3+5", "A3+C4+E4:w:1+3+5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l03-e3",
+    "title": "Major, then minor",
+    "prompt": "Play each major triad, then lower its third a half step to make it minor.",
+    "hints": ["C, D, G and A: the root and fifth never move.", "A major needs C♯; A minor uses C."],
+    "grade": 6,
+    "skills": ["triads", "major-minor"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+E4+G4:h:1+3+5 C4+Eb4+G4:h:1+3+5", "D4+F#4+A4:h:1+3+5 D4+F4+A4:h:1+3+5", "G4+B4+D5:h:1+3+5 G4+Bb4+D5:h:1+3+5", "A3+C#4+E4:h:1+3+5 A3+C4+E4:h:1+3+5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l03-e4",
+    "title": "Minor triads in time",
+    "prompt": "Move between A, D and E minor in half notes, with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["The key is A minor: all white keys.", "Bar 3 goes from D minor up to E minor."],
+    "grade": 6,
+    "skills": ["triads", "major-minor", "steady-pulse"],
+    "source": {
+      "kind": "steps", "tempo": 60, "key": "A minor",
+      "right": ["A3+C4+E4:h:1+3+5 D4+F4+A4:h:1+3+5", "E4+G4+B4:h:1+3+5 A3+C4+E4:h:1+3+5", "D4+F4+A4:h:1+3+5 E4+G4+B4:h:1+3+5", "A3+C4+E4:w:1+3+5"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l04-e1",
+    "title": "The C major chord in each hand",
+    "prompt": "Play the C major triad in four places, taking turns between the hands.",
+    "hints": ["Right hand 1-3-5, left hand 5-3-1.", "Bar 4 is two octaves below middle C."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+E4+G4:w:1+3+5", "r:w", "C5+E5+G5:w:1+3+5", "r:w"],
+      "left": ["r:w", "C3+E3+G3:w:5+3+1", "r:w", "C2+E2+G2:w:5+3+1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l04-e2",
+    "title": "Frère Jacques, complete (easy piano), left hand",
+    "prompt": "Hold the C chord's root and fifth under the melody, then change quickly in the last two bars.",
+    "hints": ["Bars 1–6 hold C and G for a whole bar.", "Bars 7–8 change C, G, C on beats one, two and three."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "frere-jacques--osl-easy-piano", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 92, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l04-e3",
+    "title": "C major, broken and blocked",
+    "prompt": "Play the C chord as a broken pattern, then as a blocked chord, in time.",
+    "hints": ["Bars 1 and 3 break the chord; bars 2 and 4 hold it.", "Keep the fingers over C, E and G throughout."],
+    "grade": 6,
+    "skills": ["triads", "broken-chords"],
+    "source": { "kind": "steps", "tempo": 66, "right": ["C4:q:1 E4:q:3 G4:q:5 E4:q:3", "C4+E4+G4:w:1+3+5", "G4:q:5 E4:q:3 C4:q:1 E4:q:3", "C4+E4+G4:w:1+3+5"] },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l04-e4",
+    "title": "C major chord challenge",
+    "prompt": "Play the C major chord blocked and broken, first in the right hand and then in the left, with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["Bars 1–2 are the right hand; bars 3–4 the left.", "Lift for the rest at the end of bars 2 and 4."],
+    "grade": 6,
+    "skills": ["triads", "broken-chords", "root-notes"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+E4+G4:h:1+3+5 C4+E4+G4:h:1+3+5", "C4:q:1 E4:q:3 G4:q:5 r:q", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "C3+E3+G3:h:5+3+1 C3+E3+G3:h:5+3+1", "G3:q:1 E3:q:3 C3:q:5 r:q"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l05-e1",
+    "title": "The F major chord",
+    "prompt": "Play the F major triad broken and blocked, first in the right hand, then in the left.",
+    "hints": ["F, A and C: all white keys.", "Left hand: little finger on F3, thumb on C4."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["F4:q:1 A4:q:3 C5:h:5", "F4+A4+C5:w:1+3+5", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "F3:q:5 A3:q:3 C4:h:1", "F3+A3+C4:w:5+3+1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l05-e2",
+    "title": "From C to F",
+    "prompt": "Move the right hand between the C and F major chords.",
+    "hints": ["The thumb moves from C up to F.", "Bar 3 starts on F and comes home to C."],
+    "grade": 6,
+    "skills": ["triads", "chord-progressions"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+E4+G4:h:1+3+5 F4+A4+C5:h:1+3+5", "C4+E4+G4:h:1+3+5 F4+A4+C5:h:1+3+5", "F4+A4+C5:h:1+3+5 C4+E4+G4:h:1+3+5", "C4+E4+G4:w:1+3+5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l05-e3",
+    "title": "Twinkle, Twinkle, Little Star, bars 1–8 (easy piano), left hand",
+    "prompt": "Play the left-hand chord shapes for the first eight bars.",
+    "hints": ["F2 and C3 make the F shape.", "Bars 5–8 change shape every two beats."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "twinkle-twinkle-little-star--osl-easy-piano", "from": 1, "to": 8 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 84, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l05-e4",
+    "title": "Twinkle, Twinkle, Little Star, complete (easy piano), left hand",
+    "prompt": "Play every left-hand chord shape with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["Bars 9–12 repeat bars 1–4.", "Prepare each new shape during the previous half note."],
+    "grade": 6,
+    "skills": ["triads", "root-notes", "steady-pulse"],
+    "source": { "kind": "arrangement", "arrangement": "twinkle-twinkle-little-star--osl-easy-piano", "from": 1, "to": 12 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 92, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l06-e1",
+    "title": "The G major chord",
+    "prompt": "Play the G major triad broken and blocked, first in the right hand, then in the left.",
+    "hints": ["G, B and D: all white keys.", "Left hand: little finger on G2, thumb on D3."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["G4:q:1 B4:q:3 D5:h:5", "G4+B4+D5:w:1+3+5", "r:w", "r:w"],
+      "left": ["r:w", "r:w", "G2:q:5 B2:q:3 D3:h:1", "G2+B2+D3:w:5+3+1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l06-e2",
+    "title": "Amazing Grace, bars 0–8 (easy piano), left hand",
+    "prompt": "Play the left-hand chord shapes for the first line of the verse.",
+    "hints": ["Wait through the melody's pickup in bar 0.", "G2 and D3 make the home shape. Play D3 and A3 in bars 7–8."],
+    "grade": 6,
+    "skills": ["triads", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "amazing-grace--osl-easy-piano", "from": 1, "to": 9 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l06-e3",
+    "title": "G, C and D in G major",
+    "prompt": "Play the three main chords of G major with the right hand.",
+    "hints": ["D major uses F♯, the sharp in G major's key signature.", "Every chord is root position: 1-3-5."],
+    "grade": 6,
+    "skills": ["triads", "chord-progressions"],
+    "source": {
+      "kind": "steps", "tempo": 60, "key": "G major",
+      "right": ["G4+B4+D5:h:1+3+5 C5+E5+G5:h:1+3+5", "D5+F#5+A5:h:1+3+5 G4+B4+D5:h:1+3+5", "C5+E5+G5:h:1+3+5 D5+F#5+A5:h:1+3+5", "G4+B4+D5:w:1+3+5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l06-e4",
+    "title": "Amazing Grace, complete (easy piano), left hand",
+    "prompt": "Play every left-hand chord shape with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["Bars 2, 6, 10 and 14 change shape on beat three.", "Bar 6 starts on E3 and B3."],
+    "grade": 7,
+    "skills": ["triads", "root-notes", "steady-pulse"],
+    "source": { "kind": "arrangement", "arrangement": "amazing-grace--osl-easy-piano", "from": 1, "to": 17 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l07-e1",
+    "title": "Turn the triad (KeyFlow study)",
+    "prompt": "Play the C major triad in root position, first inversion and second inversion.",
+    "hints": ["First inversion E–G–C uses fingers 1-2-5.", "Bar 3 jumps from G–C–E back down to E–G–C."],
+    "grade": 6,
+    "skills": ["inversions", "triads"],
+    "source": { "kind": "study", "study": "keyflow-inversions" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l07-e2",
+    "title": "F major inversions",
+    "prompt": "Climb the F major triad through its inversions and come back down.",
+    "hints": ["Root F–A–C, first inversion A–C–F, second inversion C–F–A.", "The top of bar 2 reaches C6."],
+    "grade": 6,
+    "skills": ["inversions", "triads"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["F4+A4+C5:h:1+3+5 A4+C5+F5:h:1+2+5", "C5+F5+A5:h:1+3+5 F5+A5+C6:h:1+3+5", "C5+F5+A5:h:1+3+5 A4+C5+F5:h:1+2+5", "F4+A4+C5:w:1+3+5"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l07-e3",
+    "title": "The shortest way home (KeyFlow study)",
+    "prompt": "Move between C, F and G with as few finger changes as possible.",
+    "hints": ["C stays under the thumb for C and F.", "G uses B, D and G: the hand moves down a key."],
+    "grade": 7,
+    "skills": ["inversions", "chord-progressions"],
+    "source": { "kind": "study", "study": "keyflow-close-changes" },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l07-e4",
+    "title": "G major inversions in time",
+    "prompt": "Turn the G major triad up and down through its inversions, with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["G–B–D, B–D–G, D–G–B, then G–B–D at the top.", "Bars 3–4 come back down to G3."],
+    "grade": 7,
+    "skills": ["inversions", "triads", "steady-pulse"],
+    "source": {
+      "kind": "steps", "tempo": 66, "key": "G major",
+      "right": ["G3+B3+D4:h:1+3+5 B3+D4+G4:h:1+2+5", "D4+G4+B4:h:1+3+5 G4+B4+D5:h:1+3+5", "D4+G4+B4:h:1+3+5 B3+D4+G4:h:1+2+5", "G3+B3+D4:w:1+3+5"]
+    },
+    "practice": { "mode": "continuous", "hand": "both", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l08-e1",
+    "title": "I–IV–V–I in C",
+    "prompt": "Play C, F, G and C major in root position. Name the root as you play each chord.",
+    "hints": ["I is C, IV is F, V is G.", "Listen for the pull from G back to C."],
+    "grade": 6,
+    "skills": ["chord-progressions", "triads"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4+E4+G4:w:1+3+5", "F4+A4+C5:w:1+3+5", "G4+B4+D5:w:1+3+5", "C4+E4+G4:w:1+3+5"],
+      "left": ["C3:w:5", "F3:w:2", "G3:w:1", "C3:w:5"]
+    },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l08-e2",
+    "title": "Canon in D, bars 1–4 (easy piano), left hand",
+    "prompt": "Play Pachelbel's eight-chord progression as root-and-fifth shapes.",
+    "hints": ["D, A, B, F♯, G, D, G, A: two shapes per bar.", "B–F♯ and F♯–C♯ use black keys."],
+    "grade": 7,
+    "skills": ["chord-progressions", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--osl-easy-piano", "from": 1, "to": 4 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.75 }, { "kind": "onTime", "min": 0.5 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l08-e3",
+    "title": "I–vi–IV–V in close position",
+    "prompt": "Keep your hand close to the keys as you move between C, A minor, F and G.",
+    "hints": ["C stays under the thumb for C, A minor and F.", "Bar 8 resolves from G to C on beat three."],
+    "grade": 7,
+    "skills": ["chord-progressions", "inversions"],
+    "source": {
+      "kind": "steps", "tempo": 72,
+      "right": [
+        "C4+E4+G4:w:1+3+5", "C4+E4+A4:w:1+2+5", "C4+F4+A4:w:1+3+5", "B3+D4+G4:w:1+2+5",
+        "C4+E4+G4:w:1+3+5", "C4+E4+A4:w:1+2+5", "C4+F4+A4:w:1+3+5", "B3+D4+G4:h:1+2+5 C4+E4+G4:h:1+3+5"
+      ],
+      "left": ["C3:w:5", "A2:w:5", "F2:w:5", "G2:w:5", "C3:w:5", "A2:w:5", "F2:w:5", "G2:h:5 C3:h:2"]
+    },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l08-e4",
+    "title": "Canon in D, complete (easy piano), left hand",
+    "prompt": "Play the progression three times through and the final D, with 90% of notes, 75% on time and 80% of chords together.",
+    "hints": ["The eight shapes repeat every four bars.", "Bar 13 holds D and A for the whole bar."],
+    "grade": 7,
+    "skills": ["chord-progressions", "root-notes", "steady-pulse"],
+    "source": { "kind": "arrangement", "arrangement": "pachelbel-canon-in-d--osl-easy-piano", "from": 1, "to": 13 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.75 }, { "kind": "chords", "min": 0.8 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l09-e1",
+    "title": "Ode to Joy, complete (easy piano), left hand",
+    "prompt": "Play the C and G chord shapes under the whole melody at 92 BPM.",
+    "hints": ["Bars 4, 8 and 16 change shape halfway through beat two.", "Bars 9–12 change on beat three."],
+    "grade": 7,
+    "skills": ["chord-progressions", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--osl-easy-piano", "from": 1, "to": 16 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 92, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.8 }, { "kind": "onTime", "min": 0.6 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l09-e2",
+    "title": "Silent Night, complete (easy piano), left hand",
+    "prompt": "Play the chord shapes of Silent Night in B♭ major, one per bar.",
+    "hints": ["B♭ and E♭ are black keys.", "Bar 11 is D3 with B♭3 above it."],
+    "grade": 7,
+    "skills": ["chord-progressions", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "silent-night--osl-easy-piano", "from": 1, "to": 12 },
+    "practice": { "mode": "continuous", "hand": "left", "countInBeats": 3 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l09-e3",
+    "title": "Jingle Bells, complete (easy piano), left hand",
+    "prompt": "Play the C, F, G and D chord shapes through all 32 bars at 104 BPM.",
+    "hints": ["Each shape lasts a whole bar.", "Bar 23 is D3 and A3, the only D shape."],
+    "grade": 7,
+    "skills": ["chord-progressions", "root-notes"],
+    "source": { "kind": "arrangement", "arrangement": "jingle-bells--osl-easy-piano", "from": 1, "to": 32 },
+    "practice": { "mode": "continuous", "hand": "left", "tempo": 104, "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.85 }, { "kind": "onTime", "min": 0.7 }, { "kind": "chords", "min": 0.75 }]
+  },
+  {
+    "id": "keyflow-academy-w06-l09-e4",
+    "title": "Chord Challenge",
+    "prompt": "Play major, minor and inverted triads and a broken chord with your right hand. Reach 90% hits, 80% on time, 75% accuracy and 80% of chords together.",
+    "hints": ["Bar 3 is A minor, then D minor with A at the bottom.", "Bar 7 turns C major to C minor before G."],
+    "grade": 7,
+    "skills": ["triads", "major-minor", "inversions", "chord-progressions", "broken-chords"],
+    "source": {
+      "kind": "steps", "tempo": 66,
+      "right": [
+        "C4+E4+G4:h:1+3+5 C4+F4+A4:h:1+3+5",
+        "B3+D4+G4:h:1+2+5 C4+E4+G4:h:1+3+5",
+        "A3+C4+E4:h:1+3+5 A3+D4+F4:h:1+3+5",
+        "B3+E4+G4:h:1+3+5 A3+C4+E4:h:1+3+5",
+        "C4:q:1 E4:q:2 G4:q:3 C5:q:5",
+        "C4+F4+A4:h:1+3+5 C4+E4+G4:h:1+3+5",
+        "C4+Eb4+G4:h:1+3+5 B3+D4+G4:h:1+2+5",
+        "C4+E4+G4:w:1+3+5"
+      ],
+      "left": ["C3:h:5 F3:h:2", "G2:h:5 C3:h:2", "A2:h:5 D3:h:2", "E3:h:1 A2:h:5", "C3:w:5", "F2:h:5 C3:h:1", "C3:h:1 G2:h:5", "C3:w:5"]
+    },
+    "practice": { "mode": "continuous", "hand": "right", "countInBeats": 4 },
+    "criteria": [{ "kind": "hits", "min": 0.9 }, { "kind": "onTime", "min": 0.8 }, { "kind": "accuracy", "min": 75 }, { "kind": "chords", "min": 0.8 }]
+  }
+]

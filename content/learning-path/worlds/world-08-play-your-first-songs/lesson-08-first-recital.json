@@ -1,0 +1,55 @@
+{
+  "id": "keyflow-academy-w08-l08",
+  "kind": "boss",
+  "title": "First Recital",
+  "description": "Perform your first recital: Sakura Sakura, Träumerei and Greensleeves, then the complete easy Canon in D as the final piece.",
+  "estimatedMinutes": 18,
+  "objectives": [
+    "Perform complete pieces at their own tempos.",
+    "Keep going through small mistakes.",
+    "Pass the Canon in D recital with at least 85% from each hand."
+  ],
+  "prerequisites": ["keyflow-academy-w08-l07"],
+  "skills": ["repertoire", "performance", "hands-together"],
+  "teach": {
+    "summary": "A recital is about keeping the music going: count in, keep the beat, and carry on through small slips.",
+    "paragraphs": [
+      "Your first recital has four pieces. Sakura Sakura comes first, right hand alone at its full tempo of 120 BPM. Then Träumerei with both hands at 56 BPM and Greensleeves in 6/8 at 63 BPM.",
+      "The final piece is the complete easy Canon in D by Noctave, at its own 56 BPM. The left hand starts alone with the ground bass for two bars; the right hand enters in bar 3 and turns to eighth notes in bar 7. The last bar holds D in both hands for four beats.",
+      "To pass you need 90% of the notes, 80% on time, 80% accuracy and at least 85% of each hand's notes. KeyFlow also checks that long notes are held for their written length.",
+      "Performers do not stop for small mistakes. If you miss a note, keep counting and join again at the next beat. Use the count-in to feel the tempo before you start, and breathe between pieces."
+    ],
+    "facts": [
+      "Four pieces: Sakura, Träumerei, Greensleeves, Canon.",
+      "Keep going after a mistake.",
+      "The Canon's bass plays alone for two bars.",
+      "The recital needs 85% from each hand."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w08-l08-e4",
+    "keys": ["F#2", "G2", "A2", "B2", "D3", "A3", "B3", "D4", "F#4", "A4", "D5", "F#5", "A5"],
+    "directions": [
+      "Listen to the whole Canon and count along.",
+      "Watch the right hand switch to eighth notes in bar 7.",
+      "Notice both hands holding D in the last bar."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w08-l08-e1",
+      "prompt": "Open the recital with Sakura Sakura at full tempo.",
+      "hint": "Hold every half note."
+    }
+  ],
+  "practice": ["keyflow-academy-w08-l08-e2", "keyflow-academy-w08-l08-e3"],
+  "assessment": "keyflow-academy-w08-l08-e4",
+  "completion": {
+    "learned": ["Performing complete pieces", "Keeping going through mistakes", "A full recital programme"],
+    "next": "World 9, Intermediate Piano.",
+    "practiseMore": "Play the whole recital in order once a week, without stopping between mistakes."
+  }
+}

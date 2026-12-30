@@ -1,0 +1,54 @@
+{
+  "id": "keyflow-academy-w04-l08",
+  "kind": "boss",
+  "title": "Melody Challenge",
+  "description": "Perform Tchaikovsky's Morning Prayer and the Minuet in G in time.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Read and play a 24-bar melody with several position changes.",
+    "Play a melody of eighth notes in 3/4 in time.",
+    "Perform 16 bars of the Minuet in G with 90% hits and 80% on time."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l07"],
+  "skills": ["right-hand-melody", "five-finger-position", "stepwise-motion", "skips", "phrasing"],
+  "teach": {
+    "summary": "The challenge combines positions, steps, skips, timing and phrasing in two real pieces.",
+    "paragraphs": [
+      "Morning Prayer is the first piece of Tchaikovsky's Album for the Young, written in 1878 for children. The Library's simplified melody keeps its hymn-like phrases and moves through several positions, with dotted rhythms and quick sixteenth notes in the second half.",
+      "The Minuet in G comes from the 1725 notebook of Anna Magdalena Bach. It was long credited to Johann Sebastian Bach but is now usually attributed to Christian Petzold. Its melody dances in 3/4 with runs of eighth notes. Bar 7 ends with a short dotted figure: a quick note and an even quicker one before bar 8.",
+      "Plan your positions before you start. In the Minuet, the first two bars sit in G position, and bars 3 and 4 shift up to reach G5 before dropping back to G4. Mark the shifts in your mind and practise them slowly. The challenge plays 16 bars at 80 BPM and needs 90% hits, 80% on time and 75% accuracy."
+    ],
+    "facts": [
+      "Morning Prayer: Tchaikovsky, Album for the Young, 1878.",
+      "Minuet in G: from Anna Magdalena Bach's notebook, 1725.",
+      "Plan every position change before playing.",
+      "The challenge needs 90% hits, 80% on time, 75% accuracy."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l08-e4",
+    "keys": ["F#4", "G4", "A4", "B4", "C5", "D5", "E5", "F#5", "G5"],
+    "directions": [
+      "Listen to the Minuet once, counting “one, two, three”.",
+      "Watch the hand shift up in bar 3 and drop back to G4 in bar 4.",
+      "Notice that bars 9–14 repeat the opening."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l08-e1",
+      "prompt": "Read and play the whole of Morning Prayer in Wait for Me.",
+      "hint": "Look ahead for the jumps up to E5 and G5."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l08-e2", "keyflow-academy-w04-l08-e3"],
+  "assessment": "keyflow-academy-w04-l08-e4",
+  "completion": {
+    "learned": ["A 24-bar melody with position changes", "A 3/4 dance melody in time", "A complete right-hand performance"],
+    "next": "World 5, Left-Hand Basics.",
+    "practiseMore": "Play the Minuet at 72 BPM until it is secure, then return to 80."
+  }
+}

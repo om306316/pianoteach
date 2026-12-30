@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w06-l01",
+  "kind": "lesson",
+  "title": "What Is a Chord?",
+  "description": "Play two and three notes at the same moment, and hear how a root, a third and a fifth make a chord.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Press two or three keys as a single movement.",
+    "Recognise a root and its fifth as the frame of a chord.",
+    "Fill in the third to make a three-note triad."
+  ],
+  "prerequisites": [],
+  "skills": ["triads", "broken-chords", "note-accuracy"],
+  "teach": {
+    "summary": "A chord is two or more notes sounding together; the most common chord, the triad, stacks a root, a third and a fifth.",
+    "paragraphs": [
+      "So far each hand has played one note at a time. When several notes sound together they make harmony, and a group of notes played together is a chord. KeyFlow checks a chord as one event: every key must go down at about the same moment.",
+      "The simplest chords use two notes. Two notes a third apart, like C and E, use fingers 1 and 3. A root and the note five letters above it, like C and G, make a fifth: an open, hollow sound that frames a chord without saying whether it is happy or sad.",
+      "Add the note in the middle and you have a triad: root, third and fifth, each a third apart. On C that is C, E and G. In the right hand, use fingers 1, 3 and 5; the shape looks like every other white key.",
+      "A broken chord plays the same notes one after another; a blocked chord plays them together. Practise the broken version first to find the keys, then drop all the fingers at once, from a relaxed hand rather than a stiff one.",
+      "Many easy-piano arrangements give the left hand just the root and fifth. In Twinkle, Twinkle, Little Star you will play those shapes on C, F and G. To add the tune, turn on Hear other hand in Playback."
+    ],
+    "facts": [
+      "A chord is two or more notes sounding together.",
+      "A triad stacks root, third and fifth.",
+      "C major triad: C, E, G with fingers 1, 3, 5.",
+      "Broken: one at a time. Blocked: all together."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l01-e2",
+    "keys": ["C4", "E4", "G4", "F4", "A4", "C5"],
+    "directions": [
+      "Watch the C chord played one note at a time, then all together.",
+      "Listen to how the three notes blend into one sound.",
+      "See the three stacked note heads on the staff."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l01-e1",
+      "prompt": "Play the KeyFlow study of two-note thirds.",
+      "hint": "Both keys down at the same moment."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l01-e2",
+      "prompt": "Play the C and F chords broken, then blocked.",
+      "hint": "Fingers 1, 3 and 5."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l01-e3"],
+  "assessment": "keyflow-academy-w06-l01-e4",
+  "completion": {
+    "learned": ["What a chord is", "Root, third and fifth", "Broken and blocked chords"],
+    "next": "Major Triads: the bright, stable chord shape.",
+    "practiseMore": "Play C–E–G broken, then blocked, ten times without looking at your hand."
+  }
+}

@@ -1,0 +1,473 @@
+[
+  {
+    "id": "keyflow-academy-w01-l01-e1",
+    "title": "Your first key",
+    "prompt": "Press middle C with your right thumb when the tile reaches the line, and hold it for two beats.",
+    "hints": ["It is the white key just left of the two black keys nearest the middle."],
+    "grade": 1,
+    "skills": ["keyboard-navigation", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:h:1 r:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l01-e2",
+    "title": "Low, middle, high",
+    "prompt": "Play a low C with your left thumb, then middle C and a high C with your right thumb.",
+    "hints": ["Each key is just left of a pair of black keys.", "Move your arm to the next key; keep your fingers relaxed."],
+    "grade": 1,
+    "skills": ["keyboard-navigation"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["r:w", "C4:h:1 r:h", "C5:h:1 r:h"],
+      "left": ["C3:h:1 r:h", "r:w", "r:w"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l01-e3",
+    "title": "Long and short tiles",
+    "prompt": "Hold middle C for exactly as long as each tile: four beats, then two, then one.",
+    "hints": ["Keep the key down until the end of the tile passes the line.", "Lift before the next tile arrives so you can press again."],
+    "grade": 1,
+    "skills": ["keyboard-navigation", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:w:1", "C4:h:1 C4:h:1", "C4:q:1 C4:q:1 C4:h:1"] },
+    "practice": { "mode": "wait", "hand": "both", "strictHold": true },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l01-e4",
+    "title": "Up the keyboard and back",
+    "prompt": "Climb from a low C to a high C and come back down, one C at a time.",
+    "hints": ["Left thumb for the low C, right thumb for the others.", "Each C is just left of a pair of black keys."],
+    "grade": 1,
+    "skills": ["keyboard-navigation"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["r:h C4:h:1", "C5:h:1 C6:h:1", "C5:h:1 C4:h:1", "r:w"],
+      "left": ["C3:h:1 r:h", "r:w", "r:w", "C3:w:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l01-e5",
+    "title": "Follow the glowing keys",
+    "prompt": "Follow the keys from the low register to the high one and back, holding each for its tile.",
+    "hints": ["Say “low”, “middle” or “high” before each press."],
+    "grade": 1,
+    "skills": ["keyboard-navigation", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["r:h C4:h:1", "C5:h:1 C4:h:1", "r:h C5:h:1", "C4:w:1"],
+      "left": ["C3:h:1 r:h", "r:w", "C3:h:1 r:h", "r:w"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l02-e1",
+    "title": "Landmarks: C and F",
+    "prompt": "Play C and F in two octaves: C left of the pair, F left of the three.",
+    "hints": ["Find the black-key group first, then take the white key on its left."],
+    "grade": 1,
+    "skills": ["white-keys"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:h F4:h", "C5:h F5:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l02-e2",
+    "title": "Inside and beside the groups",
+    "prompt": "Play D, E, G, A and B, then finish on C5.",
+    "hints": ["D is inside the pair, E just after it.", "G and A are inside the three, B just after them."],
+    "grade": 2,
+    "skills": ["white-keys", "musical-alphabet"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["D4:q E4:q G4:q A4:q", "B4:h C5:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l02-e3",
+    "title": "The white-key alphabet",
+    "prompt": "Say each letter as you play every white key from C4 up to C5 and back down.",
+    "hints": ["After G comes A again.", "Going down, the alphabet runs backwards: C B A G F E D C."],
+    "grade": 2,
+    "skills": ["white-keys", "musical-alphabet"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q D4:q E4:q F4:q", "G4:q A4:q B4:q C5:q", "C5:q B4:q A4:q G4:q", "F4:q E4:q D4:q C4:q"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l02-e4",
+    "title": "Name it, then play it",
+    "prompt": "Each tile names a white key out of order. Find it from the black-key groups before you press.",
+    "hints": ["E and B sit just right of a group; C and F just left of one."],
+    "grade": 2,
+    "skills": ["white-keys", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["E4:q C4:q F4:q B4:q", "D4:q A4:q G4:q C5:q"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l02-e5",
+    "title": "White-key quiz",
+    "prompt": "Play eleven white keys out of order, finding each one from the black-key groups.",
+    "hints": ["Look for the group first, then the letter.", "A wrong key is counted, so take your time."],
+    "grade": 2,
+    "skills": ["white-keys", "musical-alphabet", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["F4:q D4:q B4:q E4:q", "A4:q C4:q G4:q C5:q", "B4:q D4:q F4:h"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l03-e1",
+    "title": "The pair: C-sharp and D-sharp",
+    "prompt": "Play the two black keys of the pair with fingers 2 and 3.",
+    "hints": ["Rest your thumb lightly on C4 so the hand stays in place."],
+    "grade": 2,
+    "skills": ["black-keys"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C#4:h:2 D#4:h:3", "C#4:q:2 D#4:q:3 C#4:h:2"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l03-e2",
+    "title": "The three: F-sharp, G-sharp, A-sharp",
+    "prompt": "Play the group of three black keys with fingers 2, 3 and 4.",
+    "hints": ["Finger 2 starts on F-sharp, the first key of the three."],
+    "grade": 2,
+    "skills": ["black-keys"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["F#4:q:2 G#4:q:3 A#4:q:4 G#4:q:3", "F#4:w:2"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l03-e3",
+    "title": "Twos and threes, bars 1–2",
+    "prompt": "Play the first half of the KeyFlow study “Twos, threes and half steps”: the pair, then the three.",
+    "hints": ["Bar 1 climbs by half steps from C4; bar 2 moves the hand to the group of three."],
+    "grade": 2,
+    "skills": ["black-keys", "note-accuracy"],
+    "source": { "kind": "study", "study": "keyflow-black-keys", "from": 1, "to": 2 },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l03-e4",
+    "title": "Twos, threes and half steps",
+    "prompt": "Play the complete four-bar study, moving between both black-key groups and home to C.",
+    "hints": ["Bar 3 comes down from F-sharp through F to the pair; keep finger 3 for D-sharp."],
+    "grade": 3,
+    "skills": ["black-keys", "note-accuracy"],
+    "source": { "kind": "study", "study": "keyflow-black-keys" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l03-e5",
+    "title": "Sharps and flats by name",
+    "prompt": "Each black key is named as a sharp or a flat. Find it from its white neighbour and play it.",
+    "hints": ["Eb is the same key as D#; Db is the same key as C#; Bb is the same key as A#."],
+    "grade": 3,
+    "skills": ["black-keys", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["Eb4:q:3 C#4:q:2 F#4:q:2 Bb4:q:4", "G#4:q:3 Db4:q:2 A#4:q:4 r:q"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l04-e1",
+    "title": "Middle C, three times",
+    "prompt": "Find middle C and play it three times, holding the last for two beats.",
+    "hints": ["Find the two black keys nearest the centre, then the white key on their left."],
+    "grade": 1,
+    "skills": ["middle-c"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 C4:q:1 C4:h:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l04-e2",
+    "title": "Middle C's neighbours",
+    "prompt": "Step from middle C to D4, back, down to B3, back, then to the black key C#4.",
+    "hints": ["Thumb on B3, finger 2 on middle C, finger 3 on D4 and C#4."],
+    "grade": 2,
+    "skills": ["middle-c", "keyboard-navigation"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:2 D4:q:3 C4:q:2 B3:q:1", "C4:q:2 C#4:q:3 C4:h:2"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l04-e3",
+    "title": "The two-black-key landmark",
+    "prompt": "Play the KeyFlow study from middle C: C4, D4, E4, then skip to G4 with fingers 1, 2, 3 and 5.",
+    "hints": ["Two steps up, then a skip over F."],
+    "grade": 2,
+    "skills": ["middle-c", "note-accuracy"],
+    "source": { "kind": "study", "study": "keyflow-middle-c" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l04-e4",
+    "title": "Au clair de la lune, bars 1–4 (simplified melody)",
+    "prompt": "Play the opening of the folk song from middle C: C, C, C, D, E, D, C, E, D, D, C.",
+    "hints": ["It starts on middle C three times.", "Only C, D and E: thumb, finger 2, finger 3."],
+    "grade": 2,
+    "skills": ["middle-c", "note-accuracy"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l1-melody", "from": 1, "to": 4 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l04-e5",
+    "title": "Back to middle C",
+    "prompt": "Every second note is middle C. Find each neighbour, then return home.",
+    "hints": ["B3 is the white key just below middle C; C#4 is the black key just above."],
+    "grade": 2,
+    "skills": ["middle-c", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q D4:q C4:q E4:q", "C4:q B3:q C4:q C#4:q", "C4:w"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l05-e1",
+    "title": "Up the alphabet from A",
+    "prompt": "Play every white key from A3 up to A4, saying each letter as you play.",
+    "hints": ["The octave number changes at C: B3, then C4."],
+    "grade": 2,
+    "skills": ["musical-alphabet", "white-keys"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["A3:q B3:q C4:q D4:q", "E4:q F4:q G4:q A4:q"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l05-e2",
+    "title": "Down the alphabet from G",
+    "prompt": "Play every white key from G4 down to G3, saying the letters backwards.",
+    "hints": ["G, F, E, D, C, B, A, G."],
+    "grade": 2,
+    "skills": ["musical-alphabet", "white-keys"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["G4:q F4:q E4:q D4:q", "C4:q B3:q A3:q G3:q"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l05-e3",
+    "title": "Skip, then step",
+    "prompt": "Each group skips up a letter, then steps back. Say “skip” and “step” as you go.",
+    "hints": ["C to E is a skip over D; E to D is a step."],
+    "grade": 2,
+    "skills": ["musical-alphabet", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q E4:q D4:q F4:q", "E4:q G4:q F4:q A4:q", "G4:q E4:q C4:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l05-e4",
+    "title": "Ode to Joy, bars 1–4 (simplified melody)",
+    "prompt": "Play the opening of Beethoven's Ode to Joy and notice that almost every note is the next or previous letter.",
+    "hints": ["It starts on B4: B, B, C, D, then back down the alphabet.", "The only repeated letters are played twice on the same key."],
+    "grade": 3,
+    "skills": ["musical-alphabet", "note-accuracy"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 1, "to": 4 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l05-e5",
+    "title": "Alphabet challenge",
+    "prompt": "Climb up and down the alphabet from D4, then from B3 across middle C.",
+    "hints": ["Say each letter before you press it.", "After B3 comes C4."],
+    "grade": 3,
+    "skills": ["musical-alphabet", "white-keys", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["D4:q E4:q F4:q G4:q", "A4:q G4:q F4:q E4:q", "B3:q C4:q D4:q B3:q", "C4:w"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l06-e1",
+    "title": "C in four octaves",
+    "prompt": "Play C2 and C3 with the left hand, then C4 and C5 with the right.",
+    "hints": ["Every C is just left of a pair of black keys."],
+    "grade": 2,
+    "skills": ["octaves", "keyboard-navigation"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["r:w", "C4:h:1 C5:h:1"],
+      "left": ["C2:h:1 C3:h:1", "r:w"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l06-e2",
+    "title": "G in four octaves",
+    "prompt": "Find G in four octaves: G2 and G3 with the left hand, G4 and G5 with the right.",
+    "hints": ["G sits between the first two keys of the group of three."],
+    "grade": 2,
+    "skills": ["octaves", "keyboard-navigation"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["r:w", "G4:h:1 G5:h:1"],
+      "left": ["G2:h:1 G3:h:1", "r:w"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l06-e3",
+    "title": "Octave beacons",
+    "prompt": "Play the KeyFlow study that jumps between middle C and C5, moving the whole hand each time.",
+    "hints": ["Move the hand so the thumb lands on the next C; do not stretch.", "Say “four” or “five” on each C."],
+    "grade": 3,
+    "skills": ["octaves", "keyboard-navigation"],
+    "source": { "kind": "study", "study": "keyflow-octaves" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l06-e4",
+    "title": "Same name, new place",
+    "prompt": "Each note is followed by the same letter in another octave. Move straight there.",
+    "hints": ["Find the black-key group, then the letter, then press."],
+    "grade": 3,
+    "skills": ["octaves", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["E4:q E5:q A4:q A3:q", "D4:q D5:q F5:q F4:q", "B3:q B4:q C5:h"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l06-e5",
+    "title": "Octave hunt",
+    "prompt": "Play each pair of notes an octave apart, sharing the work between the hands at middle C.",
+    "hints": ["Notes below middle C belong to the left hand.", "Each pair has the same letter."],
+    "grade": 3,
+    "skills": ["octaves", "keyboard-navigation", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["r:h D4:h:1", "F4:h:1 F5:h:1", "r:h A4:h:1", "C5:w:1"],
+      "left": ["D3:h:1 r:h", "r:w", "A3:h:1 r:h", "r:w"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l07-e1",
+    "title": "Finger by finger, up",
+    "prompt": "Play C, D, E and F with fingers 1 to 4, then hold G with finger 5.",
+    "hints": ["Rest every finger on its key before starting."],
+    "grade": 2,
+    "skills": ["five-finger-position"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:w:5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l07-e2",
+    "title": "Finger by finger, down",
+    "prompt": "Play G, F, E and D with fingers 5 to 2, then hold middle C with the thumb.",
+    "hints": ["Keep the thumb resting on C while the other fingers play."],
+    "grade": 2,
+    "skills": ["five-finger-position"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["G4:q:5 F4:q:4 E4:q:3 D4:q:2", "C4:w:1"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l07-e3",
+    "title": "Right-hand arch",
+    "prompt": "Play the KeyFlow study in C position: steps up and down, then skips in bar 3.",
+    "hints": ["The hand does not move; follow the finger numbers.", "Try the last bar looking at the tiles, not your hand."],
+    "grade": 3,
+    "skills": ["five-finger-position", "note-accuracy"],
+    "source": { "kind": "study", "study": "keyflow-right" },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l07-e4",
+    "title": "Fingers out of order",
+    "prompt": "Play the five notes in a new order with the same fingers: each key keeps its finger.",
+    "hints": ["1-C, 2-D, 3-E, 4-F, 5-G whatever the order."],
+    "grade": 3,
+    "skills": ["five-finger-position", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["C4:q:1 E4:q:3 D4:q:2 F4:q:4", "E4:q:3 G4:q:5 F4:q:4 D4:q:2", "C4:w:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l07-e5",
+    "title": "Five-finger check",
+    "prompt": "Play a four-bar pattern in C position, using the finger shown on every key.",
+    "hints": ["Only the finger that plays moves.", "Bar 3 turns at F: 2, 4, 3, 2."],
+    "grade": 3,
+    "skills": ["five-finger-position", "note-accuracy"],
+    "source": {
+      "kind": "steps", "tempo": 60,
+      "right": ["E4:q:3 D4:q:2 C4:q:1 E4:q:3", "G4:q:5 F4:q:4 E4:h:3", "D4:q:2 F4:q:4 E4:q:3 D4:q:2", "C4:w:1"]
+    },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l08-e1",
+    "title": "Five clean notes",
+    "prompt": "Play C, D, E, F, G with fingers 1 to 5 without a single wrong key.",
+    "hints": ["Any wrong key fails this challenge, so prepare each finger first."],
+    "grade": 3,
+    "skills": ["five-finger-position", "note-accuracy"],
+    "source": { "kind": "steps", "tempo": 60, "right": ["C4:q:1 D4:q:2 E4:q:3 F4:q:4", "G4:w:5"] },
+    "practice": { "mode": "wait", "hand": "both" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "maxMistakes", "max": 0 }]
+  },
+  {
+    "id": "keyflow-academy-w01-l08-e2",
+    "title": "Au clair de la lune, bars 9–12 (simplified melody)",
+    "prompt": "Practise the middle phrase that moves below middle C to A3 and G3.",
+    "hints": ["Shift the hand down so the thumb is on G3 before you start.", "D4 is now finger 5."],
+    "grade": 3,
+    "skills": ["five-finger-position", "musical-alphabet"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l1-melody", "from": 9, "to": 12 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l08-e3",
+    "title": "Ode to Joy, bars 1–8 (simplified melody)",
+    "prompt": "Play both phrases of Beethoven's melody in G position: thumb on G4, little finger on D5.",
+    "hints": ["The two phrases differ only in their last bar.", "Bar 4 ends on A; bar 8 ends on G."],
+    "grade": 4,
+    "skills": ["five-finger-position", "musical-alphabet", "note-accuracy"],
+    "source": { "kind": "arrangement", "arrangement": "ode-to-joy--l1-melody", "from": 1, "to": 8 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }]
+  },
+  {
+    "id": "keyflow-academy-w01-l08-e4",
+    "title": "Au clair de la lune, complete (simplified melody)",
+    "prompt": "Play the whole 16-bar melody with at least 75% accuracy.",
+    "hints": ["Move down to G position for bars 9–12 and back to C position for bar 13.", "Find each key before you press it."],
+    "grade": 4,
+    "skills": ["five-finger-position", "middle-c", "musical-alphabet", "note-accuracy"],
+    "source": { "kind": "arrangement", "arrangement": "au-clair-de-la-lune--l1-melody", "from": 1, "to": 16 },
+    "practice": { "mode": "wait", "hand": "right" },
+    "criteria": [{ "kind": "allTargets" }, { "kind": "accuracy", "min": 75 }]
+  }
+]

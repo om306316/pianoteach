@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w01-l01",
+  "kind": "lesson",
+  "title": "Meet Your Piano",
+  "description": "Sit well, hear low and high, and play your first keys in Wait for Me.",
+  "estimatedMinutes": 6,
+  "objectives": [
+    "Sit at the keyboard with a balanced, relaxed posture.",
+    "Hear that keys to the left sound lower and keys to the right sound higher.",
+    "Press a key when its tile reaches the line and hold it for the tile's length."
+  ],
+  "prerequisites": [],
+  "skills": ["keyboard-navigation", "note-accuracy"],
+  "teach": {
+    "summary": "A piano is a row of keys from low on the left to high on the right; each key plays one pitch for as long as you hold it.",
+    "paragraphs": [
+      "Sit facing the middle of the keyboard, far enough back that your elbows are slightly in front of your body and level with the keys. Let your shoulders drop and keep both feet flat. Lift your hands onto the keys with gently curved fingers, as if each hand were resting over a small ball.",
+      "Every key makes one pitch. Keys towards the left sound lower and deeper; keys towards the right sound higher and brighter. An acoustic piano has 88 keys and many digital keyboards have 61. KeyFlow follows the actual note you play, so the same lesson works on either.",
+      "The keys are white and black. The black keys sit in alternating groups of two and three, and that pattern repeats along the whole keyboard. Pianists use it to find their place without counting keys, and you will use it in every lesson of this world.",
+      "In KeyFlow a falling tile shows which key to play and for how long: press when its lower edge reaches the line, keep the key down while the tile passes, and lift when it ends. In Wait for Me the music pauses at the line until you press the correct key, so you can take your time. A wrong key is counted, but it never moves you on.",
+      "KeyFlow can listen through a USB or Bluetooth MIDI keyboard, the on-screen touch keyboard or the microphone. MIDI is the most precise. The microphone hears one note at a time, which is enough for every single-note exercise in this world."
+    ],
+    "facts": [
+      "Left is lower, right is higher.",
+      "Black keys come in groups of two and three.",
+      "Press when the tile reaches the line; hold for its length.",
+      "Wait for Me waits for the correct key; a wrong key does not advance."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w01-l01-e2",
+    "keys": ["C3", "C4", "C5"],
+    "directions": [
+      "Watch three keys light up from left to right: low, middle, high.",
+      "Listen: each one has the same letter name but sounds higher than the last.",
+      "Notice the pair of black keys just to the right of every glowing key."
+    ],
+    "noteNames": false,
+    "fingers": true,
+    "score": false
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w01-l01-e1",
+      "prompt": "Press the glowing key when its tile reaches the line, keep it down for the tile, then lift.",
+      "hint": "Use your right thumb on the white key just left of the two black keys in the middle."
+    },
+    {
+      "exercise": "keyflow-academy-w01-l01-e2",
+      "prompt": "Play the low key with your left thumb, then the middle and high keys with your right thumb.",
+      "hint": "Move your whole arm to reach a new key instead of stretching your fingers."
+    }
+  ],
+  "practice": ["keyflow-academy-w01-l01-e3", "keyflow-academy-w01-l01-e4"],
+  "assessment": "keyflow-academy-w01-l01-e5",
+  "completion": {
+    "learned": ["A balanced posture at the keyboard", "Low and high registers", "Pressing on the line and holding for the tile"],
+    "next": "Understanding White Keys: name every white key from the black-key groups around it.",
+    "practiseMore": "Replay the glowing keys slowly and say “low”, “middle” or “high” before each press."
+  }
+}

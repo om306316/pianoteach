@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w04-l07",
+  "kind": "lesson",
+  "title": "First Complete Melody",
+  "description": "Learn and perform complete melodies: the Canon in D and Brahms's Lullaby.",
+  "estimatedMinutes": 13,
+  "objectives": [
+    "Learn a complete melody section by section.",
+    "Join sections into one performance.",
+    "Perform a complete melody in time."
+  ],
+  "prerequisites": ["keyflow-academy-w04-l06"],
+  "skills": ["right-hand-melody", "phrasing", "skips", "stepwise-motion"],
+  "teach": {
+    "summary": "Learn a piece in sections, join them, then perform the whole melody in time.",
+    "paragraphs": [
+      "A complete piece is learned the same way as a long word: in syllables first. Split it into its phrases, learn each one slowly in Wait for Me, then join two at a time until the whole piece flows.",
+      "Pay special attention to the joins. The last note of one section and the first note of the next often need a hand move, and that is where players stumble. Practise the two bars around each join on their own.",
+      "The Library's Canon in D melody begins with calm half notes, then moves to skipping quarter notes and ends on a whole note. Brahms's Lullaby is in 3/4 with a pickup: it starts on beat three with two eighth notes before the first full bar, and later uses sixteenth notes, a quarter of a beat each, in its final bars.",
+      "Once you can play it in Wait for Me, perform it in Continuous Play at a comfortable tempo. A performance keeps going through small mistakes."
+    ],
+    "facts": [
+      "Learn in sections; join them two at a time.",
+      "Practise the joins on their own.",
+      "The pickup is bar 0, before the first full bar.",
+      "A performance keeps going through mistakes."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w04-l07-e1",
+    "keys": ["D4", "E4", "F#4", "G4", "A4", "B4", "C#5", "D5", "E5", "F#5"],
+    "directions": [
+      "Listen to the whole Canon melody and notice where its character changes at bar 9.",
+      "Watch the hand move down between the half-note phrases.",
+      "Follow the score to the final whole note."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w04-l07-e1",
+      "prompt": "Play the complete Canon in D melody in Wait for Me.",
+      "hint": "Prepare the hand move into bar 9's quarter notes."
+    },
+    {
+      "exercise": "keyflow-academy-w04-l07-e2",
+      "prompt": "Learn the second half of the Lullaby in Wait for Me.",
+      "hint": "Bar 15 has two quick sixteenth notes."
+    }
+  ],
+  "practice": ["keyflow-academy-w04-l07-e3"],
+  "assessment": "keyflow-academy-w04-l07-e4",
+  "completion": {
+    "learned": ["Learning a piece in sections", "Joining sections", "Performing complete melodies"],
+    "next": "Melody Challenge: perform the Minuet in G.",
+    "practiseMore": "Practise the two bars around each hand move, then play the whole Lullaby again."
+  }
+}

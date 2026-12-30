@@ -1,0 +1,27 @@
+{
+ "performances": [
+  {
+   "songId": "joplin-the-entertainer",
+   "arrangementId": "joplin-the-entertainer--ie-live-2007",
+   "title": "Live piano (IE, 2007) - free timing, hands together",
+   "file": "content/arrangements/joplin-the-entertainer/joplin-the-entertainer--ie-live-2007.mid",
+   "bytes": 18077,
+   "sha256": "ec0801cdc7274f71d9ec57ae6930f139183348219c198dc7587f61cc928aa2e2",
+   "sha1": "c243c88c616e172f45a8bd3539b7563e44bf47d6",
+   "source": {
+    "kind": "commons-midi",
+    "commonsTitle": "File:The Entertainer - Scott Joplin.mid",
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:The_Entertainer_-_Scott_Joplin.mid",
+    "pageRevisionId": 1292476110,
+    "pageRevisionAt": "2026-10-27T18:37:46Z",
+    "author": "IE",
+    "uploader": "IE",
+    "uploadedAt": "2007-10-01T16:39:39Z",
+    "fileUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9e/The_Entertainer_-_Scott_Joplin.mid",
+    "licenceTemplate": "PD-self",
+    "scoreUrl": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263",
+    "retrievedAt": "2026-12-27"
+   }
+  }
+ ]
+}

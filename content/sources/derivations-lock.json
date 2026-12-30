@@ -1,0 +1,783 @@
+{
+ "schemaVersion": 1,
+ "outputs": [
+  {
+   "id": "ode-to-joy--l1-melody",
+   "songId": "ode-to-joy",
+   "file": "content/arrangements/ode-to-joy/ode-to-joy--l1-melody.musicxml",
+   "bytes": 9103,
+   "sha256": "c0f7bbcf89b0048998be10637c72c4c0d1583dc5a9e5c59b54aa72d2ba96f728",
+   "sourceMutopiaId": 528,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/ode-to-joy.mutopia-528.mid",
+   "sourceSha256": "fb1604c08c865b275b464d74e5a7c526ff1a8acccdf9853cb92f0778daaed14b",
+   "noteCounts": {
+    "right": 62,
+    "left": 0
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "ode-to-joy--l1-melody",
+    "songId": "ode-to-joy",
+    "level": 1,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 66,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Soprano line of the SATB setting. Stays inside the five-finger position G-D."
+   }
+  },
+  {
+   "id": "ode-to-joy--l2-bass-line",
+   "songId": "ode-to-joy",
+   "file": "content/arrangements/ode-to-joy/ode-to-joy--l2-bass-line.musicxml",
+   "bytes": 9029,
+   "sha256": "187b7693262790a5bcfeecb5243c8aa439c8d1a8d7a119d5f3ee85147a083f29",
+   "sourceMutopiaId": 528,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/ode-to-joy.mutopia-528.mid",
+   "sourceSha256": "fb1604c08c865b275b464d74e5a7c526ff1a8acccdf9853cb92f0778daaed14b",
+   "noteCounts": {
+    "right": 0,
+    "left": 60
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "ode-to-joy--l2-bass-line",
+    "songId": "ode-to-joy",
+    "level": 2,
+    "title": "Left-hand bass line",
+    "handMode": "left_hand",
+    "tempo": 72,
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "lowest"
+    },
+    "note": "Bass voice of the SATB setting, for left-hand-only practice."
+   }
+  },
+  {
+   "id": "ode-to-joy--l3-two-hands",
+   "songId": "ode-to-joy",
+   "file": "content/arrangements/ode-to-joy/ode-to-joy--l3-two-hands.musicxml",
+   "bytes": 13741,
+   "sha256": "7c87dff57b7604ce2094890b403cf7756c8cfe915fa972bcf895e4a9e2ee45b2",
+   "sourceMutopiaId": 528,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/ode-to-joy.mutopia-528.mid",
+   "sourceSha256": "fb1604c08c865b275b464d74e5a7c526ff1a8acccdf9853cb92f0778daaed14b",
+   "noteCounts": {
+    "right": 62,
+    "left": 32
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "ode-to-joy--l3-two-hands",
+    "songId": "ode-to-joy",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 72,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 2,
+     "holdBeats": 2
+    },
+    "note": "Soprano melody with one bass note every two beats."
+   }
+  },
+  {
+   "id": "greensleeves--l2-melody",
+   "songId": "greensleeves",
+   "file": "content/arrangements/greensleeves/greensleeves--l2-melody.musicxml",
+   "bytes": 11082,
+   "sha256": "cdee7b482e37330ce43a2ae7a17a95159a56928e25baa0b21d1afedad8de03c5",
+   "sourceMutopiaId": 1247,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/greensleeves.mutopia-1247.mid",
+   "sourceSha256": "04a6e03dd6128aa291aa75e4df757bbba40567ef885eca18d14d51d9365cb8e8",
+   "noteCounts": {
+    "right": 71,
+    "left": 0
+   },
+   "pickupBeats": 0.5,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "greensleeves--l2-melody",
+    "songId": "greensleeves",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 60,
+    "key": "E minor",
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Soprano line of the hymn setting."
+   }
+  },
+  {
+   "id": "greensleeves--l2-bass-line",
+   "songId": "greensleeves",
+   "file": "content/arrangements/greensleeves/greensleeves--l2-bass-line.musicxml",
+   "bytes": 9233,
+   "sha256": "3ac46177bdcf2a67227561c0eae3563ba02f9ab4e867b406800b39a57d2b05e0",
+   "sourceMutopiaId": 1247,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/greensleeves.mutopia-1247.mid",
+   "sourceSha256": "04a6e03dd6128aa291aa75e4df757bbba40567ef885eca18d14d51d9365cb8e8",
+   "noteCounts": {
+    "right": 0,
+    "left": 59
+   },
+   "pickupBeats": 0.5,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "greensleeves--l2-bass-line",
+    "songId": "greensleeves",
+    "level": 2,
+    "title": "Left-hand bass line",
+    "handMode": "left_hand",
+    "tempo": 60,
+    "key": "E minor",
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "lowest"
+    },
+    "note": "Bass voice of the hymn setting, for left-hand-only practice."
+   }
+  },
+  {
+   "id": "greensleeves--l3-two-hands",
+   "songId": "greensleeves",
+   "file": "content/arrangements/greensleeves/greensleeves--l3-two-hands.musicxml",
+   "bytes": 13987,
+   "sha256": "f2bc8efbeacb63b290bd91d7fa19dae164ee83c8399a9fa64dd012be0933223a",
+   "sourceMutopiaId": 1247,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/greensleeves.mutopia-1247.mid",
+   "sourceSha256": "04a6e03dd6128aa291aa75e4df757bbba40567ef885eca18d14d51d9365cb8e8",
+   "noteCounts": {
+    "right": 71,
+    "left": 16
+   },
+   "pickupBeats": 0.5,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "greensleeves--l3-two-hands",
+    "songId": "greensleeves",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 60,
+    "key": "E minor",
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 3,
+     "holdBeats": 3
+    },
+    "note": "Soprano melody with one bass note per bar."
+   }
+  },
+  {
+   "id": "au-clair-de-la-lune--l1-melody",
+   "songId": "au-clair-de-la-lune",
+   "file": "content/arrangements/au-clair-de-la-lune/au-clair-de-la-lune--l1-melody.musicxml",
+   "bytes": 7287,
+   "sha256": "0b260eca8c51ee93cd284b47f0c3d16ca9462fb5bd33e88704619215b7e679b3",
+   "sourceMutopiaId": 1111,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/au-clair-de-la-lune.mutopia-1111.mid",
+   "sourceSha256": "5fe77a997dff609a9867805e28875794d8a75f59b225f97ba208c1ecacc458b6",
+   "noteCounts": {
+    "right": 45,
+    "left": 0
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "au-clair-de-la-lune--l1-melody",
+    "songId": "au-clair-de-la-lune",
+    "level": 1,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 60,
+    "transpose": -12,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline",
+     "minPitch": 67
+    },
+    "note": "Top line of the guitar setting, placed an octave lower (guitar music sounds an octave below its written pitch) so it sits at middle C."
+   }
+  },
+  {
+   "id": "au-clair-de-la-lune--l3-two-hands",
+   "songId": "au-clair-de-la-lune",
+   "file": "content/arrangements/au-clair-de-la-lune/au-clair-de-la-lune--l3-two-hands.musicxml",
+   "bytes": 10021,
+   "sha256": "daf89c4936b0c39380f751466216eef1fc712a4112b96544efb88680cb339b19",
+   "sourceMutopiaId": 1111,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/au-clair-de-la-lune.mutopia-1111.mid",
+   "sourceSha256": "5fe77a997dff609a9867805e28875794d8a75f59b225f97ba208c1ecacc458b6",
+   "noteCounts": {
+    "right": 45,
+    "left": 16
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "au-clair-de-la-lune--l3-two-hands",
+    "songId": "au-clair-de-la-lune",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 60,
+    "transpose": -12,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline",
+     "minPitch": 67
+    },
+    "left": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 2,
+     "holdBeats": 2
+    },
+    "note": "Top line with the lowest guitar note of each bar as a bass, both an octave lower than written."
+   }
+  },
+  {
+   "id": "auld-lang-syne--l2-melody",
+   "songId": "auld-lang-syne",
+   "file": "content/arrangements/auld-lang-syne/auld-lang-syne--l2-melody.musicxml",
+   "bytes": 8811,
+   "sha256": "b2d91942460776439a757dd9837d05db48d12cbb74f87add53259affd8f7ece7",
+   "sourceMutopiaId": 1121,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/auld-lang-syne.mutopia-1121.mid",
+   "sourceSha256": "7451d7be42ee52f15ba8b8c9651bcb8fdd2a759531c6297b875e9a65581afb19",
+   "noteCounts": {
+    "right": 56,
+    "left": 0
+   },
+   "pickupBeats": 0.5,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "auld-lang-syne--l2-melody",
+    "songId": "auld-lang-syne",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 72,
+    "transpose": -12,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline",
+     "minPitch": 69
+    },
+    "note": "Top line of the guitar setting, an octave lower than written."
+   }
+  },
+  {
+   "id": "auld-lang-syne--l3-two-hands",
+   "songId": "auld-lang-syne",
+   "file": "content/arrangements/auld-lang-syne/auld-lang-syne--l3-two-hands.musicxml",
+   "bytes": 11620,
+   "sha256": "eaea4b5eb1c605cc6dbae6f6ff991f1675d0581d63589afc665cde3fe5313adf",
+   "sourceMutopiaId": 1121,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/auld-lang-syne.mutopia-1121.mid",
+   "sourceSha256": "7451d7be42ee52f15ba8b8c9651bcb8fdd2a759531c6297b875e9a65581afb19",
+   "noteCounts": {
+    "right": 56,
+    "left": 16
+   },
+   "pickupBeats": 0.5,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "auld-lang-syne--l3-two-hands",
+    "songId": "auld-lang-syne",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 72,
+    "transpose": -12,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline",
+     "minPitch": 69
+    },
+    "left": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 2,
+     "holdBeats": 2
+    },
+    "note": "Top line with the lowest guitar note of each bar as a bass, both an octave lower than written."
+   }
+  },
+  {
+   "id": "brahms-lullaby--l2-melody",
+   "songId": "brahms-lullaby",
+   "file": "content/arrangements/brahms-lullaby/brahms-lullaby--l2-melody.musicxml",
+   "bytes": 8412,
+   "sha256": "9a1592527fda4bba6e2f8c125847e5d384ebfe23a146f97b8c5ae9af214f52c0",
+   "sourceMutopiaId": 481,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/brahms-lullaby.mutopia-481.mid",
+   "sourceSha256": "9a0d0124ebe252beaaa65aee14d9dcab02693d1765bc6e2fc0afddd9bc49ccfb",
+   "noteCounts": {
+    "right": 54,
+    "left": 0
+   },
+   "pickupBeats": 1,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "brahms-lullaby--l2-melody",
+    "songId": "brahms-lullaby",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 72,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Melody part of the two-part setting."
+   }
+  },
+  {
+   "id": "brahms-lullaby--l3-two-hands",
+   "songId": "brahms-lullaby",
+   "file": "content/arrangements/brahms-lullaby/brahms-lullaby--l3-two-hands.musicxml",
+   "bytes": 11317,
+   "sha256": "f768de3bef786d50875c5a48574aab0499b75d7801f24bfb2beb7e7c8b3266f5",
+   "sourceMutopiaId": 481,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/sources/raw/brahms-lullaby.mutopia-481.mid",
+   "sourceSha256": "9a0d0124ebe252beaaa65aee14d9dcab02693d1765bc6e2fc0afddd9bc49ccfb",
+   "noteCounts": {
+    "right": 54,
+    "left": 16
+   },
+   "pickupBeats": 1,
+   "fullMeasures": 16,
+   "recipe": {
+    "id": "brahms-lullaby--l3-two-hands",
+    "songId": "brahms-lullaby",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 72,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 3,
+     "holdBeats": 3,
+     "transpose": -12
+    },
+    "note": "Melody with the lowest note of each accompaniment chord, an octave lower, as the bass."
+   }
+  },
+  {
+   "id": "beethoven-fur-elise-woo-59--l3-theme-a",
+   "songId": "beethoven-fur-elise-woo-59",
+   "file": "content/arrangements/beethoven-fur-elise-woo-59/beethoven-fur-elise-woo-59--l3-theme-a.musicxml",
+   "bytes": 8000,
+   "sha256": "27ddc9619fd5afbe00e63b73b88a9e63e046f3c16dd541e7008fadec04f2efd8",
+   "sourceMutopiaId": 931,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/beethoven-fur-elise-woo-59/beethoven-fur-elise-woo-59--score.mid",
+   "sourceSha256": "1c12c21c7bbf4cf163896732672648a69d497636059837abd153c71abe50215a",
+   "noteCounts": {
+    "right": 35,
+    "left": 6
+   },
+   "pickupBeats": 0.5,
+   "fullMeasures": 8,
+   "recipe": {
+    "id": "beethoven-fur-elise-woo-59--l3-theme-a",
+    "songId": "beethoven-fur-elise-woo-59",
+    "level": 3,
+    "title": "Main theme, melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 54,
+    "measures": [
+     1,
+     8
+    ],
+    "lastBarBeats": 1,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 1.5,
+     "holdBeats": 1.5
+    },
+    "note": "The opening theme only (pick-up and eight bars), slowed down, with the left-hand arpeggios reduced to one bass note per bar."
+   }
+  },
+  {
+   "id": "satie-gymnopedie-no-1--l3-two-hands",
+   "songId": "satie-gymnopedie-no-1",
+   "file": "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--l3-two-hands.musicxml",
+   "bytes": 23185,
+   "sha256": "8ee95e7fc0b0e684bd217d270b5cbfc1f7d0d7e2821248e5458496f298e6641b",
+   "sourceMutopiaId": 37,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--score.mid",
+   "sourceSha256": "09ce7337b4bf42ba12e1aa64b4c7dc7fcfa6455f1070cb12f8880a755df97384",
+   "noteCounts": {
+    "right": 82,
+    "left": 47
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 47,
+   "recipe": {
+    "id": "satie-gymnopedie-no-1--l3-two-hands",
+    "songId": "satie-gymnopedie-no-1",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 60,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 3,
+     "holdBeats": 3
+    },
+    "note": "Melody line with the bass note of each bar held for the bar; the chords are left out."
+   }
+  },
+  {
+   "id": "schumann-traumerei-op-15-no-7--l3-two-hands",
+   "songId": "schumann-traumerei-op-15-no-7",
+   "file": "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--l3-two-hands.musicxml",
+   "bytes": 25120,
+   "sha256": "c9f529b4621ce1802c88ca34a6f050ec8cece133028df108ac5ba33576805245",
+   "sourceMutopiaId": 504,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--score.mid",
+   "sourceSha256": "6e0045d5783ff28dedcf05813074fe407ca3846e5e2a7246f2793ac5614e4851",
+   "noteCounts": {
+    "right": 118,
+    "left": 48
+   },
+   "pickupBeats": 1,
+   "fullMeasures": 24,
+   "recipe": {
+    "id": "schumann-traumerei-op-15-no-7--l3-two-hands",
+    "songId": "schumann-traumerei-op-15-no-7",
+    "level": 3,
+    "title": "Melody + simple bass",
+    "handMode": "both_hands",
+    "tempo": 56,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "left": {
+     "tracks": [
+      "t3"
+     ],
+     "rule": "bass-per-bar",
+     "everyBeats": 2,
+     "holdBeats": 2
+    },
+    "note": "Top melodic line with one bass note every two beats; inner voices are left out."
+   }
+  },
+  {
+   "id": "bach-minuet-in-g-major-bwv-anh-114--l2-melody",
+   "songId": "bach-minuet-in-g-major-bwv-anh-114",
+   "file": "content/arrangements/bach-minuet-in-g-major-bwv-anh-114/bach-minuet-in-g-major-bwv-anh-114--l2-melody.musicxml",
+   "bytes": 17904,
+   "sha256": "02ba98afb614e6b2ca98148d43a50248a562901bb80e99866b483fba44bce556",
+   "sourceMutopiaId": 75,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/bach-minuet-in-g-major-bwv-anh-114/bach-minuet-in-g-major-bwv-anh-114--score.mid",
+   "sourceSha256": "fd87a6673e18104047842a1c858d2c9d8eb9ad845d7a8fa46e3664b17642cb75",
+   "noteCounts": {
+    "right": 127,
+    "left": 0
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 32,
+   "recipe": {
+    "id": "bach-minuet-in-g-major-bwv-anh-114--l2-melody",
+    "songId": "bach-minuet-in-g-major-bwv-anh-114",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 100,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Top line of the right-hand part only, so the melody can be learned before the left hand is added."
+   }
+  },
+  {
+   "id": "satie-gymnopedie-no-1--l2-melody",
+   "songId": "satie-gymnopedie-no-1",
+   "file": "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--l2-melody.musicxml",
+   "bytes": 15533,
+   "sha256": "6c7baad49c3babe0b00f88d9ad6cc963ae4edfe1000eb95f4edfc6f72f86ded3",
+   "sourceMutopiaId": 37,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--score.mid",
+   "sourceSha256": "09ce7337b4bf42ba12e1aa64b4c7dc7fcfa6455f1070cb12f8880a755df97384",
+   "noteCounts": {
+    "right": 82,
+    "left": 0
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 47,
+   "recipe": {
+    "id": "satie-gymnopedie-no-1--l2-melody",
+    "songId": "satie-gymnopedie-no-1",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 60,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Top melodic line of the right-hand part; the chords under it are left out."
+   }
+  },
+  {
+   "id": "schumann-traumerei-op-15-no-7--l2-melody",
+   "songId": "schumann-traumerei-op-15-no-7",
+   "file": "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--l2-melody.musicxml",
+   "bytes": 18285,
+   "sha256": "c0e0c0d283ff792713aea403f1e6c71eff79d6119cb87ab6f91160fdd6b2d3a7",
+   "sourceMutopiaId": 504,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--score.mid",
+   "sourceSha256": "6e0045d5783ff28dedcf05813074fe407ca3846e5e2a7246f2793ac5614e4851",
+   "noteCounts": {
+    "right": 118,
+    "left": 0
+   },
+   "pickupBeats": 1,
+   "fullMeasures": 24,
+   "recipe": {
+    "id": "schumann-traumerei-op-15-no-7--l2-melody",
+    "songId": "schumann-traumerei-op-15-no-7",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 56,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Top melodic line of the right-hand part; the inner voices are left out."
+   }
+  },
+  {
+   "id": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody",
+   "songId": "tchaikovsky-morning-prayer-op-39-no-1",
+   "file": "content/arrangements/tchaikovsky-morning-prayer-op-39-no-1/tchaikovsky-morning-prayer-op-39-no-1--l2-melody.musicxml",
+   "bytes": 10369,
+   "sha256": "f79fa152c7b7cc1763ea5599b80302972d739f52b4fdf6793a37ddcf0cad87dc",
+   "sourceMutopiaId": 2032,
+   "sourceKind": "mutopia",
+   "sourceArrangementId": null,
+   "sourceFile": "content/arrangements/tchaikovsky-morning-prayer-op-39-no-1/tchaikovsky-morning-prayer-op-39-no-1--score.mid",
+   "sourceSha256": "7ec37d25e8ea12d0b2053a5916140f7d03b4cdf1357c01171fd8a3c1d8c6e50f",
+   "noteCounts": {
+    "right": 66,
+    "left": 0
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 24,
+   "recipe": {
+    "id": "tchaikovsky-morning-prayer-op-39-no-1--l2-melody",
+    "songId": "tchaikovsky-morning-prayer-op-39-no-1",
+    "level": 2,
+    "title": "Melody",
+    "handMode": "right_hand",
+    "tempo": 56,
+    "right": {
+     "tracks": [
+      "t2"
+     ],
+     "rule": "skyline"
+    },
+    "note": "Top line (soprano) of the right-hand part; the lower voices are left out."
+   }
+  },
+  {
+   "id": "pachelbel-canon-in-d--l2-melody-right-hand",
+   "songId": "pachelbel-canon-in-d",
+   "file": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--l2-melody-right-hand.musicxml",
+   "bytes": 5727,
+   "sha256": "65ce8d26daa9bcf853664f529055ec584d478a81a1b87d43b76f753708ac2880",
+   "sourceMutopiaId": null,
+   "sourceKind": "osl",
+   "sourceArrangementId": "pachelbel-canon-in-d--osl-easy-piano",
+   "sourceFile": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--osl-easy-piano.musicxml",
+   "sourceSha256": "76423969a03a1c3bd6ee5492f7bac66fb8a00811527c7b637dad10b297d5a25d",
+   "noteCounts": {
+    "right": 33,
+    "left": 0
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 13,
+   "recipe": {
+    "id": "pachelbel-canon-in-d--l2-melody-right-hand",
+    "songId": "pachelbel-canon-in-d",
+    "from": "pachelbel-canon-in-d--osl-easy-piano",
+    "level": 2,
+    "title": "Melody, right hand",
+    "handMode": "right_hand",
+    "tempo": 60,
+    "right": {
+     "tracks": [
+      "t1"
+     ],
+     "staff": 1,
+     "rule": "skyline"
+    },
+    "note": "Right-hand (upper staff) line of the Open Score Library easy-piano arrangement, slowed to 60 BPM. Single notes, mostly stepwise, in even note values; it spans an octave and a fifth, which is why it is level 2 rather than level 1."
+   }
+  },
+  {
+   "id": "pachelbel-canon-in-d--l2-bass-line",
+   "songId": "pachelbel-canon-in-d",
+   "file": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--l2-bass-line.musicxml",
+   "bytes": 4655,
+   "sha256": "dd293ed19e101f9437b681ef2cdc888ce5ccb19c3b18aeb5d2defba40965880d",
+   "sourceMutopiaId": null,
+   "sourceKind": "osl",
+   "sourceArrangementId": "pachelbel-canon-in-d--osl-easy-piano",
+   "sourceFile": "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--osl-easy-piano.musicxml",
+   "sourceSha256": "76423969a03a1c3bd6ee5492f7bac66fb8a00811527c7b637dad10b297d5a25d",
+   "noteCounts": {
+    "right": 0,
+    "left": 25
+   },
+   "pickupBeats": 0,
+   "fullMeasures": 13,
+   "recipe": {
+    "id": "pachelbel-canon-in-d--l2-bass-line",
+    "songId": "pachelbel-canon-in-d",
+    "from": "pachelbel-canon-in-d--osl-easy-piano",
+    "level": 2,
+    "title": "Left-hand bass line",
+    "handMode": "left_hand",
+    "tempo": 66,
+    "left": {
+     "tracks": [
+      "t1"
+     ],
+     "staff": 2,
+     "rule": "lowest"
+    },
+    "note": "The famous eight-note bass (D A B F-sharp G D G A) from the lower staff of the Open Score Library easy-piano arrangement, for left-hand-only practice."
+   }
+  }
+ ]
+}

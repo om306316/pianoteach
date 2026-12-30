@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w01",
+  "order": 1,
+  "title": "Piano Foundations",
+  "goal": "Understand the keyboard and play basic notes.",
+  "description": "Find your way around the keyboard by its patterns of black keys. Learn the seven letter names, find middle C and every other C, and play your first five notes and a short melody with the right fingers.",
+  "prerequisites": [],
+  "skills": ["keyboard-navigation", "white-keys", "black-keys", "middle-c", "musical-alphabet", "octaves", "five-finger-position", "note-accuracy"]
+}

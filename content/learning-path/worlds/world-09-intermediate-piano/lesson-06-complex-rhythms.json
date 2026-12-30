@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w09-l06",
+  "kind": "lesson",
+  "title": "More Complex Rhythms",
+  "description": "Count sixteenth notes, dotted rhythms and syncopations, then play the easy version of Joplin's The Entertainer.",
+  "estimatedMinutes": 15,
+  "objectives": [
+    "Count sixteenth notes and dotted rhythms.",
+    "Play syncopations without accenting the beat.",
+    "Play The Entertainer's easy version in time."
+  ],
+  "prerequisites": ["keyflow-academy-w09-l05"],
+  "skills": ["syncopation", "counting", "repertoire"],
+  "teach": {
+    "summary": "Syncopation puts notes between the beats; dotted rhythms and sixteenths divide the beat unevenly and more finely.",
+    "paragraphs": [
+      "A sixteenth note is half an eighth: four fit in one beat, counted “one-e-and-a”. A dotted eighth followed by a sixteenth fills one beat with a long-short pattern: three quarters of the beat, then one quarter.",
+      "Syncopation means a note starts between the beats and continues across the next one, so the strong beat has no new note of its own. Count steadily and feel the beat you do not play. A tie joins two notes into one longer sound: play the first and hold it through the second.",
+      "Scott Joplin's The Entertainer, published in 1902, is a ragtime piece full of syncopation over a steady left hand. KeyFlow uses Noctave's easy version of its introduction and first theme, dedicated to the public domain under CC0. In bar 4 the right hand's first C5 starts on the “and” of beat one, and the last C5 of the bar is tied into bar 5.",
+      "Ragtime needs a strict left hand. Here it mostly plays on beats one and three, like a march. Keep it steady, and let the right hand's syncopations push against it."
+    ],
+    "facts": [
+      "Four sixteenths fill one beat: one-e-and-a.",
+      "Dotted eighth and sixteenth: long, short.",
+      "Syncopation: a note held across the beat.",
+      "The Entertainer was published in 1902."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w09-l06-e3",
+    "keys": ["G#2", "A2", "B2", "C3", "D3", "E3", "D4", "D#4", "E4", "A4", "B4", "C5", "D5", "E5"],
+    "directions": [
+      "Listen to the opening run in the right hand, then in the left.",
+      "Watch the first C5 in bar 4 start between the beats.",
+      "Notice the left hand settle into steady chords from bar 4."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w09-l06-e1",
+      "prompt": "Feel notes that cross the strong beat.",
+      "hint": "Count the beat you do not play."
+    },
+    {
+      "exercise": "keyflow-academy-w09-l06-e2",
+      "prompt": "Play dotted rhythms and sixteenths.",
+      "hint": "Long, short."
+    }
+  ],
+  "practice": ["keyflow-academy-w09-l06-e3"],
+  "assessment": "keyflow-academy-w09-l06-e4",
+  "completion": {
+    "learned": ["Sixteenth notes and dotted rhythms", "Syncopation and ties", "The Entertainer, easy version"],
+    "next": "Hand Independence: a different rhythm in each hand.",
+    "practiseMore": "Tap the left hand's beats on your knee while clapping the right hand's rhythm of bars 4–7."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w09",
+  "order": 9,
+  "title": "Intermediate Piano",
+  "goal": "Build intermediate technique: scales, arpeggios, broken chords, dynamics, pedal, rhythm, independence and expression.",
+  "description": "Learn the techniques that intermediate pieces are made of: scales and arpeggios with thumb crossings, Alberti bass and broken chords, dynamics, the sustain pedal, syncopation and finer rhythms, independent hands and expressive phrasing. Each level ends with real music: Bach's Prelude in C, Brahms's Lullaby, The Entertainer, the Minuet in G and Tchaikovsky's Old French Song, all public domain or openly licensed. The Intermediate Challenge combines everything in one study.",
+  "prerequisites": ["keyflow-academy-w08"],
+  "skills": ["scales", "arpeggios", "broken-chords", "dynamics", "pedal", "syncopation", "hand-independence", "expression"]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w03-l02",
+  "kind": "lesson",
+  "title": "Bass Clef",
+  "description": "Learn the bass clef and read notes around bass F with the left hand.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Recognise the bass clef and find the F it marks.",
+    "Explain that the bass staff shows lower notes, usually for the left hand.",
+    "Read and play notes stepping from bass F."
+  ],
+  "prerequisites": ["keyflow-academy-w03-l01"],
+  "skills": ["bass-clef", "staff-lines"],
+  "teach": {
+    "summary": "The bass clef's two dots surround the fourth line of the staff and name it F, the F below middle C.",
+    "paragraphs": [
+      "Low notes are written on a second staff with a different clef. The bass clef, also called the F clef, looks like a curl with two dots. The dots sit either side of the fourth line from the bottom, and that line is F3, the F just below middle C.",
+      "The bass staff is usually played by the left hand. Piano music joins a treble staff and a bass staff with a brace into a grand staff: right hand on top, left hand below.",
+      "Read the bass staff the same way as the treble: find the landmark, then count steps. The space just below F is E, the line below that is D, and the space above F is G.",
+      "The same position on the two staves means different notes. The second line is G in the treble clef but B in the bass clef, so always check which clef you are reading before you name a note."
+    ],
+    "facts": [
+      "The bass clef's dots surround the F line: F3.",
+      "The bass staff holds lower notes, usually for the left hand.",
+      "Treble and bass staves together form the grand staff.",
+      "The same line names a different note in each clef."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w03-l02-e1",
+    "keys": ["D3", "E3", "F3", "G3"],
+    "directions": [
+      "Find the bass clef and the two dots either side of the fourth line.",
+      "Watch F3 light up each time a note sits on that line.",
+      "Compare: the note on the line just below F is D."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w03-l02-e1",
+      "prompt": "Find bass F on the score and play it with your left hand, then its neighbours.",
+      "hint": "F is the line between the clef's two dots."
+    },
+    {
+      "exercise": "keyflow-academy-w03-l02-e2",
+      "prompt": "Read the first two bars of the bass study, naming each note from F.",
+      "hint": "One step below F is E; one step above is G."
+    }
+  ],
+  "practice": ["keyflow-academy-w03-l02-e3"],
+  "assessment": "keyflow-academy-w03-l02-e4",
+  "completion": {
+    "learned": ["The bass clef and bass F", "The grand staff", "Reading steps in the bass clef"],
+    "next": "Staff Lines: every line note in both clefs.",
+    "practiseMore": "Read the bass study's score aloud, note by note, before playing it again."
+  }
+}

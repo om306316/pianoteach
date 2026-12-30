@@ -1,0 +1,55 @@
+{
+  "id": "keyflow-academy-w07-l08",
+  "kind": "boss",
+  "title": "Coordination Challenge",
+  "description": "Prove your two-hand coordination: three complete songs with both hands, then the eight-bar Coordination Challenge.",
+  "estimatedMinutes": 16,
+  "objectives": [
+    "Play complete songs with both hands in time.",
+    "Switch between textures without stopping.",
+    "Pass the Coordination Challenge with at least 85% from each hand."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l07"],
+  "skills": ["hands-together", "hand-independence"],
+  "teach": {
+    "summary": "The Coordination Challenge changes texture every bar or two, so each hand must know its own job at every moment.",
+    "paragraphs": [
+      "First, three complete songs with both hands. Amazing Grace in 3/4 begins with a right-hand pickup and holds one chord shape for most bars. Silent Night puts dotted rhythms over held shapes in B♭ major. The easy-piano Ode to Joy, in C major at 96 BPM, changes shape on the “and” of beat two in bars 4, 8 and 16.",
+      "The Coordination Challenge has eight bars, and the texture changes as it goes. Bars 1 and 2 put a melody over bass notes. Bar 3 runs right-hand eighth notes over a held C major triad. In bar 4 the left hand plays and then hands over to the right.",
+      "Bars 5 and 6 reverse the roles: slow right-hand half notes over a busy left-hand broken chord. Bar 7 puts the melody over two bass notes, and bar 8 ends with a C major triad in the right hand over a left-hand octave.",
+      "To pass you need 90% of the notes, 80% on time, 75% accuracy and at least 85% of each hand's notes. Before you start, look through the score and name each bar's texture: who leads, and who supports?"
+    ],
+    "facts": [
+      "Name each bar's texture before you play.",
+      "Bar 4 hands over from left to right.",
+      "Bars 5–6: slow melody over busy bass.",
+      "The challenge needs 85% from each hand."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l08-e4",
+    "keys": ["C2", "F2", "G2", "A2", "B2", "C3", "D3", "E3", "G3", "C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Listen to the whole challenge and count along.",
+      "Watch the hand-off in bar 4.",
+      "Notice the left hand's broken chords in bars 5 and 6."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l08-e1",
+      "prompt": "Play Amazing Grace with both hands.",
+      "hint": "Bar 0 is a right-hand pickup."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l08-e2", "keyflow-academy-w07-l08-e3"],
+  "assessment": "keyflow-academy-w07-l08-e4",
+  "completion": {
+    "learned": ["Complete songs with both hands", "Changing textures without stopping", "Balanced, independent hands"],
+    "next": "World 8, Play Your First Songs.",
+    "practiseMore": "Play the Coordination Challenge in Wait for Me, then in Continuous Play at a slower tempo."
+  }
+}

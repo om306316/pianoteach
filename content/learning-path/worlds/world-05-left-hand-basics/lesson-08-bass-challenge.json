@@ -1,0 +1,54 @@
+{
+  "id": "keyflow-academy-w05-l08",
+  "kind": "boss",
+  "title": "Bass Challenge",
+  "description": "Perform complete bass lines and a challenge combining roots, octaves, patterns and rhythm.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Play the Canon's ground bass at a quicker tempo.",
+    "Accompany a complete melody with the left hand.",
+    "Pass the Bass Challenge with 90% hits, 80% on time and 75% accuracy."
+  ],
+  "prerequisites": ["keyflow-academy-w05-l07"],
+  "skills": ["left-hand-basics", "root-notes", "bass-patterns", "octave-bass"],
+  "teach": {
+    "summary": "The Bass Challenge tests every left-hand skill from this world in real bass parts and one combined performance.",
+    "paragraphs": [
+      "A good bass player is steady, accurate and unhurried. This challenge checks that your left hand can carry music on its own: the Canon's ground bass at a quicker tempo, the complete Ode to Joy bass line, and the Lullaby's accompaniment under its melody.",
+      "The final Bass Challenge is eight bars that use root notes, blocked octaves, root-and-fifth patterns, quarter and eighth notes, and rests. Octaves count as chords, so both keys must go down together.",
+      "Prepare each change of position during the note before it, keep the wrist loose for the octaves, and count every rest. You need 90% hits, 80% on time and 75% accuracy."
+    ],
+    "facts": [
+      "Steady, accurate and unhurried: the bass player's virtues.",
+      "Blocked octaves are checked as chords.",
+      "Prepare position changes during the previous note.",
+      "The challenge needs 90% hits, 80% on time, 75% accuracy."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w05-l08-e4",
+    "keys": ["A2", "B2", "C2", "C3", "D3", "E3", "F2", "F3", "G2", "G3"],
+    "directions": [
+      "Listen to the whole challenge and count along.",
+      "Watch for the blocked octaves in bars 2, 4 and 8.",
+      "Notice the rests in bars 5 and 7."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w05-l08-e1",
+      "prompt": "Play the complete Canon bass line at 72 BPM.",
+      "hint": "The pattern repeats every four bars."
+    }
+  ],
+  "practice": ["keyflow-academy-w05-l08-e2", "keyflow-academy-w05-l08-e3"],
+  "assessment": "keyflow-academy-w05-l08-e4",
+  "completion": {
+    "learned": ["Complete bass lines", "Accompanying a full melody", "Every left-hand skill together"],
+    "next": "World 6, Chords and Harmony.",
+    "practiseMore": "Play the Bass Challenge slowly in Wait for Me, then return to Continuous Play."
+  }
+}

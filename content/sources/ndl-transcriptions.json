@@ -1,0 +1,84 @@
+{
+ "schemaVersion": 1,
+ "note": "KeyFlow transcriptions of public-domain prints digitised by the National Diet Library of Japan (NDL Digital Collections, IIIF). Each file was transcribed and reviewed by the KeyFlow music-recognition work from the full-resolution IIIF frames listed here and is ingested byte for byte, not regenerated. The frames, the IIIF manifest, the item record and the OAI record are kept and hash-checked as evidence; they are never offered for playback. No licence is applied to the transcription itself.",
+ "items": [
+  {
+   "arrangementId": "sakura-sakura--keyflow-1888-melody-rh",
+   "songId": "sakura-sakura",
+   "title": "Melody, right hand, from the 1888 Sōkyokushū print (KeyFlow transcription)",
+   "file": "content/arrangements/sakura-sakura/sakura-sakura--keyflow-1888-melody-rh.musicxml",
+   "reviewedFileName": "sakura-sokyokushu-1888-melody.musicxml",
+   "bytes": 10425,
+   "sha256": "412ccc00e1e3d246f68dbc6c6a0186f055e359d53c51a1e882789d63da7eaac7",
+   "transcriber": "KeyFlow music-recognition session (reviewed transcription)",
+   "retrievedAt": "2026-12-26",
+   "printCredit": "“櫻” (Sakura), No. 2 of 箏曲集 Sōkyokushū, ed. 文部省音楽取調掛 (Ministry of Education Music Investigation Committee), Tokyo: 文部省編集局, October 1888 (明21.10). Source: National Diet Library, Japan, NDL Digital Collections, https://dl.ndl.go.jp/info:ndljp/pid/857651 (call no. 16-41), marked PDM",
+   "publicDomainBasis": "Traditional Japanese song; the 1888 print, issued by a Ministry of Education committee, is marked PDM (internet public-domain status) by the National Diet Library.",
+   "clearanceNote": "The PDM is the National Diet Library's statement about its 1888 print, under the NDL's reuse terms; the print's status outside Japan was not independently established beyond its 1888 publication date and the library's mark.",
+   "reuseTerms": {
+    "url": "https://www.ndl.go.jp/en/use/reproduction/index.html",
+    "statement": "NDL Digital Collections material with internet public-domain status is in the public domain and may be reused freely; the NDL asks that it be credited as the source.",
+    "creditRequest": "Credit the National Diet Library as the source"
+   },
+   "limits": [
+    "The PDM is the National Diet Library's statement about the print; it does not dedicate KeyFlow's transcription.",
+    "This is the printed song (upper) staff only, as a right-hand melody: no koto part, no lyrics and no 4-bar koto postlude. It is not the koto piece Sakura-Miyotote and not any modern arrangement."
+   ],
+   "ndl": {
+    "pid": "857651",
+    "itemUrl": "https://dl.ndl.go.jp/info:ndljp/pid/857651",
+    "doi": "10.11501/857651",
+    "bibliographicUrl": "https://ndlsearch.ndl.go.jp/en/books/R100000002-I000000492256",
+    "bibliographicId": "000000492256",
+    "callNumber": "16-41",
+    "printEdition": "箏曲集 (Sōkyokushū), ed. 文部省音楽取調掛, Tokyo: 文部省編集局, 明21.10 (October 1888); No. 2 「櫻」",
+    "rights": { "itemRightsCode": "pdm", "itemPermissionType": "internet", "manifestAccessRestrictions": "PDM", "oaiRights": "PDM", "manifestAttribution": "国立国会図書館 National Diet Library, JAPAN" },
+    "records": {
+     "manifest": { "url": "https://dl.ndl.go.jp/api/iiif/857651/manifest.json", "file": "content/sources/raw/sakura-sakura.ndl-manifest.json", "bytes": 35876, "sha256": "d29b87076bf1021547d72a12a1096d3dffca748b4ad14c85e3dc21b339f0d9f1" },
+     "item": { "url": null, "note": "NDL Digital Collections item record for pid 857651, as supplied by the OMR session; its fetch URL was not recorded", "file": "content/sources/raw/sakura-sakura.ndl-item.json", "bytes": 53838, "sha256": "c31b045befe876d4d51ceaf58bb670086307a66c5fda6b2eaab33be707896228" },
+     "oai": { "url": "https://dl.ndl.go.jp/api/oaipmh?verb=GetRecord&metadataPrefix=dcndl_porta&identifier=oai:dl.ndl.go.jp:info:ndljp/pid/857651", "requestEcho": { "base": "http://dl.ndl.go.jp/api/oaipmh", "verb": "GetRecord", "identifier": "oai:dl.ndl.go.jp:info:ndljp/pid/857651", "metadataPrefix": "dcndl_porta", "responseDate": "2026-12-26T18:06:33Z" },
+       "note": "URL as listed in the IIIF manifest's seeAlso; the OAI-PMH response echoes the same GetRecord request", "file": "content/sources/raw/sakura-sakura.ndl-oai.xml", "bytes": 7167, "sha256": "2898e057c23ed86aa138e7a6b193c457e0cf88a9afa3f90550af063f24858602" }
+    },
+    "frames": [
+     { "canvas": 22, "imageId": "R0000022", "itemContentFile": "0022.jp2", "url": "https://dl.ndl.go.jp/api/iiif/857651/R0000022/full/full/0/default.jpg",
+       "file": "content/sources/raw/sakura-sakura.ndl-R0000022.jpg", "bytes": 1607723, "sha256": "1fa1ab28a67f59c2ec8f828c87a69f295422098900291a337101f9cadfa16a2a",
+       "width": 4186, "height": 3381, "music": "Right page, bottom system: bars 1 to 4" },
+     { "canvas": 23, "imageId": "R0000023", "itemContentFile": "0023.jp2", "url": "https://dl.ndl.go.jp/api/iiif/857651/R0000023/full/full/0/default.jpg",
+       "file": "content/sources/raw/sakura-sakura.ndl-R0000023.jpg", "bytes": 2836106, "sha256": "d961974d3071e585b6b89463550643df57e4123eb113c41bdaa9f771ec6b4fe7",
+       "width": 4186, "height": 3380, "music": "Left page, system 1: bars 5 to 9; system 2: bars 10 to 14; system 3: the koto postlude only (not transcribed)" }
+    ]
+   },
+   "review": {
+    "file": "content/sources/review/sakura-sakura-1888-melody.review.md",
+    "bytes": 7157,
+    "sha256": "0ebab78b82f65aa6e4a9e54f6554bbaa3d1d9ded4ebda55cce3b0556d03e5da1",
+    "status": "verified melody transcription"
+   },
+   "expected": {
+    "noteEvents": 50,
+    "bars": 14,
+    "totalQuarterBeats": 56,
+    "timeSignature": "4/4",
+    "keySignature": "0 fifths (none)",
+    "pickupBeats": 0,
+    "range": { "min": 59, "max": 72 },
+    "hand": "right",
+    "melody": [
+     "A4:1 A4:1 B4:2", "A4:1 A4:1 B4:2", "A4:1 B4:1 C5:1 B4:1", "A4:1 B4:0.5 A4:0.5 F4:2",
+     "E4:1 C4:1 E4:1 F4:1", "E4:1 E4:0.5 C4:0.5 B3:2", "A4:1 B4:1 C5:1 B4:1", "A4:1 B4:0.5 A4:0.5 F4:2", "E4:1 C4:1 E4:1 F4:1",
+     "E4:1 E4:0.5 C4:0.5 B3:2", "A4:1 A4:1 B4:2", "A4:1 A4:1 B4:2", "r:1 E4:1 F4:2", "B4:0.5 A4:0.5 F4:1 E4:2"
+    ]
+   },
+   "sourceTempo": null,
+   "tempoNote": "The print gives no tempo or metronome mark. The file carries none, so KeyFlow plays it at its 120 BPM default; that is the app's fallback, not a printed tempo.",
+   "keyNote": "The print has no key signature and the melody ends on E. The file declares <mode>none</mode>, so KeyFlow shows \"0 fifths (none)\" rather than inferring C major. The pitches are the miyako-bushi set E F A B C.",
+   "editorialNotes": [
+    "The printed song (upper) staff only, in treble clef, common time, no key signature: 14 bars, 50 notes, range B3 to C5, one quarter rest (bar 13). Lyrics, the koto staff with its fingering numbers and the 4-bar koto postlude, during which the song staff rests, are not included.",
+    "Pitches were measured against the detected staff lines of the two full-resolution IIIF frames; filled heads land within 0.3 staff steps of their pitch, and split hollow half-note heads were read from the midpoint of their rims.",
+    "The print's single wedge-shaped beams are read as eighths: the same beam appears in No. 1 (Hime-matsu) on frame 22, where the bar total forces eighths. The old-style rest in bar 13 is read as a quarter rest, the only value that completes the bar. Every bar sums to four quarters.",
+    "Kept for display only: the slurs over the eighth pairs (bars 4, 6, 8, 10 and 14) and the system breaks before bars 5 and 10.",
+    "Checked with the KeyFlow parser: 50 notes, all right hand, 14 bars, no meter mismatch; practice in wait and continuous modes completes at 100% and a wrong note is graded as a mistake (review notes)."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w07-l03",
+  "kind": "lesson",
+  "title": "Simultaneous Notes",
+  "description": "Play both hands at exactly the same moment, on every beat and then on the strong beats of Ode to Joy.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Play both hands together on every beat.",
+    "Keep both hands even when they play different notes.",
+    "Play Ode to Joy with both hands in time."
+  ],
+  "prerequisites": ["keyflow-academy-w07-l02"],
+  "skills": ["hands-together", "note-accuracy"],
+  "teach": {
+    "summary": "When the hands strike together, the two notes should sound as one: same moment, same weight.",
+    "paragraphs": [
+      "Striking both hands at exactly the same moment takes attention. A common habit is for the stronger hand to arrive a little early. Listen for a single attack rather than a quick “ta-da”.",
+      "Start with both hands on every beat, each playing its own line. Read the notes vertically: look at the right-hand note and the left-hand note in the same column of the score, find both keys, then play them together.",
+      "In Ode to Joy the left hand plays half notes on beats one and three, and the right hand plays quarter notes. So the hands meet on beats one and three, and the right hand plays alone on beats two and four. In bars 10 and 11 the right hand has eighth notes, but the left hand keeps the same steady half notes.",
+      "KeyFlow scores each hand separately. In the assessments you need at least 80% of notes from each hand, so neither hand can let the other carry the piece."
+    ],
+    "facts": [
+      "Together means one attack, not two.",
+      "Read the score vertically, bar by bar.",
+      "Ode to Joy: the hands meet on beats one and three.",
+      "Each hand needs at least 80% of its notes."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w07-l03-e1",
+    "keys": ["C3", "D3", "E3", "F3", "G3", "C4", "D4", "E4", "F4", "G4"],
+    "directions": [
+      "Watch both hands strike together on every beat.",
+      "Listen for a single attack each time.",
+      "See the two notes lined up vertically on the score."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w07-l03-e1",
+      "prompt": "Play both hands on every beat.",
+      "hint": "One attack, not two."
+    },
+    {
+      "exercise": "keyflow-academy-w07-l03-e2",
+      "prompt": "Play the first phrase of Ode to Joy with both hands.",
+      "hint": "The hands meet on beats one and three."
+    }
+  ],
+  "practice": ["keyflow-academy-w07-l03-e3"],
+  "assessment": "keyflow-academy-w07-l03-e4",
+  "completion": {
+    "learned": ["Striking both hands at once", "Reading the score vertically", "Ode to Joy with both hands"],
+    "next": "Chord Accompaniment: a melody over chords.",
+    "practiseMore": "Tap both hands on a table together, then play the first bar of Ode to Joy ten times."
+  }
+}

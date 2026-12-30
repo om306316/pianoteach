@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w03",
+  "order": 3,
+  "title": "Reading Music",
+  "goal": "Learn sheet music.",
+  "description": "Read notes from the score instead of the falling tiles. Learn the treble and bass clefs, the lines and spaces of each staff, ledger lines around middle C and beyond, and read real melodies: Alouette, Sakura Sakura and Ode to Joy. Exercises use Wait for Me, so you can take time to read each note. This world needs only Piano Foundations and can be learned alongside Rhythm and Timing.",
+  "prerequisites": ["keyflow-academy-w01"],
+  "skills": ["treble-clef", "bass-clef", "staff-lines", "staff-spaces", "ledger-lines", "sight-reading"]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w10-l03",
+  "kind": "lesson",
+  "title": "Tempo Consistency",
+  "description": "Hold a steady tempo through the repeated figures of Mozart's Rondo alla Turca, in Noctave's easy version of the refrain.",
+  "estimatedMinutes": 14,
+  "objectives": [
+    "Keep every beat the same length.",
+    "Avoid rushing repeated figures.",
+    "Play the refrain at 112 BPM with 85% of notes on time."
+  ],
+  "prerequisites": ["keyflow-academy-w10-l02"],
+  "skills": ["tempo-consistency", "repertoire", "performance"],
+  "teach": {
+    "summary": "A steady tempo means every beat is the same length, through easy and hard bars alike.",
+    "paragraphs": [
+      "Mozart wrote his Piano Sonata in A Major, K. 331, around 1783. Its last movement, the Rondo alla Turca, imitates the Turkish military bands that were fashionable in Vienna at the time. KeyFlow uses Noctave's easy version of its refrain, dedicated to the public domain under CC0.",
+      "The refrain starts with a quick turn, B, A, G♯, A, as a pickup, and the same figure returns again and again. Repeated figures tempt you to rush, especially as they climb. Bars 17–19 repeat bars 1–3 exactly, so they should come out at exactly the same speed.",
+      "In Continuous Play KeyFlow's clock keeps a strict beat and measures how many notes land on time. This lesson's assessment asks for 85% on time, more than before, at the refrain's own 112 BPM.",
+      "To build a steady tempo, practise at a speed where nothing feels hard, then raise it in small steps. If you start to rush, go back down. Count aloud or follow the count-in, and let the left hand's half notes anchor the pulse."
+    ],
+    "facts": [
+      "The Rondo alla Turca ends Mozart's Sonata K. 331.",
+      "Repeated figures tempt you to rush.",
+      "Assessment: 85% on time at 112 BPM.",
+      "Raise the tempo in small steps."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w10-l03-e1",
+    "keys": ["E3", "A3", "B3", "C4", "E4", "G#4", "A4", "B4", "C5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "B5", "C6"],
+    "directions": [
+      "Listen to the turn B, A, G♯, A at the start.",
+      "Watch the left hand's steady half notes.",
+      "Notice the right hand climb to C6 in bar 4."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w10-l03-e1",
+      "prompt": "Learn bars 0–8.",
+      "hint": "Start with the pickup."
+    },
+    {
+      "exercise": "keyflow-academy-w10-l03-e2",
+      "prompt": "Learn bars 9–16.",
+      "hint": "Repeated notes start bars 9, 11, 13 and 15."
+    }
+  ],
+  "practice": ["keyflow-academy-w10-l03-e3"],
+  "assessment": "keyflow-academy-w10-l03-e4",
+  "completion": {
+    "learned": ["A steady tempo through repeated figures", "Raising the tempo in small steps", "The Rondo alla Turca refrain"],
+    "next": "Expression: Liszt's Liebestraum No. 3.",
+    "practiseMore": "Play the refrain at 80, 92, 100 and then 112 BPM, moving up only when you stay on time."
+  }
+}

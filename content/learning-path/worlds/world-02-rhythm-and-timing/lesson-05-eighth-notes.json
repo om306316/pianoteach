@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w02-l05",
+  "kind": "lesson",
+  "title": "Eighth Notes",
+  "description": "Split the beat in two and count “one-and, two-and”.",
+  "estimatedMinutes": 10,
+  "objectives": [
+    "Recognise eighth notes, single with a flag and in beamed pairs.",
+    "Count “one-and, two-and” and place two even notes in each beat.",
+    "Mix eighth notes with quarter and half notes in time."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l04"],
+  "skills": ["eighth-notes", "counting"],
+  "teach": {
+    "summary": "An eighth note lasts half a beat in 4/4, so two eighth notes share one click.",
+    "paragraphs": [
+      "An eighth note looks like a quarter note with a flag on its stem. Two or more eighth notes are usually joined by a beam instead of separate flags, which makes beats easy to see on the score.",
+      "In 4/4 an eighth note lasts half a beat. Two eighth notes fill one beat, and eight fill a bar. The first eighth note of a pair lands on the click; the second lands exactly halfway to the next click.",
+      "Counting “and” between the numbers finds that halfway point: “one-and, two-and, three-and, four-and”. Say it aloud at a steady speed before you play, so the “and” is exactly in the middle and not squeezed towards the next beat.",
+      "Eighth notes are quick, so prepare your fingers in a five-finger position and let neighbouring fingers do the work. Rhythm syllables help too: a quarter note is “ta”, a pair of eighths is “ti-ti”."
+    ],
+    "facts": [
+      "Eighth note: filled head, stem and one flag or beam.",
+      "In 4/4 an eighth note lasts half a beat.",
+      "Two eighth notes = one quarter note.",
+      "Count “one-and, two-and”: the “and” is halfway between clicks."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l05-e1",
+    "keys": ["C4", "E4"],
+    "directions": [
+      "Listen for two notes inside the third click of each bar.",
+      "Watch the eighth-note tiles: each is half as tall as a quarter-note tile.",
+      "See the beam joining the pair of eighth notes on the score."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l05-e1",
+      "prompt": "Say “ta, ta, ti-ti, ta” while you play each bar.",
+      "hint": "The “ti-ti” pair fits inside beat three."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l05-e2",
+      "prompt": "Play bars 1–2 of the eighth-note study slowly: quarter notes first, then four eighth notes.",
+      "hint": "Count “one-and, two-and” as bar 2 begins."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l05-e3", "keyflow-academy-w02-l05-e4"],
+  "assessment": "keyflow-academy-w02-l05-e5",
+  "completion": {
+    "learned": ["Eighth notes, flags and beams", "Counting “one-and”", "Mixing eighths with longer values"],
+    "next": "Rests: counting the silences.",
+    "practiseMore": "Clap a bar of eighth notes while saying “one-and, two-and”, then play the study again."
+  }
+}

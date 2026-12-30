@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w02-l07",
+  "kind": "lesson",
+  "title": "Counting Music",
+  "description": "Read time signatures, count bars of two and three, and hold dotted half notes.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Read the top number of a time signature as the beats in each bar.",
+    "Count 2/4 and 3/4 bars and feel their downbeats.",
+    "Hold a dotted half note for three beats."
+  ],
+  "prerequisites": ["keyflow-academy-w02-l06"],
+  "skills": ["counting", "steady-pulse"],
+  "teach": {
+    "summary": "The time signature tells you how to count: the top number is the beats per bar and the bottom number is which note gets the beat.",
+    "paragraphs": [
+      "So far every bar had four beats. The time signature at the start of the music can change that. In 4/4, 3/4 and 2/4 the bottom 4 means the quarter note gets one beat; the top number says how many beats are in each bar.",
+      "3/4 has three beats per bar, counted “one, two, three”, with a strong first beat. It is the time of waltzes and minuets. 2/4 has two beats per bar, “one, two”, and feels like marching.",
+      "A dot after a note adds half of its value. A dotted half note lasts 2 + 1 = 3 beats, exactly a whole bar of 3/4. You will often see it at the end of a phrase in three.",
+      "Counting aloud is how musicians keep their place. Count every beat, including the ones under long notes and rests, and add “and” when eighth notes appear: “one, two-and, three”.",
+      "Au clair de la lune is in 2/4, and Bach's Minuet in G is in 3/4. You will play passages from both, at a comfortable tempo."
+    ],
+    "facts": [
+      "Top number: beats per bar. Bottom 4: the quarter note gets the beat.",
+      "3/4: count “one, two, three”. 2/4: count “one, two”.",
+      "A dot adds half the value: dotted half = 3 beats.",
+      "Count every beat, even under long notes and rests."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w02-l07-e1",
+    "keys": ["C4", "E4", "G4", "F4"],
+    "directions": [
+      "Listen: the click comes in groups of three.",
+      "Count “one, two, three” with the bar lines on the score.",
+      "Watch the last tile, a dotted half note, last for a whole bar."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w02-l07-e1",
+      "prompt": "Count three in every bar and hold the final dotted half note for all three beats.",
+      "hint": "Bar 2 is a half note and a quarter: “one-two, three”."
+    },
+    {
+      "exercise": "keyflow-academy-w02-l07-e2",
+      "prompt": "Count two in every bar at 72 BPM.",
+      "hint": "Bar 3 is “one-and, two”."
+    }
+  ],
+  "practice": ["keyflow-academy-w02-l07-e3", "keyflow-academy-w02-l07-e4"],
+  "assessment": "keyflow-academy-w02-l07-e5",
+  "completion": {
+    "learned": ["Reading time signatures", "Counting 2/4 and 3/4", "The dotted half note"],
+    "next": "Rhythm Challenge: show everything you can do in time.",
+    "practiseMore": "Before each exercise, count one bar aloud in its time signature, then start."
+  }
+}

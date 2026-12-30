@@ -1,0 +1,60 @@
+{
+  "id": "keyflow-academy-w06-l07",
+  "kind": "lesson",
+  "title": "Chord Inversions",
+  "description": "Rearrange a triad so a different note is at the bottom, and use inversions to move between chords with less hand movement.",
+  "estimatedMinutes": 12,
+  "objectives": [
+    "Play a triad in root position, first inversion and second inversion.",
+    "Choose fingering for each inversion.",
+    "Use inversions to connect chords smoothly."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l06"],
+  "skills": ["inversions", "triads", "chord-progressions"],
+  "teach": {
+    "summary": "An inversion keeps a chord's three letters but puts the third or the fifth at the bottom instead of the root.",
+    "paragraphs": [
+      "A C major triad is C, E and G in any order. With C at the bottom it is in root position. Move the C up an octave, E–G–C, and it is in first inversion, with the third at the bottom. Move the E up as well, G–C–E, and it is in second inversion, with the fifth at the bottom.",
+      "Each inversion has a gap of a fourth somewhere inside it. In first inversion the fourth is at the top, so the right hand usually plays 1, 2 and 5. In second inversion the fourth is at the bottom and 1, 3 and 5 fit well.",
+      "Inversions sound like the same chord with a slightly different colour, but their real power is movement. From C major, C–E–G, to F major, keep C under the thumb and move only two fingers: C–F–A, second inversion. To reach G major, move down to B–D–G, first inversion. The hand hardly travels.",
+      "This way of connecting chords with the smallest moves is called voice leading. Pianists use it all the time, with the left hand playing the roots so the listener still hears which chord it is."
+    ],
+    "facts": [
+      "Root position: root at the bottom.",
+      "First inversion: third at the bottom (1-2-5).",
+      "Second inversion: fifth at the bottom (1-3-5).",
+      "Inversions connect chords with less movement."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l07-e1",
+    "keys": ["C4", "E4", "G4", "C5", "E5", "G5"],
+    "directions": [
+      "Watch C major climb from root position to first and second inversion.",
+      "Listen for the same chord in each new order.",
+      "See which note sits at the bottom of each shape on the staff."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l07-e1",
+      "prompt": "Play the KeyFlow study that turns the C major triad.",
+      "hint": "First inversion uses fingers 1-2-5."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l07-e2",
+      "prompt": "Climb F major through its inversions and back down.",
+      "hint": "F–A–C, A–C–F, C–F–A, F–A–C."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l07-e3"],
+  "assessment": "keyflow-academy-w06-l07-e4",
+  "completion": {
+    "learned": ["Root position, first and second inversion", "Fingering for inversions", "Voice leading between chords"],
+    "next": "Chord Progressions: chords in a sequence that tells a story.",
+    "practiseMore": "Play C, F and G major using C–E–G, C–F–A and B–D–G, then try it without looking."
+  }
+}

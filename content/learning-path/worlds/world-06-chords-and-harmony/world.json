@@ -1,0 +1,9 @@
+{
+  "id": "keyflow-academy-w06",
+  "order": 6,
+  "title": "Chords and Harmony",
+  "goal": "Introduce harmony.",
+  "description": "Play several notes at once. Learn what a chord is, build major and minor triads, play the C, F and G major chords in both hands, turn triads into inversions and move through chord progressions. The left-hand chord shapes come from the Library's CC0 Open Score Library arrangements of Frère Jacques, Twinkle, Twinkle, Little Star, Amazing Grace, Canon in D, Ode to Joy, Silent Night and Jingle Bells.",
+  "prerequisites": ["keyflow-academy-w05"],
+  "skills": ["triads", "major-minor", "inversions", "chord-progressions", "broken-chords"]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "keyflow-academy-w06-l02",
+  "kind": "lesson",
+  "title": "Major Triads",
+  "description": "Build major triads by counting half steps, and play them in both hands on C, D, F and G.",
+  "estimatedMinutes": 11,
+  "objectives": [
+    "Build a major triad from its root by counting half steps.",
+    "Play the C, F, G and D major triads with the right hand.",
+    "Play major triads with the left hand and in time."
+  ],
+  "prerequisites": ["keyflow-academy-w06-l01"],
+  "skills": ["triads", "major-minor"],
+  "teach": {
+    "summary": "A major triad is a root, the note four half steps above it and the note three half steps above that.",
+    "paragraphs": [
+      "A half step is the distance from one key to the very next key, black or white. Counting half steps lets you build any chord from any starting note, not only the white-key ones.",
+      "For a major triad, start on the root and count four half steps up to the third. From the third, count three more half steps to the fifth. From C: C, C♯, D, D♯, E is four, then F, F♯, G is three. The chord is C, E, G.",
+      "Try it from D. Four half steps up is F♯, a black key, and three more is A. So the D major triad is D, F♯, A. If you play D, F, A instead, you will hear a darker sound; that is D minor, which comes in the next lesson.",
+      "On C, F and G the major triads use only white keys, which is why those three chords are the first ones pianists learn. The right hand uses fingers 1, 3 and 5; the left hand uses 5, 3 and 1, the little finger on the root.",
+      "Major triads sound bright and settled. Listen for that quality as you move between them, and keep the hand shape the same as it travels."
+    ],
+    "facts": [
+      "A half step is the very next key, black or white.",
+      "Major triad: root, up 4 half steps, up 3 more.",
+      "C, F and G major use only white keys.",
+      "D major is D, F♯, A."
+    ]
+  },
+  "demo": {
+    "exercise": "keyflow-academy-w06-l02-e1",
+    "keys": ["C4", "E4", "G4", "D4", "F#4", "A4"],
+    "directions": [
+      "Watch the C triad built note by note, then played together.",
+      "See D major take the black key F♯ for its third.",
+      "Listen for the same bright sound in both chords."
+    ],
+    "noteNames": true,
+    "fingers": true,
+    "score": true
+  },
+  "guided": [
+    {
+      "exercise": "keyflow-academy-w06-l02-e1",
+      "prompt": "Build the C and D major triads note by note.",
+      "hint": "Four half steps, then three."
+    },
+    {
+      "exercise": "keyflow-academy-w06-l02-e2",
+      "prompt": "Move the major-triad shape between C, F, G and D.",
+      "hint": "Only D major uses a black key."
+    }
+  ],
+  "practice": ["keyflow-academy-w06-l02-e3"],
+  "assessment": "keyflow-academy-w06-l02-e4",
+  "completion": {
+    "learned": ["Counting half steps", "The major-triad recipe", "Major triads in both hands"],
+    "next": "Minor Triads: the same chord with a darker colour.",
+    "practiseMore": "Build a major triad on E by counting half steps, then check it by ear."
+  }
+}
