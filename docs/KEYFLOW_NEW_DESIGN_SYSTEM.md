@@ -33,11 +33,16 @@ between pitches, bright narrow contact, reflected pools on key fronts,
 separate fog and fine grain, and a shared curl across adjacent notes are
 more useful here than a desktop video editor. The manual distinguishes
 per-track color, free/field motion, note events, hit flares and global
-light. KeyFlow uses hand colors and *evaluated* events instead. Perspective
-belongs behind the notes, not in the touch map. No Liquid media, interface,
-code or shader is included. The [channel](https://www.youtube.com/@PianoVFX_App)
-did not provide playable evidence here; no Windows application or video
-playback was used to infer frame timing.
+light. KeyFlow uses hand colors and *evaluated* events instead. The
+[angled view](https://www.piano-vfx.com/manual_pvfxl/img/m-3d-mode.jpg)
+and [lighting example](https://www.piano-vfx.com/manual_pvfxl/img/m-lights.jpg)
+informed the convergence of the roll and the falloff across adjacent
+keys. A player's hands need a stable landing point, not a freely orbiting
+camera. We also inspected frames from **Northern Lights** and **Space
+Dust** in the [Basic effects gallery](https://www.piano-vfx.com/manual/effects.php).
+These are motion references, not footage of Liquid. The
+[channel](https://www.youtube.com/@PianoVFX_App) did not provide playable
+evidence here. No product media, presets, code or shaders were imported.
 
 ## Composition
 
@@ -111,3 +116,35 @@ diffuse, angled reflections rather than windows or a skyline. Fine, dim
 points drift in two layers, with the brightest points kept away from the
 middle. Low graphics quality freezes the background. Minimal Black,
 Reduced motion, Low effects and High contrast have no ambient particles.
+
+### The piano is the foreground
+
+The cabinet has dark tapered cheeks, an inset red felt edge, a rounded
+front apron and a thin reflected highlight. The ivory should read as warm
+white, not the application's surface color. Its rounded top, polished edge
+and vertical wall must remain distinguishable even when a neighbor lights
+up. Sharps sit above the naturals: narrower crowns, steeper front walls,
+deep sides and a soft cast shadow. Keep light localized. A square patch
+behind a note or a rectangular block at the end of a shadow breaks the
+illusion of depth.
+
+Reserve the ring for key contact, the short bracket for the target and
+the check or cross for the result. A wrong key still moves. A released
+key rises even if the pedal keeps the note sounding. A delayed grade
+can light the corresponding key but never plays the key again. Pitch
+labels and target spacing must survive a camera or lighting change.
+
+| Concert composition | Roll and foreground | Atmosphere |
+| --- | --- | --- |
+| Classic Studio | Shallow approach, plain ink, no spray | Quiet black field with cool trim |
+| Cinematic Concert | Strongest convergence, faceted Crystal | Teal and violet side light |
+| Cosmic | Receding Plasma, fine Stardust | Violet nebula and distant glints |
+| Golden Performance | Gold edges, chips and long rays | Warm gold dust and key reflections |
+| Aurora Dream | Translucent bands and rising flecks | Cyan and violet ribbons |
+| Minimal | Straight approach, plain ink, no impact | Black field, subdued trim, no reactive key lights |
+
+These are starting points, not six separate instruments. **Scene >
+Lighting** also offers Aurora, Golden Studio, Cosmic Purple, Crystal
+Blue, Ember and Minimal independently. The hand colors remain legible
+regardless of the room light. Preserve the selected quality across
+changes of composition.

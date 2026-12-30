@@ -1,7 +1,7 @@
 import {
   noteName, songSchema, type Hand, type Mistake, type Selection, type SkillMetrics, type Song, type SongNote, type SongTrack,
 } from '../contracts';
-import { compile, measureGrid, resolveHand, tempoMap } from './timeline';
+import { assignedHandsOnly, compile, lessonScore, measureGrid, resolveHand, tempoMap } from './timeline';
 
 export type DrillMetrics = SkillMetrics & {
   selection?: Pick<Selection, 'hand' | 'trackIds' | 'fromMeasure' | 'toMeasure'>;
@@ -10,29 +10,23 @@ export type DrillMetrics = SkillMetrics & {
 function selectedScore(song: Song, selection: DrillMetrics['selection']): Song | null {
   const { hand, trackIds, fromMeasure, toMeasure } = selection ?? {};
   if ((!hand || hand === 'both') && !trackIds && !fromMeasure && !toMeasure) return song;
-  // Use the same unison, melody and duration rules as the original practice run.
-  const selected = new Map<string, SongNote>();
   try {
     const { events } = compile(song, { hand, trackIds, fromMeasure, toMeasure });
-    for (const event of events) for (const note of event.notes) selected.set(note.id, note);
+    return lessonScore(song, events);
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
   }
-  const tracks = song.tracks.map(track => ({
-    ...track, notes: track.notes.flatMap(n => selected.get(n.id) ?? []),
-  })).filter(track => track.notes.length);
-  return { ...song, tracks };
 }
 
 function focus(song: Song, mistakes: Mistake[]) {
   const measures = new Set(mistakes.map(m => m.measure));
-  const notes = new Map<number, { note: SongNote; hand: Hand }[]>();
+  const notes = new Map<number, { note: SongNote; hand?: Hand }[]>();
   for (const track of song.tracks) {
     for (const n of track.notes) {
       if (!measures.has(n.measure)) continue;
       if (!notes.has(n.measure)) notes.set(n.measure, []);
-      notes.get(n.measure)!.push({ note: n, hand: resolveHand(n, track) });
+      notes.get(n.measure)!.push({ note: n, hand: resolveHand(n, track, song) });
     }
   }
   const tally = new Map<string, number>();
@@ -72,7 +66,7 @@ function instruction(m: Mistake): string {
   }
 }
 
-function cropTrack(track: SongTrack, hand: Hand | undefined, from: number, to: number, start: number, end: number) {
+function cropTrack(song: Song, track: SongTrack, hand: Hand | undefined, from: number, to: number, start: number, end: number) {
   const inside = (n: { measure: number; startBeat: number }) =>
     n.measure >= from && n.measure <= to && n.startBeat >= start && n.startBeat < end;
   const local = <T extends { measure: number; startBeat: number; durationBeats: number }>(n: T) => ({
@@ -82,7 +76,7 @@ function cropTrack(track: SongTrack, hand: Hand | undefined, from: number, to: n
   const notes: SongNote[] = [];
   for (const n of track.notes) {
     if (!inside(n)) continue;
-    const part = resolveHand(n, track);
+    const part = resolveHand(n, track, song);
     if (hand && part !== hand) continue;
     const note = local(n);
     note.hand = part;
@@ -120,12 +114,12 @@ export function makeDrill(song: Song, metrics: DrillMetrics): Song | null {
     : part === 'melody' || m.kind === 'chord' || m.expected.length > 1 ? undefined : m.hand;
   const to = m.measure;
   const hasLead = score.tracks.some(t =>
-    t.notes.some(n => n.measure === to - 1 && (!hand || resolveHand(n, t) === hand)));
+    t.notes.some(n => n.measure === to - 1 && (!hand || resolveHand(n, t, score) === hand)));
   const from = hasLead ? to - 1 : to;
   const bars = measureGrid(song);
   const start = bars[from - 1];
   const end = bars[to];
-  const tracks = score.tracks.map(t => cropTrack(t, hand, from, to, start, end)).filter(t => t !== null);
+  const tracks = score.tracks.map(t => cropTrack(score, t, hand, from, to, start, end)).filter(t => t !== null);
   const changes = <T extends { startBeat: number }>(items: T[] = []) => items
     .filter(c => c.startBeat > start && c.startBeat < end)
     .sort((a, b) => a.startBeat - b.startBeat)
@@ -154,6 +148,7 @@ export function makeDrill(song: Song, metrics: DrillMetrics): Song | null {
     timeSignatureChanges: changes(song.timeSignatureChanges),
     keySignature: signature, keyChanges: changes(song.keyChanges),
     metadata: {
+      ...(assignedHandsOnly(song) && { handPolicy: 'assigned' }),
       difficulty: song.metadata.difficulty, skills: ['drill', m.kind, ...(hand ? [hand] : [])],
       objective: `Play source bar ${to}${hand ? ` with your ${hand} hand` : ''} cleanly twice.`,
       explanation: `Listen to Demo at 80% of the original tempo. ${hasLead ? 'Use the first bar to prepare the second. ' : ''}${instruction(m)}`,

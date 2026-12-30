@@ -4,6 +4,7 @@ import {
 import { clockEpsilonMs } from './timeline';
 
 export interface Strike {
+  attackId: string;
   event: LessonEvent;
   note: SongNote;
   key: string;

@@ -78,6 +78,11 @@ export function createAudioPort(native: NativeAudio | null): AudioPort {
       linked().play(midiValue(note), midiValue(velocity), durationMs);
     },
     stop(note) { native?.stop(midiValue(note)); },
+    playBacking(note, velocity, durationMs) {
+      if (!Number.isFinite(durationMs) || durationMs <= 0) throw new RangeError('Invalid accompaniment duration.');
+      linked().playBacking(midiValue(note), midiValue(velocity), durationMs);
+    },
+    stopBacking() { native?.stopBacking(); },
     click(accent) { linked().click(accent); },
     silence() { native?.silence(); },
   };

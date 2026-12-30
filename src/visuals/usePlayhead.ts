@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { useFrameCallback, useSharedValue, type FrameInfo } from 'react-native-reanimated';
 import { selectedEffect, type LessonSnapshot, type Preferences, type VisualizerPreferences } from '../contracts';
-import type { PracticeTransport } from '../practice/transport';
+import { motionTokens } from '../design';
+import type { KeyTracks, PracticeTransport } from '../practice/transport';
 import type { PianoGeometry } from './piano';
-import { projectFrame, type PlayheadFrame } from './playhead';
+import { impactWindow } from './effects/particles';
+import { projectFrame, runwayPosition, runwaySample, type PlayheadFrame } from './playhead';
 import {
-  decisionWindow, impactEnergy, keepBursts, projectImpacts, startBursts, sweepStep, type Burst, type ConcertScene,
+  attackMap, decisionWindow, demoAttacks, dueSequence, impactEnergy, keepBursts, projectDemo, projectImpacts,
+  runwayStride, startBursts, type Accepted, type Burst, type ConcertScene, type KeyTravel, type PendingBurst,
 } from './scene';
 import type { Timeline } from './timeline';
 
@@ -17,6 +20,7 @@ function subscribeVisibility(notify: () => void) {
 
 const isVisible = () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
 const empty = new Set<string>();
+const noBursts: readonly Burst[] = [];
 
 export function useAppActive() {
   return useSyncExternalStore(subscribeVisibility, isVisible);
@@ -28,123 +32,159 @@ export function usePlayhead(
   timeline: Timeline, geometry: PianoGeometry, height: number,
   settings?: VisualizerPreferences, transport?: PracticeTransport, finishing = false, ambient = false,
 ) {
-  const { beat, clockMs, moving, tempo, boundaryBeat, revision, phase, iteration } = snapshot;
+  const { beat, moving, phase, iteration, seekCount } = snapshot;
   const visible = useAppActive();
-  const feed = useMemo(() => decisionWindow(transport), [transport]);
-  const { recent, consumed } = useSyncExternalStore(feed.subscribe, feed.read);
-  const latest = recent.at(-1);
-  const projection = useMemo(() => settings && projectImpacts(recent, timeline, geometry, height, settings),
-    [recent, timeline, geometry, height, settings]);
-  const sample = useSharedValue({ beat, clockMs, moving, tempo, boundaryBeat, revision });
+  const feed = useMemo(() => decisionWindow(transport, seekCount), [transport, seekCount]);
+  const decisions = useSyncExternalStore(feed.subscribe, feed.read);
+  const { recent } = decisions;
+  const graded = useMemo(() => attackMap(recent.at(-1)?.iteration === iteration ? recent : [], timeline),
+    [recent, iteration, timeline]);
+  const time = timeline.time;
+  const base = runwaySample(snapshot, time, transport?.confirmedGate);
+  const demo = !!transport?.demo;
+  const first = transport?.demoStartBeat;
+  const windowBeat = Math.floor(beat / runwayStride) * runwayStride;
+  const playback = useMemo(() => first === undefined ? undefined :
+    projectDemo(timeline, first, windowBeat, base.rate, geometry, height, settings),
+  [timeline, first, windowBeat, base.rate, geometry, height, settings]);
+  const admitted = playback?.admitted ?? graded.admitted;
+  const attacks = useMemo(() => playback ? demoAttacks(playback.tracks, timeline, base.position) : graded.attacks,
+    [playback, timeline, base.position, graded.attacks]);
+  const sample = useSharedValue(base);
   const previous = useSharedValue<PlayheadFrame | null>(null);
   const playhead = useSharedValue(beat);
-  const sceneMs = useSharedValue(0);
-  const idleMs = useSharedValue(0);
-  const pending = useSharedValue<{ items: ReturnType<typeof projectImpacts>['pending']; seq: number }>({ items: [], seq: 0 });
+  const positionMs = useSharedValue(base.position);
+  const sceneMs = useSharedValue(snapshot.elapsedMs);
+  const tracks = useSharedValue<KeyTracks>({});
+  const travel = useMemo<KeyTravel | undefined>(() => transport && phase !== 'IDLE' && motion === 'full' ? {
+    tracks, clock: demo ? positionMs : sceneMs, rate: demo ? base.rate : 1,
+  } : undefined, [transport, phase, motion, tracks, demo, positionMs, sceneMs, base.rate]);
+  const pending = useSharedValue<{ items: readonly PendingBurst[]; seq: number }>({ items: [], seq: 0 });
   const through = useSharedValue(0);
   const bursts = useSharedValue<readonly Burst[]>([]);
-  const dissolve = useSharedValue(0);
-  const sweepAllowance = useSharedValue(0);
   const impact = useSharedValue(0);
   const hold = useSharedValue(0);
   const active = visible && phase !== 'IDLE' && phase !== 'PAUSED' && (phase !== 'COMPLETED' || finishing);
-  const concert = active && height > 0 && !!settings && settings.intensity > 0;
-  const animate = active && moving && motion !== 'reduced';
-  const drift = active && height > 0 && ambient && !settings && motion === 'full';
-  const runClock = animate || concert || drift;
-  const lastRevision = useRef(revision);
-  const callback = useFrameCallback(useCallback(({ timestamp, timeSincePreviousFrame }: FrameInfo) => {
+  const concert = height > 0 && !!settings && settings.intensity > 0;
+  const lifetime = concert ? Math.max(650, impactWindow(settings).lifeMs) : 0;
+  const drift = height > 0 && ambient && motion === 'full';
+  const runClock = active && motion !== 'reduced' && (base.moving || concert || drift || !!transport);
+  const callback = useFrameCallback(useCallback(({ timestamp }: FrameInfo) => {
     'worklet';
     const state = sample.get();
-    if (state.moving) {
-      const frame = projectFrame(state, timestamp, previous.get());
+    if (state.stopped) return;
+    let position = positionMs.get();
+    let atBoundaryMs = 0;
+    let frame = previous.get();
+    if (state.moving || !frame || frame.moving || frame.revision !== state.revision || frame.clockMs !== state.clockMs) {
+      // A Wait gate changes the grading revision, not the underlying audio clock.
+      const prior = frame;
+      frame = projectFrame(state, timestamp, prior, true);
+      const projected = runwayPosition(state, frame, timestamp);
+      position = prior?.revision === state.revision ? Math.max(position, projected) : projected;
+      // A delayed frame may land well after the music reached a Wait gate.
+      // Age the last sliver from the crossing, not from the next draw.
+      if (!demo && position === state.boundaryMs) {
+        atBoundaryMs = Math.max(0, timestamp - frame.frameAnchorMs - (position - state.position) / state.rate);
+      }
       previous.set(frame);
       playhead.set(frame.beat);
+      positionMs.set(position);
     }
-    const duration = dissolve.get();
-    if (!duration && !drift) return;
+    // Align physical edges and airborne motion to this sample's active time.
+    // In Demo even a stalled display cannot run ahead of the projected score.
+    const now = state.elapsedMs + (demo
+      ? (position - state.position) / state.rate : timestamp - frame.frameAnchorMs);
     const scheduled = pending.get();
-    const fresh = scheduled.seq > through.get();
+    const due = demo ? dueSequence(scheduled.items, position) : scheduled.seq;
+    const fresh = due > through.get();
     const live = bursts.get();
-    const elapsed = idleMs.get() + (timeSincePreviousFrame ?? 0);
     // No need to submit the entire runway at display rate for drifting dust.
-    if (!state.moving && !fresh && !live.length && elapsed < 1000 / 15) {
-      idleMs.set(elapsed);
-      return;
-    }
-    idleMs.set(0);
-    const previousMs = sceneMs.get();
-    if (!duration) {
-      sceneMs.set(previousMs + elapsed);
-      return;
-    }
-    const newest = live[live.length - 1];
-    const allowance = sweepAllowance.get();
-    // The final surface has a wall-time deadline; never stretch its fade past Results.
-    const step = !finishing && !fresh && newest
-      ? sweepStep(elapsed, previousMs - newest.atMs, duration, allowance) : elapsed;
-    if (step < elapsed) sweepAllowance.set(allowance - (elapsed - step));
-    const now = previousMs + step;
+    if (!state.moving && !fresh && !live.length && sceneMs.get() - state.elapsedMs > motionTokens.expressive &&
+      (!drift && !lifetime || now - sceneMs.get() < 1000 / 15)) return;
     sceneMs.set(now);
-    const add = fresh ? startBursts(scheduled.items, through.get(), now) : [];
-    if (fresh) through.set(scheduled.seq);
-    // Overlapping notes share the allowance. A new acceptance never waits
-    // for an earlier animation, and the transport and playhead use real time.
-    const lifetime = duration + 1200;
-    if (add.length && (!newest || now - newest.atMs >= lifetime)) sweepAllowance.set(1200);
-    const next = keepBursts(live, add, now, lifetime);
+    if (!lifetime) return;
+    const reachedAt = now - atBoundaryMs;
+    const add = fresh ? startBursts(scheduled.items, through.get(), reachedAt, position, state.rate, due) : noBursts;
+    if (fresh) through.set(due);
+    const next = keepBursts(live, add, now, position, state.rate, lifetime, reachedAt);
     if (next !== live) bursts.set(next);
     const energy = impactEnergy(next[next.length - 1], now);
     if (impact.get() !== energy) impact.set(energy);
-  }, [sample, previous, playhead, dissolve, drift, finishing, sweepAllowance, sceneMs, idleMs, pending, through, bursts, impact]), false);
+  }, [sample, previous, playhead, positionMs, lifetime, drift, sceneMs, pending, through, bursts, impact, demo]), false);
 
-  useLayoutEffect(() => {
-    sample.set({ beat, clockMs, moving, tempo, boundaryBeat, revision });
-    if (!animate || revision !== lastRevision.current) {
-      previous.set(null);
-      playhead.set(moving && motion === 'reduced' ? Math.floor(beat) : beat);
+  const update = useCallback((frame: LessonSnapshot, prior?: ReturnType<typeof runwaySample>) => {
+    const next = runwaySample(frame, time, transport?.confirmedGate);
+    // A pulse can report a stopped gate before the UI draws the crossing.
+    // Anchor that sample at arrival, not at the end of the wait.
+    if (!next.moving && !next.stopped && prior?.moving && prior.revision === next.revision) {
+      const late = Math.max(0, next.clockMs - prior.clockMs - (next.position - prior.position) / next.rate);
+      next.clockMs -= late;
+      next.elapsedMs -= late;
     }
-    lastRevision.current = revision;
-  }, [animate, sample, playhead, previous, motion, beat, clockMs, moving, tempo, boundaryBeat, revision]);
-
+    sample.set(next);
+    if (!next.moving || prior?.stopped || motion === 'reduced') {
+      if (next.stopped || motion === 'reduced') previous.set(null);
+      if (next.stopped) sceneMs.set(frame.elapsedMs);
+      const reduced = frame.moving && motion === 'reduced';
+      playhead.set(reduced ? Math.floor(frame.beat) : frame.beat);
+      positionMs.set(reduced ? time.millisecondsAt(Math.floor(frame.beat)) : next.position);
+    }
+    return next;
+  }, [motion, time, transport, sample, previous, playhead, positionMs, sceneMs]);
   useLayoutEffect(() => {
-    if (!animate || !transport) return;
-    // Refresh clock calibration without rebuilding the React tree for every pulse.
-    // A revision or gate first needs its new recording and exact position above.
+    if (!transport) update(snapshot);
+  }, [transport, snapshot, update]);
+  useLayoutEffect(() => {
+    if (!transport) return;
+    // The outgoing Skia recording reads the same value, including at a gate.
+    // Never wait for the React cue or reapply an older display snapshot.
+    let prior: ReturnType<typeof runwaySample> | undefined;
+    let last: KeyTracks | undefined;
     const refresh = () => {
-      const next = transport.snapshot();
-      if (next.moving && next.revision === revision) {
-        sample.set({ beat: next.beat, clockMs: next.clockMs, moving: true, tempo: next.tempo,
-          boundaryBeat: next.boundaryBeat, revision });
+      prior = update(transport.snapshot(), prior);
+      if (!demo && last !== transport.keyTracks) {
+        last = transport.keyTracks;
+        tracks.set(last);
       }
     };
-    const off = transport.subscribe(refresh);
     refresh();
-    return off;
-  }, [animate, transport, revision, sample]);
+    return transport.subscribe(refresh);
+  }, [transport, update, demo, tracks]);
 
   useLayoutEffect(() => {
+    previous.set(null);
     through.set(feed.initialSeq);
-    sceneMs.set(0);
-  }, [through, sceneMs, feed]);
+  }, [previous, through, feed]);
   useLayoutEffect(() => {
-    // Effects belong to one measured surface. Do not replay them after a resize or resume.
     pending.set({ items: [], seq: 0 });
-    idleMs.set(0);
-    sweepAllowance.set(0);
     bursts.set([]);
     impact.set(0);
-  }, [feed, geometry, height, settings, concert, pending, idleMs, sweepAllowance, bursts, impact]);
+    if (demo) through.set(0);
+    if (!concert || !transport || demo) return;
+    // Submit accepted lanes synchronously to the already mounted picture.
+    // Several native drains may arrive before the next display frame.
+    let queue: readonly PendingBurst[] = [];
+    return transport.subscribeDecisions(batch => {
+      const accepted = batch.filter((d): d is Accepted => d.kind === 'accepted' && d.iteration === iteration);
+      if (!accepted.length) return;
+      const { pending: items } = projectImpacts(accepted, timeline, geometry, height, settings);
+      if (!items.length) return;
+      queue = [...queue, ...items].slice(-24);
+      pending.set({ items: queue, seq: items[items.length - 1].seq });
+    });
+  }, [feed, transport, iteration, timeline, geometry, height, settings, concert, pending, bursts, impact, demo, through]);
   useLayoutEffect(() => {
-    dissolve.set(concert ? settings.dissolveMs : 0);
-    if (!concert) through.set(latest?.seq ?? 0);
-  }, [concert, settings, latest, dissolve, through]);
-  const commitImpacts = useCallback(() => {
-    if (concert && projection) pending.set({ items: projection.pending, seq: latest?.seq ?? 0 });
-  }, [concert, projection, latest, pending]);
+    if (!demo) return;
+    tracks.set(playback?.tracks ?? {});
+    pending.set({ items: playback?.pending ?? [], seq: 0 });
+  }, [demo, playback, tracks, pending, iteration, feed]);
 
-  const down = active ? (snapshot.pressed ?? snapshot.held).filter(p => !snapshot.wrong.includes(p)).join(',') : '';
+  const posing = active || (demo && phase === 'PAUSED');
+  const down = posing ? (snapshot.pressed ?? snapshot.held).filter(p => !snapshot.wrong.includes(p)).join(',') : '';
   const held = useMemo(() => down ? down.split(',').map(Number) : [], [down]);
+  const pedal = posing ? snapshot.held.filter(p => !held.includes(p) && !snapshot.wrong.includes(p)).join(',') : '';
+  const resonating = useMemo(() => pedal ? pedal.split(',').map(Number) : [], [pedal]);
   useLayoutEffect(() => {
     hold.set(held.length ? 0.35 + 0.65 * Math.min(1, snapshot.holdProgress ?? 0.5) : 0);
   }, [hold, held, snapshot.holdProgress]);
@@ -153,9 +193,11 @@ export function usePlayhead(
     callback.setActive(runClock);
     return () => callback.setActive(false);
   }, [callback, runClock]);
-  const scene = useMemo<ConcertScene | undefined>(() => settings && projection && ({
-    settings, effect: selectedEffect(settings), sceneMs, bursts, commitImpacts, impact, hold, moving,
-    consumed: latest?.iteration === iteration ? consumed : empty, attacks: projection.attacks, held,
-  }), [settings, projection, sceneMs, bursts, commitImpacts, impact, hold, moving, latest, iteration, consumed, held]);
-  return { playhead, scene, sceneMs };
+  const scene = useMemo<ConcertScene | undefined>(() => settings && ({
+    settings, effect: selectedEffect(settings), sceneMs, positionMs, bursts, impact, hold,
+    moving: moving || (demo && phase === 'PAUSED'), attacks, admitted, held, resonating,
+  }), [settings, sceneMs, positionMs, bursts, impact, hold, moving, demo, phase, attacks, admitted, held, resonating]);
+  const windowPosition = transport?.confirmedGate ? time.beatAt(base.position) : beat;
+  return { playhead, scene, sceneMs, positionMs, windowPosition, travel,
+    muted: decisions.iteration === iteration ? decisions.muted : empty };
 }

@@ -199,11 +199,13 @@ export function Stepper({ label, value, onChange, min, max, step = 1, disabled, 
   step?: number; disabled?: boolean; suffix?: string;
 }) {
   const { colors } = useTheme();
+  const formatted = `${value}${suffix ?? ''}`;
   return (
     <View style={ui.wrap}>
       <View style={ui.cell}>
         <Caption>{label}</Caption>
-        <AppText variant="heading" style={ui.numbers}>{value}{suffix}</AppText>
+        <AppText variant="heading" style={ui.numbers} accessibilityLiveRegion="polite"
+          accessibilityLabel={`${label}: ${formatted}`}>{formatted}</AppText>
       </View>
       <IconAction label={`Decrease ${label}`} icon={<Minus color={colors.text} />} disabled={disabled || value <= min}
         onPress={() => onChange(Math.max(min, value - step))} />

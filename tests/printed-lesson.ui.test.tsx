@@ -22,6 +22,8 @@ jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.requireActual('node:crypto').randomUUID }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({
+  Paths: { document: 'memory:' },
+  Directory: jest.fn(() => ({ exists: true, list: () => [] })),
   File: jest.fn((uri: string) => ({ bytes: async () => mockFiles.get(uri) })),
 }));
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));

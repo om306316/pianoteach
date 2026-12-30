@@ -12,7 +12,9 @@ import { curriculum } from '../src/engine';
 import { lessonOptions, newRun } from '../src/practice/session';
 import { PracticeTransport } from '../src/practice/transport';
 import { usePractice } from '../src/practice/usePractice';
+import { findCatalogueSong } from '../src/repertoire';
 import { hardware, useDevice, watchHardware } from '../src/runtime/hardware';
+import { scoreStore } from '../src/runtime/repertoire';
 import { studio, useStudio } from '../src/runtime/studio';
 import { key, referenceScore } from './reference-score';
 
@@ -22,6 +24,10 @@ jest.mock('expo-router', () => {
   return { useFocusEffect(effect: EffectCallback) { useEffect(() => effect(), [effect]); } };
 });
 jest.mock('../src/runtime/StudioProvider', () => ({}));
+jest.mock('expo-file-system', () => ({
+  Paths: { document: 'memory:' },
+  Directory: jest.fn(() => ({ exists: true, list: () => [] })),
+}));
 jest.mock('../src/design', () => ({}));
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
@@ -147,6 +153,20 @@ test('an offline reset forgets the sign-in before erasing local data and never c
   expect(cloud.email).not.toHaveBeenCalled();
   expect(cloud.signOut).not.toHaveBeenCalled();
   expect(cloud.clear).not.toHaveBeenCalled();
+});
+
+test('erase clears the download cache and opened scores, including a concurrent open, and surfaces failures', async () => {
+  const [first, second] = findCatalogueSong('ode-to-joy')!.arrangements;
+  const clear = jest.spyOn(scoreStore, 'clear').mockRejectedValueOnce(new Error('Cannot remove score'));
+  await studio.openArrangement(first.id);
+  await studio.reload();
+  expect(useStudio.getState().songs.some(item => item.id === first.id)).toBe(true);
+  await expect(studio.clear()).rejects.toThrow('Cannot remove score');
+  const revision = useStudio.getState().scoreRevision;
+  await Promise.all([studio.openArrangement(second.id, { download: true }), studio.clear()]);
+  expect(clear).toHaveBeenCalledTimes(2);
+  expect(useStudio.getState().scoreRevision).toBeGreaterThan(revision);
+  expect(useStudio.getState().songs.map(item => item.id)).toEqual(curriculum.map(item => item.id));
 });
 
 test('a failed SQLite skill write rolls back, shows a retry and does not leak diagnostics or duplicate a run', async () => {

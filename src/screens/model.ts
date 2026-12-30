@@ -1,6 +1,7 @@
 import { noteName, type Hand, type PracticeSession, type SkillMetrics, type Song } from '../contracts';
 import type { DrillMetrics } from '../engine/drill';
 import { passed } from '../engine/recommend';
+import { resolveHand } from '../engine/timeline';
 
 export const sources = {
   midi: 'MIDI', musicxml: 'MusicXML', pdf: 'PDF', audio: 'Recording', manual: 'Exercise',
@@ -18,13 +19,12 @@ export function timeLabel(ms: number) {
   return `${Math.floor(seconds / 3600)} hr ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
-export function measureLabel(song: Song, measure: number) {
-  return song.measures?.find(m => m.measure === measure)?.label ?? `${measure}`;
-}
+export { measureLabel } from '../visuals/timeline';
 
 export function describeSong(song: Song, tracks?: readonly string[]) {
   const hands = new Set<Hand>();
   let inferred = false;
+  let unassigned = false;
   let low = Infinity;
   let high = -Infinity;
   let measures = song.totalMeasures ?? 1;
@@ -37,9 +37,11 @@ export function describeSong(song: Song, tracks?: readonly string[]) {
   for (const track of song.tracks) {
     if (tracks && !tracks.includes(track.id)) continue;
     for (const note of track.notes) {
-      const hand = note.hand ?? track.hand;
-      if (!hand || hand === 'both') inferred = true;
-      hands.add(hand && hand !== 'both' ? hand : note.midiNote < 60 ? 'left' : 'right');
+      const hand = resolveHand(note, track, song);
+      if (hand) {
+        hands.add(hand);
+        if (!note.hand && (!track.hand || track.hand === 'both')) inferred = true;
+      } else unassigned = true;
       low = Math.min(low, note.midiNote);
       high = Math.max(high, note.midiNote);
       measures = Math.max(measures, note.measure);
@@ -52,7 +54,7 @@ export function describeSong(song: Song, tracks?: readonly string[]) {
     }
   }
   const range = low === Infinity ? '' : low === high ? noteName(low) : `${noteName(low)}–${noteName(high)}`;
-  return { hands, inferred, measures, range, outside: low < 36 || high > 96, end, first };
+  return { hands, inferred, unassigned, measures, range, outside: low < 36 || high > 96, end, first };
 }
 
 export function attempts(metrics: SkillMetrics) {

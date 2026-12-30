@@ -652,9 +652,9 @@ async function configureTiles(capture) {
   await press('Practice controls');
   await wait('View');
   await press('Falling notes');
-  await press('All notes');
+  await press('All notes', 1);
   if (capture) {
-    await wait('Keyboard range');
+    await wait('Keyboard range', { direction: 1 });
     shot('E-controls');
     if (visuals) {
       await press('Playback');
@@ -919,6 +919,12 @@ async function preset(name) {
   await wait('Pause');
 }
 
+export function fluidIncreaseTarget(nodes) {
+  const value = nodes.find(n => n.pkg === app && n.labels.includes('Fluid intensity: 65%'));
+  return value && nodes.find(n => n.pkg === app && n.clickable && n.enabled && n.labels.includes('Increase Fluid intensity') &&
+    n.right - n.left >= 48 && n.bottom - n.top >= 48 && n.top < value.bottom && n.bottom > value.top);
+}
+
 async function customLook() {
   await press('Practice controls');
   await press('Visualizer');
@@ -930,8 +936,10 @@ async function customLook() {
   shot('V-notes');
   await press('Customize · Particles', -1);
   await choose('Impact · Fluid');
-  await press('Increase Fluid intensity', 1);
-  await wait('70%');
+  // The pinned preview can leave just the tops of the buttons in the viewport.
+  screen = [];
+  tap(await wait(node => node === fluidIncreaseTarget(screen), { direction: 1, enabled: true }));
+  await wait('Fluid intensity: 70%');
   shot('V-particles');
   await press('Customize · Scene', -1);
   await choose('Background · Fluid Dream');

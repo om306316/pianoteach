@@ -278,6 +278,10 @@ test('profile the one matching app runway crop, not the adjacent keys, a parent 
   assert.equal(runwayLayer(wrong, tiles, list), null);
   const short = `${name.slice(0, 36)}[...]${name.slice(-36)}`;
   assert.equal(runwayLayer(wrong + row(short, 362), tiles, list).name, name);
+  const android17 = `RequestedLayerState{${name} parentId=1233 relativeParentId=42 z=-2}`;
+  assert.equal(runwayLayer(wrong + row(short, 362), tiles, android17).name, name);
+  assert.equal(runwayLayer(row(short, 362), tiles, android17.replace(' z=', ' !handle z=')), null);
+  assert.equal(runwayLayer(row(short, 362), tiles, android17.replace('parentId=1233', 'parentId=other')), null);
   assert.equal(runwayLayer(row(name, 362) + row(keys, 362), tiles, list), null);
   assert.equal(runwayLayer(row(name, 362), tiles, list.replace(name, '')), null);
 });

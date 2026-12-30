@@ -1,6 +1,8 @@
-import { noteSchema, songSchema, type Song, type SongNote } from '../contracts';
+import { noteSchema, songSchema, type Song, type SongNote, type SongTrack } from '../contracts';
 import { createLesson } from '../engine';
 import { measureGrid, upperBound } from '../engine/timeline';
+import { MAX_NOTES } from '../music/common';
+import { performanceFromScore } from '../music/scoreMidi';
 
 export type NoteValues = Pick<SongNote, 'midiNote' | 'startBeat' | 'durationBeats' | 'hand'>;
 interface TimingEdit {
@@ -16,6 +18,78 @@ export interface Edit {
   before?: SongNote;
   after?: SongNote;
   timing?: TimingEdit;
+  midi?: MidiEdit;
+}
+
+export type MidiEdit =
+  | { kind: 'include'; track: string; include: boolean }
+  | { kind: 'hand'; track: string; before?: SongTrack['hand']; after?: SongTrack['hand'] }
+  | { kind: 'transpose'; semitones: number };
+
+export interface ArrangementDraft {
+  music: Song;
+  excluded: ReadonlySet<string>;
+  shifts: ReadonlyMap<string, number>;
+}
+
+export function startDraft(music: Song): ArrangementDraft {
+  return { music, excluded: new Set(), shifts: new Map() };
+}
+
+// MIDI controllers may be on a different track than the notes they sustain.
+// Mute note events only, never the program, pedal or global tempo/meter maps.
+export function selectedScore({ music, excluded, shifts }: ArrangementDraft): Song {
+  if (!excluded.size && !shifts.size) return music;
+  const tracks = music.tracks.map(track => excluded.has(track.id) ? { ...track, notes: [] } : track);
+  const changedKey = tracks.some(track => track.notes.length && (shifts.get(track.id) ?? 0) % 12);
+  return { ...music, tracks, ...(changedKey && { keySignature: undefined, keyChanges: undefined }) };
+}
+
+export function editDraft(draft: ArrangementDraft, edit: Edit): ArrangementDraft {
+  const { music } = draft;
+  const action = edit.midi;
+  if (!action) {
+    if (!edit.before && edit.after && music.tracks.reduce((count, t) => count + t.notes.length, 0) >= MAX_NOTES) {
+      throw new Error('This score has reached the 100,000-note limit.');
+    }
+    const next = { ...draft, music: editScore(music, edit) };
+    if (!selectedScore(next).tracks.some(t => t.notes.length)) throw new Error('Keep at least one playable note.');
+    return next;
+  }
+  if (music.sourceType !== 'midi') throw new Error('Choose a MIDI file before changing the arrangement.');
+  if (action.kind === 'transpose') {
+    const delta = action.semitones;
+    if (!Number.isInteger(delta)) throw new Error('Transpose by a whole number of semitones.');
+    const shifts = new Map(draft.shifts);
+    const tracks = music.tracks.map(track => {
+      if (!track.notes.length || draft.excluded.has(track.id)) return track;
+      const shift = (shifts.get(track.id) ?? 0) + delta;
+      if (shift) shifts.set(track.id, shift);
+      else shifts.delete(track.id);
+      const notes = track.notes.map(note => {
+        const midiNote = note.midiNote + delta;
+        if (midiNote < 0 || midiNote > 127) throw new Error('This shift would move notes outside MIDI 0–127. Nothing was changed.');
+        const shifted = { ...note, midiNote };
+        delete shifted.spelling;
+        delete shifted.accidental;
+        delete shifted.fingering;
+        return shifted;
+      });
+      return { ...track, notes };
+    });
+    return { ...draft, music: { ...music, tracks }, shifts };
+  }
+  const track = music.tracks.find(t => t.id === action.track);
+  if (!track) throw new Error('Select a MIDI track.');
+  if (action.kind === 'hand') {
+    const tracks = music.tracks.map(t => t === track ? { ...track, hand: action.after } : t);
+    return { ...draft, music: { ...music, tracks } };
+  }
+  const excluded = new Set(draft.excluded);
+  if (action.include) excluded.delete(action.track);
+  else excluded.add(action.track);
+  if (!music.tracks.some(t => t.notes.length && !excluded.has(t.id))) throw new Error('Keep at least one track with notes.');
+  return { ...draft, excluded };
 }
 
 export function correctNote(song: Song, original: SongNote, values: NoteValues, addedId?: string): SongNote {
@@ -40,7 +114,17 @@ export function correctNote(song: Song, original: SongNote, values: NoteValues, 
     delete note.tuplet;
     delete note.restBefore;
   }
-  if (addedId) delete note.region;
+  if (addedId) {
+    delete note.region;
+    // A learner-added note has no matching event in the original MIDI.
+    delete note.startTick;
+    delete note.endTick;
+    delete note.sourceMidiNote;
+    delete note.program;
+    delete note.programExplicit;
+    delete note.releaseVelocity;
+    delete note.releaseOrder;
+  }
   delete note.confidence;
   const result = noteSchema.safeParse(note);
   if (!result.success) throw new Error('Use MIDI 0 to 127, a valid start and a positive duration.');
@@ -57,6 +141,10 @@ export function measureEdit(song: Song, measure: number): Edit {
 }
 
 export function inverseEdit(edit: Edit): Edit {
+  const action = edit.midi;
+  if (action?.kind === 'hand') return { midi: { ...action, before: action.after, after: action.before } };
+  if (action?.kind === 'include') return { midi: { ...action, include: !action.include } };
+  if (action?.kind === 'transpose') return { midi: { ...action, semitones: -action.semitones } };
   if (edit.timing) return { timing: { ...edit.timing, undo: !edit.timing.undo } };
   return { track: edit.track, before: edit.after, after: edit.before };
 }
@@ -106,28 +194,42 @@ export function editScore(song: Song, change: Edit): Song {
   if (!track || (!before && !after) || (before && !track.notes.some(n => n.id === before.id))) {
     throw new Error('Select a note in this score.');
   }
-  const notes = track.notes.filter(n => n.id !== before?.id);
+  const notes = [...track.notes];
+  const index = before ? notes.findIndex(n => n.id === before.id) : notes.length;
   if (after) {
-    notes.push(after);
-    notes.sort((a, b) => a.startBeat - b.startBeat || a.midiNote - b.midiNote);
-  }
+    notes.splice(index, before ? 1 : 0, after);
+    // Preserve the source order of simultaneous MIDI events, including unisons.
+    if (song.sourceType !== 'midi') notes.sort((a, b) => a.startBeat - b.startBeat || a.midiNote - b.midiNote);
+    else if (after.startBeat !== before?.startBeat) notes.sort((a, b) => a.startBeat - b.startBeat);
+  } else notes.splice(index, 1);
   const tracks = song.tracks.map(t => t === track ? { ...t, notes } : t);
   if (!tracks.some(t => t.notes.length)) throw new Error('Keep at least one playable note.');
   return { ...song, tracks };
+}
+
+export function atTempo(song: Song, tempo: number): Song {
+  if (tempo === song.tempo) return song;
+  const scale = tempo / song.tempo;
+  const tempoChanges = song.tempoChanges?.map(c => ({ ...c, tempo: c.tempo * scale }));
+  if (!Number.isFinite(tempo) || tempo <= 0 || tempo > 1000 || tempoChanges?.some(c => c.tempo > 1000 || !(c.tempo > 0))) {
+    throw new Error('Tempo changes must be positive and no faster than 1,000 BPM.');
+  }
+  return { ...song, tempo, tempoChanges };
 }
 
 export function finalizeScore(song: Song, title: string, tempo: number, confirmed: boolean) {
   const review = song.metadata.recognition === 'review';
   if (review && !confirmed) throw new Error('Review the interpreted notes before generating a lesson.');
   if (!title.trim()) throw new Error('Give the piece a title.');
-  const scale = tempo / song.tempo;
   const result = songSchema.safeParse({
-    ...song, title, tempo, metadata: review ? { ...song.metadata, recognition: 'reviewed' } : song.metadata,
-    tempoChanges: song.tempoChanges?.map(c => ({ ...c, tempo: c.tempo * scale })),
+    ...atTempo(song, tempo), title, metadata: review ? { ...song.metadata, recognition: 'reviewed' } : song.metadata,
   });
   if (!result.success) throw new Error('Check the corrected notes and tempo. Tempo changes must stay within 1 to 1,000 BPM.');
-  createLesson(result.data);
-  return result.data;
+  const score = result.data;
+  const performance = score.sourceType === 'midi' || score.sourceType === 'manual'
+    ? score : performanceFromScore(score).song;
+  createLesson(performance);
+  return performance;
 }
 
 export function editHistory(edits: readonly Edit[]) {
@@ -136,7 +238,7 @@ export function editHistory(edits: readonly Edit[]) {
     const { id, midiNote, startBeat, durationBeats, hand, measure } = note;
     return { id, midiNote, startBeat, durationBeats, hand, measure };
   }
-  return edits.map(edit => JSON.stringify(edit.timing
+  return edits.map(edit => JSON.stringify(edit.midi ? { midi: edit.midi } : edit.timing
     ? { timing: edit.timing }
     : { track: edit.track, before: values(edit.before), after: values(edit.after) }));
 }

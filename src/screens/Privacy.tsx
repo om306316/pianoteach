@@ -161,7 +161,7 @@ export function Privacy() {
   function restore() {
     confirm(
       'Replace local library?',
-      'Your local preferences, songs, corrections, favorites and practice history will be replaced by the selected KeyFlow backup. Only choose your own file.',
+      'This replaces local songs, corrections, favorites, preferences and practice history. Private MIDI originals are removed, not restored. Keep the files you picked. Only choose your own backup.',
       'Choose backup', () => run(async () => {
         setMessage('');
         await studio.restore();
@@ -173,7 +173,7 @@ export function Privacy() {
   function erase() {
     confirm(
       'Erase local data?',
-      'This removes your saved sign-in on this device, local songs, progress, settings and account pairing. External backups, originals and cloud progress stay intact. This cannot be undone.',
+      'This removes your saved sign-in, local songs and private MIDI copies, downloaded arrangements, progress, settings and account pairing. External backups, files you picked and cloud progress stay intact. This cannot be undone.',
       'Erase local data', () => run(async () => {
         setMessage('');
         await studio.clear();
@@ -187,7 +187,7 @@ export function Privacy() {
         <AppText variant="title">Privacy & backup</AppText>
         <Caption>Lessons work offline. Your library stays on this device. Score recognition, microphone tests and progress sync require separate choices.</Caption>
         <AppText variant="label" color={colors.amber}>Backups are not encrypted.</AppText>
-        <Caption>Choose a private folder in the Android folder picker. The JSON backup (16 MiB limit) includes music, settings, account pairing and progress, but no passwords, original media or microphone samples.</Caption>
+        <Caption>Choose a private folder in the Android folder picker. The JSON backup (16 MiB limit) includes processed music, credits, corrections, settings, account pairing and progress, but no passwords, original MIDI files or microphone samples.</Caption>
         <View style={ui.wrap}>
           <Button label="Create backup" variant="secondary" icon={<FolderOutput size={19} color={colors.text} />}
             style={[ui.cell, { flexBasis: 168 }]} disabled={disabled} onPress={backup} />

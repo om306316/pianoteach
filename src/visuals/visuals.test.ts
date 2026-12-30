@@ -1,12 +1,35 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { layeredMidi } from '../../tests/music-fixtures';
 import { presets, selectLook, type Song } from '../contracts';
+import { compile } from '../engine/timeline';
 import { validationSong } from '../engine/validation';
+import { analyzeMidi, parseMusicFile, projectMidi } from '../music';
 import { fitRange, hitKey, pianoCamera, pianoGeometry, stageLayout, TouchNotes } from './piano';
 import { projectFrame } from './playhead';
 import { layoutScore, nearestNote, notationPosition, scoreWindow } from './scoreLayout';
-import { makeTimeline } from './timeline';
+import { makeScoreTimeline, makeTimeline } from './timeline';
+
+test('estimated staves use selected MIDI voices without changing key lengths, source ticks or the practice clock', () => {
+  const song = parseMusicFile({ id: 'voices', name: 'voices.mid', bytes: layeredMidi });
+  const file = projectMidi(song);
+  const full = compile(song, {});
+  const sheet = makeScoreTimeline(song, full.events);
+  assert.ok(sheet.notes.every(n => n.voice && n.staff && n.spelling));
+  assert.ok(sheet.rests.length);
+  const left = makeScoreTimeline(song, compile(song, { hand: 'left' }).events);
+  assert.deepEqual(left.notes.map(n => [n.spelling, n.hand, n.durationBeats]), [['G4', 'left', 1]]);
+  assert.ok(left.rests.every(r => r.voice === left.notes[0].voice));
+  const firstBar = compile(song, { hand: 'melody', toMeasure: 1 });
+  const melody = makeScoreTimeline(song, firstBar.events);
+  assert.deepEqual(melody.notes.map(n => [n.spelling, n.durationBeats]), [['G4', 2], ['G4', 1], ['A4', 2]]);
+  assert.equal(firstBar.endMs, 2500);
+  assert.equal(analyzeMidi(song).metrics.durationMs, 4500);
+  assert.equal(compile(song, {}).endMs, 6500);
+  assert.equal(makeTimeline(song, full.events).rests.length, 0);
+  assert.deepEqual(projectMidi(song), file);
+});
 
 test('all 61 keys hit their painted centers and semitone lanes never overlap', () => {
   const piano = pianoGeometry([36, 96], 709, 145);
@@ -84,6 +107,41 @@ test('rotating Both moves the score, not the lane centers relative to the keys',
     if (w < h) assert.equal(score.height, tiles.top);
     else assert.ok(score.width < tiles.left);
   }
+});
+
+test('piano sizes change key width and height together while keeping the selected music playable', () => {
+  const phrase = [60, 61, 66].map(midiNote => ({ midiNote }));
+  for (const [width, height] of [[360, 560], [728, 205], [1280, 548], [1600, 940]]) {
+    for (const view of ['tiles', 'score', 'both', 'keyboard'] as const) {
+      for (const touch of [true, false]) {
+        let prior = { height: 0, whiteWidth: 0 };
+        for (const size of ['small', 'medium', 'large'] as const) {
+          const { keyboard, tiles, score, availableWidth } = stageLayout(view, width, height, size);
+          const range = fitRange(phrase, availableWidth, touch, size);
+          const piano = pianoGeometry(range, keyboard.width, keyboard.height);
+          assert.ok(piano.height > prior.height && piano.whiteWidth > prior.whiteWidth);
+          assert.ok(keyboard.left >= 0 && keyboard.left + keyboard.width <= width);
+          assert.ok(Math.abs(keyboard.top + keyboard.height - height) < 0.001);
+          if (tiles) {
+            assert.equal(tiles.left, keyboard.left);
+            assert.equal(tiles.width, keyboard.width);
+            assert.equal(tiles.top + tiles.height, keyboard.top);
+            assert.ok(tiles.height > 0);
+          }
+          if (score) assert.ok(score.height > 0 && (score.height <= keyboard.top || score.width < keyboard.left));
+          const camera = pianoCamera(piano, tiles?.height ?? 0, selectLook('cinematic'));
+          for (const { midiNote } of phrase) {
+            const key = piano.byPitch.get(midiNote)!;
+            const m = camera.keys;
+            const y = key.height * 0.72, d = 1 + m[7] * y;
+            assert.equal(hitKey(piano, (m[0] * key.center + m[1] * y + m[2]) / d, m[4] * y / d, camera), midiNote);
+          }
+          prior = piano;
+        }
+      }
+    }
+  }
+  assert.deepEqual(fitRange([{ midiNote: 1 }, { midiNote: 126 }], 320, true, 'large'), [0, 127]);
 });
 
 test('tablet notation fills the stand for a short phrase but keeps longer holds and rests in view', () => {

@@ -16,13 +16,19 @@ import ImportCenter from '../../app/import';
 import Launch from '../../app/index';
 import Onboarding from '../../app/onboarding';
 import Practice from '../../app/practice';
+import Collection from '../../app/collection';
+import Repertoire from '../../app/repertoire';
 import Details from '../../app/song';
 import { audio } from '../../modules/keyflow-audio';
+import { midi } from '../../tests/music-fixtures';
 import { key, referenceScore } from '../../tests/reference-score';
 import { preferencesSchema, type Library as SavedLibrary, type Repository } from '../contracts';
 import { openRepository } from '../data';
 import { createLesson, curriculum } from '../engine';
+import { compile } from '../engine/timeline';
+import { parseMusicFile } from '../music';
 import { checkpoint } from '../practice/session';
+import { catalogue, filterCatalogue, findCatalogueSong, libraryShelves, loadBundledArrangement } from '../repertoire';
 import { studio, useDevice, useStudio } from '../runtime';
 import * as documents from '../runtime/documents';
 
@@ -65,7 +71,7 @@ const routes = {
   index: Launch, onboarding: Onboarding, song: Details, devices: Devices,
   '(tabs)/_layout': StudentTabs, '(tabs)/home': Home, '(tabs)/learn': Learn,
   '(tabs)/library': Library, '(tabs)/progress': Progress, '(tabs)/settings': Settings,
-  practice: Practice, import: ImportCenter,
+  practice: Practice, import: ImportCenter, repertoire: Repertoire, collection: Collection,
 };
 
 function library(overrides: Partial<SavedLibrary> = {}): SavedLibrary {
@@ -283,7 +289,7 @@ test('Library search filters existing songs, saves a favorite and starts the sel
   expect(ui.getByText(/1 piece · Saved/)).toBeTruthy();
   await press('Favorite Two bars');
   expect(repository.favorite).toHaveBeenCalledWith(song.id, true);
-  await press('Favorites');
+  await press('My Favourites');
   await fireEvent.press(ui.getByText(song.title));
   expect(ui.getPathname()).toBe('/song');
   expect(ui.getByRole('button', { name: 'Remove Two bars from favorites' })).toBeEnabled();
@@ -306,7 +312,7 @@ test('Library shortcuts use real skills and imports; the selected score view app
   expect(ui.getByText(curriculum[0].title)).toBeVisible();
   expect(ui.queryByText(song.title)).toBeNull();
   await press('Clear');
-  await press('Imported');
+  await press('My Imported Songs');
   expect(ui.queryByText(curriculum[0].title)).toBeNull();
   await fireEvent.press(ui.getByText(song.title));
   expect(ui.getByText(song.title)).toBeVisible();
@@ -316,6 +322,116 @@ test('Library shortcuts use real skills and imports; the selected score view app
   expect(ui.getByRole('button', { name: 'Switch to Both' })).toBeEnabled();
   expect(useStudio.getState().preferences.style).toBe('tiles');
   expect(repository.savePreferences).not.toHaveBeenCalled();
+  expect(repository.saveSession).not.toHaveBeenCalled();
+});
+
+test('Library opens curated collections and filters by arrangement level independently of lesson difficulty', async () => {
+  const ui = await launch({}, '/library');
+  await press('Popular Piano Pieces');
+  expect(ui.getSearchParams()).toMatchObject({ id: 'popular-piano-pieces' });
+  await press('Back');
+  await press('Classical Essentials');
+  expect(ui.getSearchParams()).toMatchObject({ id: 'classical-essentials' });
+  await press('Back');
+  await press('Anime and Game Music');
+  expect(ui.getSearchParams()).toMatchObject({ id: 'anime-and-game-music' });
+  await press('Back');
+  await press('Recently Added');
+  expect(ui.getByText(/matching songs/)).toBeVisible();
+  await press('Clear');
+  await press('Filters');
+  for (const { level, label } of catalogue.levels) {
+    expect(ui.getByRole('button', { name: `Level ${level} · ${level === 3 ? 'Beginner' : label}` })).toBeEnabled();
+  }
+  await press('Level 3 · Beginner');
+  await press('One hand');
+  expect(ui.queryByRole('button', { name: /^Canon in D[,.]/ })).toBeNull();
+  await press('Two hands');
+  expect(ui.getByRole('button', { name: /^Canon in D[,.]/ })).toBeVisible();
+  await press('All hands');
+  await press('Level 2 · Easy');
+  const matches = filterCatalogue({ level: 2 }, { onDevice: () => true });
+  expect(ui.getByText(new RegExp(`^${matches.length} matching songs`))).toBeVisible();
+  await press('Hide filters');
+  await press('Level 2 · Easy ×');
+  await press('Filters');
+  await press('Beginner');
+  await press('KeyFlow lessons');
+  expect(ui.getByText(curriculum[0].title)).toBeVisible();
+  expect(ui.queryByText(/matching songs/)).toBeNull();
+}, 30_000);
+
+test('Library filters reach every catalogue match: Bollywood pages past twelve and availability stays honest', async () => {
+  const shelf = libraryShelves.find(item => item.id === 'bollywood')!;
+  const total = filterCatalogue({ shelf: shelf.id }, { onDevice: () => true }).length;
+  expect(total).toBeGreaterThan(36);
+  const ui = await launch({}, '/library');
+  await press('Filters');
+  await press(shelf.title);
+  expect(ui.getByText(`${total} matching songs · showing 12`)).toBeTruthy();
+  await press(`Show more catalogue songs, ${total - 12} not shown`);
+  expect(ui.getByText(`${total} matching songs · showing 36`)).toBeTruthy();
+  await press(`Show more catalogue songs, ${total - 36} not shown`);
+  expect(ui.getByText(`${total} matching songs`)).toBeTruthy();
+  expect(ui.queryByRole('button', { name: /^Show more catalogue songs/ })).toBeNull();
+  // No Bollywood arrangement is bundled, so none is playable now; every one needs the learner's import.
+  await press('Playable now');
+  expect(ui.queryByText(/matching song/)).toBeNull();
+  await press('Needs import');
+  expect(ui.getByText(`${total} matching songs · showing 12`)).toBeTruthy();
+});
+
+test('a catalogue arrangement opens from Library and its left hand alone completes in Wait for Me with saved progress', async () => {
+  const preferences = preferencesSchema.parse({ onboarded: true, source: 'midi', sound: 'silent', haptics: false });
+  const connected = { id: 'keys', name: 'Keys', transport: 'virtual' as const, ports: [{ number: 1, name: 'Keys' }] };
+  useDevice.setState({ status: { microphone: false, connected, port: 1 }, devices: [connected] });
+  let now = 1000;
+  jest.spyOn(audio, 'nowMs').mockImplementation(() => now);
+  const listeners = new Set<Parameters<typeof audio.onInput>[0]>();
+  jest.mocked(audio.onInput).mockImplementation(receive => {
+    listeners.add(receive);
+    return () => { listeners.delete(receive); };
+  });
+  const entry = findCatalogueSong('ode-to-joy')!;
+  const target = entry.arrangements.find(item => item.handMode === 'both_hands' && item.handsStatus !== 'unknown')!;
+  const ui = await launch({ preferences });
+  await tab('Library');
+  await fireEvent.changeText(ui.getByLabelText('Search'), 'ode to joy');
+  await press(/^Ode to Joy[,.]/);
+  expect(ui.getPathname()).toBe('/repertoire');
+  expect(ui.getAllByRole('button', { name: /^Practice / })).toHaveLength(entry.arrangements.length);
+  await fireEvent.press(await ui.findByRole('button', { name: `Practice ${target.title}` }));
+  expect(ui.getPathname()).toBe('/song');
+  expect(await ui.findByText(`${entry.title} — ${target.title}`)).toBeVisible();
+  expect(ui.queryByRole('button', { name: 'Delete piece' })).toBeNull();
+  await press('Left');
+  await press('Start practice');
+  expect(ui.getPathname()).toBe('/practice');
+  expect(ui.getSearchParams()).toMatchObject({ id: target.id, hand: 'left', mode: 'wait' });
+  await fireEvent.layout(ui.getByTestId('practice-stage'), { width: 1280, height: 540 });
+  await press('Play');
+  const events = compile(loadBundledArrangement(target.id), { hand: 'left' }).events;
+  expect(events.length).toBeGreaterThan(4);
+  now += 4000;
+  // Wait for Me holds each note at the line, so press once it has arrived rather than early.
+  for (const event of events) {
+    now += 5000;
+    await act(() => { for (const note of event.notes) for (const receive of listeners) receive(key(note.midiNote, now)); });
+    now += 300;
+    await act(() => { for (const note of event.notes) for (const receive of listeners) receive(key(note.midiNote, now, 'note_off')); });
+  }
+  expect(await ui.findByText('Practice complete', {}, { timeout: 4000 })).toBeVisible();
+  expect(repository.saveSession).toHaveBeenCalledWith(expect.objectContaining({
+    songId: target.id, completed: true, fullSong: false, selection: expect.objectContaining({ hand: 'left' }),
+    metrics: expect.objectContaining({ wrong: 0, left: expect.objectContaining({ correct: expect.any(Number) }) }),
+  }));
+}, 30_000);
+
+test('practice refuses a hand that an arrangement cannot split instead of guessing by pitch', async () => {
+  const unknown = catalogue.songs.flatMap(song => song.arrangements).find(item => item.handsStatus === 'unknown')!;
+  const ui = await launch({}, `/practice?id=${unknown.id}&hand=left`);
+  expect(await ui.findByText('Check selection')).toBeVisible();
+  expect(ui.getByText(/does not mark which hand/)).toBeVisible();
   expect(repository.saveSession).not.toHaveBeenCalled();
 });
 
@@ -377,12 +493,13 @@ describe('tablet rotation and split screen', () => {
     }));
     const final = ui.getByTestId('tile-runway', { includeHiddenElements: true });
     expect(final.queryAll(n => n.type === 'SkPicture')).toHaveLength(1);
-    expect(final.queryAll(n => n.type === 'SkText')).toHaveLength(0);
+    expect(final.queryAll(n => n.type === 'SkText').map(n => n.props.text).join('')).toContain('A4');
     expect(ui.queryByRole('button', { name: 'Play' })).toBeNull();
-    await act(async () => jest.advanceTimersByTimeAsync(1250));
+    // The final A4 lasts two seconds; only its last particles can outlive it.
+    await act(async () => jest.advanceTimersByTimeAsync(2949));
     expect(ui.getByTestId('tile-runway', { includeHiddenElements: true })).toBe(final);
     expect(ui.queryByText('Practice complete')).toBeNull();
-    await act(async () => jest.advanceTimersByTimeAsync(251));
+    await act(async () => jest.advanceTimersByTimeAsync(2));
     expect(ui.queryByTestId('tile-runway', { includeHiddenElements: true })).toBeNull();
     expect(ui.getByText('Practice complete')).toBeVisible();
     expect(repository.saveSession).toHaveBeenCalledTimes(1);
@@ -393,6 +510,7 @@ describe('tablet rotation and split screen', () => {
     const song = referenceScore();
     const ui = await launch({ songs: [song] }, `/practice?id=${song.id}`);
     await press('Practice controls');
+    await press('Small');
     await tab('Visualizer');
     await press('Golden Shatter');
     const preview = ui.getByRole('button', { name: 'Replay silent Golden Shatter preview' });
@@ -402,7 +520,8 @@ describe('tablet rotation and split screen', () => {
     const labels = () => preview.queryAll(n => n.type === 'SkText').map(n => n.props.text).join('');
     expect(labels()).toBe('C4E4G4');
     await act(async () => jest.advanceTimersByTimeAsync(560));
-    expect(labels()).toBe('');
+    expect(labels()).toBe('C4E4G4');
+    expect(preview.queryAll(n => n.type === 'SkGroup' && n.props.clip?.get)).toHaveLength(3);
     await act(async () => jest.advanceTimersByTimeAsync(2100));
     expect(labels()).toBe('C4E4G4');
     await fireEvent.press(preview);
@@ -415,10 +534,14 @@ describe('tablet rotation and split screen', () => {
     expect(repository.savePreferences).not.toHaveBeenCalled();
     expect(ui.getByRole('button', { name: 'Switch to Concert' })).toBeEnabled();
     await press('Practice controls');
+    expect(ui.getByRole('button', { name: 'Medium' })).toBeSelected();
+    await press('Large');
     await tab('Visualizer');
     await press('Crystal');
     await press('Apply controls');
+    expect(repository.savePreferences).toHaveBeenCalledTimes(1);
     expect(repository.savePreferences).toHaveBeenCalledWith(expect.objectContaining({
+      keyboardSize: 'large',
       visualizer: expect.objectContaining({ mode: 'concert', preset: 'crystal' }),
     }));
     expect(ui.getByRole('button', { name: 'Switch to Learn' })).toBeEnabled();
@@ -426,6 +549,7 @@ describe('tablet rotation and split screen', () => {
   });
 
   test('debug USB exercise shows real practice cues without saving a grade on pause or completion', async () => {
+    jest.useFakeTimers();
     const preferences = preferencesSchema.parse({ onboarded: true, source: 'midi' });
     const connected = { id: 'keys', name: 'Piano', transport: 'usb' as const, ports: [{ number: 0, name: 'Keys' }] };
     useDevice.setState({ status: { microphone: false, connected, port: 0 } });
@@ -458,6 +582,7 @@ describe('tablet rotation and split screen', () => {
       await send(pitch, true);
       await send(pitch, false);
     }
+    await act(async () => jest.advanceTimersByTimeAsync(1001));
     expect(ui.getByText('Practice complete')).toBeVisible();
     expect(ui.getByText(/4 correct .*1 wrong/)).toBeVisible();
     expect(repository.saveSession).not.toHaveBeenCalled();
@@ -530,8 +655,11 @@ describe('tablet rotation and split screen', () => {
     expect(detach).toHaveBeenCalledTimes(1);
     expect(repository.saveSession).toHaveBeenCalledWith(expect.objectContaining({ songId: song.id, index: 1 }));
     await press('Score');
+    await press('Small');
     await resize(960, 600);
     await press('Apply controls');
+    expect(repository.savePreferences).toHaveBeenCalledWith({ ...preferences, keyboardSize: 'small' });
+    expect(ui.getByLabelText(/Paused · Right D4\./)).toBeVisible();
     expect(ui.getByRole('button', { name: 'Switch to Both' })).toBeEnabled();
     await press('Resume');
     expect(audio.onInput).toHaveBeenCalledTimes(2);
@@ -597,7 +725,7 @@ test('Library separates full and section runs, while Progress counts a learned p
   await press('Filters');
   await press('In progress');
   expect(ui.getByText('One hand only')).toBeVisible();
-  expect(ui.getByText('MIDI · Parsed')).toBeVisible();
+  expect(ui.getByText('Your import · MIDI · Right hand · Parsed')).toBeVisible();
   expect(ui.queryByText(curriculum[0].title)).toBeNull();
   await press('Finished');
   expect(ui.getByText(curriculum[0].title)).toBeVisible();
@@ -609,6 +737,25 @@ test('Library separates full and section runs, while Progress counts a learned p
   expect(ui.getByText('Songs learned · 1')).toBeVisible();
   expect(ui.getByText('Current lesson level · Beginner')).toBeVisible();
   expect(ui.getByText('Notes mastered · 0')).toBeVisible();
+});
+
+test('unassigned imported MIDI never promises a pitch-based hand in details, practice cues or controls', async () => {
+  const song = parseMusicFile({ id: 'study', name: 'study.mid', bytes: midi });
+  const ui = await launch({ songs: [song] }, `/song?id=${song.id}`);
+  const onlyNotes = () => {
+    expect(ui.getByRole('button', { name: 'All notes' })).toBeSelected();
+    expect(ui.getByRole('button', { name: 'Melody' })).toBeEnabled();
+    expect(ui.queryByRole('button', { name: /^(Left|Right)$/ })).toBeNull();
+    expect(ui.getByText(/Only assigned notes count/)).toBeVisible();
+  };
+  expect(ui.getByText(/Hands unassigned/)).toBeVisible();
+  expect(ui.queryByText(/below C4|Hands estimated/)).toBeNull();
+  onlyNotes();
+  await press('Start practice');
+  expect(ui.getByLabelText(/Measure 1\. Play C4\./)).toBeVisible();
+  await press('Practice controls');
+  await fireEvent.press(ui.getByRole('tab', { name: 'Section' }));
+  onlyNotes();
 });
 
 test('the section preview and microphone gate reflect the selected bars, mode and overlapping holds', async () => {

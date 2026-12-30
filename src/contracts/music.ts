@@ -17,6 +17,47 @@ const signature = z.object({
   numerator: z.int().min(1).max(128),
   denominator: z.int().min(1).max(128).refine(n => (n & (n - 1)) === 0),
 });
+const tick = z.int().nonnegative();
+const midiEvent = z.object({ trackId: id, tick });
+const midiChannelEvent = midiEvent.extend({ channel });
+
+// File evidence stays in ticks even when the practice tempo or reviewed notes change.
+const midiSourceSchema = z.object({
+  format: z.literal([0, 1]),
+  ticksPerQuarterNote: z.int().min(1).max(0x7fff),
+  trackCount: z.int().min(1).max(256),
+  durationTicks: tick,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  tracks: z.array(z.object({
+    id, name: text.optional(), instrument: text.optional(), endTick: tick,
+    channels: z.array(channel).max(16),
+  })).min(1).max(256),
+  tempos: z.array(midiEvent.extend({ microsecondsPerQuarter: z.int().min(60_000).max(0xffffff) })).max(10_000),
+  timeSignatures: z.array(midiEvent.extend({
+    ...signature.shape, clocksPerClick: z.int().min(0).max(255), thirtySecondsPerQuarter: z.int().min(0).max(255),
+  })).max(10_000),
+  keySignatures: z.array(midiEvent.extend({
+    fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']),
+  })).max(10_000),
+  programChanges: z.array(midiChannelEvent.extend({ program: pitch })).max(250_000),
+  controlChanges: z.array(midiChannelEvent.extend({ controller: pitch, value: pitch })).max(250_000),
+  pitchBends: z.array(midiChannelEvent.extend({ value: z.int().min(-8192).max(8191) })).max(250_000),
+  markers: z.array(midiEvent.extend({ kind: z.enum(['marker', 'cue']), text: z.string() })).max(250_000),
+}).superRefine((source, ctx) => {
+  const ends = new Map(source.tracks.map(t => [t.id, t.endTick]));
+  if (source.trackCount !== source.tracks.length || ends.size !== source.trackCount ||
+    (source.format === 0 && source.trackCount !== 1) || Math.max(...ends.values()) !== source.durationTicks) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid MIDI track directory or duration' });
+  }
+  for (const events of [source.tempos, source.timeSignatures, source.keySignatures, source.programChanges,
+    source.controlChanges, source.pitchBends, source.markers]) {
+    if (events.some(e => e.tick > (ends.get(e.trackId) ?? -1))) {
+      ctx.addIssue({ code: 'custom', message: 'MIDI event outside its source track' });
+    }
+  }
+});
+export type MidiSource = z.infer<typeof midiSourceSchema>;
+
 const staff = z.int().min(1).max(128);
 const position = z.object({
   startBeat: beat,
@@ -35,6 +76,13 @@ export const noteSchema = position.extend({
   durationBeats: duration,
   velocity: pitch.optional(),
   channel: channel.optional(),
+  startTick: tick.optional(),
+  endTick: tick.optional(),
+  sourceMidiNote: pitch.optional(),
+  program: pitch.optional(),
+  programExplicit: z.boolean().optional(),
+  releaseVelocity: pitch.optional(),
+  releaseOrder: z.int().nonnegative().optional(),
   hand: hand.optional(),
   fingering: z.int().min(1).max(5).optional(),
   confidence: confidence.optional(),
@@ -49,7 +97,9 @@ export const noteSchema = position.extend({
   spelling: text.optional(),
   articulation: text.optional(),
   dynamics: text.optional(),
-}).refine(n => !n.region || !n.sourcePage || n.region.page === n.sourcePage, 'Page mismatch');
+}).refine(n => !n.region || !n.sourcePage || n.region.page === n.sourcePage, 'Page mismatch')
+  .refine(n => n.startTick === undefined ? n.endTick === undefined :
+    n.endTick !== undefined && n.endTick > n.startTick, 'Invalid MIDI source interval');
 export type SongNote = z.infer<typeof noteSchema>;
 
 const trackSchema = z.object({
@@ -61,9 +111,37 @@ const trackSchema = z.object({
   notes: z.array(noteSchema).max(100_000),
   rests: z.array(position.extend({ durationBeats: duration })).max(100_000).optional(),
   clefs: z.array(position.extend({ sign: text, line: z.int().optional() })).max(10000).optional(),
-  pedals: z.array(z.object({ startBeat: beat, down: z.boolean(), channel: channel.optional() })).max(100_000).optional(),
+  pedals: z.array(z.object({
+    startBeat: beat, down: z.boolean(), channel: channel.optional(), order: z.int().nonnegative().optional(),
+  })).max(100_000).optional(),
 });
 export type SongTrack = z.infer<typeof trackSchema>;
+
+const permission = z.enum(['yes', 'no', 'unknown']);
+// Stays with a user's own import on this device and in their own backups. Never synced or published.
+export const provenanceSchema = z.object({
+  origin: z.literal('user_import'),
+  catalogueSongId: id.optional(),
+  arrangementTitle: text.optional(),
+  level: z.int().min(1).max(6).optional(),
+  handMode: z.enum(['right_hand', 'left_hand', 'both_hands']).optional(),
+  originalWork: text.optional(),
+  composer: text.optional(),
+  arranger: text.optional(),
+  sourceUrl: z.string().trim().max(2048).optional(),
+  repository: text.optional(),
+  format: z.enum(['midi', 'musicxml', 'pdf', 'audio']),
+  license: text.optional(),
+  attribution: text.optional(),
+  rights: z.enum(['own_arrangement', 'purchased_or_licensed', 'permission', 'public_domain', 'unknown']),
+  commercialUse: permission,
+  redistribution: permission,
+  modification: permission,
+  personalUseAttested: z.boolean(),
+  verification: z.enum(['user_attested', 'unverified']),
+  recordedAt: z.int().nonnegative(),
+});
+export type Provenance = z.infer<typeof provenanceSchema>;
 
 // Beats are quarter notes from zero, measures and PDF pages are one-based.
 export const songSchema = z.object({
@@ -83,7 +161,11 @@ export const songSchema = z.object({
   })).max(100_000).optional(),
   pickupBeats: duration.optional(),
   metadata: z.object({
+    midi: midiSourceSchema.optional(),
+    // Derived drills may retain the source's hand policy without copying its entire MIDI directory.
+    handPolicy: z.literal('assigned').optional(),
     difficulty: difficultySchema.optional(),
+    difficultyReview: z.object({ estimate: difficultySchema, source: z.enum(['auto', 'learner']) }).optional(),
     sourceFileName: text.optional(),
     attribution: text.optional(),
     license: text.optional(),
@@ -92,10 +174,12 @@ export const songSchema = z.object({
     objective: text.optional(),
     explanation: z.string().max(4096).optional(),
     skills: z.array(text).max(64).optional(),
+    provenance: provenanceSchema.optional(),
   }),
 }).superRefine((song, ctx) => {
   const ids = new Set<string>();
   const tracks = new Set<string>();
+  const ends = song.metadata.midi && new Map(song.metadata.midi.tracks.map(t => [t.id, t.endTick]));
   for (const track of song.tracks) {
     if (tracks.has(track.id)) ctx.addIssue({ code: 'custom', message: 'Duplicate track ID' });
     tracks.add(track.id);
@@ -104,6 +188,10 @@ export const songSchema = z.object({
       ids.add(n.id);
       if (song.totalMeasures && n.measure > song.totalMeasures) {
         ctx.addIssue({ code: 'custom', message: 'Note outside score' });
+      }
+      if (ends && n.endTick !== undefined && (n.endTick > (ends.get(track.id) ?? -1) ||
+        n.sourceMidiNote === undefined || n.program === undefined || n.channel === undefined || !n.velocity)) {
+        ctx.addIssue({ code: 'custom', message: 'Incomplete MIDI source note or release outside its track' });
       }
     }
   }

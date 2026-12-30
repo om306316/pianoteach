@@ -114,7 +114,7 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
     };
   }, [demo, leave, pause, releaseMic, save, setError, source, transport]));
 
-  function play(sound: Preferences['sound'], metronome: boolean) {
+  function play(sound: Preferences['sound'], metronome: boolean, hearOtherHand = false) {
     return attempt(async () => {
       const ticket = ++generation.current;
       const device = useDevice.getState();
@@ -143,7 +143,7 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
       }
       try {
         transport.play({
-          sound, source, metronome,
+          sound, source, metronome, hearOtherHand,
           onAudioError(cause) {
             diagnostic('Practice audio interrupted', cause);
             releaseMic();

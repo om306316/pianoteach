@@ -1,7 +1,8 @@
 import type { Effect } from '../../contracts/visualizer';
-import type { ImpactTile } from '../scene';
+import type { contactAt, ImpactTile } from '../scene';
 
 export type ImpactMode = Exclude<Effect, 'none'>;
+export type Contact = ReturnType<typeof contactAt>;
 
 export function erosionField(tile: ImpactTile, mode: ImpactMode) {
   'worklet';
@@ -12,7 +13,6 @@ export function erosionField(tile: ImpactTile, mode: ImpactMode) {
     columns: columns * (mode === 'fluid' ? 1.6 : 1),
     rows: rows * (mode === 'fluid' ? 0.24 : mode === 'ember' ? 0.55 : 1),
     faceted: mode === 'golden' || mode === 'crystal',
-    rim: Math.min(0.1, 0.02 + 1.1 / tile.height),
   };
 }
 
@@ -43,68 +43,23 @@ function noise(x: number, y: number, seed: number, faceted: boolean) {
   return (a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty;
 }
 
-// A static time-of-removal field, not noise animated under a moving rectangle.
-// The envelope pins the bottom to zero and the top to one, even on a short note.
-export function crossing(field: Field, across: number, up: number) {
+// The irregular frontier runs *inside* the solid material. Its lower
+// edge never leaves the rail, even on the strip fallback.
+export function edgeDepth(field: Field, across: number, contact: Contact) {
   'worklet';
   const x = across * field.columns;
-  const y = up * field.rows;
+  const y = contact.progress * field.rows;
   const coarse = noise(x, y, field.seed, field.faceted);
   const fine = noise(3 * x + 4, 3 * y + 7, field.seed + 79, field.faceted);
-  return up + up * (1 - up) * (0.66 * coarse + 0.32 * fine);
+  return Math.min(contact.visibleHeight, 0.8 + contact.band * (0.5 + 0.31 * coarse + 0.18 * fine));
 }
 
-export function surfacePoint(tile: ImpactTile, field: Field, across: number, up: number) {
+export function maskStrip(tile: ImpactTile, field: Field, contact: Contact, i: number, cols: number,
+  rect = { x: 0, y: 0, width: 0, height: 0 }) {
   'worklet';
-  const corner = Math.max(0, tile.r - Math.min(up, 1 - up) * tile.height);
-  const inset = tile.cut ? corner : tile.r - Math.sqrt(Math.max(0, tile.r * tile.r - corner * corner));
-  const localX = inset + across * (tile.width - 2 * inset);
-  return {
-    x: tile.x + localX,
-    y: tile.y + (1 - up) * tile.height,
-    fraction: crossing(field, localX / tile.width, up),
-  };
-}
-
-interface Strip {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  hot: boolean;
-}
-
-// Coalesce surviving runs into two paths on devices without RuntimeEffect.
-export function maskStrips(tile: ImpactTile, field: Field, progress: number) {
-  'worklet';
-  const strips: Strip[] = [];
-  const cols = Math.max(4, Math.min(14, Math.ceil(tile.width)));
-  const rows = Math.max(6, Math.min(36, Math.ceil(tile.height)));
-  const w = tile.width / cols;
-  const h = tile.height / rows;
-  for (let row = 0; row < rows; row++) {
-    const up = 1 - (row + 0.5) / rows;
-    const spread = up * (1 - up);
-    if (up + spread < progress) continue;
-    if (up - spread > progress + field.rim) {
-      strips.push({ x: tile.x, y: tile.y + row * h, width: tile.width, height: h, hot: false });
-      continue;
-    }
-    let start = 0;
-    let previous = 0;
-    for (let col = 0; col <= cols; col++) {
-      const remaining = col === cols ? -1 : crossing(field, (col + 0.5) / cols, up) - progress;
-      const band = remaining <= 0 ? 0 : remaining < field.rim ? 2 : 1;
-      if (band === previous) continue;
-      if (previous) {
-        strips.push({
-          x: tile.x + start * w, y: tile.y + row * h,
-          width: (col - start) * w, height: h, hot: previous === 2,
-        });
-      }
-      previous = band;
-      start = col;
-    }
-  }
-  return strips;
+  rect.width = tile.width / cols;
+  rect.x = tile.x + i * rect.width;
+  rect.height = contact.touching ? edgeDepth(field, (i + 0.5) / cols, contact) : 0;
+  rect.y = contact.line - rect.height;
+  return rect;
 }

@@ -1,10 +1,79 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { particleLifetime, preferencesSchema, selectedEffect, selectedLight, selectLook, type VisualizerPreferences } from '../contracts';
+import { parseMusicFile } from '../music';
+import { performanceFromScore } from '../music/scoreMidi';
+import { bundledScore } from '../repertoire/arrangements';
 import { MAX_BACKUP_BYTES, type Backup } from './backup';
 import { checkpoint, database, song } from './fixtures';
 import { migrations } from './sqlite';
 import { openTestRepository } from './testing';
+
+test('original MIDI and corrections commit together, deduplicate by bytes, and stay outside backups and sync', async t => {
+  const db = database(t);
+  db.exec(`${migrations[0]} ${migrations[1]} PRAGMA user_version = 2;`);
+  const repo = await openTestRepository(db);
+  const midi = bundledScore('bach-aria-bwv-515--score')!;
+  const piece = parseMusicFile({ id: 'private', name: 'original.mid', bytes: midi });
+  const copy = { ...piece, id: 'second', title: 'Renamed' };
+  const other = bundledScore('chopin-prelude-op-28-no-7--score')!;
+  await assert.rejects(repo.saveSong(piece, [], other), /does not match/);
+  db.exec("CREATE TRIGGER fail_source BEFORE INSERT ON midi_sources BEGIN SELECT RAISE(ABORT, 'no space'); END;");
+  await assert.rejects(repo.saveSong(piece, ['hand'], midi), /no space/);
+  assert.equal((await repo.load()).songs.length, 0);
+  db.exec('DROP TRIGGER fail_source');
+  const saves = await Promise.allSettled([repo.saveSong(piece, ['hand'], midi), repo.saveSong(copy, [], midi)]);
+  assert.deepEqual(saves.map(s => s.status), ['fulfilled', 'rejected']);
+  await assert.rejects(repo.saveSong(copy, [], midi), /already in My Library/);
+  await assert.rejects(repo.saveSong(parseMusicFile({ id: piece.id, name: 'different.mid', bytes: other })), /does not match/);
+  await repo.saveSong({ ...piece, title: 'Retitled' });
+  const source = () => db.prepare('SELECT sha256, original FROM midi_sources WHERE song_id = ?').get(piece.id);
+  assert.deepEqual(source()?.original, midi);
+  assert.equal(source()?.sha256, createHash('sha256').update(midi).digest('hex'));
+  const reopened = database(t);
+  reopened.deserialize(db.serialize());
+  const next = await openTestRepository(reopened);
+  assert.deepEqual(reopened.prepare('SELECT original FROM midi_sources').get()?.original, midi);
+  assert.equal((await next.load()).songs[0].title, 'Retitled');
+  await assert.rejects(next.saveSong(copy, [], midi), /already in My Library/);
+  const backup = await repo.backup();
+  assert.deepEqual(Object.keys(JSON.parse(backup).songs[0]).sort(), ['corrections', 'savedAt', 'song']);
+  assert.ok(!backup.includes(Buffer.from(midi).toString('base64')));
+  await repo.saveSession(checkpoint({ songId: piece.id }));
+  const progress = await repo.prepareSync({ project: 'https://test.invalid', userId: 'ab119bd6-24e5-48bb-b58f-cacda954c294' });
+  assert.deepEqual(progress.active, []);
+  await assert.rejects(repo.restore('invalid'), /backup/);
+  db.exec("CREATE TRIGGER fail_restore BEFORE INSERT ON songs BEGIN SELECT RAISE(ABORT, 'no space'); END;");
+  await assert.rejects(repo.restore(backup), /no space/);
+  db.exec('DROP TRIGGER fail_restore');
+  assert.deepEqual(source()?.original, midi);
+  await repo.restore(backup);
+  assert.equal(source(), undefined);
+  assert.deepEqual((await repo.load()).songs.map(s => s.id), [piece.id]);
+  await assert.rejects(repo.saveSong(copy, [], midi), /already in My Library/);
+  await repo.deleteSong(piece.id);
+  await repo.saveSong(piece, [], midi);
+  await repo.deleteSong(piece.id);
+  assert.equal(source(), undefined);
+  await repo.saveSong(piece, [], midi);
+  await repo.clear();
+  assert.equal(source(), undefined);
+});
+
+test('a derived score performance does not reserve the hash of a separately imported MIDI file', async t => {
+  const db = database(t);
+  const repo = await openTestRepository(db);
+  const performance = performanceFromScore(song());
+  await repo.saveSong(performance.song);
+  await repo.restore(await repo.backup());
+  assert.equal(db.prepare('SELECT * FROM midi_sources').get(), undefined);
+  const imported = parseMusicFile({ id: 'private', name: 'my-performance.mid', bytes: performance.bytes });
+  await repo.saveSong(imported, [], performance.bytes);
+  assert.deepEqual(db.prepare('SELECT song_id FROM midi_sources').all().map(row => row.song_id), [imported.id]);
+  assert.deepEqual((await repo.load()).songs.map(s => s.sourceType).sort(), ['midi', 'pdf']);
+  await assert.rejects(repo.saveSong({ ...imported, id: 'copy' }, [], performance.bytes), /already in My Library/);
+});
 
 test('upgrades v1 without inventing filters and reopens exact selections and observations', async t => {
   const db = database(t);
@@ -44,7 +113,7 @@ test('failed upgrades roll back DDL and version; future versions are not reset',
   assert.equal(db.prepare('PRAGMA user_version').get()?.user_version, 100);
 });
 
-test('legacy backups start in Learn and custom Concert settings survive local reopen and restore without grading', async t => {
+test('keyboard size and custom Concert settings survive reopen and restore without grading legacy backups', async t => {
   const db = database(t);
   const repo = await openTestRepository(db, ['lesson']);
   await repo.saveSession(checkpoint());
@@ -54,12 +123,15 @@ test('legacy backups start in Learn and custom Concert settings survive local re
     background: 'nebula', outline: false, texture: false, gradient: 'duet', strikeLine: 'white',
     effect: 'fluid', speed: 175, fluid: 90, lifetimeMs: 375, lightPreset: 'cosmic', style: 'fluid',
   };
-  await repo.savePreferences({ ...before.preferences, visualizer });
+  await repo.savePreferences({ ...before.preferences, keyboardSize: 'large', visualizer });
   const reopened = await openTestRepository(db, ['lesson']);
-  assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
+  const stored = (await reopened.load()).preferences;
+  assert.deepEqual(stored.visualizer, visualizer);
+  assert.equal(stored.keyboardSize, 'large');
   const saved: Backup = JSON.parse(await reopened.backup());
-  await reopened.restore(JSON.stringify(saved, (key, value) => key === 'visualizer' ? undefined : value));
+  await reopened.restore(JSON.stringify(saved, (key, value) => ['visualizer', 'keyboardSize'].includes(key) ? undefined : value));
   const legacy = await reopened.load();
+  assert.equal(legacy.preferences.keyboardSize, 'medium');
   assert.equal(legacy.preferences.visualizer.mode, 'learn');
   assert.equal(legacy.preferences.visualizer.preset, 'stardust');
   assert.equal(legacy.preferences.visualizer.background, 'ember');
@@ -76,6 +148,8 @@ test('legacy backups start in Learn and custom Concert settings survive local re
   assert.equal(selectedEffect(migrated), 'stardust');
   assert.equal(selectedLight(migrated), 'aurora');
   await reopened.restore(JSON.stringify(saved));
+  assert.equal((await reopened.load()).preferences.keyboardSize, 'large');
+  await assert.rejects(reopened.restore(JSON.stringify({ ...saved, preferences: { ...saved.preferences, keyboardSize: 80 } })), /backup/i);
   assert.deepEqual((await reopened.load()).preferences.visualizer, visualizer);
   for (const patch of [{ particles: 101 }, { speed: 201 }, { lifetimeMs: 0 }, { fluid: -1 }, { effect: 'rain' },
     { lightPreset: 'torch' }, { unknown: true }]) {

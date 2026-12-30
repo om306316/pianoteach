@@ -61,6 +61,8 @@ export interface AudioPort {
   onStatus(listener: (status: DeviceStatus) => void): () => void;
   play(midiNote: number, velocity: number, durationMs: number): void;
   stop(midiNote: number): void;
+  playBacking(midiNote: number, velocity: number, durationMs: number): void;
+  stopBacking(): void;
   click(accent: boolean): void;
   silence(): void;
 }

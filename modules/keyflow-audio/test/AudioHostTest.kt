@@ -5,6 +5,7 @@ import expo.modules.keyflowaudio.core.InputBuffer
 import expo.modules.keyflowaudio.core.MidiStream
 import expo.modules.keyflowaudio.core.MidiTransport
 import expo.modules.keyflowaudio.core.NoteTracker
+import expo.modules.keyflowaudio.core.PianoCommands
 import expo.modules.keyflowaudio.core.Pitch
 import expo.modules.keyflowaudio.core.PitchStream
 import expo.modules.keyflowaudio.core.Synth
@@ -346,6 +347,50 @@ private fun playback(): String {
   return "Nonzero samples in 10 ms: held=$held, click=$click; timed voices released; final output silent"
 }
 
+private fun backing(): String {
+  val queue = PianoCommands()
+  val mix = Synth(48000)
+  val solo = Synth(48000)
+  val actual = ShortArray(480)
+  val expected = ShortArray(480)
+  fun sameAfter(blocks: Int): Boolean {
+    repeat(blocks) {
+      mix.render(actual)
+      solo.render(expected)
+    }
+    return actual.contentEquals(expected)
+  }
+  solo.play(62, 101, 0.0)
+  queue.play(62, 101, 0.0)
+  queue.play(62, 75, 500.0, backing = true)
+  queue.drain(mix)
+  check(!sameAfter(1))
+  // Pressure the voice limit with the learner's note already older than the new arrivals.
+  for (note in 36..66) queue.play(note, 90, 2000.0, backing = true)
+  queue.drain(mix)
+  check(!sameAfter(1))
+  queue.play(72, 90, 2000.0, backing = true)
+  queue.stopBacking()
+  queue.drain(mix)
+  check(sameAfter(9) && mix.active)
+  queue.play(62, 0, 0.0)
+  queue.drain(mix)
+  repeat(9) { mix.render(actual) }
+  check(!mix.active)
+
+  solo.silence()
+  solo.play(62, 70, 400.0, backing = true)
+  queue.play(62, 70, 400.0, backing = true)
+  queue.play(62, 101, 0.0)
+  queue.drain(mix)
+  check(!sameAfter(1))
+  queue.play(62, 0, 0.0)
+  queue.drain(mix)
+  check(sameAfter(9) && mix.active)
+  check(sameAfter(40) && !mix.active)
+  return "Held learner PCM survived 31 backing attacks and a loop reset; learner release preserved timed backing PCM"
+}
+
 // Optional local probe: raw mono 16 kHz signed little-endian PCM via stdin.
 private fun probe() {
   val stream = PitchStream(16000) { event ->
@@ -386,6 +431,9 @@ fun main(args: Array<String>) {
     "Preserve brief dropout; separate repeated notes after timeout; no stuck note", ::tracking)
   checks.run("Synth and independent click", "Audio", "JVM Synth", "Held, stopped, click, 128 timed requests and silence",
     "Nonzero hold, gradual release, click unaffected by note-off, final zero block", ::playback)
+  checks.run("Independent accompaniment", "Audio", "JVM PianoCommands and Synth",
+    "Same-block unisons in both orders, voice pressure, loop reset and note-off",
+    "After either owner releases, the remaining PCM matches its solo render", ::backing)
   wavFixtureChecks(checks)
   checks.finish()
 }

@@ -1,11 +1,12 @@
 import type { SharedValue } from 'react-native-reanimated';
-import type { Effect, Hand, PracticeDecision, Preferences, SongNote, VisualizerPreferences } from '../contracts';
-import { selectedEffect } from '../contracts/visualizer';
-import { handPalette } from '../design/palette';
-import type { PracticeTransport } from '../practice/transport';
+import type { Effect, Hand, PracticeDecision, Preferences, VisualizerPreferences } from '../contracts';
+import { selectedVoices } from '../contracts/lesson';
+import { defaultVisualizer, selectedEffect } from '../contracts/visualizer';
+import { handPalette, neutralInk } from '../design/palette';
+import type { KeyStroke, KeyTracks, PracticeTransport } from '../practice/transport';
 import { impactWindow } from './effects/particles';
-import type { PianoGeometry, PianoKey } from './piano';
-import type { Timeline } from './timeline';
+import { liftMs, type PianoGeometry, type PianoKey } from './piano';
+import type { DisplayNote, Timeline } from './timeline';
 
 export interface TileBounds {
   x: number;
@@ -22,6 +23,9 @@ export interface ImpactTile extends TileBounds {
   velocity: number;
   seed: number;
   rgb: readonly [number, number, number];
+  startMs: number;
+  durationMs: number;
+  releasedAtMs?: number;
 }
 
 export interface Burst {
@@ -34,21 +38,28 @@ interface Attack {
   velocity: number;
   seq: number;
   hand?: Hand;
-  durationBeats?: number;
+  durationMs?: number;
 }
 
 export interface ConcertScene {
   settings: VisualizerPreferences;
   effect: Effect;
   sceneMs: SharedValue<number>;
+  positionMs: SharedValue<number>;
   bursts: SharedValue<readonly Burst[]>;
-  commitImpacts: () => void;
   impact: SharedValue<number>;
   hold: SharedValue<number>;
   moving: boolean;
-  consumed: ReadonlySet<string>;
+  admitted: ReadonlyMap<string, number>;
   attacks: ReadonlyMap<number, Attack>;
   held: readonly number[];
+  resonating?: readonly number[];
+}
+
+export interface KeyTravel {
+  tracks: SharedValue<KeyTracks>;
+  clock: SharedValue<number>;
+  rate: number;
 }
 
 export function concertSettings(
@@ -57,38 +68,85 @@ export function concertSettings(
   return settings?.mode === 'concert' && motion === 'full' && theme === 'midnight' ? settings : undefined;
 }
 
+// Learn keeps its plain silhouettes, palette and quiet sky. Only the small
+// strip touching the keys borrows the Concert renderer.
+export function learnContact(settings: VisualizerPreferences = defaultVisualizer): VisualizerPreferences | undefined {
+  if (!settings.intensity || selectedEffect(settings) === 'none') return;
+  return {
+    ...defaultVisualizer, left: 'violet', right: 'cyan', style: 'classic', quality: settings.quality,
+    intensity: Math.min(68, settings.intensity), particles: Math.min(19, settings.particles),
+    glow: Math.min(55, settings.glow), lifetimeMs: 360, trail: 24, lighting: settings.lighting,
+  };
+}
+
 export function concertInk(settings: VisualizerPreferences, hand?: Hand) {
   if (settings.tileInk !== 'hands') return handPalette[settings.tileInk];
-  return handPalette[hand === 'left' ? settings.left : settings.right];
+  return hand ? handPalette[settings[hand]] : neutralInk;
 }
 
-export function finalImpactMs(settings: VisualizerPreferences | undefined, ageMs: number) {
-  if (!settings?.intensity || selectedEffect(settings) === 'none') return 0;
-  return Math.max(0, impactWindow(settings).lifetimeMs - Math.max(0, ageMs));
+export function finalImpactMs(settings: VisualizerPreferences | undefined, remainingMs: number) {
+  const spray = settings?.mode === 'concert' && settings.intensity && selectedEffect(settings) !== 'none';
+  return Math.max(0, remainingMs + (spray ? impactWindow(settings).lifeMs : 0));
 }
 
-// Refresh the visible slice every two beats, at most one viewport of travel.
+export function remainingContactMs(
+  transport: PracticeTransport, settings?: VisualizerPreferences, range?: readonly [number, number],
+) {
+  const { beat, elapsedMs } = transport.snapshot();
+  const { millisecondsAt } = transport.lesson;
+  const gate = transport.confirmedGate;
+  const position = Math.min(millisecondsAt(beat), gate ? gate.positionMs + elapsedMs - gate.elapsedMs : Infinity);
+  let end = -Infinity;
+  for (const [pitch, release] of transport.contactEnds) {
+    if (!range || (pitch >= range[0] && pitch <= range[1])) end = Math.max(end, release);
+  }
+  if (end === -Infinity) return 0;
+  const remaining = millisecondsAt(end) - position;
+  let levers = transport.demo ? remaining + liftMs : 0;
+  for (const [pitch, line] of Object.entries(transport.keyTracks)) {
+    if (range && (+pitch < range[0] || +pitch > range[1])) continue;
+    for (const note of line) {
+      if (note.retireMs !== undefined) levers = Math.max(levers, note.retireMs - elapsedMs + liftMs);
+    }
+  }
+  return Math.max(finalImpactMs(settings, remaining), levers);
+}
+
+// The recording stride is in beats, but the viewing distance is in milliseconds.
 export const runwayStride = 2;
 
 export function runwayScale(height: number) {
-  const span = Math.max(2, Math.min(8, Math.round(height / 50)));
-  return { span, pixels: height / span, line: height - 2 };
+  const spanMs = 600 * Math.max(2, Math.min(8, Math.round(height / 50)));
+  return { spanMs, pixelsPerMs: height / spanMs, line: height - 2 };
 }
 
-// Use the same unrounded key centre and duration for the live body and its detached surface.
 export function tileBounds(
-  note: SongNote, key: PianoKey, height: number, startBeat: number, style?: VisualizerPreferences['style'],
+  note: Pick<DisplayNote, 'startMs' | 'durationMs' | 'lane'>, key: PianoKey, height: number, originMs: number,
+  style?: VisualizerPreferences['style'],
 ): TileBounds {
-  const { pixels, line } = runwayScale(height);
-  const bottom = line - (note.startBeat - startBeat) * pixels;
-  const y = Math.max(-2 * height, line - (note.startBeat + note.durationBeats - startBeat) * pixels);
-  const h = Math.max(0.5, bottom - y);
-  const width = key.tileWidth;
+  const { pixelsPerMs, line } = runwayScale(height);
+  const bottom = line - (note.startMs - originMs) * pixelsPerMs;
+  const h = note.durationMs * pixelsPerMs;
+  const slot = key.tileWidth / (note.lane?.count ?? 1);
+  const gap = note.lane ? Math.min(1.5, slot * 0.14) : 0;
+  const width = slot - gap;
+  const x = key.center - key.tileWidth / 2 + (note.lane?.index ?? 0) * slot + gap / 2;
   const cut = style === 'crystal' || style === 'golden';
   const radius = style === 'stardust' || style === 'fluid' ? 0.47 : style === 'golden' ? 0.16 :
     style === 'crystal' ? 0.39 : style === 'plasma' ? 0.08 : style === 'classic' ? 0.18 : 0.32;
   const r = Math.min(width * radius, h / 2, style ? 12 : 5);
-  return { x: key.center - width / 2, y, width, height: h, r, cut };
+  return { x, y: bottom - h, width, height: h, r, cut };
+}
+
+export function contactAt(tile: ImpactTile, positionMs: number) {
+  'worklet';
+  const elapsed = positionMs - tile.startMs;
+  const progress = Math.max(0, Math.min(1, elapsed / tile.durationMs));
+  const line = tile.y + tile.height;
+  const visibleHeight = (1 - progress) * tile.height;
+  // The reactive band sits inside the surviving material; it never trims the body.
+  const band = Math.min(4, tile.height * 0.16, tile.height * progress, visibleHeight * 0.4);
+  return { progress, line, visibleHeight, top: line - visibleHeight, band, touching: elapsed >= 0 && progress < 1 };
 }
 
 export function tileContour(bounds: TileBounds, inset = 0) {
@@ -101,33 +159,46 @@ export function tileContour(bounds: TileBounds, inset = 0) {
     V${top + d}${cut ? 'L' : `Q${left} ${top} `}${left + d} ${top}Z`;
 }
 
-type Accepted = Extract<PracticeDecision, { kind: 'accepted' }>;
-type PendingBurst = Omit<Burst, 'atMs'> & { clockMs: number };
+export type Accepted = Extract<PracticeDecision, { kind: 'accepted' }>;
+export type PendingBurst = Omit<Burst, 'atMs'> & { admitMs: number };
 const maxGroups = 24;
 const maxTiles = 128;
 
-export function decisionWindow(transport?: Pick<PracticeTransport, 'subscribeDecisions' | 'decisionsSince'>) {
+export function decisionWindow(
+  transport?: Pick<PracticeTransport, 'subscribeDecisions' | 'decisionsSince' | 'snapshot'>,
+  seekCount = transport?.snapshot().seekCount,
+) {
   let recent: readonly Accepted[] = [];
-  let tails = new Map<string, number>();
+  const misses = new Map<string, number>();
+  let iteration = 0;
   let cursor = 0;
-  let frame = { recent, consumed: new Set<string>() };
+  let frame = { recent, muted: new Set<string>(), iteration };
 
   function receive(batch: readonly PracticeDecision[]) {
+    if (transport?.snapshot().seekCount !== seekCount) return false;
     let changed = false;
     for (const decision of batch) {
       if (decision.seq <= cursor) continue;
       cursor = decision.seq;
-      if (decision.kind !== 'accepted') continue;
-      // A long note can still be in timeline.sounding after its particles have expired.
-      if (recent.at(-1)?.iteration !== decision.iteration) tails = new Map();
-      for (const [id, end] of tails) if (end <= Math.floor(decision.beat)) tails.delete(id);
-      for (const note of decision.event.notes) {
-        tails.set(note.id, decision.event.startBeat + note.durationBeats);
+      if (decision.kind !== 'accepted' && decision.kind !== 'missed' &&
+        !(decision.kind === 'muted' && decision.reason === 'short')) continue;
+      if (iteration !== decision.iteration) {
+        misses.clear();
+        recent = [];
+        iteration = decision.iteration;
       }
-      recent = [...recent.slice(1 - maxGroups), decision];
+      for (const [id, end] of misses) if (end <= decision.event.startBeat) misses.delete(id);
+      if (decision.kind === 'accepted') {
+        for (const { note } of decision.hits) for (const voice of selectedVoices(note)) misses.delete(voice.id);
+        recent = [...recent.slice(1 - maxGroups), decision];
+      } else {
+        for (const target of decision.event.notes) {
+          for (const note of selectedVoices(target)) misses.set(note.id, note.startBeat + note.durationBeats);
+        }
+      }
       changed = true;
     }
-    if (changed) frame = { recent, consumed: new Set(tails.keys()) };
+    if (changed) frame = { recent, muted: new Set(misses.keys()), iteration };
     return changed;
   }
   if (transport) receive(transport.decisionsSince(0));
@@ -150,89 +221,174 @@ function rgb(hex: string): ImpactTile['rgb'] {
   return [(color >>> 16) / 255, ((color >>> 8) & 255) / 255, (color & 255) / 255];
 }
 
+function impactTile(
+  note: DisplayNote, key: PianoKey, height: number, settings: VisualizerPreferences, velocity: number, seq: number,
+): ImpactTile {
+  return {
+    ...tileBounds(note, key, height, note.startMs, settings.style), id: note.id, pitch: note.midiNote,
+    startMs: note.startMs, durationMs: note.durationMs, velocity,
+    seed: (Math.round(seq * 131) + note.midiNote + (note.lane?.index ?? 0) * 128) % 65521 + 1,
+    rgb: rgb(concertInk(settings, note.hand)),
+  };
+}
+
+// A Demo is not an accepted attempt. Prepare just this window of the same
+// selected voices as NoteTrack, including any lever still returning at its start.
+export function projectDemo(
+  timeline: Timeline, firstBeat: number, windowBeat: number, rate: number,
+  geometry: PianoGeometry, height: number, settings?: VisualizerPreferences,
+) {
+  const { time } = timeline;
+  const start = time.beatAt(time.millisecondsAt(windowBeat) - liftMs * rate);
+  const end = time.beatAt(time.millisecondsAt(windowBeat + runwayStride + 1) + runwayScale(height).spanMs);
+  const tracks: Record<number, KeyStroke[]> = {};
+  const pending: { seq: number; admitMs: number; tiles: ImpactTile[] }[] = [];
+  const admitted = new Map<string, number>();
+  for (const note of timeline.sounding(start, end)) {
+    if (note.startBeat < firstBeat) continue;
+    const key = geometry.byPitch.get(note.midiNote);
+    if (!key) continue;
+    const { id, startMs, durationMs, velocity = 80, midiNote } = note;
+    (tracks[midiNote] ??= []).push({ id, velocity, startMs, endMs: startMs + durationMs });
+    if (!settings?.intensity || height <= 2) continue;
+    // Score onsets are ordered and unique per chord; zero is the unplayed cursor.
+    const seq = startMs + 1;
+    let group = pending.at(-1);
+    if (group?.seq !== seq) {
+      group = { seq, admitMs: startMs, tiles: [] };
+      pending.push(group);
+    }
+    group.tiles.push(impactTile(note, key, height, settings, velocity, seq));
+    admitted.set(id, seq);
+  }
+  return { tracks, pending, admitted };
+}
+
+export function demoAttacks(tracks: KeyTracks, timeline: Timeline, position: number) {
+  const attacks = new Map<number, Attack>();
+  for (const line of Object.values(tracks)) {
+    for (const key of line) {
+      if (key.startMs > position) break;
+      if (key.endMs !== undefined && key.endMs <= position) continue;
+      const note = timeline.byId.get(key.id)!;
+      attacks.set(note.midiNote, {
+        seq: key.startMs + 1, velocity: key.velocity, hand: note.hand, durationMs: note.durationMs,
+      });
+    }
+  }
+  return attacks;
+}
+
+export function attackMap(decisions: readonly Accepted[], timeline: Timeline): Pick<ConcertScene, 'attacks' | 'admitted'> {
+  const attacks = new Map<number, Attack>();
+  const admitted = new Map<string, number>();
+  for (const { hits, seq } of decisions) {
+    for (const hit of hits) {
+      const note = timeline.byId.get(hit.note.id);
+      if (!note) continue;
+      for (const voice of selectedVoices(hit.note)) admitted.set(voice.id, seq);
+      attacks.set(hit.actual, { velocity: hit.velocity, seq, hand: note.hand, durationMs: note.durationMs });
+    }
+  }
+  return { attacks, admitted };
+}
+
 export function projectImpacts(
   decisions: readonly Accepted[], timeline: Timeline, geometry: PianoGeometry,
   height: number, settings: VisualizerPreferences,
 ) {
   const pending: PendingBurst[] = [];
-  const attacks = new Map<number, Attack>();
-  const { pixels, line } = runwayScale(height);
   let count = 0;
-  for (let i = decisions.length - 1; i >= 0 && count < maxTiles; i--) {
-    const { hits, beat, seq, event, clockMs } = decisions[i];
+  groups: for (let i = decisions.length - 1; i >= 0 && count < maxTiles && pending.length < maxGroups; i--) {
+    const { hits, beat, seq, event } = decisions[i];
+    const admitMs = timeline.time.millisecondsAt(Math.max(event.startBeat, beat));
     const tiles: ImpactTile[] = [];
     for (const hit of hits) {
-      const note = timeline.byId.get(hit.note.id);
-      if (!note) continue;
-      if (!attacks.has(hit.actual)) {
-        attacks.set(hit.actual, { velocity: hit.velocity, seq, hand: note.hand, durationBeats: note.durationBeats });
-      }
-      const key = geometry.byPitch.get(note.midiNote);
+      const key = geometry.byPitch.get(hit.note.midiNote);
       if (!key || height <= 2) continue;
-      // Late strict proofs may arrive after the whole tail crossed the rail. Reuse the
-      // surface as it met the key, not the next note or an arbitrary fixed-size bar.
-      const projection = beat >= event.startBeat + note.durationBeats ? event.startBeat : Math.max(event.startBeat, beat);
-      const base = Math.floor(projection);
-      const bounds = tileBounds(note, key, height, base, settings.style);
-      const top = bounds.y + (projection - base) * pixels;
-      const y = Math.max(0, top);
-      const h = Math.min(line, top + bounds.height) - y;
-      if (h <= 0) continue;
-      tiles.push({
-        ...bounds, y, height: h, r: Math.min(h / 2, bounds.r), id: note.id, pitch: note.midiNote,
-        velocity: hit.velocity, seed: (seq * 131 + note.midiNote) % 65521 + 1,
-        rgb: rgb(concertInk(settings, note.hand)),
-      });
+      for (const voice of selectedVoices(hit.note)) {
+        const note = timeline.byId.get(voice.id);
+        // A late Continuous proof cannot resurrect a spent tile over a repeated pitch.
+        if (!note || admitMs >= note.startMs + note.durationMs) continue;
+        if (count + tiles.length === maxTiles) break groups;
+        tiles.push(impactTile(note, key, height, settings, hit.velocity, seq));
+      }
     }
-    // Drop a whole older chord rather than detach only some of its visible keys.
-    if (count + tiles.length > maxTiles) break;
     count += tiles.length;
-    if (tiles.length) pending.unshift({ seq, tiles, clockMs });
+    if (tiles.length) pending.unshift({ seq, tiles, admitMs });
   }
-  return { pending, attacks };
+  return { ...attackMap(decisions, timeline), pending };
 }
 
-// Only elapsed intervals cross from the audio clock into the display clock.
-export function startBursts(pending: readonly PendingBurst[], through: number, now: number): readonly Burst[] {
+export function startBursts(
+  pending: readonly PendingBurst[], through: number, now: number, positionMs: number, rate: number,
+  until = Infinity,
+): readonly Burst[] {
   'worklet';
   const next: Burst[] = [];
-  if (!pending.length) return next;
-  const newest = pending[pending.length - 1].clockMs;
-  for (const item of pending) {
-    if (item.seq > through) {
-      next.push({ seq: item.seq, tiles: item.tiles, atMs: now - Math.max(0, newest - item.clockMs) });
-    }
+  for (let i = pending.length - 1; i >= 0 && next.length < maxGroups; i--) {
+    const item = pending[i];
+    if (item.seq <= through) break;
+    if (item.seq > until) continue;
+    next.unshift({ seq: item.seq, tiles: item.tiles, atMs: now + (item.admitMs - positionMs) / rate });
   }
   return next;
 }
 
-// Preserve the opening sweep when the display stalls. Below 15 fps slow the
-// effect by up to half, and don't skip a whole dissolve in one callback.
-export function sweepStep(elapsed: number, age: number, dissolveMs: number, remaining: number) {
+export function dueSequence(pending: readonly PendingBurst[], positionMs: number) {
   'worklet';
-  if (age >= dissolveMs + 100 || remaining <= 0) return elapsed;
-  const stride = Math.min(dissolveMs / 2, Math.max(1000 / 15, elapsed / 2));
-  return Math.max(elapsed - remaining, Math.min(elapsed, stride));
+  let low = 0, high = pending.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (pending[mid].admitMs <= positionMs) low = mid + 1;
+    else high = mid;
+  }
+  return low ? pending[low - 1].seq : 0;
 }
 
-export function keepBursts(active: readonly Burst[], incoming: readonly Burst[], now: number, lifetime: number) {
+// Stamp the last crossing once per lane. Already emitted sparks can finish
+// even when the next Wait gate stops the music on that exact frame.
+export function keepBursts(
+  active: readonly Burst[], incoming: readonly Burst[], now: number, positionMs: number, rate: number, lifetime: number,
+  reachedAt = now,
+): readonly Burst[] {
   'worklet';
-  if (!incoming.length && (!active.length || now - active[0].atMs < lifetime)) return active;
   const groups = incoming.length ? [...active, ...incoming] : active;
-  let count = 0;
-  let first = groups.length;
-  while (first > 0 && groups.length - first < maxGroups) {
-    const group = groups[first - 1];
-    if (now - group.atMs >= lifetime || count + group.tiles.length > maxTiles) break;
-    count += group.tiles.length;
-    first--;
+  let updated: Burst[] | undefined;
+  let count = 0, kept = 0;
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const group = groups[i];
+    let tiles: ImpactTile[] | undefined;
+    let live = false;
+    for (let j = 0; j < group.tiles.length; j++) {
+      const tile = group.tiles[j];
+      let end = tile.releasedAtMs;
+      const past = positionMs - (tile.startMs + tile.durationMs);
+      if (end === undefined && past >= 0) {
+        end = reachedAt - past / rate;
+        tiles ??= group.tiles.slice();
+        tiles[j] = { ...tile, releasedAtMs: end };
+      }
+      if (end === undefined || now - end < lifetime) live = true;
+    }
+    if (!live || kept >= maxGroups || count + group.tiles.length > maxTiles) {
+      updated ??= groups.slice();
+      updated.splice(i, 1);
+    } else {
+      if (tiles) {
+        updated ??= groups.slice();
+        updated[i] = { ...group, tiles };
+      }
+      kept++;
+      count += group.tiles.length;
+    }
   }
-  return groups.slice(first);
+  return updated ?? groups;
 }
 
 export function impactEnergy(group: Burst | undefined, now: number) {
   'worklet';
-  if (!group || now - group.atMs >= 650) return 0;
+  if (!group || now < group.atMs || now - group.atMs >= 650) return 0;
   let velocity = 0;
   for (const tile of group.tiles) velocity = Math.max(velocity, tile.velocity);
   const strength = Math.min(1, 0.2 + velocity / 190 + 0.07 * (group.tiles.length - 1));

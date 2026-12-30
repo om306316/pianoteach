@@ -24,15 +24,24 @@ export interface LessonOptions {
   previous?: { metrics: SkillMetrics; elapsedMs: number };
 }
 
+// One physical key at one onset. Only unisons need a separate list of
+// selected voices; the target itself carries the longest required hold.
+export type LessonTarget = SongNote & { readonly voices?: readonly SongNote[] };
+
+export function selectedVoices(target: LessonTarget): readonly SongNote[] {
+  return target.voices ?? [target];
+}
+
 export interface LessonEvent {
   id: string;
   startBeat: number;
   measure: number;
-  notes: SongNote[];
+  notes: LessonTarget[];
 }
 
 export interface DecisionHit {
-  readonly note: SongNote;
+  readonly attackId: string;
+  readonly note: LessonTarget;
   readonly actual: number;
   readonly velocity: number;
   readonly source: InputSource;

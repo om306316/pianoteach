@@ -3,7 +3,349 @@
 This is an evidence log, not a claim of release readiness. The user’s primary
 setup is an Android tablet in landscape with a piano. Phases 0-9 below are
 dated development history, including failures and checks that were unavailable
-at the time. Hardware results predate the Studio redesign.
+at the time. Older hardware checks are not evidence for a new build.
+
+## One-hand accompaniment
+
+**December 27, 2026 - host only.** Practice controls now offers **Hear
+other hand** in Section and Playback. It starts off and requires a known
+two-hand split, Left or Right practice, Touch or MIDI and App piano.
+The [transport](src/practice/transport.ts) plays the complementary source
+part, not a split at middle C. It follows the score through Wait gates,
+Continuous, tempo changes, pedal, pause, jumps and loops. A regression
+test reproduced reattacking a full 1,500 ms pedal tone after 400 ms
+waiting and a pause. Resume now gives it 1,100 ms, or nothing if it ended.
+
+The [imported Aria journey](src/import/midi-lesson.ui.test.tsx) drove
+the mounted controls and a recording sink. The bass sounded while
+the right hand waited, then shared D4 without lifting the learner's
+key. Only the played right note entered the saved attempt. Typecheck,
+lint, 32 transport/bridge tests, 20 mounted controls/import tests and
+25 Kotlin host checks passed. The [mixer](docs/AUDIO_ENGINE.md#playback-and-cleanup)
+kept the learner's PCM intact after 31 backing attacks and a loop reset.
+These checks used no tablet, live microphone or speaker output.
+
+## Continuous tile contact and independent key travel
+
+**December 27, 2026 - host evidence.** The cue-dependent opacity in
+`fed6675` (`Tiles.tsx:273`, `Materials.tsx:249`) dimmed whole notes.
+The separate retraction was a paint gap: `Tiles.tsx:48-58,308` removed a
+band that `effects/maskShader.ts:73-74` only partly replaced. A controlled
+120 Hz host replay with that contact path reproduced the gap at a steady
+cadence even though the projected bottom never moved backwards. At 0, 25
+and 50 ms the isolated body ended at 406, 403.5 and 401.5; including the
+edge gave 406, 404 and 403. Turning the effect off eliminated the gap.
+
+The [runway](docs/VISUALIZER_RENDERING_ARCHITECTURE.md) now keeps one
+opaque body per selected voice, one score origin through window changes,
+one fixed strike clip and an internal reaction edge. The same samples
+ended at 406 throughout with SkSL, Low strips and effects off. The
+Demo schedule drives keys and contact without inventing student decisions.
+Live MIDI observes distinct channel-local attacks and releases independently
+of scoring. At non-strict Wait teardown the last held chord returns visually
+after each written duration, not on a fabricated note-off.
+
+**Host-only recordings** in `test-results/contact/` use the mounted
+import, SQLite, practice transport and production Skia drawing tree in
+CanvasKit. `KeyFlow-host-sustain-pause.mp4` (Moonlight) and
+`KeyFlow-host-chord.mp4` (Gymnopedie) have corresponding
+`KeyFlow-host-sustain-4x-slow.mp4` and `KeyFlow-host-chord-4x-slow.mp4`
+contact crops with no interpolated frames. The four-second C#3 retained
+one body with center alpha 255 and no contact gaps across 480 moving
+samples plus 72 paused frames. The 60 Hz chord showed independent white
+and black lever travel and return; adjacent keys stayed put. `before`,
+`fixed`, `low-after`, `off-after`, `moonlight` and `satie` contain local
+`trace.json` records. Diagnostics are not part of the app.
+
+Typecheck, lint, 110 focused Node and 26 mounted tests passed, including
+the [Kotlin MIDI replay and parsed short, medium, long, repeated, pedal,
+chord and pause cases](src/visuals/practice.ui.test.tsx). App piano sent
+Demo notes to a test sink; Silent sent none. Changing visuals in Wait did
+not autoplay. No tablet, live instrument, microphone or speaker access.
+Sampled host frames are not Android frame-rate, driver or latency evidence.
+
+## MIDI performance and notation integration
+
+**December 27, 2026 - combined offline host checkpoint.** `f368a71`
+integrates contextual notation `db6c557` with the production-loader QA
+in `11be51e`. `2f1ac1d` contains only the two changed generated reports.
+The [runtime loader](docs/SONG_INGESTION_PIPELINE.md#loading-an-arrangement)
+uses the file's own MIDI events for 81 publisher performances. For 39
+printed editions it creates MIDI in memory, re-reads it with the production
+reader and keeps the written score, pickups and credits. Comparing the
+[runtime songs against independently parsed originals](tests/score-midi-catalogue.test.ts)
+gave 80,970 notes, 80,970 tiles and 80,959 physical targets. No original,
+catalogue metadata, licensing record or source lock changed.
+
+[Estimated notation](docs/MIDI_NOTATION.md#runtime-integration) now follows the
+actual selection in review, details and practice, including after SQLite
+reopen. The [three Aria journeys](src/import/midi-lesson.ui.test.tsx) cover
+automatic and learner-chosen difficulty, both hands and a separately
+transposed part. The mixed-key warning disappears when that selection
+no longer needs it. Review and piece details keep parser warnings separate
+from selection notices. Practice shows compact warnings with full
+accessibility labels, without re-estimating on playhead updates.
+Partial MIDI hand assignments offer marked practice splits,
+not a claim about the whole arrangement. Reviewed MusicXML, MXL, PDF and
+WAV imports acquire their MIDI performance only at save. An inexact
+rhythm stays in the editor for correction. Derived files are not private
+originals. No standalone, device or distribution checks are implied.
+
+The [host MIDI source manager](docs/MIDI_SOURCES.md) is separate from Android
+imports. An offline comparison against Mido 1.3.3 passed 1,701 checks,
+matching source ticks for all 75,748 publisher MIDI notes across 248 tracks.
+The largest differences were 7.276e-11 ms for note endpoints and 5.239e-9 ms
+for file length (tolerance 0.001 ms). The remaining 5,222 catalogue notes
+come from printed sources. No new downloads or approvals were made.
+
+The [independent notation checks](tests/repertoire-notation.test.ts) require
+the production loader before the practice view can re-estimate a selection.
+Only the 4,798 missing written velocities defaulted to 80. Across 429
+selections, 8,626 score pages showed 200,366 voices for 200,345 physical
+targets. In 32 Melody selections, reusing the full score's clefs would
+have misplaced 1,044 notes. Long holds now skip fully occupied bars instead
+of allocating a span per voice per bar. The result matched the reviewed
+estimator for all 81 publisher editions and their 318 selections.
+
+**Host acceptance.** Typecheck and lint passed. With `KEYFLOW_QA_RELEASE=1`
+and the pinned Mido interpreter, `npm test` passed 592 cases without skips.
+`node tools/testing/native.mjs all` passed 24 Kotlin checks before enabling
+`KEYFLOW_JVM_READY=1` for the five packet replays and 165 mounted Jest
+cases. All eight Python Mido tests, four offline ensemble tests and 126
+content checks passed. Reduced-stack runs passed for the reader (64 KiB),
+notation and score writer (128 KiB). The 33-part, 4,096-bar hold fixture
+passed with a 48 MiB old-space limit.
+
+Two offline `npx tsx tools/content/qa.ts --release` runs produced
+byte-identical outputs. The [QA report](content/qa/QA_REPORT.md) covers
+120/120 arrangements, 1,029 completed runs and 120 intentional loops.
+Both runs used the **saved December 26 checks** for all 105 source locks,
+not a fresh online recheck. Local evidence is in
+`test-results/midi-host-acceptance/` (`summary.json`, `release.log`,
+`release-repeat.log` and per-suite logs). QA readiness is not distribution
+approval: 24 owner decisions and four recorded uncertainties remain.
+APK assembly and hardware acceptance are separate, still-paused steps.
+
+## MIDI import and source voices
+
+**December 27, 2026 - host only.** The [MIDI reader and analysis](docs/MUSIC_IMPORT_AND_OMR.md#midi-source-timing-and-analysis)
+use the same `Song` and tempo map in Node and Android. The original
+ticks, track directory, program and controller events survive score
+edits. The reader and analyzer were exercised with all 81 catalogue
+MIDIs and a 100,000-attack binary fixture. Hand estimates remain
+suggestions; notes without assignments do not earn left or right credit.
+Older checkpoints keep their original selection rules.
+
+The [mounted Mutopia 78 journeys](src/import/midi-lesson.ui.test.tsx)
+cover a transposed, single-hand preview and save, then a separate two-hand
+import reopened offline from SQLite through Library. The original MIDI
+bytes survived both edits. Wait and Continuous each graded 96 physical
+strikes from 97 notes, including 35 chords. Demo replayed the strikes
+without adding a practice session.
+
+The full-score replay of 120 arrangements projected 80,970 source notes
+as 80,970 tiles and 80,959 physical-key targets. The [mounted Aria case](src/visuals/practice.ui.test.tsx)
+checks two equal-duration D4 tiles and labels inside one key lane, with
+one Wait grade. [Binary fixture tests](src/visuals/scene.test.ts) exercise
+different release times, filters, missed and retried holds, reattacks
+and tempo changes. These are host observations, not GPU, input-latency
+or speaker measurements. Standalone packaging and device work remain paused.
+
+## Personalized repertoire
+
+**December 27, 2026 - host only.** Android integration `2755a45` plus
+the hand and tempo correction `338f47ea` includes
+the [Library](docs/PERSONALIZED_REPERTOIRE.md) (`9644a04`, `f99e83d`),
+the [catalogue](docs/KEYFLOW_REPERTOIRE_CATALOGUE.md#at-a-glance)
+(`bc06ab95`, `546b8065`) and the mounted practice and MXL changes in `b6e8622`.
+
+- **Offline inventory:** 96 of 256 songs have 120 playable arrangements:
+  81 MIDI, 33 plain MusicXML and six compressed MusicXML (`.mxl`). The
+  other 160 entries, including all anime, game, film, Bollywood and
+  modern pop titles, offer import rather than playback. The six
+  [Noctave editions](docs/CLASSICAL_REPERTOIRE.md#noctave-editions)
+  and one new melody leave the earlier 113 scores byte-identical.
+  The [manifest](content/licensing-manifest.json)
+  lists 77 public-domain or CC0 files, 19 conditional licences and 24
+  KeyFlow originals with no licence applied. See the [release rule](docs/CONTENT_LICENSING_REGISTER.md#release-rule).
+- **Sakura Sakura:** The [1888 National Diet Library transcription](content/sources/review/sakura-sakura-1888-melody.review.md)
+  is a Japanese folk melody, not an anime score. Its one right-hand part
+  graded all 50 notes across 14 bars. There is no printed tempo: 120 BPM
+  is identified as a KeyFlow default, including after reset. The catalogue
+  still assigns level 3. Library now shows “Level 3 · Beginner · Right hand”
+  and finds it under **One hand**, not **Two hands**. **Left** and **Right**
+  also find practice parts in two-hand scores. Unmarked parts do not count
+  as single-hand arrangements. The transcription cannot be publicly staged.
+- **Practice and progress:** All 12 [mounted runs](tests/library-practice.ui.test.tsx)
+  used Library search, a catalogue card, a selected arrangement and the
+  [runtime loader](docs/SONG_INGESTION_PIPELINE.md#loading-an-arrangement).
+  They replayed the file's notes through Wait for Me with sound off, showed
+  results, discarded UI state and checked progress after a host SQLite
+  reload. No sessions or parsed arrangements were seeded. Finishing 12
+  bars of the Canon melody kept that step open. Full passes offered the
+  bass part, the related 13-bar Open Score Library two-hand version, then
+  the 11-bar and 57-bar Noctave versions, in that order.
+- **Grading:** Canon right, left and combined graded 33, 25 and 83 strikes.
+  Noctave's 11-bar version graded 91 strikes. Its 57-bar reduction graded
+  962 from 963 written notes: two voices share one onset and key.
+  Other runs covered Bach BWV 846 MIDI, the 1929
+  *Alouette* and Duff transcriptions, and Liszt and Mozart easy editions.
+  The score and practice cues now announce the printed pickup label `0`;
+  practice and storage still index that measure as `1`.
+- **Optional delivery:** A one-off [split Android export](docs/SONG_CONTENT_PIPELINE.md)
+  omitted the Noctave Canon MXL and Moonlight MIDI from all 28 output
+  files, both raw and base64. Hermes retained the other 118 payloads and
+  the two editions' paths, hashes, attributions, sources and licence links.
+  A host fetch substitute served the exact staged files to the real store
+  only on explicit download. A new store read them offline from a verified
+  test cache. A separate process verified and parsed all 120 scores
+  (80,970 written notes) without a server or cache in the default profile.
+- **Host evidence:** `npm test` passed 378/378, including 139 content
+  and four packaging cases. `node tools/testing/native.mjs all` passed
+  24/24; the separate MIDI packet replay passed 5/5. With the verified
+  JVM enabled, `npm run test:ui -- --ci --runInBand` passed 142/142 across
+  14 suites, including the mixed-version keyboard case. Typecheck, lint,
+  all 126 production content checks and byte-for-byte regeneration passed.
+  Local evidence in `test-results/catalogue-integration/`: `sakura-*.log`,
+  `sakura-ui.json` and `sakura-play.json`. The split bundle hash is in
+  `sakura-payload.log`; `sakura-store.log` covers those same staged files.
+- **Hand correction:** At `338f47ea` over `0638db8`, 381/381 Node tests,
+  24/24 JVM cases, 5/5 MIDI replays, 148/148 mounted tests, typecheck and
+  lint passed. The 24 repertoire cases also passed with a 512 KiB JS
+  stack, including a 100,000-note import. The default Android Hermes export
+  contained all 120 encoded scores byte for byte. See `labels-*.log` and
+  `labels-ui.json` in the same evidence directory.
+- **Limits:** This export is not an APK. MIDI ingestion, independent release QA,
+  standalone assembly and Android verification remain pending. No device, live server,
+  install or upload was used. The 43 scores wider than C2-C7 keep their
+  original pitches; **Fit notes** displays them but cannot extend a real
+  61-key instrument.
+
+## Optional score packaging - December 27, 2026 (before Library integration)
+
+- The [publishing guide](docs/SONG_CONTENT_PIPELINE.md) separates local
+  staging from the complete offline starter. At `ccc59ca` the canonical
+  verifier checked all 113 scores. Only an explicit pack changes the two JSON inputs
+  resolved for the Library. The catalogue keeps its credits and hashes.
+- **Host evidence:** 114 production checks, 121/121 content and packaging
+  tests, TypeScript and targeted lint passed. The [resolver test](tools/content/pack.test.ts)
+  exercises the default and opt-in Android paths without a server. Two CLI
+  runs with the same CC0, CC BY and CC BY-SA IDs in opposite orders produced
+  seven byte-identical files: 110 scores remained bundled and three were
+  staged with their credits. A mixed request containing an owner-decision
+  transcription failed before writing. See `test-results/content-integration/pack-*`.
+- **Boundary:** This is proof of the build inputs, not an APK or download
+  test. Library and QA integration, the combined standalone build and
+  payload inspection remain pending. No account, upload, device access,
+  installation or distribution approval was involved.
+
+## Repertoire source integration - December 26, 2026 (host only)
+
+- Merge `2f9e627` took `c8e5abe` and its content history. Merge `2038d7f`
+  added only the `52e46dd` correction. All 113 `sourceUrl` values match
+  their provenance pages; no score bytes, IDs or other catalogue fields
+  changed. The [licensing register](docs/CONTENT_LICENSING_REGISTER.md)
+  distinguishes source pages, conditional licences and the limited Public
+  Domain Marks on the two scans from distribution approval. The
+  [catalogue](docs/KEYFLOW_REPERTOIRE_CATALOGUE.md#at-a-glance) has 256
+  entries: 94 songs with 113 scores (81 MIDI, 32 MusicXML) and 162
+  import-only entries. The [rights manifest](content/licensing-manifest.json)
+  lists 73 public-domain or CC0 scores, 17 requiring attribution (some
+  also require share-alike) and 23 KeyFlow originals with no licence. Licensing
+  those originals remains the owner's decision.
+- **Reading the [dated research](#private-print-recognition-and-repertoire-research---december-26-2026-host-only):**
+  `a912269` is the baseline, not the current inventory. `romantic-piano`
+  and `emotional-piano` are distinct, overlapping collections.
+  `anime-japanese` (20) and `video-game-music` (9) share *Gate of Steiner*;
+  their legacy union `anime-and-game-music` has 28 distinct entries.
+  The anime and game shelves, `bollywood-piano` (49), `movie-soundtracks` (31) and
+  `modern-pop` (28) are import-only. `advanced-piano-pieces` groups 32
+  songs with an arrangement at level 5 or 6.
+- **Local checks at `52e46dd`:** The locked rebuild reproduced the content
+  exactly. The production verifier passed 114 checks. All 118 content
+  cases passed, including the three negative permission cases. `npm test`
+  passed 332 tests. `test:all` discovery found the content and mounted
+  suites once each; the combined device runner did not run. TypeScript
+  (including the shared Commons source type) and targeted ESLint passed.
+- **Score to keyboard:** A host replay decoded all 113 entries from
+  `scores.json`, applied `trackHands` without replacing per-note hands,
+  and used synthetic attacks in Wait with strict holds off. Across 41,350
+  gates (19,749 chords), 79,113 accepted tiles aligned to their keys and
+  had full, half and zero visible height at the start, midpoint and end
+  of the mapped duration. A separate count found 79,123 source notes;
+  ten same-pitch, same-onset unisons in five scores each need only one
+  key attack. This checks geometry, not audio or frame pacing.
+- **Mounted preflight at `bc4ced0`:** All four saved-piece runs
+  completed through Library search, details and Wait for Me. Canon right,
+  left and both graded 33, 25 and 83 targets; Bach's BWV 846 MIDI graded
+  549, including left-hand C4 and E4. The grades survived a SQLite reload.
+  The test seeded parsed scores in memory and replayed timestamped note
+  events through the input callback with sound off. It did not use a
+  bundled catalogue loader, device or speakers.
+- **Standalone boundary:** The existing ARM64 debug and release APKs
+  share the recorded local signer. Debug has no embedded JS; the older
+  release contains none of these scores. The toolchain is present, but
+  this snapshot has no built-in Library route to the new files. The
+  Library and QA integrations and a rerun from actual catalogue cards
+  precede a new standalone build and payload inspection. No device access
+  or installation in this pass.
+  See local logs under `test-results/content-integration/`.
+
+## Private print recognition and repertoire research - December 26, 2026 (host only)
+
+- Integrated the [combined Audiveris readings](docs/MUSIC_IMPORT_AND_OMR.md#combined-readings)
+  in `17733c1`. Desktop pairing stays local. The optional HTTPS route still
+  requires confirmation of the destination and selected pages. Additional
+  readings use the same image on that host, not another upload. The result
+  is a draft for review, not an automatically approved lesson.
+- **Local checks:** 12 worker tests, 33 import, review and lesson tests and
+  13 mounted cases passed. A real loopback HTTPS run through Audiveris and
+  the production importer reached the first Wait gate on all five controlled
+  pages at both 150 and 300 dpi. The same 62 notes matched at each size.
+  The largest highlight offset was 1.43 PDF points (rounded; limit 2.5).
+- **Historical scans:** Both imports reached review and practice, but both
+  exact-match checks failed (exit 1) before corrections. In the annotated
+  opening bars, Duff matched 9/15 with 5 extras at 300 dpi; Alouette matched
+  27/35 with 8 extras at 175 dpi. Review flagged Duff bar 3 and Alouette
+  bars 1 and 2. The held-out *Goodbye* scan was not available for this rerun.
+  See `test-results/omr-integration/` for the local logs, `controlled-150.json`,
+  `controlled-300.json` and `historical.json`. No Android networking or
+  rendering was tested here.
+- **Research only:** The [licensing register](docs/CONTENT_LICENSING_REGISTER.md),
+  [romantic and cinematic](docs/ROMANTIC_AND_CINEMATIC_PIANO.md),
+  [pop and Bollywood](docs/POP_AND_BOLLYWOOD_REPERTOIRE.md) and
+  [anime and Japanese music](docs/ANIME_AND_JAPANESE_MUSIC.md) audits
+  distinguish baseline `a912269` from the later content candidate `c8e5abe`.
+  The research commits alone added no scores or Library UI. The reviewed
+  Duff and Alouette scores in the later content merge are not the
+  uncorrected worker results above.
+
+## Progressive tile contact - December 26, 2026 (host only)
+
+- The runway keeps each original tile and clips it at the top of the
+  keyboard. Length follows the score tempo map, without a minimum or
+  maximum. Only evaluator-accepted lanes erode and emit at the rail.
+  Chord lanes finish independently. Wait stops the roll at the next
+  gate; Continuous does not replay a tile after a late hold proof.
+- The old handoff removed the tile before the effect could draw. The
+  mounted picture now receives accepted lanes directly, with particle
+  slots prepared per look. The empty projection supplies the maps used
+  by both the rail and `KeyFaces`, fixing a reproduced refresh crash.
+  A late display callback now ages the tail from the actual crossing.
+  Pausing clears replay history but keeps the longest accepted release
+  per pitch until seek or a new pass.
+- **Local checks:** 68 mounted cases in five suites, including the
+  mixed-version keyboard regression and Kotlin Fake MIDI sequence;
+  83 renderer, evaluator and transport checks; 52 repository and test
+  fixture checks. TypeScript and ESLint passed. Host logs and mounted
+  JSON are in `test-results/realistic-piano-vfx/host/checkpoint-*`.
+  The Skia test tree and CanvasKit pixels do not measure Android frames.
+- **Build boundary:** Offline ARM64 `:app:assembleDebug` succeeded. The
+  APK matches the previous local signer but has no embedded JavaScript.
+  It is not a standalone update and was not installed. The earlier
+  release and tablet recordings below predate this change. No revised
+  tablet captures, matched frame pacing, standalone verification,
+  install, learner-history check or hosted rerun in this pass.
 
 ## Dimensional piano and cinematic effects
 
@@ -21,6 +363,42 @@ at the time. Hardware results predate the Studio redesign.
   and C-sharp front walls during and after Fake MIDI holds. Evidence
   belongs in `test-results/realistic-piano-vfx/`. The earlier runs below
   do not test this model.
+- **First hosted attempt:** [51904668594](https://github.com/om306316/pianoteach/actions/runs/51904668594)
+  built both ABIs and passed 362 host checks at `c89fe3d`. Both MIDI
+  simulator screens reached C4 but the driver timed out before the
+  first note. The log did not identify the ADB subcommand. No successful
+  MIDI receipt, dedicated recording or offline release result can be
+  inferred from that run. The driver now identifies timed-out operations
+  and may repeat a hosted, read-only hierarchy dump once. No input is
+  retried. Reviewing those frames also exposed stepped sharp shadows:
+  joined radial and linear gradients now replace the stacked outlines.
+- **Second hosted attempt:** [51908883823](https://github.com/om306316/pianoteach/actions/runs/51908883823)
+  at `977d58e` passed 363 host checks, both Android Virtual and Fake MIDI,
+  MIDI import and Library. Flow E stopped before playing: after a Back
+  tap the hierarchy still contained Instruments, Touch and Input test.
+  The two screenshots differ only in the selection tick and status bar.
+  Neither records where the tap landed. No new offline release or key
+  travel result belongs to this run. After both Instruments captures the
+  hosted driver now confirms the ungraded Touch selection in a fresh
+  hierarchy, sends Android Back once and verifies the player toolbar.
+- **Third hosted attempt:** [51912305006](https://github.com/om306316/pianoteach/actions/runs/51912305006)
+  at `eab9c47` passed 364 host checks, both MIDI routes, A-F and offline
+  lesson/PDF checks. Three failures remained: the C4 and C-sharp 4 walls
+  moved too late for an in-hold frame, and only part of the Fluid row was
+  visible. The keyboard now drives the mounted lever from the physical
+  input edge. The driver checks for a full button beside the labeled
+  65% value and requires 70% after one tap. Neither the 2,700 ms hold
+  nor the wall-change or release thresholds changed.
+- **Display:** Small, Medium and Large persist with the practice preferences
+  and backups. Inspected all three in portrait and landscape in Falling
+  notes, Both and Keyboard on a tablet development build. Landscape now
+  fills the window, including after rotation and resume. An edge swipe
+  revealed the system bars temporarily. Portrait kept its bars.
+- **Earlier standalone (before progressive contact):** Local ARM64 release assembled with embedded Hermes,
+  the same signer as the installed development build, and no debug lab.
+  For local verification only, not production signing. No subsequent
+  tablet installation, final history recheck, full three-quality hardware
+  profile or room microphone trial. Those checks remain unverified.
 
 ## Nocturne - new visual direction
 
@@ -232,7 +610,7 @@ and the [hardware checklist](docs/TESTING_STRATEGY.md#physical-android-checklist
 | USB and Bluetooth MIDI | Laptop-to-tablet USB peripheral input; separate Android Virtual MIDI on both devices and Fake MIDI on vivo; native port lifecycle and bonded BLE open with first-event confirmation | Physical USB-host piano and paired BLE instrument, including cable loss and reconnect |
 | Practice and playback | Wait for Me, chords, retries, strict holds, pedal and timed Continuous passages on the tablet; demo, tempo changes, hand/track selections, loops and resume on the host. Resize checks preserve the playhead and input | Input-to-light latency, sustained frame rate and real-instrument play |
 | Library and import | Android MIDI picker; MIDI, MusicXML/MXL and bounded mono PCM WAV import, review, recent/active/finished filters, resized Library and review workflows tested | Additional Android document providers and real recordings |
-| PDF to lesson | Private opt-in Audiveris or local paired exports; 62/62 controlled notes at two resolutions. Offline Android preview, MusicXML correction and 13-note practice. Reversible edits and bar fitting tested on two historical exports | Both unedited scans still misread notes or timing. A paired export does not test recognition. No on-device OMR |
+| PDF to lesson | Private opt-in Audiveris or local paired exports; [combined readings](docs/MUSIC_IMPORT_AND_OMR.md#combined-readings-before-and-after) matched 62/62 controlled notes at two resolutions. Offline Android preview, MusicXML correction and 13-note practice. Reversible edits and bar fitting tested on two historical exports | Unedited historical scans still contain wrong or extra notes or timing errors. A paired export does not test recognition. No on-device OMR |
 | Acoustic input | Explicit Android permission, live capture, diagnostic counts and tablet lesson input. [Revised detector through Wait tiles](#pcm-to-wait-for-me-on-the-host) with synthetic and recorded single notes | Earlier live run produced false attacks. Validate revised detector with an acoustic instrument. Use MIDI for chords |
 | Teaching and progress | 25 studies, placement, skill-based recommendations, assigned-part drills, level, songs learned and note mastery. No credit for full songs from loops or partial studies | Longitudinal learner outcomes not evaluated |
 | Offline and optional cloud | Embedded Android release recovered progress and resumed mid-lesson offline; host SQLite reopen, malformed backup rollback, retired lessons, credential cleanup, partial-sync recovery, opt-in progress projection and RLS migration | Live two-account Supabase isolation not run; no credentials or live data in CI |

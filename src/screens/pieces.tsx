@@ -9,18 +9,38 @@ import { type Mistake, type PracticeSession, type Song, type SkillMetrics } from
 import { AppText, Button, Phraseprint, PressTarget, useTheme } from '@/design';
 import { curriculum, makeDrill } from '@/engine';
 import { tempoMap } from '@/engine/timeline';
+import { statedHandMode } from '@/import/provenance';
+import { eligibleProvenance, findArrangement, levelAndHands } from '@/repertoire';
 import { studio, useDevice, useStudio } from '@/runtime';
 import { describeSong, levels, measureLabel, pathState, percent, recognition, sources, timeLabel, weakPassages } from './model';
 import { Caption, ErrorNotice, IconAction, Meter, Section, ui, useAction } from './ui';
 
 const bundled = new Set(curriculum.map(song => song.id));
 
-export function isLesson(song: Song) {
+export function isLesson(song: Pick<Song, 'id'>) {
   return bundled.has(song.id);
 }
 
-export function sourceLabel(song: Song) {
-  return isLesson(song) ? 'KeyFlow lesson' : sources[song.sourceType];
+// Lessons and catalogue arrangements ship with KeyFlow and cannot be deleted or overwritten.
+export function isBundledSong(song: Pick<Song, 'id'>) {
+  return bundled.has(song.id) || !!findArrangement(song.id);
+}
+
+export function sourceLabel(song: Song, showReview = true) {
+  const arrangement = findArrangement(song.id)?.arrangement;
+  const { difficulty, difficultyReview, recognition: status, provenance } = song.metadata;
+  const level = eligibleProvenance(song)?.level;
+  let source = sources[song.sourceType];
+  if (isLesson(song)) source = 'KeyFlow lesson';
+  else if (arrangement) source = `Repertoire · ${levelAndHands(arrangement)}`;
+  else if (provenance || song.sourceType !== 'manual') {
+    source = `Your import · ${source} · ${levelAndHands({ level, handMode: statedHandMode(song) })}`;
+  }
+  const review = status && (showReview || status !== 'review') && recognition[status];
+  const band = !arrangement && difficulty && (difficultyReview
+    ? `Practice: ${levels[difficulty]} (${difficultyReview.source === 'auto' ? 'estimate' : 'your choice'})`
+    : !level && levels[difficulty]);
+  return [source, review, band].filter(Boolean).join(' · ');
 }
 
 export function usePath() {
@@ -60,7 +80,7 @@ export function DeviceLink({ prominent = false }: { prominent?: boolean }) {
   );
 }
 
-export function Favorite({ song }: { song: Song }) {
+export function Favorite({ song }: { song: Pick<Song, 'id' | 'title'> }) {
   const selected = useStudio(s => s.favorites.includes(song.id));
   const { colors } = useTheme();
   const { busy, run, error } = useAction();
@@ -109,7 +129,7 @@ export function SongRow({ song, session, locked, featured }: {
   const large = featured && !compact && width >= 1000;
   const details = useMemo(() => {
     const { end, range } = describeSong(song);
-    return { range, duration: timeLabel(tempoMap(song).millisecondsAt(end)) };
+    return { range, duration: timeLabel(tempoMap(song).millisecondsAt(end)), label: sourceLabel(song, false) };
   }, [song]);
   const review = song.metadata.recognition === 'review';
   const position = review ? 'Needs review' : locked ? 'Locked on the path'
@@ -126,8 +146,7 @@ export function SongRow({ song, session, locked, featured }: {
         <View style={[ui.grow, ui.label]}>
           <AppText variant={large ? 'display' : 'heading'}>{song.title}</AppText>
           <Caption color={isLesson(song) ? colors.violetText : colors.cyan}>
-            {sourceLabel(song)}{song.metadata.recognition && !review && ` · ${recognition[song.metadata.recognition]}`}
-            {song.metadata.difficulty && ` · ${levels[song.metadata.difficulty]}`}
+            {details.label}
           </Caption>
           {!!song.composer && !isLesson(song) && <Caption>{song.composer}</Caption>}
           <View style={ui.row}>

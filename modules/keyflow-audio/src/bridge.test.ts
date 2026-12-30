@@ -21,6 +21,8 @@ function harness() {
     stopMicrophone: async () => {},
     play: (...args) => commands.push(['play', ...args]),
     stop: note => commands.push(['stop', note]),
+    playBacking: (...args) => commands.push(['backing', ...args]),
+    stopBacking: () => commands.push(['stopBacking']),
     click: accent => commands.push(['click', accent]),
     silence: () => commands.push(['silence']),
     readInput: () => input.splice(0),
@@ -86,10 +88,16 @@ test('native failure is observable, status is removable and note-off never mutes
   signals.emit('onStatus', { microphone: false });
   assert.deepEqual(statuses, [{ microphone: false, error: 'Input lost' }]);
   port.play(60, 127, 0);
+  port.playBacking(60, 80, 310);
   port.click(true);
+  port.stopBacking();
   port.stop(60);
   port.silence();
   assert.throws(() => port.play(60, 127, NaN), RangeError);
   assert.throws(() => port.play(128, 127, 100), RangeError);
-  assert.deepEqual(commands, [['play', 60, 127, 0], ['click', true], ['stop', 60], ['silence']]);
+  assert.throws(() => port.playBacking(60, 80, 0), RangeError);
+  assert.throws(() => port.playBacking(60, 80, Infinity), RangeError);
+  assert.deepEqual(commands, [
+    ['play', 60, 127, 0], ['backing', 60, 80, 310], ['click', true], ['stopBacking'], ['stop', 60], ['silence'],
+  ]);
 });

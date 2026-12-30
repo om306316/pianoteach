@@ -1,15 +1,54 @@
 import { router } from 'expo-router';
 import { AudioLines, ChevronRight, CirclePlay, Flame, FolderInput, Piano, Play, Timer, type LucideIcon } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { type PracticeSession, type Song } from '@/contracts';
 import { AppText, BrandMark, Button, Card, Phraseprint, PressTarget, ProgressRing, Reveal, useTheme } from '@/design';
 import { measureGrid, tempoMap } from '@/engine/timeline';
+import { findArrangement, homeShelves, newlyAdded, shelfSongs } from '@/repertoire';
 import { studio, useDevice, useStudio } from '@/runtime';
 import { levels, measureLabel, timeLabel } from '@/screens/model';
 import { DeviceLink, openSong, practice, SongRow, sourceLabel, usePath } from '@/screens/pieces';
+import {
+  importFor, openShelf, RecommendationShelf, Shelf, useContinueLearning, useImports, useOnDevice, useRecommendations,
+} from '@/screens/repertoire';
 import { Caption, ErrorNotice, Meter, Page, SectionHeader, ui, useAction, useActivity, useRail, useSplit } from '@/screens/ui';
+
+const rails = homeShelves.map(shelf => ({ ...shelf, songs: shelfSongs(shelf) }));
+const fresh = newlyAdded();
+
+function Repertoire() {
+  const { colors } = useTheme();
+  const { latest } = usePath();
+  const continuing = useContinueLearning();
+  const recommendations = useRecommendations(6);
+  const imports = useImports();
+  const [showAll, setShowAll] = useState(false);
+  const mine = useMemo(() => [...imports].sort((a, b) =>
+    (latest.get(b.id)?.updatedAt ?? 0) - (latest.get(a.id)?.updatedAt ?? 0)), [imports, latest]);
+  return (
+    <View style={ui.sections}>
+      <Shelf title="Continue Learning" subtitle="Pick up the next arrangement of songs you started"
+        songs={continuing.songs} reasons={continuing.reasons} />
+      <RecommendationShelf items={recommendations} />
+      {rails.map(rail => (
+        <Shelf key={rail.id} title={rail.title} subtitle={rail.subtitle} songs={rail.songs} onSeeAll={() => openShelf(rail.link)} />
+      ))}
+      <Shelf title="Newly Added" subtitle={`Catalogue update ${fresh.version} · ${fresh.date}`} songs={fresh.songs} />
+      <View style={ui.group}>
+        <SectionHeader title="My Imported Songs" subtitle="Arrangements you brought for personal practice. They stay on this device." />
+        {(showAll ? mine : mine.slice(0, 4)).map(song => <SongRow key={song.id} song={song} session={latest.get(song.id)} />)}
+        {!mine.length && <Caption>Import a MIDI, MusicXML or PDF arrangement you own to practise songs KeyFlow cannot include.</Caption>}
+        <View style={ui.wrap}>
+          <Button label={mine.length ? 'Import another song' : 'Import a song'} variant="secondary"
+            icon={<FolderInput size={18} color={colors.text} />} onPress={() => importFor()} />
+          {mine.length > 4 && <Button label={showAll ? 'Show fewer imports' : 'See all imports'} variant="ghost" onPress={() => setShowAll(!showAll)} />}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 function Today({ elapsed, streak }: { elapsed: number; streak: number }) {
   const { colors } = useTheme();
@@ -136,7 +175,11 @@ export default function Home() {
   const prefs = useStudio(s => s.preferences);
   const { latest } = usePath();
   const stats = useActivity();
-  const recent = songs.filter(song => latest.has(song.id) && song.metadata.recognition !== 'review')
+  const onDevice = useOnDevice();
+  const recent = songs.filter(song => {
+    const found = findArrangement(song.id);
+    return latest.has(song.id) && song.metadata.recognition !== 'review' && (!found || onDevice(found.arrangement));
+  })
     .sort((a, b) => latest.get(b.id)!.updatedAt - latest.get(a.id)!.updatedAt);
   const unfinished = recent.find(song => !latest.get(song.id)?.completed);
   const current = unfinished ?? recommended;
@@ -205,6 +248,9 @@ export default function Home() {
           )}
         </Reveal>
       </View>
+      <Reveal delay={120}>
+        <Repertoire />
+      </Reveal>
     </Page>
   );
 }

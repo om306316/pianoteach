@@ -9,6 +9,7 @@ import kotlin.math.sin
 internal class Synth(private val rate: Int) {
   private class Voice {
     var note = -1
+    var backing = false
     var phase = 0.0
     var step = 0.0
     var gain = 0.0
@@ -29,11 +30,16 @@ internal class Synth(private val rate: Int) {
   private var clickAge = Int.MAX_VALUE
   val active get() = clickAge < clickLength || voices.any { it.note >= 0 }
 
-  fun play(note: Int, velocity: Int, durationMs: Double) {
-    stop(note)
+  fun play(note: Int, velocity: Int, durationMs: Double, backing: Boolean = false) {
+    stop(note, backing)
     if (velocity == 0) return
-    val voice = voices.firstOrNull { it.note < 0 } ?: voices.maxBy { it.age }
+    // Spend release tails and older accompaniment first. Backing can never steal a live key.
+    val voice = voices.firstOrNull { it.note < 0 }
+      ?: voices.firstOrNull { it.age >= it.end }
+      ?: voices.maxBy { if (it.backing) it.age else -1L }.takeIf { it.backing }
+      ?: if (backing) return else voices.maxBy { it.age }
     voice.note = note
+    voice.backing = backing
     voice.phase = 0.0
     voice.step = wave.size * 440.0 * 2.0.pow((note - 69) / 12.0) / rate
     voice.gain = 0.33 * velocity / 127
@@ -44,8 +50,12 @@ internal class Synth(private val rate: Int) {
     voice.end = if (durationMs == 0.0) Long.MAX_VALUE else (rate * durationMs / 1000).toLong().coerceAtLeast(1)
   }
 
-  fun stop(note: Int) {
-    for (voice in voices) if (voice.note == note) voice.end = minOf(voice.end, voice.age)
+  fun stop(note: Int, backing: Boolean = false) {
+    for (voice in voices) if (voice.note == note && voice.backing == backing) voice.end = minOf(voice.end, voice.age)
+  }
+
+  fun stopBacking() {
+    for (voice in voices) if (voice.backing) voice.end = minOf(voice.end, voice.age)
   }
 
   fun click(accent: Boolean) {

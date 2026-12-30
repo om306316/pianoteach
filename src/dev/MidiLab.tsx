@@ -1,13 +1,16 @@
 import { requireOptionalNativeModule } from 'expo';
 import { AudioLines, Minus, PanelRightClose, PanelRightOpen, Play, Plus, SlidersHorizontal, Unplug, X } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { audio } from '../../modules/keyflow-audio';
-import { noteName, selectLook, type DeviceStatus, type InputEvent, type LessonPhase, type Song, type VisualizerPreferences } from '../contracts';
-import { AppText, Button, PressTarget, useTheme } from '../design';
+import {
+  looks, noteName, presets, selectLook, type DeviceStatus, type InputEvent, type LessonPhase,
+  type Preset, type Song, type VisualizerPreferences,
+} from '../contracts';
+import { AppText, Button, Chip, PressTarget, useTheme } from '../design';
 import { validationSong } from '../engine/validation';
-import { VisualizerModes } from '../practice/VisualizerSettings';
+import { qualities, VisualizerModes } from '../practice/VisualizerSettings';
 import { PracticeTransport } from '../practice/transport';
 import { hardware, useDevice } from '../runtime';
 import { diagnostic } from '../runtime/errors';
@@ -19,9 +22,6 @@ import { chord, note, rapid, sequence, type DebugMidi, type Packet, type Source 
 const lab = __DEV__ ? requireOptionalNativeModule<Partial<DebugMidi>>('KeyflowAudio') : null;
 const song = validationSong();
 const routes = { virtual: 'Android Virtual MIDI', fake: 'Fake MIDI' };
-const stardust = selectLook('stardust');
-const glass = selectLook('aurora');
-const cinematic = selectLook('cinematic');
 const phaseLabels: Record<LessonPhase, string> = {
   IDLE: 'Ready', COUNTDOWN: 'Count in', APPROACHING: 'Coming up', WAITING_FOR_INPUT: 'Listening',
   PARTIAL_CHORD: 'Chord', CORRECT: 'On target', WRONG_INPUT: 'Try again', RETRY: 'Retry', COMPLETED: 'Complete', PAUSED: 'Paused',
@@ -110,9 +110,9 @@ function validation() {
   return new PracticeTransport(song, { countInBeats: 0 }, audio);
 }
 
-function Field({ transport, send, connected, channel, velocity, piece, mode }: {
+function Field({ transport, send, connected, channel, velocity, piece, look }: {
   transport: PracticeTransport; send: (packet: Packet) => void;
-  connected: boolean; channel: number; velocity: number; piece: Song; mode: VisualizerPreferences['mode'];
+  connected: boolean; channel: number; velocity: number; piece: Song; look?: VisualizerPreferences;
 }) {
   const { colors } = useTheme();
   const { height, fontScale } = useWindowDimensions();
@@ -120,7 +120,6 @@ function Field({ transport, send, connected, channel, velocity, piece, mode }: {
   const compact = height < 480 || fontScale >= 1.5;
   const count = `${frame.index}/${transport.lesson.events.length}`;
   const status = `${piece.title} · ${piece.tempo} BPM · ${count} · ${frame.phase}`;
-  const look = piece === studySong ? stardust : piece === travelSong ? cinematic : mode === 'concert' ? glass : undefined;
   return (
     <View style={ui.grow}>
       <View style={[ui.row, styles.piece]} accessible accessibilityLabel={status}>
@@ -219,6 +218,11 @@ function Lab({ close }: { close: () => void }) {
   const connected = !!status.simulation;
   const hosted = __DEV__ && process.env.EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY === '1';
   const allowStudy = hosted && status.simulation === 'fake' && !status.connected && !status.microphone;
+  const [quality, setQuality] = useState<VisualizerPreferences['quality']>('medium');
+  const [preset, setPreset] = useState<Preset>();
+  const scene = preset ?? (study?.piece === studySong ? 'stardust' : study?.piece === travelSong ? 'cinematic' : 'aurora');
+  const concert = !!study || mode === 'concert';
+  const look = useMemo(() => concert ? selectLook(scene, quality) : undefined, [concert, scene, quality]);
   const sourceColor = status.microphone ? colors.coral : status.simulation === 'fake' ? colors.cyan
     : status.simulation === 'virtual' || status.connected?.transport === 'virtual' ? colors.violetText
     : status.connected ? colors.primary : colors.secondary;
@@ -379,6 +383,18 @@ function Lab({ close }: { close: () => void }) {
       {!!notice && <Caption color={colors.amber}>{notice}</Caption>}
     </>
   );
+  const studyControls = allowStudy && (
+    <View style={ui.group}>
+      <Choices label="Study quality" options={qualities} value={quality} onChange={setQuality} disabled={busy} />
+      <AppText variant="label">Study scene</AppText>
+      <View style={ui.wrap}>
+        {presets.map(id => (
+          <Chip key={id} label={looks[id].label} selected={concert && scene === id} disabled={busy}
+            onPress={() => { setMode('concert'); setPreset(id); }} />
+        ))}
+      </View>
+    </View>
+  );
   const commands = (
     <ScrollView testID="lab-commands" style={ui.grow} contentContainerStyle={[ui.stack, styles.commands]}>
       {notices}
@@ -388,7 +404,8 @@ function Lab({ close }: { close: () => void }) {
           <Button label="Start" accessibilityLabel="Start validation" icon={<Play size={18} color={colors.bg} />}
             style={ui.cell} disabled={busy} onPress={() => start()} />
           <Button label="Disconnect" accessibilityLabel="Disconnect simulator" icon={<Unplug size={18} color={colors.secondary} />}
-            style={ui.cell} variant="secondary" onPress={() => void disconnect().catch(fail)} />
+            style={[ui.cell, { flexBasis: 160 * Math.max(1, fontScale) }]} variant="secondary"
+            onPress={() => void disconnect().catch(fail)} />
         </View>
       ) : (
         <View style={ui.group}>
@@ -406,13 +423,13 @@ function Lab({ close }: { close: () => void }) {
       {allowStudy && study ? (
         <View style={ui.group}>
           {study.piece === travelSong ? <>
-            <Caption>Ungraded · Cinematic Concert · medium</Caption>
+            <Caption>{`Ungraded · ${looks[scene].label} · ${quality}`}</Caption>
             <View style={ui.wrap}>
               {[60, 61].map(p => <Button key={p} label={`Hold ${noteName(p)}`} style={ui.cell}
                 disabled={busy} onPress={() => tap(p, 2700)} />)}
             </View>
           </> : <>
-          <Caption>Ungraded · strict holds · Stardust · medium</Caption>
+          <Caption>{`Ungraded · strict holds · ${looks[scene].label} · ${quality}`}</Caption>
           <View style={ui.wrap}>
             <Button label="Partial chord" style={ui.cell} disabled={busy} onPress={() => playPackets([
               { packet: note(60, true, channel, velocity), delay: 650 },
@@ -431,6 +448,7 @@ function Lab({ close }: { close: () => void }) {
           </>}
           {study.lines.map(line => <AppText key={line} variant="caption" color={colors.secondary} style={ui.numbers}
             accessibilityLabel={line}>{line}</AppText>)}
+          {studyControls}
         </View>
       ) : <>
       <View style={ui.group}>
@@ -447,6 +465,7 @@ function Lab({ close }: { close: () => void }) {
       </View>
       {!wide && <VisualizerModes mode={mode} onChange={setMode} />}
       <MidiHistory history={history} />
+      {studyControls}
       <View style={ui.group}>
         <AppText variant="heading">Sequence & burst</AppText>
         <Stepper label="Sequence spacing" suffix=" ms" step={50} min={50} max={3000} value={gap} onChange={setGap} />
@@ -512,7 +531,7 @@ function Lab({ close }: { close: () => void }) {
         {!expanded && !wide && <MidiMonitor history={history} />}
         {!expanded && notices}
         <View testID="lab-layout" style={[ui.grow, { flexDirection: side ? 'row' : 'column' }]}>
-          <Field transport={transport} piece={study?.piece ?? song} mode={mode}
+          <Field transport={transport} piece={study?.piece ?? song} look={look}
             connected={connected && !study} send={playKey} channel={channel} velocity={velocity} />
           {expanded && <View testID="lab-inspector" style={[
             side ? { width: Math.min(356, usable * 0.47, Math.max(280, usable * 0.32)), borderTopLeftRadius: 24 }

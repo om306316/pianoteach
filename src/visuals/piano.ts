@@ -1,5 +1,6 @@
 import type { Matrix3 } from '@shopify/react-native-skia';
 import { looks, type Preferences, type SongNote, type VisualizerPreferences } from '../contracts';
+import type { KeyStroke } from '../practice/transport';
 
 export type PianoRange = readonly [number, number];
 export type KeyLabels = 'off' | 'octaves' | 'all';
@@ -27,6 +28,7 @@ function whiteBounds(low: number, high: number): PianoRange {
 
 export function fitRange(
   notes: readonly Pick<SongNote, 'midiNote'>[], width: number, touch: boolean,
+  size: Preferences['keyboardSize'] = 'medium',
 ): PianoRange {
   if (!notes.length) return [36, 96];
   let low = 127;
@@ -37,13 +39,15 @@ export function fitRange(
   }
   const [first, last] = whiteBounds(low, high);
   // A 61-key instrument has 36 white keys. Touch needs more space than a guide for an external piano.
-  if (first >= 36 && last <= 96 && width >= 36 * (touch ? 28 : 20)) return [36, 96];
+  const full = first >= 36 && last <= 96 && width >= 36 * (touch ? 28 : 20);
   const start = naturals.indexOf(first);
   const end = naturals.indexOf(last);
   const min = naturals.indexOf(Math.min(first, 36));
   const max = naturals.indexOf(Math.max(last, 96));
-  const desired = Math.floor(width / (touch ? 34 : 24));
-  const count = clamp(Math.max(7, desired, end - start + 3), 1, max - min + 1);
+  const desired = full ? 36 : Math.floor(width / (touch ? 34 : 24));
+  const normal = clamp(Math.max(7, desired, end - start + 3), 1, max - min + 1);
+  // Zoom by removing only unused neighbours, never by following the playhead.
+  const count = size === 'large' ? Math.max(end - start + 1, Math.round(normal * 0.7)) : normal;
   const left = clamp(Math.round((start + end - count + 1) / 2), min, max - count + 1);
   return [naturals[left], naturals[left + count - 1]];
 }
@@ -83,6 +87,26 @@ export function keyProfile({ x, width, height, black }: PianoKey, modeled: boole
   const lip = modeled ? Math.min(black ? 21 : 16, height * (black ? 0.2 : 0.102)) : 0;
   const r = Math.min(black ? 1.9 : 2.5, w * 0.12, bottom * 0.08);
   return { x: x + gap, w, bottom, lip, rest: bottom - lip, r };
+}
+
+export const liftMs = 112;
+
+// One hinge per pitch, one pressure envelope per physical or written attack.
+// The strongest remaining voice wins; a short tap still carries mechanical inertia.
+export function keyDepth(notes: readonly KeyStroke[], now: number, black: boolean, rate: number, still: boolean) {
+  'worklet';
+  let depth = 0;
+  for (const note of notes) {
+    if (now < note.startMs) continue;
+    const release = (now - (note.endMs ?? note.retireMs ?? Infinity)) / rate;
+    if (release >= liftMs || (still && release >= 0)) continue;
+    const force = note.velocity / 127;
+    const travel = black ? 0.32 + 0.41 * force : 0.46 + 0.39 * force;
+    const attack = still ? 1 : Math.min(1, (now - note.startMs) / (rate * (76 - force * 42)));
+    const lift = Math.max(0, release) / liftMs;
+    depth = Math.max(depth, travel * (1 - (1 - attack) ** 2) * (1 - lift) ** 3);
+  }
+  return depth;
 }
 
 // Two planes hinged at the strike rail. The homogeneous divisor is exactly
@@ -162,22 +186,28 @@ export class TouchNotes {
   }
 }
 
-export function stageLayout(view: Preferences['style'], width: number, height: number) {
+export function stageLayout(
+  view: Preferences['style'], width: number, height: number, size: Preferences['keyboardSize'] = 'medium',
+) {
   const sideBySide = view === 'both' && width >= 480 && height < 360;
   const left = sideBySide ? Math.round(width * 0.37) : 0;
+  const availableWidth = width - left;
+  const inset = size === 'small' ? Math.round(availableWidth * 0.09) : 0;
   const keyboardOnly = view === 'keyboard';
-  const keys = keyboardOnly
+  const normal = keyboardOnly
     ? (height < 176 ? height : Math.min(300, Math.round(height * 0.58)))
     : Math.min(height * 0.48, clamp(Math.round(height * 0.34), 96, 200));
+  const keys = size === 'small' ? normal * 0.76
+    : size === 'large' ? Math.min(height * (keyboardOnly ? 1 : 0.56), normal * 1.32) : normal;
   const keyTop = height - keys;
-  const keyboard = { left, top: keyTop, width: width - left, height: keys };
+  const keyboard = { left: left + inset, top: keyTop, width: availableWidth - 2 * inset, height: keys };
   const score = view === 'score' || view === 'both' ? {
     left: 0, top: 0, width: sideBySide ? left - 6 : width,
     height: sideBySide ? height : view === 'both' ? Math.round(keyTop * 0.46) : keyTop,
   } : undefined;
   const top = sideBySide ? 0 : score?.height ?? 0;
   const tiles = view === 'tiles' || view === 'both'
-    ? { top, left, width: keyboard.width, height: keyTop - top }
+    ? { top, left: keyboard.left, width: keyboard.width, height: keyTop - top }
     : undefined;
-  return { keyboard, tiles, score };
+  return { keyboard, tiles, score, availableWidth };
 }

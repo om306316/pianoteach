@@ -12,7 +12,7 @@ device or save port, and cannot finish the learner's attempt. Apply and
 resume to keep the choice. Older saves start in Learn. The first switch
 to Concert uses Stardust over Ember Studio at Medium quality.
 
-**Android result:** [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)
+**Historical Android result (before progressive contact):** [run 51872515485](https://github.com/om306316/pianoteach/actions/runs/51872515485)
 captured all six effects, including [simultaneous C4, E4 and G4 plumes](#chord-and-hold).
 The notes advanced correctly, but [both modes stuttered](#performance-and-remaining-gaps)
 on the software-rendered emulator. This is not a physical performance sign-off.
@@ -40,7 +40,7 @@ not those images, videos, music, third-party visualizer code or shaders.
 - **Listen, don't grade.** `PracticeTransport` publishes ordered decisions
   from the Wait gate, Continuous attack window and deferred hold checks.
   A single tick can settle several old notes. The most recent feedback
-  sample alone would lose them. Only `accepted` detaches a surface.
+  sample alone would lose them. Only `accepted` admits a contact effect.
   Partial chords retain their missing-note cue. Errors, premature releases,
   timed misses and demos cannot manufacture a successful strike.
 - **Keep the instrument fixed.** `makeTimeline` and `pianoGeometry` give
@@ -49,12 +49,11 @@ not those images, videos, music, third-party visualizer code or shaders.
   labels. The dark hand marker is gone; hand colors and L/R cues remain.
   Perspective affects scenery, not touch targets. Held pitches drive
   lighting and a trail; velocity affects energy, not correctness.
-- **Detach the original tile.** A seeded SkSL `RuntimeEffect` moves an
-  irregular front from the bottom of the visible surface to its top.
-  Edge and interior samples launch when that front crosses them. If the
-  compiler or binding rejects the effect, clipped strips use the same
-  field at lower resolution. A chord shares a timestamp and wave but
-  retains an origin for each visible note.
+- **Keep the original tile.** The keyboard clips the moving note from
+  bottom to top over its score duration. A seeded SkSL `RuntimeEffect`
+  shades the contact edge. Clipped strips use the same field on Low or
+  if the compiler or binding rejects the effect. A chord shares a
+  timestamp and wave but emits across each lane until its own note ends.
 - **Bound the work.** One Reanimated frame callback projects the musical
   beat without crossing the next boundary. Visual time can still move
   during a wait. `Impacts` records batched points and paths into a Skia
@@ -82,7 +81,7 @@ See [rendering and lifecycle](VISUALIZER_RENDERING_ARCHITECTURE.md),
 | Minimal | Solid ice/cyan, Minimal Studio | Guidance with decorative key lighting and particles off. |
 
 `VisualizerSettings` keeps advanced material, background, glow, particles,
-dissolve time, trail, perspective, lighting, hand colors, intensity and
+edge shimmer period, trail, perspective, lighting, hand colors, intensity and
 quality controls behind one disclosure. Low graphics quality simplifies
 Concert. Low effects, reduced motion and Contrast use Learn visuals
 without erasing the saved look.

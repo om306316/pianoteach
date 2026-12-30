@@ -29,7 +29,10 @@ type Status = 'IDLE' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 const pulseMs = 32;
 const releaseLookbackMs = { touch: 0, midi: 2 * pulseMs, microphone: 32 + 4 * 12 + pulseMs };
 
-export function createLesson(song: Song, options: LessonOptions = {}, outbox?: LessonDecision[]): Lesson {
+export function createLesson(
+  song: Song, options: LessonOptions = {}, outbox?: LessonDecision[],
+  observeKey?: (event: PianoNoteEvent, repeatedDown: boolean) => void,
+): Lesson {
   const score = compile(song, options);
   const { events, map, windows, startIndex, startMs, endMs, startBeat, endBeat } = score;
   const wait = !options.mode || options.mode === 'wait';
@@ -102,8 +105,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
   // Copy only the presentation fields, in target order even when proofs resolve out of order.
   function accepted(event: LessonEvent, strikes: Iterable<Strike>) {
     if (!outbox) return;
-    const hits = Array.from(strikes, ({ note, actual, velocity, source, time }) =>
-      Object.freeze({ note, actual, velocity, source, attackMs: time }));
+    const hits = Array.from(strikes, ({ attackId, note, actual, velocity, source, time }) =>
+      Object.freeze({ attackId, note, actual, velocity, source, attackMs: time }));
     hits.sort((a, b) => a.note.midiNote - b.note.midiNote);
     outbox.push({
       kind: 'accepted', iteration, clockMs: clock, event, hits: Object.freeze(hits),
@@ -429,7 +432,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     cue = undefined;
     const release = Math.min(endBeat, target.startBeat + target.durationBeats);
     const strike: Strike = {
-      event, note: target, key: id, actual: key.pitch, time: key.time,
+      attackId: input.id, event, note: target, key: id, actual: key.pitch, time: key.time,
       source: input.source, velocity: input.velocity,
       length: map.millisecondsAt(release) - window.at,
       deviation: Math.abs(deviation) < clockEpsilonMs ? 0 : deviation, tolerance: window.tolerance,
@@ -449,6 +452,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
         !Number.isInteger(e.velocity) || e.velocity < 0 || e.velocity > 127)) return snapshot();
     if (seen.size === 1024) seen.delete(seen.values().next().value!);
     seen.add(e.id);
+    // This edge can itself prove the final hold, which detaches input in advance().
+    if (e.eventType === 'note_off' || (e.eventType === 'note_on' && !e.velocity)) observeKey?.(e, false);
     advance(Math.max(clock, e.timestampMs), e);
     if (status !== 'ACTIVE' || e.timestampMs < acceptFrom) return snapshot();
     if (e.eventType === 'pedal') {
@@ -469,7 +474,14 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
           old.down = false;
           if (old.source !== 'midi' || !pedals.has(channel)) lift(id, old, e.timestampMs);
         }
-      } else if (!old?.down && (!old || e.timestampMs >= old.time)) {
+      } else if (!old || e.timestampMs >= old.time) {
+        // MIDI sequencers can overlap distinct attacks on one channel/key.
+        // Show each instance, but require a fresh physical press for credit.
+        if (old?.down) {
+          if (e.source === 'midi') observeKey?.(e, true);
+          return snapshot();
+        }
+        observeKey?.(e, false);
         if (wait && old?.strike && proofs.has(old.strike)) {
           // A re-strike while the pedal is still down did not silence this hold.
           old.down = true;

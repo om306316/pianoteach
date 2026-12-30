@@ -1,4 +1,6 @@
-import { preferencesSchema, type Library, type PracticeSession, type Preferences, type Repository, type Song } from '../contracts';
+import { DuplicateMidiError, preferencesSchema, type Library, type PracticeSession, type Preferences, type Repository, type Song } from '../contracts';
+import { MAX_BYTES } from '../music/common';
+import { sha256Hex } from '../repertoire/bytes';
 import {
   checkBackupSize, correctionsSchema, decodeBackup, encodeBackup, ownerSchema, recordIdSchema, runKeySchema,
   savedSessionSchema, savedSongSchema, storedSessionSchema, storedSongSchema, type Backup, type Owner, type SavedSession,
@@ -127,10 +129,34 @@ export class LocalRepository implements Repository {
     if (!result.changes) throw new Error('A bundled lesson cannot be overwritten.');
   }
 
-  async saveSong(song: Song, corrections?: string[]) {
+  async saveSong(song: Song, corrections?: string[], originalMidi?: Uint8Array) {
     const valid = storedSongSchema.parse(song);
     const edits = correctionsSchema.optional().parse(corrections);
-    return this.atomic(() => this.putSong(valid, Date.now(), edits));
+    if (!originalMidi) return this.atomic(async () => {
+      const retained = await this.db.getFirstAsync<{ sha256: string }>('SELECT sha256 FROM midi_sources WHERE song_id = ?', valid.id);
+      if (retained && (valid.sourceType !== 'midi' || retained.sha256 !== valid.metadata.midi?.sha256)) {
+        throw new Error('This edit does not match the saved MIDI source.');
+      }
+      await this.putSong(valid, Date.now(), edits);
+    });
+    if (valid.sourceType !== 'midi' || originalMidi.length < 14 || originalMidi.length > MAX_BYTES) {
+      throw new Error('Invalid original MIDI file.');
+    }
+    const source = new Uint8Array(originalMidi);
+    const hash = sha256Hex(source);
+    if (hash !== valid.metadata.midi?.sha256) throw new Error('This draft does not match the original MIDI file.');
+    return this.atomic(async () => {
+      // Restored originals have no BLOB. Score-derived performances are not imported files.
+      if (await this.db.getFirstAsync(
+        `SELECT 1 FROM songs WHERE kind = 'local' AND json_extract(song_json, '$.sourceType') = 'midi'
+         AND json_extract(song_json, '$.metadata.midi.sha256') = ? LIMIT 1`, hash,
+      )) throw new DuplicateMidiError();
+      if (await this.db.getFirstAsync('SELECT 1 FROM songs WHERE id = ?', valid.id)) {
+        throw new Error('A new import cannot replace an existing song.');
+      }
+      await this.putSong(valid, Date.now(), edits);
+      await this.db.runAsync('INSERT INTO midi_sources(song_id, sha256, original) VALUES (?, ?, ?)', valid.id, hash, source);
+    });
   }
 
   async deleteSong(id: string) {

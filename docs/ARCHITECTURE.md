@@ -15,9 +15,10 @@ drills, review, backup and playback. Validate with `songSchema` at untrusted
 boundaries. IDs are stable inside a song, MIDI channels 0-15, MIDI 60 is C4.
 Offsets are quarter notes from **zero** even in compound time. Measures and
 pages start at **one**. Preserve notated measure labels and pickup lengths.
-Implement visible hand filters from `note.hand`, then `track.hand`, then a
-documented fallback. Missing confidence means unknown, not 100%. Never turn
-recognition errors into bundled music.
+Implement visible hand filters from `note.hand`, then `track.hand`. New MIDI
+imports preserve unassigned hands; [legacy scores](LESSON_ENGINE.md#compile-once)
+retain their fallback. Missing confidence means unknown, not 100%. Never
+turn recognition errors into bundled music.
 
 `src/engine` exports `createLesson(song, options?): Lesson`, `curriculum:
 Song[]`, `recommend(preferences, sessions): Song`, `makeDrill(song, metrics):
@@ -49,7 +50,10 @@ imports, OMR sources or microphone samples in progress sync. Do not commit
 private keys or persist passwords. Restore rejects invalid records atomically.
 
 `src/music` exports `parseMusicFile(file: ImportFile): Song` for MIDI, MusicXML,
-MXL and supported recordings. `src/runtime` supplies a unique ID and a bounded
+MXL and supported recordings. For MIDI, `projectMidi(song)` inspects the original
+tick timing and `analyzeMidi(song)` measures the current arrangement; both
+use the [shared source contract](MUSIC_IMPORT_AND_OMR.md#midi-source-timing-and-analysis).
+`src/runtime` supplies a unique ID and a bounded
 byte array from the Android picker. A separate local Expo module renders PDF
 pages on Android. The OMR boundary must process only selected pages on a
 user-controlled endpoint, after consent. Return actual MusicXML/recognized

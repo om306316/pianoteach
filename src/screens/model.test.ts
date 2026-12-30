@@ -2,8 +2,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { midi } from '../../tests/music-fixtures';
+import { key } from '../../tests/reference-score';
 import type { PracticeSession, Song } from '../contracts';
 import { createLesson, makeDrill } from '../engine';
+import { parseMusicFile } from '../music';
+import { practiceParts } from '../repertoire/arrangements';
 import { activity, describeSong, latestRuns, pathState, percent, weakPassages } from './model';
 
 function piece(id: string): Song {
@@ -182,4 +186,29 @@ test('song summaries honor per-note hand then track hand and identify out-of-ran
   assert.equal(details.range, 'B1–C4');
   assert.equal(details.measures, 2);
   assert.equal(details.end, 6);
+});
+
+test('MIDI hand scores, parts and drills use only assigned notes; legacy checkpoints retain their pitch split', () => {
+  const song = parseMusicFile({ id: 'study', name: 'study.mid', bytes: midi });
+  const legacy = { ...song, metadata: {} };
+  assert.equal(describeSong(legacy).inferred, true);
+  assert.equal(createLesson(legacy, { hand: 'right', startIndex: 1 }).snapshot().current?.notes[0].midiNote, 62);
+  assert.deepEqual(practiceParts(song).parts, ['both', 'melody']);
+  assert.throws(() => createLesson(song, { hand: 'right' }), /No notes/);
+  song.tracks[0].notes[1].hand = 'left';
+  const info = describeSong(song);
+  assert.deepEqual([...info.hands], ['left']);
+  assert.ok(info.unassigned && !info.inferred);
+  assert.deepEqual(practiceParts(song).parts, ['both', 'left', 'melody']);
+  assert.deepEqual(createLesson(song, { hand: 'left' }).events.map(e => e.notes[0].midiNote), [62]);
+  const lesson = createLesson(song, { countInBeats: 0 });
+  assert.equal(lesson.start(0).current?.notes[0].hand, undefined);
+  lesson.input(key(65, 10));
+  lesson.input(key(60, 20));
+  const { metrics } = lesson.input(key(62, 1020));
+  assert.deepEqual([metrics.correct, metrics.wrong, metrics.left.correct, metrics.right.attempts], [2, 1, 1, 0]);
+  assert.equal(metrics.mistakes[0].hand, undefined);
+  const drill = makeDrill(song, metrics)!;
+  assert.equal(createLesson(drill).events[0].notes[0].hand, undefined);
+  assert.deepEqual(practiceParts(drill).parts, ['both', 'left', 'melody']);
 });

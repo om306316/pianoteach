@@ -12,13 +12,14 @@ import { Cabinet, keyModel, KeySurface } from './KeyModel';
 import { pressure, usePitchLights } from './Materials';
 import { stageLight } from './lighting';
 import { hitKey, keyProfile, labelFrame, TouchNotes, type KeyLabels, type OnKey, type PianoCamera, type PianoGeometry, type PianoKey } from './piano';
-import { concertInk, type ConcertScene } from './scene';
+import { concertInk, type ConcertScene, type KeyTravel } from './scene';
 import { handColor, type Strike } from './useStrike';
 
 interface KeyboardProps {
   geometry: PianoGeometry;
   camera?: PianoCamera;
   strokes?: KeyStrokes;
+  travel?: KeyTravel;
   labels: KeyLabels;
   targets: readonly { midiNote: number; hand?: Hand }[];
   active: readonly number[];
@@ -156,7 +157,7 @@ function ChordLight({ scene, height }: { scene: ConcertScene; height: number }) 
 }
 
 const KeyFaces = memo(function KeyFaces({
-  geometry, camera, strokes, labels, targets, active, matched, wrong, waiting, strike, scene,
+  geometry, camera, strokes, travel, labels, targets, active, matched, wrong, waiting, strike, scene,
 }: Omit<KeyboardProps, 'onKey'>) {
   const { colors, motion, name } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -208,7 +209,7 @@ const KeyFaces = memo(function KeyFaces({
     const accent = error || miss ? colors.coral : partial ? colors.blue : inkColor;
     const velocity = stroke?.velocity ?? (strike?.attack?.pitch === pitch ? strike.attack.velocity :
       error || miss ? undefined : attack?.velocity);
-    const light = voices.length > 0 && (held || !!attack) && !error && !miss &&
+    const light = voices.length > 0 && (held || !!attack || scene?.resonating?.includes(pitch)) && !error && !miss &&
       !(strike?.error && strike.error.pitch === undefined);
     const ink = black ? colors.text : colors.bg;
     const { x, w, r: radius, rest: h } = keyProfile(key, depth, framed);
@@ -227,8 +228,8 @@ const KeyFaces = memo(function KeyFaces({
       : `M${center - mark} ${y}l${mark * 0.7} ${mark * 0.7}l${mark * 1.4} ${-mark * 1.5}`;
     return (
       <Group key={pitch}>
-        {model ? <KeySurface key={height} pianoKey={key} model={model} down={down} velocity={velocity}
-          stroke={stroke} tint={accent} still={settings?.intensity === 0} /> :
+        {model ? <KeySurface key={height} pianoKey={key} model={model} travel={travel} down={down} velocity={velocity}
+          tint={accent} still={settings?.intensity === 0} /> :
           <RoundedRect x={x} y={0} width={w} height={h} r={radius} color={black ? '#192133' : '#F4F6FB'} />}
         {expected && (
           <Group>
@@ -332,7 +333,7 @@ const KeyFaces = memo(function KeyFaces({
     </View>
   );
 }, (a, b) => (
-  a.geometry === b.geometry && a.camera === b.camera && a.strokes === b.strokes &&
+  a.geometry === b.geometry && a.camera === b.camera && a.strokes === b.strokes && a.travel === b.travel &&
   a.labels === b.labels && a.waiting === b.waiting && a.strike === b.strike &&
   a.scene === b.scene && a.targets.length === b.targets.length &&
   a.targets.every((n, i) => n.midiNote === b.targets[i].midiNote && n.hand === b.targets[i].hand) &&
