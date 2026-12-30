@@ -15,9 +15,10 @@ drills, review, backup and playback. Validate with `songSchema` at untrusted
 boundaries. IDs are stable inside a song, MIDI channels 0-15, MIDI 60 is C4.
 Offsets are quarter notes from **zero** even in compound time. Measures and
 pages start at **one**. Preserve notated measure labels and pickup lengths.
-Implement visible hand filters from `note.hand`, then `track.hand`, then a
-documented fallback. Missing confidence means unknown, not 100%. Never turn
-recognition errors into bundled music.
+Implement visible hand filters from `note.hand`, then `track.hand`. New MIDI
+imports preserve unassigned hands; [legacy scores](LESSON_ENGINE.md#compile-once)
+retain their fallback. Missing confidence means unknown, not 100%. Never
+turn recognition errors into bundled music.
 
 `src/engine` exports `createLesson(song, options?): Lesson`, `curriculum:
 Song[]`, `recommend(preferences, sessions): Song`, `makeDrill(song, metrics):
@@ -39,7 +40,14 @@ loss and interruptions. Persist progress outside the real-time path. Wall time
 ## Data and imports
 
 `src/data` exports async `openRepository(bundledIds?: readonly string[]): Promise<Repository>` and
-`createCloud(repo: Repository): CloudPort | null` (no credentials = disabled).
+`createCloud(repo: Repository, setup?: CloudProject): Promise<ConfiguredCloud | null>`.
+The optional cloud port resolves build defaults or a trusted device project on
+account-screen access; local startup and practice do not depend on it. See
+[Google sign-in and account pairing](DATABASE_SCHEMA.md#google-sign-in-on-android).
+`android.scheme` declares the existing `exp+keyflow` link alongside the normal
+`keyflow` links. Otherwise Expo's dev-client plugin also appends it to the
+dedicated Google callback filter during prebuild. Keep that filter separate.
+
 Library contains only user-created songs; the runtime adds curriculum. Session
 IDs are upserted for checkpoints. A new run gets a fresh ID. Checkpoints store
 the selected mode, filters, loop, tempo and next event index for exact resume;
@@ -49,7 +57,10 @@ imports, OMR sources or microphone samples in progress sync. Do not commit
 private keys or persist passwords. Restore rejects invalid records atomically.
 
 `src/music` exports `parseMusicFile(file: ImportFile): Song` for MIDI, MusicXML,
-MXL and supported recordings. `src/runtime` supplies a unique ID and a bounded
+MXL and supported recordings. For MIDI, `projectMidi(song)` inspects the original
+tick timing and `analyzeMidi(song)` measures the current arrangement; both
+use the [shared source contract](MUSIC_IMPORT_AND_OMR.md#midi-source-timing-and-analysis).
+`src/runtime` supplies a unique ID and a bounded
 byte array from the Android picker. A separate local Expo module renders PDF
 pages on Android. The OMR boundary must process only selected pages on a
 user-controlled endpoint, after consent. Return actual MusicXML/recognized
@@ -71,8 +82,9 @@ continuous, demo), `hand`, `tracks` (JSON array of track IDs), `tempo` and
   curriculum and imports. `studio` actions return promises: `preferences(patch)`,
   `favorite(id, enabled)`, `deleteSong(id)`, `saveSong(song, corrections?)`,
   `saveSession(session)`, `clear()`, `backup()`, `restore()`, `reload()`.
-  `studio.cloud()` returns `CloudPort | null`. Reject on failure; caller must
-  surface the error. Backup and restore use the platform document UI.
+  `studio.cloud()` resolves to `ConfiguredCloud | null`. `configureCloud(project)`
+  and `removeCloud()` manage optional device setup. Surface rejected calls
+  to the learner. Backup and restore use the platform document UI.
 - `useDevice(selector)` over `{status: DeviceStatus, devices: MidiDevice[],
   available: boolean}` and `hardware` methods `refresh()`, `connect(id, port)`,
   `disconnect()`, `startMicrophone()`, `stopMicrophone()` (all async);

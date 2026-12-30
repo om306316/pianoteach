@@ -12,18 +12,75 @@ history. Import your own MIDI, MusicXML/MXL or short PCM melody WAV from
 Library. Printed PDFs need [recognition and human review](docs/MUSIC_IMPORT_AND_OMR.md);
 the app does not treat a successful conversion as evidence of accuracy.
 
-For a tablet on a music stand, use landscape, **Practice controls → 61 keys**
+**Discover** is an optional [multi-source MIDI search](docs/MIDI_SEARCH_ARCHITECTURE.md).
+Search any song, show, film, game or composer, download a permitted MIDI inside
+KeyFlow, preview it with falling notes and import it through the usual review,
+or open the source page when it can't be downloaded in-app. **My Library** searches only
+music on this device. Choose **Import MIDI** for the device picker or other
+formats. **Profile** contains Progress and Settings. See the
+[navigation guide](docs/NAVIGATION_AND_LIBRARY_REDESIGN.md).
+
+For a song, search **Library** for **Canon in D**. Choose **Melody, right
+hand**, then **Learn Song**. Passing the whole arrangement suggests the
+left-hand bass line, then the matching 13-bar two-hand edition. The
+11-bar and 57-bar Noctave arrangements follow. Practicing a section
+saves your progress without advancing that step.
+
+For a single right-hand melody, find **Sakura Sakura** under **Library →
+Filters → Genre → Beginner Favourites** or filter by **Level 3 · Beginner** and **One hand**.
+**One hand** and **Two hands** describe the arrangement; **Left** and
+**Right** also find parts you can practice separately. The 1888 print has
+no tempo marking. The initial 120 BPM is a playback default; lower
+**Tempo** before starting if needed. **Playable now**
+filters the [repertoire](docs/PERSONALIZED_REPERTOIRE.md) to verified
+local scores and eligible imports. Titles without a score offer an import,
+not a demo.
+
+To play along with the other hand, open a two-hand piece such as **Aria**
+and select **Right** or **Left**. With **Touch** or **MIDI** input, open
+**Practice controls → Playback**, choose **App piano** and turn on
+**Hear other hand**. Tap **Apply controls**, then **Play** or **Resume**.
+Only your part is scored. In **Wait for Me** the accompaniment waits for
+you; in **Continuous Play** it follows the score. This is off by default
+and needs both parts assigned in the selected tracks and measures.
+
+To listen without playing, choose **Play Song**, then **Play**.
+**App piano** plays the selected notes; **Silent** shows the performance
+without sound. Changing between Learn and Concert alone never starts a song.
+
+For a tablet on a music stand, start in landscape with **Auto Fit**
 and a MIDI connection for chords and sustained parts. Keep the microphone
 for one note at a time. The player stays awake while in focus and follows
-window resizing without locking orientation.
+window resizing without locking orientation. Landscape hides the Android
+system bars; swipe from an edge to show them temporarily.
+
+Tap **Keyboard zoom** beside the target cue without pausing. **Auto Fit**
+follows the selected music and hands, **Focused** favors wider keys,
+**Balanced** favors more of the phrase, and **Full Keyboard** shows A0–C8.
+Automatic views can show more keys to keep a whole passage in sight.
+If a held key delays a move, **Follow paused** means the camera is
+waiting for a clear gap, not that playback has stopped.
+Your preferred mode is remembered. Swipe the cue or falling notes to pan,
+use **+** or **−** to zoom, and choose **Reset to song range** to follow
+again. Edge arrows name notes outside the view; their pitch never changes.
+**Practice controls → Display** also offers **Two octaves** and separate
+Small, Medium and Large keyboard sizes. See the
+[adaptive viewport](docs/ADAPTIVE_KEYBOARD_VIEWPORT.md).
 
 **Learn** keeps the labels and target clear. Switch to **Concert** on the
 practice toolbar without restarting the piece. In **Practice controls →
-Visualizer**, tap a look to preview it silently. **Advanced** lets you mix
-note materials, particles, lighting and backgrounds before applying. Tap
-the preview to replay it. Choose **Minimal Black** for a plain stage.
-Stardust is the initial Concert look. Only an accepted note or chord
-triggers a successful impact. Contrast, reduced motion and Low effects
+Visualizer**, tap a look to preview it silently. Try **Cinematic Concert**
+for crystal notes or **Classic Studio** for plain ones. Every look keeps
+notes falling straight down at a constant width above the keys. **Advanced**
+lets you mix note materials, particles, lighting and backgrounds before
+applying. Tap the preview to replay it. Choose **Minimal Black** for a
+plain background, or **Minimal** to turn off scenery motion and impacts too.
+Stardust is the initial Concert look. In graded practice, only an accepted note or chord
+lights up the contact edge. Longer notes make longer tiles. Each one
+slides into the keys over its written duration, with particles along
+the edge rather than a burst that replaces the note. In Wait for Me,
+the roll stops at the next note until you play it correctly.
+Contrast, reduced motion and Low effects
 keep the [instrument](docs/KEYFLOW_VISUALIZER_ENGINE.md) in Learn
 visuals without losing your Concert settings.
 
@@ -54,6 +111,11 @@ $env:KEYFLOW_REQUIRE_NATIVE = '1'
 npm run test:all
 ```
 
+Keep install scripts enabled. `postinstall` applies the pinned
+[Skia recorder fix](docs/KEYFLOW_ANIMATION_PERFORMANCE.md#changing-a-live-recording).
+`patch-package` is an install dependency so production-only installs also
+patch the native entry Metro reads. It is not imported by the app.
+
 Open `test-results\summary.md` or `test-results\summary.json`. The report
 also includes local `logs\external-*.json` evidence, if present. **Recorded
 failures count**: an inaccurate Audiveris result makes the combined command
@@ -74,6 +136,10 @@ Use a **development build**, not Expo Go. The app uses local Kotlin modules
 for MIDI/audio and printed music. Expo SDK 59 generates `android` from
 `app.json`, `modules` and the locked npm packages. Do not put product fixes
 or credentials into the generated project.
+
+The default build includes the complete [offline catalogue](docs/KEYFLOW_REPERTOIRE_CATALOGUE.md#at-a-glance).
+Leave `KEYFLOW_CONTENT_PACK` and `EXPO_PUBLIC_KEYFLOW_CONTENT_URL` unset
+unless preparing a [separate download build](docs/SONG_CONTENT_PIPELINE.md).
 
 Install Android SDK platform 37.1, build-tools 37.0.0, platform-tools, NDK
 28.2.13676358 and CMake 3.22.1. Make JDKs 21 and 17 available to Gradle.
@@ -160,7 +226,7 @@ To check offline cold start, install the matching release-variant APK on
 the test target, disconnect from the network, and launch KeyFlow from its
 icon without Metro. Back up any important local library first.
 
-- **Simulator (debug only):** open Settings → Developer tools, choose
+- **Simulator (debug only):** open Profile → Settings → Developer tools, choose
   Android Virtual MIDI or Fake MIDI, connect and select Start validation.
   Try Send wrong note, then C4, D4, E4 and G4. Check the source heading:
   a fallback to Fake MIDI does not verify Android port delivery.
@@ -177,6 +243,10 @@ icon without Metro. Back up any important local library first.
   Detection is monophonic and on-device. In Instruments, check the input level
   and play one clear note; use MIDI for chords. Touch and MIDI
   need no microphone permission. Import uses the system document picker.
+- **Account (optional):** open **Profile → Sign in with Google**. If no
+  project is bundled, [connect your own Supabase project](docs/DATABASE_SCHEMA.md#google-sign-in-on-android)
+  from that button without rebuilding. Email/password and optional progress
+  sync are in **Profile → Settings**. Signing in never starts sync.
 - **Privacy:** SQLite holds student data locally. Network use for private
   page recognition and [Supabase progress sync](docs/DATABASE_SCHEMA.md)
   is optional and separate. For a LAN recognition host on Android 17 or

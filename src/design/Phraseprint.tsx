@@ -12,7 +12,7 @@ const signature = [60, 64, 62, 67, 71, 69, 72].map((pitch, i) => ({
 // Album art, not notation. Keep even a large imported arrangement cheap in a scrolling list.
 function opening(song: Song) {
   return song.tracks.flatMap(track => track.notes.slice(0, 9).map(note => ({
-    pitch: note.midiNote, left: resolveHand(note, track) === 'left',
+    pitch: note.midiNote, left: resolveHand(note, track, song) === 'left',
     length: note.durationBeats, start: note.startBeat,
   }))).sort((a, b) => a.start - b.start || a.pitch - b.pitch).slice(0, 9);
 }

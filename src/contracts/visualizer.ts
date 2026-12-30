@@ -44,33 +44,33 @@ export const visualizerSchema = z.strictObject({
 export type VisualizerPreferences = z.infer<typeof visualizerSchema>;
 
 type Look = Pick<VisualizerPreferences, 'style' | 'background' | 'left' | 'right'> &
-  { label: string; effect: Effect; light: LightPreset; depth: number };
+  { label: string; effect: Effect; light: LightPreset };
 
 export const looks: Record<Preset, Look> = {
   classic: { label: 'Classic Studio', style: 'classic', effect: 'none', background: 'minimal',
-    left: 'violet', right: 'cyan', light: 'crystal', depth: 0.06 },
+    left: 'violet', right: 'cyan', light: 'crystal' },
   cinematic: { label: 'Cinematic Concert', style: 'crystal', effect: 'crystal', background: 'aurora',
-    left: 'violet', right: 'ice', light: 'aurora', depth: 0.36 },
+    left: 'violet', right: 'ice', light: 'aurora' },
   cosmic: { label: 'Cosmic', style: 'plasma', effect: 'stardust', background: 'nebula',
-    left: 'rose', right: 'violet', light: 'cosmic', depth: 0.24 },
+    left: 'rose', right: 'violet', light: 'cosmic' },
   performance: { label: 'Golden Performance', style: 'golden', effect: 'golden', background: 'golden',
-    left: 'ember', right: 'amber', light: 'golden', depth: 0.2 },
+    left: 'ember', right: 'amber', light: 'golden' },
   aurora: { label: 'Aurora Dream', style: 'aurora', effect: 'stardust', background: 'aurora',
-    left: 'violet', right: 'cyan', light: 'aurora', depth: 0.16 },
+    left: 'violet', right: 'cyan', light: 'aurora' },
   minimal: { label: 'Minimal', style: 'classic', effect: 'none', background: 'minimal',
-    left: 'cyan', right: 'ice', light: 'minimal', depth: 0.06 },
+    left: 'cyan', right: 'ice', light: 'minimal' },
   stardust: { label: 'Stardust', style: 'stardust', effect: 'stardust', background: 'ember',
-    left: 'ice', right: 'cyan', light: 'crystal', depth: 0.1 },
+    left: 'ice', right: 'cyan', light: 'crystal' },
   golden: { label: 'Golden Shatter', style: 'golden', effect: 'golden', background: 'golden',
-    left: 'ember', right: 'amber', light: 'golden', depth: 0.12 },
+    left: 'ember', right: 'amber', light: 'golden' },
   crystal: { label: 'Crystal', style: 'crystal', effect: 'crystal', background: 'aurora',
-    left: 'violet', right: 'cyan', light: 'crystal', depth: 0.14 },
+    left: 'violet', right: 'cyan', light: 'crystal' },
   plasma: { label: 'Plasma', style: 'plasma', effect: 'plasma', background: 'neon',
-    left: 'violet', right: 'cyan', light: 'cosmic', depth: 0.19 },
+    left: 'violet', right: 'cyan', light: 'cosmic' },
   ember: { label: 'Ember', style: 'golden', effect: 'ember', background: 'ember',
-    left: 'rose', right: 'ember', light: 'ember', depth: 0.14 },
+    left: 'rose', right: 'ember', light: 'ember' },
   fluid: { label: 'Fluid Flow', style: 'fluid', effect: 'fluid', background: 'ocean',
-    left: 'cyan', right: 'violet', light: 'aurora', depth: 0.18 },
+    left: 'cyan', right: 'violet', light: 'aurora' },
 };
 
 export function selectedLight(settings: VisualizerPreferences) {

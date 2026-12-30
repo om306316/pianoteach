@@ -6,6 +6,7 @@ import {
   type Song, type SongNote,
 } from '../contracts';
 import { createLesson } from './lesson';
+import { timingSpread } from './feedback';
 import { validationSong } from './validation';
 
 function note(midiNote: number, startBeat: number, durationBeats = 1, hand?: SongNote['hand']): SongNote {
@@ -40,6 +41,227 @@ function pedal(down: boolean, timestampMs: number, channel = 0): PedalEvent {
 
 const phrase = song([note(60, 0), note(62, 1), note(64, 2), note(67, 3)]);
 const triad = song([note(60, 0), note(64, 0), note(67, 0), note(69, 1)]);
+
+test('an instantaneous MIDI key-up is an attack, not an impossible release proof', () => {
+  const point = { ...note(60, 0, 0), startTick: 0, endTick: 0, velocity: 90, sourceMidiNote: 60 };
+  const piece = song([point, note(64, 1)], { sourceType: 'midi' });
+  for (const mode of ['wait', 'continuous'] as const) {
+    const run = createLesson(piece, { mode, countInBeats: 0, assessRelease: true });
+    run.start(0);
+    const attack = run.input(on(60, 0));
+    assert.equal(attack.holdProgress, undefined);
+    assert.equal(attack.index, 1);
+    assert.equal(attack.metrics.correct, 1);
+    assert.equal(run.input(off(60, 60)).metrics.mistakes.length, 0);
+    const actualHold = run.input(on(64, 1000));
+    assert.equal(actualHold.holdProgress, 0);
+    assert.equal(run.input(off(64, 2000)).metrics.correct, 2);
+  }
+});
+
+test('Wait jumps use the frozen gate and scaled tempo segments, not time spent waiting or paused', () => {
+  const piece = song([note(48, 0), note(60, 4), note(62, 8), note(65, 14), note(67, 16), note(69, 24), note(81, 28)], {
+    tempoChanges: [{ startBeat: 8, tempo: 30 }, { startBeat: 16, tempo: 60 }], totalMeasures: 8,
+  });
+  const run = createLesson(piece, { mode: 'wait', countInBeats: 0, tempo: 120, fromMeasure: 2, toMeasure: 7 });
+  run.start(1000);
+  run.tick(33_000);
+  const jump = run.seekBy(10);
+  assert.deepEqual([jump.phase, jump.index, jump.beat, jump.measure, jump.tempo, jump.progress],
+    ['WAITING_FOR_INPUT', 3, 16, 5, 120, 3 / 5]);
+  assert.equal(jump.metrics.correct + jump.metrics.missed, 0);
+  assert.equal(jump.elapsedMs, 32_000);
+  assert.equal(run.input(on(67, 32_999)).metrics.correct, 0, 'an in-flight old edge cannot answer this gate');
+  assert.equal(run.input(on(67, 33_000)).metrics.correct, 1);
+  run.pause(33_250);
+  const back = run.seekBy(-10);
+  assert.deepEqual([back.phase, back.beat, back.index, back.current?.startBeat, back.elapsedMs],
+    ['PAUSED', 4.5, 1, 8, 32_250]);
+  assert.equal(back.metrics.correct, 0);
+  assert.equal(run.seekBy(-10).beat, 4);
+  assert.equal(run.seekBy(10).beat, 16);
+  assert.equal(run.seekBy(10).beat, 28);
+  assert.equal(run.seekBy(-10).beat, 12);
+  assert.equal(run.resume(100_000).phase, 'APPROACHING');
+  assert.equal(run.tick(102_000).beat, 14);
+  assert.equal(run.input(on(65, 102_000)).metrics.correct, 1);
+});
+
+test('jumping during a resumed count-in starts from the saved score position and never duplicates checkpoint grades', () => {
+  const piece = song([note(48, 0), note(51, 3), note(60, 10), note(64, 20), note(72, 24)]);
+  const first = createLesson(piece, { countInBeats: 0 });
+  first.start(0);
+  first.input(on(48, 0));
+  first.input(on(51, 3000));
+  const saved = first.pause(3100);
+  const run = createLesson(piece, { previous: saved, startIndex: saved.index, countInBeats: 2 });
+  run.start(5000);
+  assert.equal(run.tick(5300).phase, 'COUNTDOWN');
+  const forward = run.seekBy(10);
+  assert.deepEqual([forward.beat, forward.phase, forward.metrics.correct], [20, 'WAITING_FOR_INPUT', 2]);
+  assert.equal(run.seekBy(-10).metrics.correct, 2);
+  const again = run.seekBy(-10);
+  assert.deepEqual([again.beat, again.metrics.correct, again.elapsedMs], [0, 0, 3400]);
+  assert.equal(run.input(on(48, 5300)).metrics.correct, 1);
+  assert.equal(saved.metrics.correct, 2);
+});
+
+test('a Continuous rewind replaces just the replayed grades, including timing, misses, velocities and releases', () => {
+  const piece = song(Array.from({ length: 16 }, (_, i) => note(60 + i, i)));
+  const run = createLesson(piece, { mode: 'continuous', countInBeats: 0 });
+  run.start(0);
+  for (const i of [0, 1]) {
+    run.input(on(60 + i, i * 1000, 70 + i));
+    run.input(off(60 + i, i * 1000 + 900));
+  }
+  const prefix = run.snapshot().metrics;
+  run.input(on(64, 2000, 127));
+  run.input(off(64, 2030));
+  run.input(on(63, 3010, 10));
+  run.input(off(63, 3060));
+  const before = run.tick(12_000);
+  assert.equal(before.metrics.missed, 9);
+  assert.equal(before.metrics.correct, 3);
+  const back = run.seekBy(-10);
+  assert.deepEqual([back.phase, back.index, back.beat, back.elapsedMs], ['APPROACHING', 2, 2, 12_000]);
+  assert.deepEqual(back.metrics, prefix);
+  for (let i = 2; i < 16; i++) {
+    run.input(on(60 + i, 10_000 + i * 1000, 76));
+    run.input(off(60 + i, 10_900 + i * 1000));
+  }
+  const end = run.tick(26_000);
+  assert.equal(end.phase, 'COMPLETED');
+  assert.deepEqual([end.metrics.correct, end.metrics.wrong, end.metrics.missed, end.metrics.timing.attempts],
+    [16, 0, 0, 16]);
+  assert.equal(end.metrics.observations?.velocityCount, 16);
+  assert.equal(end.metrics.observations?.velocityMax, 76);
+  assert.equal(end.metrics.observations?.holdCount, 16);
+  assert.deepEqual(end.metrics.mistakes, []);
+});
+
+for (const mode of ['wait', 'continuous'] as const) {
+  test(`${mode}: jumps clamp inside the loop; a paused endpoint does not auto-wrap or score a skipped pass`, () => {
+    const piece = song([note(56, 0), note(60, 4), note(64, 5), note(67, 8)], { totalMeasures: 3 });
+    const run = createLesson(piece, { mode, fromMeasure: 2, toMeasure: 2, loop: true, countInBeats: 2 });
+    run.start(0);
+    assert.equal(run.seekBy(-10).beat, 4);
+    run.input(on(60, 10));
+    run.pause(100);
+    const end = run.seekBy(10);
+    assert.deepEqual([end.phase, end.beat, end.current, end.iteration, end.metrics.missed], ['PAUSED', 8, null, 1, 0]);
+    assert.equal(run.tick(30_000).beat, 8);
+    run.resume(30_000);
+    const next = run.tick(30_001);
+    assert.equal(next.iteration, 2);
+    assert.equal(next.index, 0);
+    assert.equal(next.metrics.correct, 1);
+    run.input(on(60, 30_002));
+    assert.equal(run.seekBy(-10).metrics.correct, 1, 'keep the previous completed loop only');
+    run.input(on(60, 30_003));
+    assert.equal(run.seekBy(10).beat, 8);
+    const last = run.tick(30_004);
+    assert.deepEqual([last.iteration, last.metrics.correct, last.metrics.missed], [3, 2, 0]);
+  });
+}
+
+test('jumping into the last rest does not strand Wait or credit the skipped ending', () => {
+  const run = createLesson(song([note(60, 0), note(64, 4)], { totalMeasures: 3 }), { countInBeats: 0 });
+  run.start(0);
+  assert.equal(run.seekBy(10).moving, true);
+  assert.equal(run.tick(1500).beat, 11.5);
+  const done = run.tick(2000);
+  assert.deepEqual([done.phase, done.beat, done.metrics.correct, done.metrics.missed], ['COMPLETED', 12, 0, 0]);
+});
+
+test('seeking away from overlapping proof windows cancels them without a false release or late commit', () => {
+  const run = createLesson(song([note(48, 0, 4), note(60, 1), note(65, 12), note(67, 13)]),
+    { countInBeats: 0, mode: 'continuous', strictHold: true });
+  run.start(0);
+  run.input(on(48, 0));
+  run.input(on(60, 1000));
+  run.tick(2100);
+  const jumped = run.seekBy(10);
+  assert.deepEqual(jumped.held, []);
+  assert.equal(jumped.pendingHold, undefined);
+  assert.equal(jumped.current?.startBeat, 13);
+  const result = run.tick(2950);
+  assert.deepEqual([result.metrics.earlyReleases, result.metrics.correct, result.metrics.missed], [0, 0, 0]);
+  assert.equal(result.beat, 12.95);
+});
+
+test('release assessment needs a real lift in the inclusive window; a stuck or short key cannot clear Wait', () => {
+  const decisions: LessonDecision[] = [];
+  const lesson = createLesson(song([note(60, 0)]), { countInBeats: 0, assessRelease: true }, decisions);
+  lesson.start(0);
+  lesson.input(on(60, 0));
+  const short = lesson.input(off(60, 749));
+  assert.equal(short.metrics.earlyReleases, 1);
+  assert.equal(short.index, 0);
+  lesson.input(on(60, 1000));
+  assert.deepEqual(lesson.tick(2000).releaseDue, [60]);
+  assert.equal(lesson.tick(2314).metrics.wrong, 1, 'allow 64 ms for MIDI delivery');
+  const long = lesson.tick(2315);
+  assert.equal(long.metrics.observations?.overholds, 1);
+  assert.equal(long.metrics.mistakes.at(-1)?.kind, 'overhold');
+  assert.equal(long.index, 0);
+  assert.deepEqual(long.pressed, [60]);
+  assert.equal(lesson.input(off(60, 4000)).metrics.wrong, 2);
+  lesson.input(on(60, 5000));
+  const finished = lesson.input(off(60, 5750));
+  assert.equal(finished.phase, 'COMPLETED');
+  assert.equal(finished.elapsedMs, 5750, 'a slightly short but valid release cannot earn future practice time');
+  assert.equal(finished.metrics.correct, 1);
+  assert.equal(finished.metrics.observations?.holdCount, 3);
+  assert.deepEqual(decisions.map(d => d.kind === 'muted' ? d.reason : d.kind), ['short', 'long', 'accepted']);
+});
+
+test('a late-but-in-flight pedal lift can prove a chord, and interruption never invents a release', () => {
+  const score = song([note(48, 0, 2), note(60, 0)]);
+  const options = { mode: 'continuous', countInBeats: 0, assessRelease: true } as const;
+  const lesson = createLesson(score, options);
+  lesson.start(0);
+  lesson.input(on(48, 0));
+  lesson.input(on(60, 0));
+  lesson.input(off(60, 1000));
+  const paused = lesson.pause(1200);
+  assert.equal(paused.index, 0);
+  assert.equal(paused.metrics.correct + paused.metrics.wrong, 0);
+  const resumed = createLesson(score, { ...options, previous: paused, startIndex: paused.index });
+  resumed.start(5000);
+  resumed.input(on(48, 5000, 60, 1));
+  resumed.input(on(60, 5080));
+  resumed.input(pedal(true, 5400, 1));
+  resumed.input(off(48, 5600, 1));
+  resumed.input(off(60, 6080));
+  assert.equal(resumed.tick(7300).metrics.correct, 0);
+  const end = resumed.input(pedal(false, 7250, 1));
+  assert.equal(end.phase, 'COMPLETED');
+  assert.deepEqual(end.metrics.chords, { attempts: 1, correct: 1 });
+  assert.equal(end.metrics.correct, 2);
+  assert.equal(timingSpread(metricsSchema.parse(end.metrics)), 40);
+});
+
+test('Continuous separates late releases, missed chord tones and early/late attacks without double scoring', () => {
+  const decisions: LessonDecision[] = [];
+  const run = createLesson(triad, { countInBeats: 1, mode: 'continuous', assessRelease: true }, decisions);
+  run.start(0);
+  run.input(on(60, 1050));
+  run.input(on(64, 1100));
+  run.input(off(60, 1650));
+  run.input(on(69, 1700));
+  run.input(off(69, 1770));
+  run.input(off(64, 2355));
+  run.input(on(69, 2360));
+  const end = run.tick(4000);
+  assert.deepEqual(end.metrics.chords, { attempts: 1, correct: 0 });
+  assert.equal(end.metrics.correct, 0);
+  assert.equal(end.metrics.missed, 2);
+  assert.equal(end.metrics.wrong, 3);
+  assert.equal(end.metrics.earlyReleases, 1);
+  assert.equal(end.metrics.observations?.overholds, 1);
+  assert.deepEqual(end.metrics.mistakes.filter(m => m.kind === 'timing').map(m => m.deviationMs), [-300, 360]);
+  assert.ok(!decisions.some(d => d.kind === 'accepted'));
+});
 
 test('observing decisions never changes grades, snapshots or clocks, and Demo never emits them', () => {
   const trace = (lesson: Lesson) => [

@@ -85,6 +85,16 @@ dedicated test emulator. A [separate USB command](ANDROID_FLOWS.md#authorized-us
 requires an explicitly authorized and unlocked test phone. Capture images
 only from the actual running app.
 
+**Mounted repertoire preflight.** Run
+`npm run test:ui -- --runInBand --runTestsByPath tests/library-practice.ui.test.tsx`.
+The test parses the packaged score bytes, seeds a disposable SQLite library,
+then uses Search, piece details, hand selection and Wait for Me. A silent
+test port replays the file's notes, not the evaluator's expected answers.
+It checks the opening cues, incomplete Canon chord, completion, listener
+cleanup and reloaded grades for three Canon arrangements and Bach BWV 846.
+This exercises saved pieces, not yet the bundled catalogue cards or Android
+MIDI delivery.
+
 **Reports.** `test-results/summary.json` and `summary.md` must distinguish
 `PASS`, `FAIL`, `SKIP`, `NOT RUN`, and `REQUIRES PHYSICAL HARDWARE`.
 Record name, category, method, input, expected, actual, environment, status,
@@ -136,8 +146,8 @@ the ignored `test-results` directory.
 
 | Command | Boundary |
 | --- | --- |
-| `npm test` | Node tests: units, integration, storage, lesson, import, bridge and test utilities |
-| `npm run test:unit` / `npm run test:integration` | Separately select source/module tests or cross-module host cases |
+| `npm test` | Node tests: units, integration, storage, lesson, import, bridge, offline [repertoire verification](../content/README.md#workflow) and test utilities |
+| `npm run test:unit` / `npm run test:integration` | Separately select source/module tests or cross-module host cases including `tools/content/*.test.ts` |
 | `npm run test:music` | Music files, score contracts, engine, review transforms and visual mappings |
 | `npm run test:midi` | Compile Kotlin; play timestamped packets into the production bridge and evaluator; verify SQLite completion |
 | `npm run test:audio` | JVM parser, synth and scheduled PCM waveforms plus the separate TypeScript melody importer |
@@ -304,12 +314,16 @@ verifies the [offline release](ANDROID_FLOWS.md#offline-release-on-the-hosted-av
 against the same guest's saved lesson. It requires both offline checkpoint
 recovery and a PDF preview, paired MusicXML correction and playable result.
 The hosted [visual study](ANDROID_FLOWS.md#studio-and-concert-evidence)
-also requires its silent Fake MIDI and offline Touch journeys, PNG
-gallery, timestamped source frames, APNGs and workload manifests. A joint
-post-acceptance C4/E4/G4 highlight and decay check guards the chord clip;
-both release workloads need CPU and HWUI measurements. Inspect the frames
-as well as the gates: a changing frame is not necessarily a correct
-impact. No screen recording or device connection is needed locally.
+requires silent Fake MIDI, a measure jump and offline Touch journeys.
+`test-results/realistic-piano-vfx/` contains PNGs, timestamped source
+frames, APNGs and workload manifests. The report checks C4 and C-sharp
+front-wall travel and return, projected G4 motion, the clear particle
+field, and joint post-acceptance C4/E4/G4 emission and decay. The two
+matched release Touch workloads require CPU and HWUI measurements.
+Runway presentation is separate: a missing or ambiguous SurfaceFlinger
+layer yields no measurement, not an HWUI substitute. Inspect the frames
+as well as the gates: a changing frame is not necessarily a correct impact.
+No screen recording or device connection is needed locally.
 `node tools/testing/run.mjs --android-report` reads that job's fresh
 `logs/apk.log` and `logs/android.log`. Missing deployment, skipped routes,
 absent journey screenshots and failed assertions fail the job. Service tests,

@@ -6,6 +6,7 @@ import { AppText, Button, DesignProvider, Screen } from '@/design';
 import { studio, useStudio } from './studio';
 import { watchHardware } from './hardware';
 import { diagnostic } from './errors';
+import { progressSync } from './progressSync';
 
 function Recovery({ message, retry }: { message: string; retry: () => void }) {
   const [error, setError] = useState('');
@@ -55,7 +56,11 @@ export function StudioProvider({ children }: PropsWithChildren) {
   const error = useStudio(s => s.error);
   useEffect(() => {
     void studio.boot();
-    return watchHardware();
+    const stopHardware = watchHardware();
+    return () => {
+      progressSync.stop();
+      stopHardware?.();
+    };
   }, []);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

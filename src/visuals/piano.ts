@@ -1,7 +1,16 @@
-import type { Matrix3 } from '@shopify/react-native-skia';
-import { looks, type Preferences, type SongNote, type VisualizerPreferences } from '../contracts';
+import type { Matrix3, SkRect } from '@shopify/react-native-skia';
+import type { DerivedValue } from 'react-native-reanimated';
+import type { Preferences, SongNote } from '../contracts';
+import type { KeyStroke } from '../practice/transport';
 
 export type PianoRange = readonly [number, number];
+export type KeyWindow = { first: number; count: number };
+export interface PanProjection {
+  width: number;
+  matrix: DerivedValue<Matrix3>;
+  clips: DerivedValue<Record<string, SkRect>>;
+}
+export const fullPiano: PianoRange = [21, 108];
 export type KeyLabels = 'off' | 'octaves' | 'all';
 export type OnKey = (midiNote: number, down: boolean) => void;
 
@@ -17,94 +26,214 @@ export interface PianoKey {
 
 const black = (pitch: number) => [1, 3, 6, 8, 10].includes(pitch % 12);
 const naturals = Array.from({ length: 128 }, (_, i) => i).filter(n => !black(n));
+export const naturalCount = naturals.length;
+// A natural occupies one column. A sharp sits on the seam between its neighbours.
+const columns = Array.from({ length: 128 }, (_, pitch) =>
+  black(pitch) ? naturals.indexOf(pitch + 1) : naturals.indexOf(pitch) + 0.5);
+export const pitchColumn = (pitch: number) => columns[pitch];
+const sharpWidth = 0.6;
+const tileWidthRatio = 0.94;
+export const lightReach = 1.6;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-function whiteBounds(low: number, high: number): PianoRange {
+export function windowFor(low: number, high: number): KeyWindow {
   const start = clamp(Math.floor(Math.min(low, high)), 0, 127);
   const end = clamp(Math.ceil(Math.max(low, high)), 0, 127);
-  return [black(start) ? start - 1 : start, black(end) ? end + 1 : end];
+  const first = Math.ceil(pitchColumn(start)) - 1;
+  return { first, count: Math.floor(pitchColumn(end)) + 1 - first };
 }
 
+export function keyWindow(start: number, span: number): KeyWindow {
+  const count = clamp(Math.round(span), 1, naturalCount);
+  return { first: clamp(Math.round(start), 0, naturalCount - count), count };
+}
+
+export function pitchRange({ first, count }: KeyWindow): PianoRange {
+  return [naturals[first], naturals[first + count - 1]];
+}
+
+export function windowUnion(a: KeyWindow, b: KeyWindow): KeyWindow {
+  const first = Math.min(a.first, b.first);
+  return { first, count: Math.max(a.first + a.count, b.first + b.count) - first };
+}
+
+// At a natural boundary an excluded sharp is centred *on* the glass.
+// Reveal its ink continuously from zero, not half a key on the first frame.
+function aperture(center: number, left: number, right: number) {
+  'worklet';
+  const room = Math.min(center - left, right - center);
+  if (room <= 1e-8) return 0;
+  if (room >= 0.5) return Infinity;
+  // Open symmetrically until this cap or body fits, then uncover its glow.
+  const half = (Number.isInteger(center) ? sharpWidth : tileWidthRatio) / 2;
+  return room <= half ? room : half + (room - half) * (lightReach - half) / (0.5 - half);
+}
+
+export function noteSide(pitch: number, frame: KeyWindow) {
+  'worklet';
+  const center = columns[pitch];
+  if (aperture(center, frame.first, frame.first + frame.count) > 0) return;
+  return center < frame.first + frame.count / 2 ? 'lower' : 'higher';
+}
+
+export function isMidiNoteVisible(pitch: number, frame: KeyWindow) {
+  'worklet';
+  return !noteSide(pitch, frame);
+}
+
+export function pitchClips(frame: KeyWindow, toColumns: Matrix3, height: number, top = 0) {
+  'worklet';
+  const clips: Record<string, SkRect> = {};
+  const hidden = { x: 0, y: top, width: 0, height };
+  const open = { x: 0, y: top, width: naturalCount / toColumns[0], height };
+  for (let pitch = 0; pitch < columns.length; pitch++) {
+    const column = columns[pitch];
+    const radius = aperture(column, frame.first, frame.first + frame.count);
+    clips[pitch] = radius === 0 ? hidden : radius === Infinity ? open : {
+      x: (column - radius - toColumns[2]) / toColumns[0], y: top, width: 2 * radius / toColumns[0], height,
+    };
+  }
+  return clips;
+}
+
+// Uncropped extent, also used by the offline score audits. A wide panel is
+// not a request for extra octaves. The live camera can focus inside this fit.
 export function fitRange(
   notes: readonly Pick<SongNote, 'midiNote'>[], width: number, touch: boolean,
+  size: Preferences['keyboardSize'] = 'medium',
 ): PianoRange {
-  if (!notes.length) return [36, 96];
+  if (!notes.length) return fullPiano;
   let low = 127;
   let high = 0;
   for (const { midiNote } of notes) {
     low = Math.min(low, midiNote);
     high = Math.max(high, midiNote);
   }
-  const [first, last] = whiteBounds(low, high);
-  // A 61-key instrument has 36 white keys. Touch needs more space than a guide for an external piano.
-  if (first >= 36 && last <= 96 && width >= 36 * (touch ? 28 : 20)) return [36, 96];
-  const start = naturals.indexOf(first);
-  const end = naturals.indexOf(last);
-  const min = naturals.indexOf(Math.min(first, 36));
-  const max = naturals.indexOf(Math.max(last, 96));
-  const desired = Math.floor(width / (touch ? 34 : 24));
-  const count = clamp(Math.max(7, desired, end - start + 3), 1, max - min + 1);
-  const left = clamp(Math.round((start + end - count + 1) / 2), min, max - count + 1);
-  return [naturals[left], naturals[left + count - 1]];
+  const span = windowFor(low, high);
+  const context = size === 'large' ? 0 : size === 'small' ? 4 : 2;
+  const maxWidth = size === 'large' ? 144 : touch ? 116 : 108;
+  const count = Math.max(span.count + context, size === 'large' ? 5 : 7, Math.ceil(width / maxWidth));
+  return pitchRange(keyWindow(span.first + (span.count - count) / 2, count));
 }
 
 export function pianoGeometry(range: PianoRange, width: number, height: number) {
-  const [low, high] = whiteBounds(...range);
-  const whiteWidth = width / (naturals.indexOf(high) - naturals.indexOf(low) + 1);
+  const frame = windowFor(...range);
+  const [low, high] = pitchRange(frame);
+  const whiteWidth = width / frame.count;
   const whites: PianoKey[] = [];
   const blacks: PianoKey[] = [];
   const byPitch = new Map<number, PianoKey>();
-  for (let pitch = low; pitch <= high; pitch++) {
+  const edgeSharps: PianoKey[] = [];
+  for (let pitch = Math.max(0, low - 1); pitch <= Math.min(127, high + 1); pitch++) {
     const isBlack = black(pitch);
-    const keyWidth = whiteWidth * (isBlack ? 0.6 : 1);
-    const center = (whites.length + (isBlack ? 0 : 0.5)) * whiteWidth;
+    const outside = pitch < low || pitch > high;
+    if (outside && !isBlack) continue;
+    const keyWidth = whiteWidth * (isBlack ? sharpWidth : 1);
+    const column = pitchColumn(pitch) - frame.first;
+    const center = column * whiteWidth;
     const key = {
       pitch, center, black: isBlack, width: keyWidth,
-      x: isBlack ? center - keyWidth / 2 : whites.length * whiteWidth,
+      x: (column - (isBlack ? sharpWidth : 1) / 2) * whiteWidth,
       height: height * (isBlack ? 0.62 : 1),
-      tileWidth: whiteWidth * (isBlack ? 0.38 : 0.52),
+      tileWidth: keyWidth * tileWidthRatio,
     };
+    if (outside) {
+      edgeSharps.push(key);
+      continue;
+    }
     (isBlack ? blacks : whites).push(key);
     byPitch.set(pitch, key);
   }
-  return { low, high, width, height, whiteWidth, whites, blacks, byPitch };
+  const toColumns: Matrix3 = [whiteWidth ? 1 / whiteWidth : 1, 0, frame.first, 0, 1, 0, 0, 0, 1];
+  return { low, high, width, height, whiteWidth, whites, blacks, byPitch, edgeSharps, frame, toColumns };
 }
 
 export type PianoGeometry = ReturnType<typeof pianoGeometry>;
+
+export function tileInset(key: PianoKey) {
+  'worklet';
+  return (key.width - key.tileWidth) / 2;
+}
+
+// Put unison dividers inside the part of the key that is always exposed.
+// The outer voices retain the shoulders, even when a sharp covers one side.
+export function tileLane(key: PianoKey, lane?: { index: number; count: number }) {
+  'worklet';
+  const { center, tileWidth } = key;
+  if (!lane) return { x: center - tileWidth / 2, width: tileWidth };
+  const core = key.black ? tileWidth : tileWidth * (1 - sharpWidth);
+  const slot = core / lane.count;
+  const gap = Math.min(tileInset(key), slot * 0.14);
+  const start = center - core / 2 + lane.index * slot;
+  const x = lane.index ? start + gap / 2 : center - tileWidth / 2;
+  const right = lane.index + 1 === lane.count ? center + tileWidth / 2 : start + slot - gap / 2;
+  return { x, width: right - x };
+}
+
+export function recordingGeometry(paint: KeyWindow, target: KeyWindow, width: number, height: number) {
+  return pianoGeometry(pitchRange(paint), width * paint.count / target.count, height);
+}
+
+// This transform lives *inside* both hinged planes. Only horizontal pitch
+// coordinates move: the housing, the rail and score milliseconds stay fixed.
+export function columnMatrix(first: number, count: number, width: number): Matrix3 {
+  'worklet';
+  const scale = width / count;
+  return [scale, 0, -first * scale, 0, 1, 0, 0, 0, 1];
+}
+
+export function projectedKey(key: PianoKey, toColumns: Matrix3, toPanel: Matrix3) {
+  'worklet';
+  const center = (key.center * toColumns[0] + toColumns[2]) * toPanel[0] + toPanel[2];
+  const scale = toColumns[0] * toPanel[0];
+  const width = key.width * scale;
+  return { ...key, center, x: center - width / 2, width, tileWidth: key.tileWidth * scale };
+}
 
 export function frontTrim(height: number) {
   return Math.min(18, height * 0.085);
 }
 
 export function keyProfile({ x, width, height, black }: PianoKey, modeled: boolean, framed: boolean) {
-  const gap = Math.min(modeled ? 0.45 : 0.65, width * 0.055);
+  const gap = Math.min(modeled ? clamp(width * 0.012, 0.45, 1.1) : 0.65, width * 0.055);
   const w = width - 2 * gap;
   const bottom = height - (framed && !black ? frontTrim(height) : 0);
-  const lip = modeled ? Math.min(black ? 21 : 16, height * (black ? 0.2 : 0.102)) : 0;
-  const r = Math.min(black ? 1.9 : 2.5, w * 0.12, bottom * 0.08);
+  const lip = modeled ? Math.min(black ? 26 : 20, height * (black ? 0.21 : 0.105)) : 0;
+  const r = Math.min(black ? 3.4 : 4.5, w * 0.093, bottom * 0.08);
   return { x: x + gap, w, bottom, lip, rest: bottom - lip, r };
 }
 
-// Two planes hinged at the strike rail. The homogeneous divisor is exactly
-// one on *both* sides of the hinge. Changing the roll angle cannot retune it.
-export function pianoCamera({ width, height, whiteWidth }: PianoGeometry, runwayHeight: number, settings?: VisualizerPreferences) {
-  const rear = Math.min(width * 0.035, height * 0.12, whiteWidth * 0.7);
+export const liftMs = 112;
+
+// One hinge per pitch, one pressure envelope per physical or written attack.
+// The strongest remaining voice wins; a short tap still carries mechanical inertia.
+export function keyDepth(notes: readonly KeyStroke[], now: number, black: boolean, rate: number, still: boolean) {
+  'worklet';
+  let depth = 0;
+  for (const note of notes) {
+    if (now < note.startMs) continue;
+    const release = (now - (note.endMs ?? note.retireMs ?? Infinity)) / rate;
+    if (release >= liftMs || (still && release >= 0)) continue;
+    const force = note.velocity / 127;
+    const travel = black ? 0.32 + 0.41 * force : 0.46 + 0.39 * force;
+    const attack = still ? 1 : Math.min(1, (now - note.startMs) / (rate * (76 - force * 42)));
+    const lift = Math.max(0, release) / liftMs;
+    depth = Math.max(depth, travel * (1 - (1 - attack) ** 2) * (1 - lift) ** 3);
+  }
+  return depth;
+}
+
+// The bed fans out toward the player. Extend its rear edge straight up:
+// no change in lane width, pitch center or score-time scale during a fall.
+export function pianoCamera({ width, height }: Pick<PianoGeometry, 'width' | 'height'>) {
+  const rear = Math.min(width * 0.035, height * 0.12);
   const front = Math.min(8, rear * 0.38);
   const scale = 1 - 2 * rear / width;
-  const angle = settings ? settings.perspective ? looks[settings.preset].depth : 0 : 0.065;
-  function plane(length: number, start: number, end: number): Matrix3 {
-    const slope = (end - start) / Math.max(1, length);
-    return [
-      scale, width * slope / 2, width * (start - scale) / 2,
-      0, end, 0,
-      0, slope, start,
-    ];
-  }
-  return {
-    rear, front,
-    keys: plane(height, 1, scale / (1 - 2 * front / width)),
-    roll: plane(runwayHeight - 2, 1 + angle, 1),
-  };
+  const end = scale / (1 - 2 * front / width);
+  const slope = (end - 1) / Math.max(1, height);
+  const keys: Matrix3 = [scale, width * slope / 2, rear, 0, end, 0, 0, slope, 1];
+  const roll: Matrix3 = [scale, 0, rear, 0, 1, 0, 0, 0, 1];
+  return { rear, front, keys, roll };
 }
 
 export type PianoCamera = ReturnType<typeof pianoCamera>;
@@ -112,6 +241,7 @@ export type PianoCamera = ReturnType<typeof pianoCamera>;
 // The native text overlay is outside Skia. Project its centre at the label's
 // depth instead of placing it at the key's (different) x on the strike rail.
 export function labelFrame(key: PianoKey, top: number, height: number, camera?: PianoCamera) {
+  'worklet';
   if (!camera) return { left: key.x, width: key.width, top };
   const m = camera.keys;
   const y = top + height / 2;
@@ -119,7 +249,9 @@ export function labelFrame(key: PianoKey, top: number, height: number, camera?: 
   return { left: (m[0] * key.x + m[1] * y + m[2]) / d, width: m[0] * key.width / d, top: m[4] * y / d - height / 2 };
 }
 
-export function hitKey(geometry: PianoGeometry, x: number, y: number, camera?: PianoCamera): number | null {
+export function hitKey(
+  geometry: PianoGeometry, x: number, y: number, camera?: PianoCamera, panel?: { width: number; matrix: Matrix3 },
+): number | null {
   if (camera) {
     // Invert only the fixed key bed, never the moving caps or the note plane.
     const m = camera.keys;
@@ -127,9 +259,19 @@ export function hitKey(geometry: PianoGeometry, x: number, y: number, camera?: P
     x = (x * (1 + m[7] * y) - m[1] * y - m[2]) / m[0];
     if (y >= geometry.height - frontTrim(geometry.height)) return null;
   }
-  if (!(x >= 0 && x < geometry.width && y >= 0 && y < geometry.height)) return null;
+  if (!(x >= 0 && x < (panel?.width ?? geometry.width) && y >= 0 && y < geometry.height)) return null;
+  if (panel) {
+    x = ((x - panel.matrix[2]) / panel.matrix[0] - geometry.frame.first) * geometry.whiteWidth;
+    if (x < 0 || x >= geometry.width) return null;
+  }
   for (const key of geometry.blacks) {
-    if (y < key.height && x >= key.x && x < key.x + key.width) return key.pitch;
+    if (y >= key.height || x < key.x || x >= key.x + key.width) continue;
+    if (panel) {
+      const { matrix, width } = panel;
+      const radius = aperture(pitchColumn(key.pitch), -matrix[2] / matrix[0], (width - matrix[2]) / matrix[0]);
+      if (Math.abs(x - key.center) >= radius * geometry.whiteWidth) continue;
+    }
+    return key.pitch;
   }
   for (let i = geometry.whites.length - 1; i >= 0; i--) {
     if (x >= geometry.whites[i].x) return geometry.whites[i].pitch;
@@ -143,6 +285,10 @@ type Contact = { id: string | number; pitch: number | null };
 export class TouchNotes {
   private fingers = new Map<Contact['id'], Contact['pitch']>();
   pressed = new Set<number>();
+
+  get touching() {
+    return this.fingers.size > 0;
+  }
 
   change(kind: 'start' | 'move' | 'end' | 'cancel', contacts: readonly Contact[], emit: OnKey) {
     if (kind === 'cancel') this.fingers.clear();
@@ -162,22 +308,29 @@ export class TouchNotes {
   }
 }
 
-export function stageLayout(view: Preferences['style'], width: number, height: number) {
+export function stageLayout(
+  view: Preferences['style'], width: number, height: number, size: Preferences['keyboardSize'] = 'medium',
+) {
   const sideBySide = view === 'both' && width >= 480 && height < 360;
   const left = sideBySide ? Math.round(width * 0.37) : 0;
+  const availableWidth = width - left;
+  const inset = size === 'small' ? Math.round(availableWidth * 0.05) : 0;
   const keyboardOnly = view === 'keyboard';
-  const keys = keyboardOnly
+  const keyLimit = width >= 700 ? clamp(Math.round(200 + (height - 600) * 0.22), 200, 256) : 200;
+  const normal = keyboardOnly
     ? (height < 176 ? height : Math.min(300, Math.round(height * 0.58)))
-    : Math.min(height * 0.48, clamp(Math.round(height * 0.34), 96, 200));
+    : Math.min(height * 0.48, clamp(Math.round(height * 0.34), 96, keyLimit));
+  const keys = size === 'small' ? normal * 0.76
+    : size === 'large' ? Math.min(height * (keyboardOnly ? 1 : 0.56), normal * 1.32) : normal;
   const keyTop = height - keys;
-  const keyboard = { left, top: keyTop, width: width - left, height: keys };
+  const keyboard = { left: left + inset, top: keyTop, width: availableWidth - 2 * inset, height: keys };
   const score = view === 'score' || view === 'both' ? {
     left: 0, top: 0, width: sideBySide ? left - 6 : width,
     height: sideBySide ? height : view === 'both' ? Math.round(keyTop * 0.46) : keyTop,
   } : undefined;
   const top = sideBySide ? 0 : score?.height ?? 0;
   const tiles = view === 'tiles' || view === 'both'
-    ? { top, left, width: keyboard.width, height: keyTop - top }
+    ? { top, left: keyboard.left, width: keyboard.width, height: keyTop - top }
     : undefined;
-  return { keyboard, tiles, score };
+  return { keyboard, tiles, score, availableWidth };
 }

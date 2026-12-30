@@ -5,11 +5,97 @@ import { test } from 'node:test';
 import piano from '../../tests/fixtures/expected/grand-staff.json';
 import midi from '../../tests/fixtures/expected/midi.json';
 import { page1 } from '../../tests/fixtures/expected/pdf.json';
-import { page, pdf, printDraft, xml } from '../../tests/music-fixtures';
+import { page, pdf, printDraft, smf, xml } from '../../tests/music-fixtures';
 import { key } from '../../tests/reference-score';
+import { database } from '../data/fixtures';
+import { openTestRepository } from '../data/testing';
 import { createLesson } from '../engine';
-import { parseMusicFile, parseOmrPages } from '../music';
-import { correctNote, editHistory, editScore, finalizeScore, inverseEdit, measureEdit } from './review';
+import { parseMusicFile, parseOmrPages, projectMidi } from '../music';
+import { bundledScore } from '../repertoire/arrangements';
+import { makeScoreTimeline } from '../visuals/timeline';
+import { statedHandMode } from './provenance';
+import {
+  atTempo, correctNote, editDraft, editHistory, editScore, finalizeScore, inverseEdit, measureEdit,
+  selectedScore, startDraft, type Edit,
+} from './review';
+
+test('selection mutes only notes; pitch, tempo, hand and individual corrections reach practice and undo in order', () => {
+  const bytes = bundledScore('chopin-prelude-op-28-no-7--score')!;
+  const input = parseMusicFile({ id: 'local', name: 'prelude.mid', bytes });
+  const treble = input.tracks.find(t => t.id === 't2')!;
+  const bass = input.tracks.find(t => t.id === 't3')!;
+  assert.equal(bass.pedals?.length, 20);
+  const changes: Edit[] = [
+    { midi: { kind: 'include', track: bass.id, include: false } },
+    { midi: { kind: 'hand', track: treble.id, before: treble.hand, after: 'left' } },
+    { midi: { kind: 'transpose', semitones: -12 } },
+    { midi: { kind: 'transpose', semitones: 1 } },
+  ];
+  const draft = changes.reduce(editDraft, startDraft(input));
+  assert.throws(() => editDraft(draft, { midi: { kind: 'include', track: treble.id, include: false } }), /at least one track/);
+  assert.throws(() => editDraft(draft, { midi: { kind: 'transpose', semitones: 96 } }), /outside MIDI/);
+  assert.throws(() => editDraft(draft, { midi: { kind: 'transpose', semitones: -96 } }), /outside MIDI/);
+  const edited = selectedScore(draft);
+  assert.equal(statedHandMode(edited), 'left_hand');
+  assert.equal(edited.keySignature, undefined);
+  assert.deepEqual(edited.tracks.find(t => t.id === bass.id), { ...bass, notes: [] });
+  const before = edited.tracks.find(t => t.id === treble.id)!.notes[0];
+  assert.equal(before.midiNote, treble.notes[0].midiNote - 11);
+  const after = correctNote(edited, before, { ...before, durationBeats: 0.5, hand: 'right' });
+  const noteEdit = { track: treble.id, before, after };
+  const corrected = editDraft(draft, noteEdit);
+  const preview = atTempo(selectedScore(corrected), 90);
+  const saved = finalizeScore(selectedScore(corrected), 'Practice', 90, false);
+  assert.equal(statedHandMode(saved), 'both_hands');
+  const written = makeScoreTimeline(preview).byId.get(after.id)!;
+  assert.ok(written.voice && written.spelling);
+  assert.equal(written.durationBeats, 0.5);
+  assert.equal(written.hand, 'right');
+  assert.equal(written.midiNote, after.midiNote);
+  assert.equal(after.voice, undefined);
+  assert.deepEqual(projectMidi(saved).notes, projectMidi(input).notes.filter(note => note.trackId === treble.id));
+  assert.equal(saved.metadata.midi?.durationTicks, input.metadata.midi?.durationTicks);
+  const added = correctNote(saved, after, after, 'learner-addition');
+  assert.equal(added.velocity, before.velocity);
+  assert.equal(added.channel, before.channel);
+  for (const key of ['startTick', 'endTick', 'sourceMidiNote', 'program', 'programExplicit', 'releaseVelocity', 'releaseOrder']) {
+    assert.ok(Object.hasOwn(after, key) && !Object.hasOwn(added, key));
+  }
+  assert.deepEqual(createLesson(saved).events, createLesson(preview).events);
+  assert.equal(createLesson(saved).millisecondsAt(1), 60_000 / 90);
+  assert.deepEqual(createLesson(saved, { hand: 'right' }).events.map(e => e.notes[0]), [after]);
+  assert.equal(editHistory([...changes, noteEdit]).every(s => s.length <= 2048), true);
+  const undone = [...changes, noteEdit].reverse().map(inverseEdit).reduce(editDraft, corrected);
+  assert.deepEqual(selectedScore(undone), input);
+});
+
+test('a learner-added F4 survives SQLite reopen and earns credit without duplicating the original C4', async t => {
+  const bytes = smf([0, 0x90, 60, 80, 96, 0x80, 60, 32, 0, 0xff, 0x2f, 0]);
+  const input = parseMusicFile({ id: 'local', name: 'single.mid', bytes });
+  const [track] = input.tracks;
+  const [original] = track.notes;
+  const added = correctNote(input, original, { ...original, midiNote: 65, hand: 'right' }, 'added');
+  const edit = { track: track.id, after: added };
+  const draft = selectedScore(editDraft(startDraft(input), edit));
+  const db = database(t);
+  const repo = await openTestRepository(db);
+  await repo.saveSong(finalizeScore(draft, input.title, input.tempo, false), editHistory([edit]), bytes);
+
+  const reopened = database(t);
+  reopened.deserialize(db.serialize());
+  const library = await openTestRepository(reopened);
+  const [saved] = (await library.load()).songs;
+  assert.deepEqual(projectMidi(saved).notes.map(n => [n.id, n.noteName, n.startTick, n.endTick]),
+    [[original.id, 'C4', 0, 96]]);
+  assert.deepEqual(createLesson(saved).events[0].notes.map(n => n.midiNote), [60, 65]);
+  const lesson = createLesson(saved, { mode: 'wait', hand: 'right', countInBeats: 0 });
+  assert.deepEqual(lesson.start(0).current?.notes.map(n => n.id), [added.id]);
+  assert.deepEqual(makeScoreTimeline(saved, lesson.events).notes.map(n => [n.id, n.spelling]), [[added.id, 'F4']]);
+  const { phase, metrics } = lesson.input(key(65, 0));
+  assert.equal(phase, 'COMPLETED');
+  assert.equal(metrics.notes.F4.correct, 1);
+  assert.equal(metrics.right.correct, 1);
+});
 
 test('the offline Android page export matches the printed notes and timing after the opening correction', () => {
   const song = parseOmrPages({ id: 'clean', name: 'clean.pdf' }, [{ page: 1, bytes: printDraft }]);
@@ -24,7 +110,7 @@ test('the offline Android page export matches the printed notes and timing after
   ])), page1.notes.map(([bar, , beat, length, pitch]) => [bar, 1, (bar - 1) * 4 + beat, length, pitch]));
 });
 
-test('PDF corrections replace the lesson target, keep page provenance and require explicit review', () => {
+test('reviewed PDF corrections become MIDI targets after reopen, keeping page provenance and hand semantics', async t => {
   const song = parseOmrPages(pdf, [page]);
   const track = song.tracks[0];
   const before = track.notes[0];
@@ -32,14 +118,26 @@ test('PDF corrections replace the lesson target, keep page provenance and requir
   const edit = { track: track.id, before, after };
   const draft = editScore(song, edit);
   assert.throws(() => finalizeScore(draft, song.title, 75, false), /Review/);
-  const reviewed = finalizeScore(draft, '  Evening  ', 75, true);
+  const db = database(t);
+  const repo = await openTestRepository(db);
+  await repo.saveSong(finalizeScore(draft, '  Evening  ', 75, true), editHistory([edit]));
+  const reopened = database(t);
+  reopened.deserialize(db.serialize());
+  const library = await openTestRepository(reopened);
+  const [reviewed] = (await library.load()).songs;
+  assert.equal(reopened.prepare('SELECT * FROM midi_sources').get(), undefined);
+  assert.equal(reviewed.sourceType, 'pdf');
+  assert.equal(reviewed.metadata.sourceFileName, pdf.name);
   assert.equal(reviewed.metadata.recognition, 'reviewed');
   assert.equal(reviewed.title, 'Evening');
   assert.equal(reviewed.tempo, 75);
+  assert.deepEqual(projectMidi(reviewed).notes.map(n => [n.midiNote, n.startMs, n.durationMs]), [[54, 0, 400], [69, 1600, 1600]]);
   const lesson = createLesson(reviewed);
   assert.equal(lesson.millisecondsAt(1), 800);
   assert.deepEqual(lesson.events.map(e => e.notes.map(n => [n.midiNote, n.sourcePage])), [[[54, 5]], [[69, 5]]]);
   assert.equal(lesson.events[0].notes[0].hand, 'left');
+  assert.equal(lesson.events[1].notes[0].hand, 'right');
+  assert.equal(reviewed.tracks[0].notes[1].hand, undefined);
   assert.equal(lesson.events[0].notes[0].spelling, undefined);
   assert.equal(JSON.parse(editHistory([edit])[0]).before.midiNote, 66);
   assert.deepEqual(editScore(draft, { track: track.id, before: after, after: before }), song);
@@ -153,6 +251,19 @@ for (const [file, expected] of [
     const draft = parseMusicFile({ id: 'piece', name: file, bytes: readFileSync(join(fixtures, file)) });
     if (draft.sourceType === 'audio') assert.throws(() => finalizeScore(draft, draft.title, draft.tempo, false), /Review/);
     const song = finalizeScore(draft, draft.title, draft.tempo, true);
+    assert.equal(song.sourceType, draft.sourceType);
+    assert.equal(song.metadata.sourceFileName, file);
+    assert.ok(song.metadata.midi);
+    if (draft.sourceType === 'midi') assert.deepEqual(song.metadata.midi, draft.metadata.midi);
+    else {
+      assert.equal(draft.metadata.midi, undefined);
+      const ppq = song.metadata.midi.ticksPerQuarterNote;
+      assert.deepEqual(song.tracks.flatMap(t => t.notes.map(n => [n.id, n.sourceMidiNote, n.startTick, n.endTick, n.hand, n.confidence])),
+        draft.tracks.flatMap(t => t.notes.map(n => [n.id, n.midiNote, Math.round(n.startBeat * ppq),
+          Math.round((n.startBeat + n.durationBeats) * ppq), n.hand, n.confidence])));
+      assert.deepEqual(createLesson(song).events.map(e => e.notes.map(n => n.hand)),
+        createLesson(draft).events.map(e => e.notes.map(n => n.hand)));
+    }
     const lesson = createLesson(song, { mode: 'wait', countInBeats: 0 });
     lesson.start(0);
     for (const beat of [...new Set(expected.map(row => row[0]))].sort((a, b) => a - b)) {

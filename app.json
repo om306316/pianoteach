@@ -11,7 +11,15 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "app.keyflow.piano",
+      "scheme": "exp+keyflow",
       "allowBackup": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": { "scheme": "app.keyflow.piano.auth", "host": "google", "path": "/callback" }
+        }
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/mark.png",
         "backgroundColor": "#080A14"

@@ -1,17 +1,22 @@
-import { useFocusEffect } from 'expo-router';
-import { Check, ChevronRight, LockKeyhole, Play, Route } from 'lucide-react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Check, ChevronRight, Crown, LockKeyhole, Play, Route } from 'lucide-react-native';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
+import { academyLesson, academyLessons, academyWorld, academyWorlds, type AcademyLesson } from '@/academy/content';
+import { pendingTask, type CourseProgress } from '@/academy/progress';
 import { type Song } from '@/contracts';
-import { AppText, Button, motionTokens, PressTarget, ProgressRing, Reveal, useTheme } from '@/design';
+import { AppText, Button, Card, Chip, motionTokens, PressTarget, ProgressRing, Reveal, useTheme } from '@/design';
 import { curriculum } from '@/engine';
 import { tempoMap } from '@/engine/timeline';
 import { useStudio } from '@/runtime';
+import { lockReason, openLesson, skillsFor, Stars, useCourse } from '@/screens/academy';
 import { describeSong, levels, timeLabel } from '@/screens/model';
 import { FocusPractice, openSong, PieceHeading, practice, usePath } from '@/screens/pieces';
-import { Caption, Columns, Heading, Page, ui } from '@/screens/ui';
+import { useImports } from '@/screens/repertoire';
+import { Challenges, SkillTree, WorldSkills } from '@/screens/SkillTree';
+import { Caption, Columns, Heading, Meter, Page, SectionHeader, ui } from '@/screens/ui';
 
 const modules = [
   ['middle-c', 'Meet the keyboard'],
@@ -90,7 +95,7 @@ function Stop({ song, index, duration, locked, done, current, unlocked }: {
   );
 }
 
-export default function Learn() {
+function QuickStudies({ onAcademy }: { onAcademy: () => void }) {
   const { colors } = useTheme();
   const path = usePath();
   const { latest, completed, locked } = path;
@@ -102,11 +107,12 @@ export default function Learn() {
   const resume = recommended && latest.get(recommended.id)?.completed === false;
   return (
     <Page tab wide>
-      <Heading title="Learning path" subtitle={`${count} of ${curriculum.length} lessons complete`} action={(
+      <Heading title="Quick studies" subtitle={`${count} of ${curriculum.length} original studies complete`} action={(
         <ProgressRing value={count / curriculum.length} label="Completed lessons" size={56} stroke={5}>
           {count ? <Check size={20} color={colors.primary} /> : <Route size={20} color={colors.secondary} />}
         </ProgressRing>
       )} />
+      <Button label="Back to Academy" variant="secondary" onPress={onAcademy} />
       <Columns tab first={(
         <Reveal style={ui.stack}>
           {recommended && (
@@ -145,4 +151,110 @@ export default function Learn() {
       )} />
     </Page>
   );
+}
+
+function Level({ lesson, path }: { lesson: AcademyLesson; path: CourseProgress }) {
+  const { colors } = useTheme();
+  const current = path.current?.id === lesson.id;
+  const locked = !path.available.has(lesson.id);
+  const done = path.passed.has(lesson.id);
+  const best = path.best.get(lesson.assessment);
+  const boss = lesson.kind === 'boss';
+  const status = locked ? 'Locked' : done ? best?.stars === 3 ? 'Mastered' : 'Complete' : current ? 'Up next' : 'Available';
+  const color = locked ? colors.muted : done ? colors.success : boss ? colors.amber : colors.cyan;
+  const Icon = locked ? LockKeyhole : boss ? Crown : done ? Check : Play;
+  const label = boss ? 'Boss' : `Level ${lesson.order}`;
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ alignItems: 'center' }}>
+        <View style={[ui.icon, { borderWidth: 1, borderColor: color, backgroundColor: `${color}16`, borderRadius: 24 }]}>
+          <Icon size={19} color={color} />
+        </View>
+        {!boss && <View style={{ width: 2, flex: 1, backgroundColor: done ? colors.success : colors.divider }} />}
+      </View>
+      <View style={[ui.grow, { paddingBottom: 14 }]}>
+        <PressTarget accessibilityLabel={`${label}: ${lesson.title}. ${status}${best ? `. ${best.stars} of 3 stars` : ''}`}
+          accessibilityHint={locked ? lockReason(lesson, path) : lesson.description}
+          onPress={() => openLesson(lesson.id)}
+          style={[ui.group, { padding: 14, borderRadius: 14, backgroundColor: current ? colors.selection : colors.surface }]}>
+          <View style={ui.row}>
+            <AppText variant="meta" color={color} style={ui.grow}>{label} · {status} · {lesson.estimatedMinutes} min</AppText>
+            <ChevronRight size={18} color={color} />
+          </View>
+          <AppText variant="heading" color={locked ? colors.secondary : colors.text}>{lesson.title}</AppText>
+          {best ? <Stars count={best.stars} /> : <Caption>{locked ? skillsFor(lesson.skills) : lesson.description}</Caption>}
+        </PressTarget>
+      </View>
+    </View>
+  );
+}
+
+function Academy({ onStudies }: { onStudies: () => void }) {
+  const { colors } = useTheme();
+  const imports = useImports();
+  const path = useCourse();
+  const [view, setView] = useState<'Levels' | 'Skill tree' | 'Challenges'>('Levels');
+  const [selected, setSelected] = useState<string>();
+  const worlds = academyWorlds();
+  const { current, passed } = path;
+  const world = academyWorld(selected ?? current?.world ?? worlds.at(-1)!.id)!;
+  const count = world.lessons.filter(id => passed.has(id)).length;
+  const focus = current?.world === world.id ? current : academyLessons(world.id).find(l => path.available.has(l.id) && !passed.has(l.id));
+  const task = focus && pendingTask(focus, path);
+  const total = academyLessons().length;
+  return (
+    <Page key={view} tab wide={view !== 'Skill tree'}>
+      <Heading title="Learning path" subtitle={`KeyFlow Academy · ${passed.size} of ${total} lessons complete`} action={(
+        <ProgressRing value={passed.size / total} label="Academy progress" size={56} stroke={5}>
+          <Route size={20} color={colors.primary} />
+        </ProgressRing>
+      )} />
+      <View style={ui.group}>
+        <AppText variant="label" color={colors.violetText}>{path.earned.xp} XP · {path.stars} of {3 * total} lesson stars</AppText>
+        <View style={ui.wrap}>
+          {(['Levels', 'Skill tree', 'Challenges'] as const).map(name =>
+            <Chip key={name} label={name} selected={view === name} onPress={() => setView(name)} />)}
+          <Button label="Quick studies" variant="ghost" onPress={onStudies} />
+          {!!imports.length && <Button label="Learn an imported song" variant="secondary"
+            onPress={() => router.navigate({ pathname: '/library', params: { source: 'imported' } })} />}
+        </View>
+      </View>
+      {view === 'Skill tree' ? <SkillTree path={path} onSelect={id => { setSelected(id); setView('Levels'); }} />
+        : view === 'Challenges' ? <Challenges path={path} /> : (
+          <Columns tab first={(
+            <Reveal style={ui.stack}>
+              <Card tone="hero" style={ui.stack}>
+                <Caption color={colors.cyan}>World {world.order} of {worlds.length} · {world.title}</Caption>
+                {focus ? (
+                  <>
+                    <AppText variant="display">{focus.title}</AppText>
+                    <AppText>{focus.description}</AppText>
+                    <Button icon={<Play size={18} color={colors.bg} fill={colors.bg} />}
+                      label={task ? 'Continue lesson' : 'Start lesson'} onPress={() => openLesson(focus.id, task)} />
+                  </>
+                ) : (
+                  <>
+                    <AppText variant="title">{!current ? 'Academy complete' : count === world.lessons.length ? 'World complete' : 'World locked'}</AppText>
+                    <AppText>{count ? 'Revisit a level to improve your best performance.' : lockReason(academyLesson(world.lessons[0])!, path)}</AppText>
+                    {current && <Button label={`Continue: ${current.title}`} onPress={() => {
+                      setSelected(undefined);
+                      openLesson(current.id, pendingTask(current, path));
+                    }} />}
+                  </>
+                )}
+              </Card>
+              <SectionHeader title={`${count} / ${world.lessons.length} levels complete`} subtitle={world.goal} />
+              <Meter value={count / world.lessons.length} label={`${world.title} progress`} animated />
+              <Caption>Pass the assessment to unlock the next level. The crown marks the boss challenge.</Caption>
+              <View>{world.lessons.map(id => <Level key={id} lesson={academyLesson(id)!} path={path} />)}</View>
+            </Reveal>
+          )} second={<WorldSkills world={world} path={path} />} />
+        )}
+    </Page>
+  );
+}
+
+export default function Learn() {
+  const [studies, setStudies] = useState(false);
+  return studies ? <QuickStudies onAcademy={() => setStudies(false)} /> : <Academy onStudies={() => setStudies(true)} />;
 }

@@ -2,45 +2,58 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { selectLook } from '../../contracts/visualizer';
-import type { Burst, ImpactTile } from '../scene';
-import { crossing, type ImpactMode } from './erosion';
-import { positionAt, prepareImpacts } from './particles';
+import { keepBursts, startBursts, type Burst, type ImpactTile } from '../scene';
+import type { ImpactMode } from './erosion';
+import { particleAge, positionAt, prepareImpacts, prepareSpray } from './particles';
 
 const modes: ImpactMode[] = ['stardust', 'golden', 'crystal', 'plasma', 'fluid', 'ember'];
 const tile: ImpactTile = {
-  x: 81.25, y: 128, width: 14, height: 72, r: 4.48,
+  x: 81.25, y: 128, width: 14, height: 72, r: 4.48, startMs: 120, durationMs: 2000,
   id: 'c', pitch: 60, velocity: 80, seed: 384, rgb: [0.2, 0.78, 0.92],
 };
 const solo: Burst = { seq: 1, atMs: 120, tiles: [tile] };
 const defaults = selectLook('stardust');
 
-test('edge and interior launches stay inside the original rounded surface until the front reaches them', () => {
-  for (const body of [tile, { ...tile, width: 3.2, height: 0.5, r: 0.25 }]) {
-    const plan = prepareImpacts([{ ...solo, tiles: [body] }], 'stardust', defaults)!;
-    const { samples, field } = plan.chords[0].lanes[0];
-    const quarters = new Set<number>();
-    let perimeter = 0;
-    for (const p of samples) {
-      const dx = p.x - body.x;
-      const dy = p.y - body.y;
-      const cornerDistance = Math.hypot(
-        Math.max(0, body.r - Math.min(dx, body.width - dx)),
-        Math.max(0, body.r - Math.min(dy, body.height - dy)),
-      );
-      assert.ok(cornerDistance <= body.r + 1e-9);
-      if (Math.abs(cornerDistance - body.r) < 1e-9) perimeter++;
-      quarters.add(Math.floor(4 * dy / body.height));
-      const fraction = crossing(field, dx / body.width, 1 - dy / body.height);
-      assert.ok(Math.abs(p.birthMs - fraction * plan.dissolveMs) < 1e-7);
-      assert.ok(p.birthMs >= 0 && p.birthMs <= plan.dissolveMs);
-      assert.ok(p.birthMs + p.lifeMs <= plan.lifetimeMs);
+function soloSpray(mode: ImpactMode, settings = selectLook(mode), body = tile) {
+  const plan = prepareImpacts([{ ...solo, tiles: [body] }], prepareSpray(mode, settings))!;
+  const lane = plan.chords[0].lanes[0];
+  return { ...lane, samples: plan.samples.slice(0, lane.count), period: plan.lifeMs };
+}
+
+test('every look scatters continuously across the width at the strike line, not inside the tile', () => {
+  for (const mode of modes) {
+    for (const body of [tile, { ...tile, width: 3.2, height: 0.5, r: 0.25 }]) {
+      const lane = soloSpray(mode, selectLook(mode), body);
+      const columns = new Set<number>();
+      const times = new Set<number>();
+      for (const p of lane.samples) {
+        const { x, y } = positionAt(mode, lane, p, 0);
+        assert.ok(x >= body.x && x <= body.x + body.width);
+        assert.equal(y, body.y + body.height);
+        columns.add(Math.floor((x - body.x) * 4 / body.width));
+        times.add(Math.floor(8 * p.birthMs / lane.period));
+      }
+      assert.equal(columns.size, 4);
+      assert.equal(times.size, 8);
+      assert.equal(lane.samples[0].birthMs, 0);
     }
-    assert.ok(perimeter > 0 && perimeter < samples.length / 2);
-    for (let i = 0; i < 4; i++) assert.ok(quarters.has(i));
-    assert.equal(samples[0].birthMs, 0);
-    assert.equal(samples[0].y, body.y + body.height);
-    assert.ok(samples.some(p => p.y === body.y && p.birthMs === plan.dissolveMs));
   }
+});
+
+test('one finite pool emits for many cycles; only in-flight particles survive release', () => {
+  const { samples, period } = soloSpray('stardust');
+  const end = 125 * period + 40;
+  const live = (elapsed: number) => samples.map(p => particleAge(p, elapsed, period, elapsed - end)).filter(t => t >= 0);
+  assert.equal(live(-0.1).length, 0);
+  assert.deepEqual(live(0), [0]);
+  for (const t of [48, 510, 900, 1055, end - 1]) {
+    const ages = live(t);
+    assert.ok(ages.length && ages.length <= samples.length);
+    assert.ok(Math.min(...ages) < 10, `no new particles at ${t}ms`);
+  }
+  assert.ok(live(end + 100).length > 0);
+  assert.ok(live(end + 100).every(age => age > 100));
+  assert.deepEqual(live(end + period), []);
 });
 
 test('24 overlapping chords compete for one quality budget without losing their chord center or a lane', () => {
@@ -52,16 +65,18 @@ test('24 overlapping chords compete for one quality budget without losing their 
   }));
   for (const mode of modes) {
     for (const [quality, limit] of [['low', 128], ['medium', 384], ['high', 768]] as const) {
-      const plan = prepareImpacts(bursts, mode, {
+      const pool = prepareSpray(mode, {
         ...selectLook(mode, quality), intensity: 100, particles: 100, trail: 100,
       })!;
+      const plan = prepareImpacts(bursts, pool)!;
       assert.equal(plan.chords.length, bursts.length);
       const lanes = plan.chords.flatMap(chord => chord.lanes);
       assert.equal(lanes.length, 64);
-      assert.ok(lanes.every(lane => lane.samples.length >= 1));
-      const count = lanes.reduce((sum, lane) => sum + lane.samples.length, 0);
+      assert.equal(plan.samples, pool.samples);
+      assert.ok(lanes.every(lane => lane.count >= 1 && lane.count <= plan.samples.length));
+      const count = lanes.reduce((sum, lane) => sum + lane.count, 0);
       assert.ok(count <= limit);
-      assert.ok(plan.lifetimeMs <= plan.dissolveMs + 1200);
+      assert.ok(plan.lifeMs <= 1200);
       const triad = plan.chords.find(chord => chord.lanes.length === 3)!;
       assert.equal(triad.center, tile.x + tile.width / 2 + 41);
       assert.equal(triad.line, tile.y + tile.height);
@@ -69,37 +84,53 @@ test('24 overlapping chords compete for one quality budget without losing their 
   }
 });
 
+test('the 128-lane limit drops a spent chord whole before a sustained contact, including on a delayed first frame', () => {
+  const pending = [{ ...solo, admitMs: solo.atMs }, ...Array.from({ length: 16 }, (_, i) => {
+    const startMs = 130 + 10 * i;
+    return {
+      seq: i + 2, admitMs: startMs,
+      tiles: Array.from({ length: 8 }, (_, j) => ({
+        ...tile, id: `${i}:${j}`, pitch: 62 + j, startMs, durationMs: 30,
+      })),
+    };
+  })];
+  const stalled = startBursts(pending, 0, 700, 700, 1);
+  const resumed = keepBursts([solo], startBursts(pending, 1, 700, 700, 1), 700, 700, 1, 950);
+  for (const window of [stalled, resumed]) {
+    assert.deepEqual(window.map(b => b.seq), [1, ...Array.from({ length: 15 }, (_, i) => i + 3)]);
+    assert.equal(window[0].tiles[0], tile);
+    assert.equal(window[0].atMs, solo.atMs);
+    assert.ok(window.slice(1).every(b => b.tiles.length === 8));
+    assert.deepEqual(keepBursts(window, [], 1300, 1300, 1, 950), [solo]);
+  }
+});
+
 test('retained particles stay on the same seeded trajectories across a skipped frame or changed quota', () => {
   const other = { ...solo, seq: 2, atMs: 238, tiles: [{ ...tile, seed: 27 }] };
   for (const mode of modes) {
-    const settings = selectLook(mode);
-    const alone = prepareImpacts([solo], mode, settings)!.chords[0].lanes[0];
-    const together = prepareImpacts([solo, other], mode, settings)!;
+    const pool = prepareSpray(mode, selectLook(mode))!;
+    const alone = prepareImpacts([solo], pool)!.chords[0].lanes[0];
+    const together = prepareImpacts([solo, other], pool)!;
     const retained = together.chords.find(chord => chord.atMs === solo.atMs)!.lanes[0];
     const second = together.chords.find(chord => chord.atMs === other.atMs)!.lanes[0];
-    assert.ok(retained.samples.length < alone.samples.length);
-    assert.deepEqual(retained.samples, alone.samples.slice(0, retained.samples.length));
-    assert.notDeepEqual(second.samples[0], retained.samples[0]);
-    const first = retained.samples[0];
-    assert.deepEqual(positionAt(mode, retained, first, 0), { x: first.x, y: first.y });
-    const afterStall = positionAt(mode, alone, alone.samples[0], 320);
+    assert.ok(retained.count < alone.count);
+    const first = pool.samples[0];
+    assert.notDeepEqual(positionAt(mode, second, first, 0), positionAt(mode, retained, first, 0));
+    const afterStall = positionAt(mode, alone, first, 320);
     for (let t = 0; t < 320; t += 16) positionAt(mode, retained, first, t);
     assert.deepEqual(positionAt(mode, retained, first, 320), afterStall);
   }
 });
 
-test('velocity, density, trail and dissolve act independently, including a silent particle budget', () => {
+test('velocity, density, trail and shimmer act independently, including a silent particle budget', () => {
   const lane = (settings = defaults, velocity = tile.velocity) =>
-    prepareImpacts([{ ...solo, tiles: [{ ...tile, velocity }] }], 'stardust', settings)!.chords[0].lanes[0];
+    soloSpray('stardust', settings, { ...tile, velocity });
   const normal = lane();
-  assert.ok(normal.samples.filter(p => p.birthMs + p.lifeMs > defaults.dissolveMs).length >= 200);
-  const expired = { ...solo, atMs: solo.atMs - defaults.dissolveMs - 1180 };
-  const afterTail = prepareImpacts([expired, solo], 'stardust', defaults)!;
-  assert.equal(afterTail.chords[0].lanes[0].samples.length, normal.samples.length);
+  assert.ok(normal.samples.length >= 200);
   const soft = lane(defaults, 1);
   const loud = lane(defaults, 127);
   assert.ok(loud.energy > soft.energy && loud.samples.length > soft.samples.length);
-  assert.ok(loud.samples[0].vy > soft.samples[0].vy);
+  assert.ok(positionAt('stardust', loud, loud.samples[0], 250).y < positionAt('stardust', soft, soft.samples[0], 250).y);
   assert.ok(lane({ ...defaults, particles: 20 }).samples.length < normal.samples.length);
   assert.ok(lane({ ...defaults, intensity: 25 }).energy < normal.energy);
   assert.equal(lane({ ...defaults, particles: 0 }).samples.length, 0);
@@ -111,15 +142,15 @@ test('velocity, density, trail and dissolve act independently, including a silen
   assert.equal(lane({ ...defaults, trail: 0 }).samples[1].lifeMs, slow.lifeMs);
   const legacy = (trail: number) => lane({ ...defaults, trail, lifetimeMs: undefined }).samples[1];
   assert.ok(legacy(0).lifeMs < legacy(100).lifeMs);
-  assert.equal(brief.birthMs * 2, slow.birthMs);
-  assert.equal(prepareImpacts([], 'stardust', defaults), null);
-  assert.equal(prepareImpacts([solo], 'none', defaults), null);
+  assert.equal(slow.birthMs, normal.samples[1].birthMs);
+  assert.equal(prepareImpacts([], prepareSpray('stardust', defaults)), null);
+  assert.equal(prepareImpacts([solo], prepareSpray('none', defaults)), null);
 });
 
 test('speed changes travel without shifting the erosion front; fluid bends the same bounded spray', () => {
   const sample = (speed: number, fluid: number) => {
     const settings = { ...selectLook('fluid'), speed, fluid };
-    return prepareImpacts([solo], 'fluid', settings)!.chords[0].lanes[0];
+    return soloSpray('fluid', settings);
   };
   const slow = sample(50, 0), fast = sample(200, 0), curled = sample(200, 100);
   assert.ok(fast.samples.every((p, i) => p.birthMs === slow.samples[i].birthMs &&
@@ -134,21 +165,23 @@ test('speed changes travel without shifting the erosion front; fluid bends the s
 test('Medium filaments and ribbons fan out beyond the tile without spending more particle slots', () => {
   for (const mode of ['plasma', 'fluid'] as const) {
     const settings = selectLook(mode);
-    const lane = prepareImpacts([solo], mode, settings)!.chords[0].lanes[0];
+    const lane = soloSpray(mode, settings);
     const center = tile.x + tile.width / 2;
-    const spray = lane.samples.filter(p => {
-      const age = settings.dissolveMs - p.birthMs;
+    const counts = Array.from({ length: 20 }, (_, i) => lane.samples.filter(p => {
+      const age = particleAge(p, lane.period * (1 + i / 20), lane.period, -Infinity);
+      if (age < 0) return false;
       const head = positionAt(mode, lane, p, age);
       return age < p.lifeMs * 0.75 && Math.abs(head.x - center) >= 12 && head.y <= tile.y + tile.height - 45;
-    });
-    assert.ok(spray.length >= 12, `${mode}: too few bright strands outside the note`);
+    }).length);
+    assert.ok(Math.min(...counts) > 0 && counts.reduce((a, b) => a + b) / counts.length >= 12,
+      `${mode}: too few bright strands across the cycle: ${counts}`);
     assert.ok(lane.samples.length <= (mode === 'plasma' ? 52 : 46));
   }
 });
 
 test('rays stay vertical, glass falls, plasma bends, fluid drips and embers keep rising after drag', () => {
   function path(mode: ImpactMode) {
-    const lane = prepareImpacts([solo], mode, selectLook(mode))!.chords[0].lanes[0];
+    const lane = soloSpray(mode);
     return lane.samples.map(p => ({ p, at: (ms: number) => positionAt(mode, lane, p, ms) }));
   }
   const gold = path('golden');

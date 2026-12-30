@@ -19,14 +19,21 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
+import ensemble
 from noteheads import attach_noteheads
 
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 10_000_000
 TIMEOUT = 180
+# Alternative readings stop early enough to return the primary result within TIMEOUT.
+RESERVE = 10
+UPSCALE_BELOW = 20
+UPSCALE = 4 / 3
+ALTERNATIVE_PIXELS = 13_000_000
+ALTERNATIVE_SIDE = 4800
 MUSIC_XML = "application/vnd.recordare.musicxml+xml"
 OCR_OFF = "org.audiveris.omr.text.tesseract.TesseractOCR.useOCR=false"
 
@@ -100,6 +107,7 @@ def read_entry(archive, name, limit):
 
 
 def read_score(output, page_size):
+    """Parse the single exported movement and attach notehead evidence. Returns (root, interline)."""
     files = [p for p in output.rglob("*") if p.suffix.lower() in (".mxl", ".xml", ".musicxml")]
     if not files:
         raise Problem(422, "no_score")
@@ -122,13 +130,18 @@ def read_score(output, page_size):
                 root = read_entry(archive, first.attrib["full-path"], MAX_BYTES)
         else:
             root = xml_root(path.read_bytes())
+        interline = None
         project = path.with_suffix(".omr")
         if (root.findtext("identification/encoding/software") == "Audiveris 5.11.0"
                 and project.is_file() and not project.is_symlink() and project.stat().st_size <= MAX_BYTES):
             with ZipFile(project) as archive:
                 target = "sheet#1/sheet#1.xml"
                 if archive.namelist().count(target) == 1 and archive.getinfo(target).file_size <= MAX_BYTES:
-                    attach_noteheads(root, read_entry(archive, target, MAX_BYTES), page_size)
+                    sheet = read_entry(archive, target, MAX_BYTES)
+                    attach_noteheads(root, sheet, page_size)
+                    spacing = sheet.find("scale/interline")
+                    if spacing is not None and spacing.get("main", "").isdigit():
+                        interline = int(spacing.get("main"))
     except (KeyError, ElementTree.ParseError, ValueError, BadZipFile, RuntimeError) as exc:
         raise Problem(422, "invalid_score") from exc
     if root.tag.split("}")[-1] not in ("score-partwise", "score-timewise") or not any(
@@ -136,6 +149,10 @@ def read_score(output, page_size):
         for note in root.iterfind(".//{*}note")
     ):
         raise Problem(422, "no_score")
+    return root, interline
+
+
+def export_score(root, details=None):
     # Audiveris includes absolute worker paths in both fields in its export.
     for identification in root.findall("{*}identification"):
         for source in identification.findall("{*}source"):
@@ -144,6 +161,20 @@ def read_score(output, page_size):
             for field in misc.findall("{*}miscellaneous-field"):
                 if field.get("name") in ("source-file", "source-uri"):
                     misc.remove(field)
+    if details and (details["parts"] or details["replaced"]):
+        identification = root.find("{*}identification")
+        if identification is None:
+            identification = ElementTree.Element("identification")
+            root.insert(next((i for i, c in enumerate(root) if c.tag.split("}")[-1] in ("part-list", "defaults",
+                         "credit")), 0), identification)
+        misc = identification.find("{*}miscellaneous")
+        if misc is None:
+            misc = ElementTree.SubElement(identification, "miscellaneous")
+        field = ElementTree.SubElement(misc, "miscellaneous-field", name="keyflow-omr-readings")
+        field.text = "; ".join(
+            [f"{details['readings']} readings"]
+            + [f"part {p['part']} from reading {p['reading']} ({p['reason']})" for p in details["parts"]]
+            + [f"{r['part']} measure {r['measure']} from reading {r['reading']}" for r in details["replaced"]])
     result = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
     if len(result) > MAX_BYTES:
         raise Problem(413, "too_large")
@@ -192,6 +223,19 @@ def run_cli(base_command, folder, deadline):
         raise Problem(422, "recognition_failed")
 
 
+def conditioned_pages(page, interline):
+    """Content-independent alternatives for the same page, in fixed order."""
+    # Audiveris classifies dots, flags and clefs poorly below about 20 px between staff lines.
+    if interline and interline < UPSCALE_BELOW:
+        factor = min(UPSCALE, (ALTERNATIVE_PIXELS / (page.width * page.height)) ** 0.5,
+                     ALTERNATIVE_SIDE / max(page.size))
+        if factor >= 1.1:
+            size = (round(page.width * factor), round(page.height * factor))
+            yield "resampled", page.resize(size, Image.Resampling.LANCZOS)
+    # Stretch faded ink and toned paper to the full gray range.
+    yield "contrast", ImageOps.autocontrast(page, cutoff=1)
+
+
 def recognize(data, base_command, work):
     deadline = time.monotonic() + TIMEOUT
     folder = Path(work).resolve() / ("omr-" + secrets.token_hex(12))
@@ -200,8 +244,31 @@ def recognize(data, base_command, work):
         output = folder / "out"
         output.mkdir()
         page_size = write_page(data, folder / "page.png")
+        started = time.monotonic()
         run_cli(base_command, folder, deadline)
-        score = read_score(output, page_size)
+        root, interline = read_score(output, page_size)
+        details = None
+        if ensemble.needs_alternatives(root):
+            readings = [root]
+            primary_seconds = time.monotonic() - started
+            with Image.open(folder / "page.png") as page:
+                page.load()
+            for name, image in conditioned_pages(page, interline):
+                # Leave the primary result deliverable if an alternative is slow or fails.
+                budget = deadline - RESERVE
+                if budget - time.monotonic() < 1.5 * primary_seconds * image.width * image.height / (
+                        page.width * page.height) + 5:
+                    break
+                variant = folder / name
+                (variant / "out").mkdir(parents=True)
+                image.save(variant / "page.png", "PNG")
+                try:
+                    run_cli(base_command, variant, budget)
+                    readings.append(read_score(variant / "out", image.size)[0])
+                except Problem:
+                    pass
+            root, details = ensemble.fuse(readings)
+        score = export_score(root, details)
         if time.monotonic() > deadline:
             raise Problem(504, "timeout")
         return score

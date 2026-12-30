@@ -24,6 +24,11 @@ const screenshots = join(root, 'test-results', 'screenshots', usb ? 'device' : '
 const picker = /^com\.(android|google\.android)\.documentsui$/;
 const title = 'KeyFlow MIDI Validation';
 const phrase = ['C4', 'D4', 'E4', 'G4'];
+const [{ pianoGeometry, pianoCamera, keyProfile, labelFrame }, { noteName }] = await Promise.all([
+  tsImport('../../src/visuals/piano.ts', import.meta.url),
+  tsImport('../../src/contracts/music.ts', import.meta.url),
+]);
+const pitches = new Map(Array.from({ length: 128 }, (_, pitch) => [noteName(pitch), pitch]));
 const virtual = 'Android Virtual MIDI';
 const fake = 'Fake MIDI';
 
@@ -225,7 +230,7 @@ async function launch(first) {
     await press('Skip');
     await press('Go to Home', 1);
   }
-  for (const tab of ['Home', 'Learn', 'Library', 'Progress', 'Settings']) await wait(tab);
+  for (const tab of ['Home', 'Learn', 'Library', 'Discover', 'Profile']) await wait(tab);
   await wait(/^(Start first lesson|Start lesson|Continue)$/);
   if (hostedDeploy && first) {
     shot('A-home');
@@ -358,10 +363,15 @@ async function openSimulator(requested) {
   await choose(requested);
 }
 
+async function profile(section) {
+  await press('Profile');
+  await press(section, -1);
+}
+
 async function simulator(requested) {
-  await press('Progress');
+  await profile('Progress');
   const before = await progress();
-  await press('Settings');
+  await profile('Settings');
   if (hostedDeploy && requested === virtual) {
     await wait('Developer tools');
     shot('A-settings');
@@ -395,7 +405,7 @@ async function simulator(requested) {
   await press('Disconnect simulator', -1);
   await wait('Disconnected');
   await press('Close developer tools');
-  await press('Progress');
+  await profile('Progress');
   assert.deepEqual(await progress(), before, 'Developer simulation changed learner progress');
   return { source, actual: `${source}; D4 on/off confirmed at 0/4, C4 → D4 → E4 → G4 → 4/4 complete, Progress unchanged${phone}` };
 }
@@ -405,7 +415,7 @@ async function openPlayer() {
   await wait(title);
   await wait(/\b100 BPM\b/, { direction: 1 });
   await wait(/C4–G4/, { direction: 1 });
-  await press('Start practice', 1);
+  await press('Learn Song', 1);
   await wait('Practice controls');
   for (const selector of [title, 'Wait for Me', 'Play', 'Practice progress', /Bar 1 .*100 BPM/]) {
     await wait(selector);
@@ -442,10 +452,10 @@ async function importMidi() {
   await press('Library');
   if (hostedDeploy) {
     await wait('Search');
-    await wait('Import');
+    await wait('Import MIDI');
     shot('D-library');
   }
-  await press('Import');
+  await press('Import MIDI');
   await wait('Import your own song');
   if (hostedDeploy) shot('D-import-center');
   await press(/^(Import MIDI|MIDI file)$/, 1);
@@ -464,7 +474,7 @@ async function importMidi() {
   await press('Back');
   for (let i = 0; i < 3; i++) {
     await wait(() => true);
-    if (find('Library') && find('Settings')) break;
+    if (find('Library') && find('Profile')) break;
     input('keyevent', 'KEYCODE_BACK');
   }
   await wait('Library');
@@ -509,16 +519,23 @@ async function library() {
   return `${title} found by query, details and Wait for Me practice opened`;
 }
 
-// Touch uses the announced natural-key range, not a device resolution or a guessed first octave.
-export function touchPoint({ keys, target }, pitch) {
-  const range = /Keyboard ([A-G]\d+)–([A-G]\d+)/.exec(target);
+function announcedPiano({ keys, target }) {
+  const range = /Keyboard ([A-G]-?\d+)–([A-G]-?\d+)$/.exec(target);
   assert(range, 'No keyboard range in the current cue');
-  const natural = name => 7 * Number(name.slice(1)) + 'CDEFGAB'.indexOf(name[0]);
-  const offset = natural(pitch) - natural(range[1]);
-  const count = natural(range[2]) - natural(range[1]) + 1;
-  assert(offset >= 0 && offset < count, `${pitch} outside announced keyboard`);
-  return [keys.left + (offset + 0.5) * (keys.right - keys.left) / count,
-    keys.top + 0.8 * (keys.bottom - keys.top)];
+  const low = pitches.get(range[1]), high = pitches.get(range[2]);
+  assert(low <= high, 'Invalid announced keyboard range');
+  return pianoGeometry([low, high], keys.right - keys.left, keys.bottom - keys.top);
+}
+
+// Project the center at the depth actually touched, not at the strike rail.
+export function touchPoint(field, pitch) {
+  const { keys } = field;
+  const geometry = announcedPiano(field);
+  const key = geometry.byPitch.get(pitches.get(pitch.replace(' sharp ', '#')));
+  assert(key, `${pitch} outside announced keyboard`);
+  const camera = pianoCamera(geometry);
+  const point = labelFrame(key, key.height * (key.black ? 0.5 : 0.77), 0, camera);
+  return [keys.left + point.left + point.width / 2, keys.top + point.top];
 }
 
 // Use hierarchy-derived coordinates, but never wait for accessibility idle during a burst.
@@ -534,16 +551,9 @@ function keyStep(field, pitch, duration = 1600, hold = 720) {
 
 // These measurements are only for the fixed 160-dpi hosted tablet. Use
 // the measured panels, never the touch coordinates, to locate a key wall.
-async function region({ target, keys, tiles }, pitch, look) {
-  assert.match(target, /Keyboard C2–C7$/);
-  const [{ pianoGeometry, pianoCamera, keyProfile, labelFrame }, { selectLook, looks }] = await Promise.all([
-    tsImport('../../src/visuals/piano.ts', import.meta.url),
-    tsImport('../../src/contracts/visualizer.ts', import.meta.url),
-  ]);
-  const preset = look && Object.keys(looks).find(id => looks[id].label === look);
-  assert(!look || preset, `Unknown camera ${look}`);
-  const geometry = pianoGeometry([36, 96], keys.right - keys.left, keys.bottom - keys.top);
-  const camera = pianoCamera(geometry, tiles.bottom - tiles.top, preset ? selectLook(preset) : undefined);
+function region({ target, keys, tiles }, pitch) {
+  const geometry = announcedPiano({ target, keys });
+  const camera = pianoCamera(geometry);
   const key = geometry.byPitch.get(pitch);
   const { rest, lip } = keyProfile(key, true, true);
   const wall = labelFrame(key, rest + 0.2 * lip, 0, camera);
@@ -595,7 +605,7 @@ async function silentStudy() {
   ]) {
     const field = await stage(cue);
     const attach = await visuals.record(clip, [await tapStep(button, 4000), { duration: 1750 }],
-      await region(field, pitch, 'Cinematic Concert'));
+      region(field, pitch));
     const { onset, measured } = await studyResult(total, accepted, true);
     attach(onset, measured);
   }
@@ -612,7 +622,7 @@ async function silentStudy() {
     // The strict hold spends most of the input window waiting for proof. Keep
     // sampling the same untouched gate through the accepted burst and its tail.
     const attach = await visuals.record(clip, [await tapStep(trigger, duration), { duration: 4000 }],
-      await region(field, 60, 'Stardust'));
+      region(field, 60));
     const { onset, measured } = await studyResult(total, accepted);
     attach(onset, measured);
   }
@@ -652,9 +662,9 @@ async function configureTiles(capture) {
   await press('Practice controls');
   await wait('View');
   await press('Falling notes');
-  await press('All notes');
+  await press('All notes', 1);
   if (capture) {
-    await wait('Keyboard range');
+    await wait('Keyboard zoom', { direction: 1 });
     shot('E-controls');
     if (visuals) {
       await press('Playback');
@@ -730,14 +740,14 @@ async function persistence() {
   assert(/^Status:\s*ok\b/im.test(resumed), 'Could not resume KeyFlow');
   await wait('KeyFlow');
   assert.equal(shell('pidof', '-s', app), pid, 'The warm resume started a new process');
-  await press('Progress');
+  await profile('Progress');
   assert.deepEqual(await verifyProgress(), saved, 'Progress changed on warm resume');
   shot('F-resumed');
   await launch(false);
   await search();
   await wait(/\bFinished\b/, { direction: 1 });
   shot('F-finished');
-  await press('Progress');
+  await profile('Progress');
   assert.deepEqual(await verifyProgress(), saved, 'Progress changed after reopening');
   shot('F-reopened');
   return `Warm resume and cold reopen without setup, ${title} Finished; ${saved.text}; ${saved.score}`;
@@ -770,7 +780,7 @@ async function offlineLesson() {
   await installOfflineRelease(serial);
   if (visualJob) visuals = hostedVisuals(serial, 'release');
   await coldRelease();
-  await press('Progress');
+  await profile('Progress');
   assert.deepEqual(await verifyProgress(), before, 'Progress changed during the offline upgrade');
   shot('R-progress');
   const row = await search();
@@ -822,7 +832,7 @@ async function offlinePrint() {
   stageDownload(join(root, 'tests', 'fixtures', 'pdf', 'clean.pdf'));
   stageDownload(draft);
   await press('Library');
-  await press('Import');
+  await press('Import MIDI');
   await wait('Import your own song');
   await press('PDF sheet music', 1);
   await pickDownload(/^clean\.pdf(?:,|$)/i);
@@ -847,7 +857,7 @@ async function offlinePrint() {
   await press('Generate lesson', 1);
   await wait('Piece details');
   await wait(/\bReviewed\b/);
-  await press('Start practice', 1);
+  await press('Learn Song', 1);
   await wait('Wait for Me');
   console.log('Before offline printed practice HWUI:', diagnostics());
   await press('Play');
@@ -856,15 +866,12 @@ async function offlinePrint() {
   await wait('Pause');
   const first = await stage('G4');
   shot('P-locked');
-  // Touch the old F#4, between F4 and G4 in the black-key band.
-  const x = (touchPoint(first, 'F4')[0] + touchPoint(first, 'G4')[0]) / 2;
-  const y = first.keys.top + 0.3 * (first.keys.bottom - first.keys.top);
+  const [x, y] = touchPoint(first, 'F#4');
   input('swipe', x, y, x, y, 300);
   await stage('G4');
   await wait('0% through · 0% accurate');
   shot('P-wrong');
   const { page1 } = JSON.parse(readFileSync(join(root, 'tests', 'fixtures', 'expected', 'pdf.json'), 'utf8'));
-  const { noteName } = await import('../../src/contracts/music.ts');
   for (const [bar, , beat, , note] of page1.notes) {
     // The next pitch cue can appear while the tile is still approaching its gate.
     await wait(`Bar ${bar} · Beat ${beat + 1} · 60 BPM`);
@@ -919,6 +926,12 @@ async function preset(name) {
   await wait('Pause');
 }
 
+export function fluidIncreaseTarget(nodes) {
+  const value = nodes.find(n => n.pkg === app && n.labels.includes('Fluid intensity: 65%'));
+  return value && nodes.find(n => n.pkg === app && n.clickable && n.enabled && n.labels.includes('Increase Fluid intensity') &&
+    n.right - n.left >= 48 && n.bottom - n.top >= 48 && n.top < value.bottom && n.bottom > value.top);
+}
+
 async function customLook() {
   await press('Practice controls');
   await press('Visualizer');
@@ -930,8 +943,10 @@ async function customLook() {
   shot('V-notes');
   await press('Customize · Particles', -1);
   await choose('Impact · Fluid');
-  await press('Increase Fluid intensity', 1);
-  await wait('70%');
+  // The pinned preview can leave just the tops of the buttons in the viewport.
+  screen = [];
+  tap(await wait(node => node === fluidIncreaseTarget(screen), { direction: 1, enabled: true }));
+  await wait('Fluid intensity: 70%');
   shot('V-particles');
   await press('Customize · Scene', -1);
   await choose('Background · Fluid Dream');
@@ -940,8 +955,8 @@ async function customLook() {
   await choose('Lighting · Cosmic Purple');
   shot('V-lights');
   for (const checked of [false, true]) {
-    await press('Perspective', 1);
-    await wait(node => node.labels.includes('Perspective') && node.checked === checked);
+    await press('Scenery depth', 1);
+    await wait(node => node.labels.includes('Scenery depth') && node.checked === checked);
   }
   await choose('High');
   const replay = 'Replay silent Aurora Dream preview';
@@ -1012,7 +1027,7 @@ async function acceptedEffects(clips) {
     const pitch = phrase[index];
     await preset(effectStudy[clip].look);
     const field = await stage(pitch);
-    const focus = await region(field, [60, 62, 64][index], effectStudy[clip].look);
+    const focus = region(field, [60, 62, 64][index]);
     await visuals.record(clip, [keyStep(field, pitch, 4000)], focus);
     screen = [];
     await stage(phrase[index + 1]);
@@ -1023,7 +1038,7 @@ async function acceptedEffects(clips) {
 async function concertEvidence() {
   await coldRelease();
   await wait(node => node.left === 0 && node.top === 0 && node.right === 1280 && node.bottom === 800);
-  await press('Settings');
+  await profile('Settings');
   await wait(node => node.selected && node.labels.includes('Silent'), { direction: 1 });
   tap(await search());
   await openPlayer();
@@ -1032,7 +1047,7 @@ async function concertEvidence() {
   await wait('Switch to Concert');
   const preview = await stage('C4');
   const { tiles } = preview;
-  const learnField = await region(preview, 60);
+  const learnField = region(preview, 60);
   await visuals.record('01-falling-notes', [await tapStep('Play', 3000)],
     { tiles, trackX: learnField.columns[3], roll: learnField.roll });
   screen = [];
@@ -1053,7 +1068,7 @@ async function concertEvidence() {
   await press('Restart');
   const start = await stage('C4');
   await wait('Switch to Learn');
-  const waitField = await region(start, 60, 'Stardust');
+  const waitField = region(start, 60);
   await visuals.record('02-wait-for-me', [
     await tapStep('Play', 3000), keyStep(start, 'D4', 1900),
     ...phrase.map(key => keyStep(start, key, key === 'G4' ? 3200 : 1800)),
@@ -1092,7 +1107,7 @@ async function concertEvidence() {
   await wait('Pause');
   await wait('Switch to Concert');
   const learn = await stage('C4');
-  await visuals.record('13-learn-key', [keyStep(learn, 'C4', 2400, 1200)], await region(learn, 60));
+  await visuals.record('13-learn-key', [keyStep(learn, 'C4', 2400, 1200)], region(learn, 60));
   screen = [];
   await stage('D4');
   await press('Pause');
@@ -1160,14 +1175,18 @@ async function studyTiles(layout) {
     await wait('Piece details');
     await wait(piece);
     for (let i = 1; i < bar; i++) await press('Increase From measure', 1);
-    await press('Hear demo', -1);
+    await press('Play Song', -1);
     await wait('Demo · not graded');
     await wait('Play');
     await wait('Falling notes');
-    await wait('Piano keyboard');
+    const keys = await wait('Piano keyboard');
     const cue = `Measure ${bar}. Play ${pitches}. Keyboard `;
     const target = (await wait(node => node.labels.some(text => text.startsWith(cue)))).labels.find(text => text.startsWith(cue));
-    if (layout === 'tablet') assert.equal(target, `${cue}C2–C7`, 'Expected the full keyboard');
+    if (layout === 'tablet') {
+      const piano = announcedPiano({ keys, target });
+      assert(piano.whites.length < 36, 'A short study should use wider keys than the old tablet fit');
+      for (const pitch of name === 'triads' ? [60, 63, 67] : [48, 60]) assert(piano.byPitch.has(pitch));
+    }
     shot(`S-${layout}-${name}`);
     // Do not tap coordinates cached during the player transition. Recheck the
     // unplayed demo after capture and route Android Back through usePractice.
@@ -1184,12 +1203,12 @@ async function studyTiles(layout) {
 async function tabletScreens() {
   await launch(false);
   await wait(node => node.left === 0 && node.top === 0 && node.right === 1280 && node.bottom === 800);
-  assert(find('Home').bottom <= find('Settings').top, 'Expected the tablet navigation rail');
+  assert(find('Home').bottom <= find('Profile').top, 'Expected the tablet navigation rail');
   shot('T-home');
   await press('Learn');
   await wait('Learning path');
   shot('T-learn');
-  await press('Progress');
+  await profile('Progress');
   await tabletTrend(7);
   await progress();
   shot('T-progress');
@@ -1203,8 +1222,10 @@ async function tabletScreens() {
   tap(row);
   await openPlayer();
   await configureTiles(false);
-  const { target } = await stage('C4');
-  assert.match(target, /Keyboard C2–C7$/, 'Fit should show all 61 keys on this tablet');
+  const field = await stage('C4');
+  const piano = announcedPiano(field);
+  assert(piano.whites.length <= 18, 'A short phrase should at least double the old tablet key width');
+  for (const pitch of phrase) touchPoint(field, pitch);
   const player = checkStageBounds(screen, 'tablet-practice');
   shot('T-practice');
   const screenshot = lastShot;
@@ -1229,7 +1250,7 @@ async function tabletScreens() {
   await press('Back');
   await wait('Piece details', { direction: -1 });
   await press('Back');
-  await press('Settings');
+  await profile('Settings');
   await openSimulator(fake);
   await press('Connect simulator');
   await press('Start validation');
@@ -1260,9 +1281,9 @@ async function tabletScreens() {
   // Persist Silent only after testing the idle tablet's full set of enabled controls.
   if (visuals) await choose('Silent');
   await studyTiles('tablet');
-  await press('Progress');
+  await profile('Progress');
   assert.deepEqual(await verifyProgress(), saved, 'Tablet inspection changed learner Progress');
-  return { screenshot, actual: `1280×800 dp; ${player}, 61 keys, all four views; ${lab}; C4 touch advanced to D4, ` +
+  return { screenshot, actual: `1280×800 dp; ${player}, ${piano.byPitch.size} keys, all four views; ${lab}; C4 touch advanced to D4, ` +
     'C4 D#4 G4 and two-hand study previews on phone and tablet, Progress unchanged' };
 }
 
@@ -1396,7 +1417,7 @@ async function main() {
     const played = await run('E', async () => {
       assert(windowState(serial).focused && /\bDEBUGGABLE\b/.test(shell('dumpsys', 'package', app)),
         'Open the debug Home screen with the validation piece already imported');
-      await press('Progress');
+      await profile('Progress');
       const before = await progress();
       await library();
       return practice(before);
@@ -1437,7 +1458,7 @@ async function main() {
   let before;
   const imported = await run('D', async () => {
     if (!lab) await launch(false);
-    await press('Progress');
+    await profile('Progress');
     before = await progress();
     return importMidi();
   }, !ready && 'Startup required');

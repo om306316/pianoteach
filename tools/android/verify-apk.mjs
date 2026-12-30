@@ -12,7 +12,8 @@ const nativeLab = ['FakeMidiTransport', 'VirtualMidiTransport', 'KeyflowMidiServ
 const lab = [...nativeLab, 'KeyFlow MIDI Lab', 'KeyFlow MIDI Validation', 'MidiLab', 'Connect simulator',
   'Start validation', 'Send wrong note', 'Expand event history', 'Tested pitches:', 'Event age: not measured',
   'KFTAB', 'usb-check-', 'Intervals and harmony', 'usbCheck', 'USB study:',
-  'silent-harmony-study', 'Start silent study', 'Study events ', 'EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY'];
+  'silent-harmony-study', 'Start silent study', 'Study events ', 'key-travel-study', 'Key travel study',
+  'Study quality', 'Study scene', 'EXPO_PUBLIC_KEYFLOW_HOSTED_STUDY'];
 const bundle = 'assets/index.android.bundle';
 const dex = /^classes\d*\.dex$/;
 
@@ -44,14 +45,28 @@ export function inspectPayload(bytes, debug) {
 }
 
 export function inspectLaunch(manifest, resources) {
-  const activity = manifest.split('E: ').find(block =>
-    block.startsWith('activity ') && block.includes(`="${applicationId}.MainActivity"`));
+  const main = manifest.split('E: activity ').find(block =>
+    block.split('E: ', 1)[0].includes(`="${applicationId}.MainActivity"`));
+  const activity = main?.split('E: ', 1)[0];
   const theme = activity?.match(/:theme\([^)]+\)=@(0x[\da-f]+)/i)?.[1];
   assert(theme, 'MainActivity is missing its launch theme');
   const style = resources.split(/\r?\n\s*resource /).find(block => block.startsWith(`${theme} style/Theme.App.SplashScreen`));
   assert(style && /windowSplashScreenAnimatedIcon\([^)]+\)=@drawable\/splashscreen_logo/.test(style) &&
     /windowSplashScreenBackground\([^)]+\)=@color\/splashscreen_background/.test(style),
   'Launch theme is missing the KeyFlow splash logo or background');
+
+  // Android combines all data elements in a filter. Expo must not add its dev scheme here.
+  const callbacks = main.split('E: intent-filter ').slice(1)
+    .map(block => block.split(/E: (?!action |category |data )/, 1)[0])
+    .filter(block => block.includes('="app.keyflow.piano.auth"'));
+  assert.equal(callbacks.length, 1, 'Missing or ambiguous Google callback on MainActivity');
+  const [callback] = callbacks;
+  assert.equal(callback.match(/E: data /g)?.length, 1, 'Google callback must have its own data element');
+  assert.match(callback, /:scheme\([^)]+\)="app\.keyflow\.piano\.auth"/);
+  assert.match(callback, /:host\([^)]+\)="google"/);
+  assert.match(callback, /:path\([^)]+\)="\/callback"/);
+  assert(callback.includes('="android.intent.action.VIEW"') && callback.includes('="android.intent.category.BROWSABLE"')
+    && callback.includes('="android.intent.category.DEFAULT"'), 'Browser cannot return to KeyFlow');
 }
 
 function verify(file, debug) {

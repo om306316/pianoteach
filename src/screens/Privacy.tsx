@@ -8,7 +8,8 @@ import { View } from 'react-native';
 import { type CloudPort } from '@/contracts';
 import { AppText, Button, useTheme } from '@/design';
 import { studio, useStudio } from '@/runtime';
-import { Caption, confirm, ErrorNotice, Field, Section, ui, useAction } from './ui';
+import { progressSync, useProgressSync } from '@/runtime/progressSync';
+import { Caption, confirm, ErrorNotice, Field, Section, Toggle, ui, useAction } from './ui';
 
 type Credentials = { email: string; password: string };
 
@@ -61,6 +62,8 @@ function Sync({ cloud, disabled, setWorking }: {
   const [email, setEmail] = useState<string | null>();
   const [message, setMessage] = useState('');
   const [lastSync, setLastSync] = useState<Date>();
+  const status = useProgressSync(state => state.status);
+  const automatic = status !== 'off' && status !== 'accountChanged';
   const remote = useMutation({
     retry: false, networkMode: 'always', gcTime: 0,
     mutationFn: async (operation: 'sync' | 'erase') => {
@@ -88,6 +91,7 @@ function Sync({ cloud, disabled, setWorking }: {
   }
   function authenticate(fields: Credentials, register: boolean) {
     return act(async () => {
+      progressSync.stop();
       if (register) await cloud.signUp(fields.email.trim(), fields.password);
       else await cloud.signIn(fields.email.trim(), fields.password);
       const current = await cloud.email();
@@ -97,6 +101,7 @@ function Sync({ cloud, disabled, setWorking }: {
   }
   function signOut() {
     void act(async () => {
+      progressSync.stop();
       try { await cloud.signOut(); } finally {
         setLastSync(undefined);
         setEmail(await cloud.email());
@@ -109,9 +114,10 @@ function Sync({ cloud, disabled, setWorking }: {
     confirm(
       erase ? 'Erase cloud progress?' : 'Sync progress?',
       erase ? `Remove remote progress for ${email}? Your account and local history remain. A later manual sync can upload that history again.`
-        : `Merge KeyFlow lesson summaries with ${email}? The first sync pairs this local library with this account. Changing accounts requires a local reset.`,
+        : `Merge KeyFlow lesson, Academy and arrangement summaries with ${email}? The first sync pairs this local library with this account. Changing accounts requires a local reset.`,
       erase ? 'Erase cloud progress' : 'Sync now',
       () => act(async () => {
+        if (erase) progressSync.stop();
         await remote.mutateAsync(erase ? 'erase' : 'sync');
         if (erase) {
           setLastSync(undefined);
@@ -123,16 +129,49 @@ function Sync({ cloud, disabled, setWorking }: {
       }), erase,
     );
   }
+  function setAutomatic(value: boolean) {
+    if (!value) {
+      progressSync.stop();
+      setMessage('Automatic sync off. Any transfer already in progress can finish.');
+    } else if (email) {
+      confirm('Sync while KeyFlow is open?',
+        `Sync bundled lesson, Academy and arrangement summaries with ${email} now and after practice. Retry failed transfers while the app is in front. The first sync pairs this library with this account. Imports and practice copies stay local.`,
+        'Enable sync', () => {
+          setMessage('');
+          setLastSync(undefined);
+          progressSync.enable(cloud, email, studio.reload);
+        });
+    }
+  }
   return (
     <View style={ui.stack}>
-      <Caption>Sign-in does not start a transfer. A manual sync exchanges only KeyFlow lesson checkpoints and skill summaries. No imports, recordings, drills or note history.</Caption>
+      <Caption>Sign-in does not start a transfer. Sync exchanges only bundled lesson, Academy and arrangement checkpoints and skill summaries. No imports, recordings, practice copies or note history.</Caption>
+      {automatic && (
+        <>
+          <Toggle label="Sync while open" value onChange={setAutomatic} disabled={blocked}
+            hint="Off at next launch. Pauses during practice and in the background." />
+          <AppText accessibilityLiveRegion="polite" color={status === 'retry' ? colors.amber : colors.secondary}>
+            {status === 'synced' ? 'Progress synced.' : status === 'syncing' ? 'Syncing progress…'
+              : status === 'retry' ? 'Sync interrupted. Saved locally. Will retry; check your connection or sign-in.'
+              : 'Progress queued. Sync resumes when KeyFlow is in front and practice stops.'}
+          </AppText>
+          <Button label="Sync now" variant="secondary" disabled={blocked || status === 'syncing'} onPress={progressSync.retry} />
+        </>
+      )}
+      {status === 'accountChanged' && <Caption color={colors.amber}>Automatic sync stopped. Check your account before sharing progress again.</Caption>}
       {email === undefined ? (
         <Button label="Check cloud account" variant="secondary" onPress={() => act(async () => setEmail(await cloud.email()))} disabled={blocked} />
       ) : email ? (
         <>
           <AppText variant="label">Saved sign-in · {email}</AppText>
           {lastSync && <Caption>Last successful sync here: {lastSync.toLocaleString()}</Caption>}
-          <Button label="Sync progress" onPress={() => transfer(false)} disabled={blocked} />
+          {!automatic && (
+            <>
+              <Button label="Sync progress" onPress={() => transfer(false)} disabled={blocked} />
+              <Toggle label="Sync while open" value={false} onChange={setAutomatic} disabled={blocked}
+                hint="Optional. Retry after disconnection until you close KeyFlow." />
+            </>
+          )}
           <Button label="Erase cloud progress" variant="secondary" onPress={() => transfer(true)} disabled={blocked} />
         </>
       ) : <SignIn busy={blocked} authenticate={authenticate} />}
@@ -147,9 +186,20 @@ function Sync({ cloud, disabled, setWorking }: {
 export function Privacy() {
   const { colors } = useTheme();
   const { run, busy, error } = useAction();
+  const ready = useStudio(s => s.ready);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
-  const cloud = studio.cloud();
+  const [cloud, setCloud] = useState<CloudPort | null>();
+  const { run: check, error: projectError } = useAction();
+  const loadCloud = useCallback(() => check(async () => {
+    setCloud(undefined);
+    setCloud(await studio.cloud());
+  }), [check]);
+  useFocusEffect(useCallback(() => {
+    if (ready) void loadCloud();
+    // Profile may have changed the project or signed in to another account.
+    return () => setCloud(undefined);
+  }, [ready, loadCloud]));
   const disabled = busy || working;
   function backup() {
     void run(async () => {
@@ -161,7 +211,7 @@ export function Privacy() {
   function restore() {
     confirm(
       'Replace local library?',
-      'Your local preferences, songs, corrections, favorites and practice history will be replaced by the selected KeyFlow backup. Only choose your own file.',
+      'This replaces local songs, corrections, favorites, preferences and practice history. Private MIDI originals are removed, not restored. Keep the files you picked. Only choose your own backup.',
       'Choose backup', () => run(async () => {
         setMessage('');
         await studio.restore();
@@ -173,7 +223,7 @@ export function Privacy() {
   function erase() {
     confirm(
       'Erase local data?',
-      'This removes your saved sign-in on this device, local songs, progress, settings and account pairing. External backups, originals and cloud progress stay intact. This cannot be undone.',
+      'This removes your saved sign-in, local songs and private MIDI copies, downloaded arrangements and MIDI files, favourites, progress, settings and account pairing. External backups, files you picked and cloud progress stay intact. This cannot be undone.',
       'Erase local data', () => run(async () => {
         setMessage('');
         await studio.clear();
@@ -187,7 +237,7 @@ export function Privacy() {
         <AppText variant="title">Privacy & backup</AppText>
         <Caption>Lessons work offline. Your library stays on this device. Score recognition, microphone tests and progress sync require separate choices.</Caption>
         <AppText variant="label" color={colors.amber}>Backups are not encrypted.</AppText>
-        <Caption>Choose a private folder in the Android folder picker. The JSON backup (16 MiB limit) includes music, settings, account pairing and progress, but no passwords, original media or microphone samples.</Caption>
+        <Caption>Choose a private folder in the Android folder picker. The JSON backup (16 MiB limit) includes processed music, credits, corrections, settings, account pairing and progress, but no passwords, original MIDI files or microphone samples.</Caption>
         <View style={ui.wrap}>
           <Button label="Create backup" variant="secondary" icon={<FolderOutput size={19} color={colors.text} />}
             style={[ui.cell, { flexBasis: 168 }]} disabled={disabled} onPress={backup} />
@@ -203,9 +253,10 @@ export function Privacy() {
           <Cloud color={colors.secondary} size={21} />
           <AppText variant="title" style={ui.grow}>Optional progress sync</AppText>
         </View>
-        {cloud ? <Sync cloud={cloud} disabled={busy} setWorking={setWorking} /> : (
-          <Caption>Disabled · This build has no configured cloud service. Keep practicing offline or create a local backup.</Caption>
-        )}
+        {cloud && <Sync cloud={cloud} disabled={busy} setWorking={setWorking} />}
+        {cloud === null && <Caption>Not configured. Open Profile → Progress → Sign in with Google to set up an account service, or keep practicing offline.</Caption>}
+        {projectError && <Button label="Retry account" variant="secondary" onPress={loadCloud} />}
+        <ErrorNotice error={projectError} />
       </Section>
     </>
   );

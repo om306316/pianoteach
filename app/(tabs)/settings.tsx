@@ -8,7 +8,7 @@ import { Button, ChoiceCard, LoadingSkeleton, Reveal, useTheme } from '@/design'
 import { studio, useStudio } from '@/runtime';
 import { Privacy } from '@/screens/Privacy';
 import { inputs, levels, views } from '@/screens/model';
-import { Caption, Choices, Columns, ErrorNotice, Heading, Page, Section, SectionHeader, Stepper, Toggle, ui, useAction } from '@/screens/ui';
+import { Caption, Choices, Columns, ErrorNotice, Page, ProfileHeader, Section, SectionHeader, Stepper, Toggle, ui, useAction } from '@/screens/ui';
 
 const soundOptions = { app: 'App piano', external: 'External instrument', silent: 'Silent' };
 const motionOptions = { full: 'Full', reduced: 'Reduced motion', low: 'Low effects' };
@@ -22,7 +22,7 @@ export default function Settings() {
   const save = (patch: Partial<Preferences>) => run(() => studio.preferences(patch));
   return (
     <Page tab wide>
-      <Heading title="Settings" subtitle="Your choices are saved on this device." />
+      <ProfileHeader settings subtitle="Your choices are saved on this device." />
       {DeveloperTools && (
         <Suspense fallback={<LoadingSkeleton label="Loading developer tools" />}>
           <DeveloperTools />

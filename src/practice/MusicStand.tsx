@@ -1,17 +1,19 @@
 import {
-  ArrowLeft, BookOpen, Gauge, Hand, Metronome, PanelsTopLeft, Pause, Play, Repeat, RotateCcw, SlidersHorizontal, Sparkles,
+  ArrowLeft, BookOpen, FastForward, Gauge, Hand, LockKeyhole, LockKeyholeOpen, Metronome, PanelsTopLeft, Pause, Play, Repeat,
+  Rewind, RotateCcw, SlidersHorizontal, Sparkles,
 } from 'lucide-react-native';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { defaultVisualizer, type Song, type VisualizerPreferences } from '@/contracts';
 import { AppText, PressTarget, motionTokens, useTheme } from '@/design';
+import { practiceParts } from '@/repertoire';
 import { measureLabel, views } from '@/screens/model';
 import { DeviceLink } from '@/screens/pieces';
 import { IconAction, Meter, ui } from '@/screens/ui';
-import { OctaveButton, clickRestriction, hands, modes, usePracticeSize, type ControlPage, type Display } from './Controls';
+import { clickRestriction, hands, modes, usePracticeSize, type ControlPage, type Display } from './Controls';
 import { VisualizerModes } from './VisualizerSettings';
-import type { PlayOptions } from './session';
+import type { PlayOptions, Run } from './session';
 
 const nextView = { tiles: 'score', score: 'both', both: 'keyboard', keyboard: 'tiles' } as const;
 
@@ -26,12 +28,16 @@ interface StandProps {
   song: Song;
   options: PlayOptions;
   display: Display;
+  study?: Run['study'];
   mic: boolean;
   playLabel: 'Play' | 'Pause' | 'Resume';
   busy: boolean;
   onBack: () => void;
   onPlay: () => void;
   onRestart: () => void;
+  onSeek?: (seconds: -10 | 10) => void;
+  keyboardLocked?: boolean;
+  onKeyboardLock?: (locked: boolean) => void;
   onView: (view: Display['view']) => void;
   onVisualizerModeChange?: (mode: VisualizerPreferences['mode']) => void;
   onMetronome: (enabled: boolean) => void;
@@ -39,8 +45,8 @@ interface StandProps {
 }
 
 export function MusicStand({
-  song, options, display, mic, playLabel, busy, onBack, onPlay, onRestart, onView, onVisualizerModeChange,
-  onMetronome, onControls,
+  song, options, display, study, mic, playLabel, busy, onBack, onPlay, onRestart, onView, onVisualizerModeChange,
+  onMetronome, onControls, keyboardLocked, onKeyboardLock, onSeek,
 }: StandProps) {
   const { colors, radii, name } = useTheme();
   const { width, height, scale } = usePracticeSize();
@@ -48,8 +54,11 @@ export function MusicStand({
   const wide = width >= 732 && height >= 440 && scale < 1.5;
   const short = height < 420;
   const compactTitle = short && scale > 1.25;
-  const inline = short || display.layout === 'immersive' || (display.layout === 'auto' && width > height);
-  const input = !demo && (!inline || width >= 500 + (scale - 1) * 160);
+  const seek = !demo && study !== 'graded' ? onSeek : undefined;
+  const reserved = seek ? 104 : demo && onKeyboardLock ? 52 : 0;
+  const inline = width >= 312 + reserved &&
+    (short || display.layout === 'immersive' || (display.layout === 'auto' && width > height));
+  const input = !demo && (!inline || width >= 520 + reserved + (scale - 1) * 160);
   const padding = wide ? 12 : 4;
   // Reserve the same width in both modes: a live switch must not resize the field under held fingers.
   const segmented = wide && (!inline || width >= 1100 * scale);
@@ -61,7 +70,7 @@ export function MusicStand({
   const ModeIcon = concert ? BookOpen : Sparkles;
   const modeInk = concert ? colors.primarySoft : colors.violetText;
   const heading = inline ? Math.max(144, 100 + modeWidth) + (input ? (wide ? 248 : 160) * scale : 0) : 0;
-  const room = width - padding * 2 - heading;
+  const room = width - padding * 2 - heading - reserved;
   const showPlay = room >= 300 * scale;
   const playWidth = showPlay ? 48 + 54 * scale : 48;
   const showSettings = wide && room >= 340 * scale;
@@ -69,12 +78,26 @@ export function MusicStand({
   const slots = Math.floor((room - playWidth - controlsWidth - 56) / 52);
   const captions = wide && room >= 720 * scale;
   const PlayIcon = playLabel === 'Pause' ? Pause : Play;
+  const LockIcon = keyboardLocked ? LockKeyhole : LockKeyholeOpen;
   const next = nextView[display.view];
   const restricted = clickRestriction(mic, options.mode, display.sound);
   const click = !restricted && display.metronome;
-  const hand = hands[options.hand ?? 'both'];
-  const mode = demo ? 'Demo · not graded' : modes[options.mode];
+  const { fullPart } = useMemo(() => practiceParts(song), [song]);
+  const hand = options.hand && options.hand !== 'both' ? hands[options.hand] : fullPart;
+  const mode = demo ? 'Demo · not graded' : study === 'rehearsal' ? 'Free practice · not graded' : modes[options.mode];
   const section = sectionName(song, options);
+  function jump(seconds: -10 | 10) {
+    if (!seek) return null;
+    const Icon = seconds < 0 ? Rewind : FastForward;
+    return (
+      <PressTarget accessibilityLabel={seconds < 0 ? 'Back 10 seconds' : 'Forward 10 seconds'}
+        accessibilityHint="Moves in the selected music at your practice tempo."
+        disabled={busy || playLabel === 'Play'} onPress={() => seek(seconds)} style={ui.icon}>
+        <Icon size={18} color={colors.text} />
+        <AppText variant="meta" maxFontSizeMultiplier={1.4} style={ui.numbers}>10 s</AppText>
+      </PressTarget>
+    );
+  }
   return (
     <View testID="player-toolbar" style={[
       styles.toolbar, { backgroundColor: colors.backdrop, paddingHorizontal: padding, paddingVertical: short ? 0 : wide ? 8 : 4 },
@@ -122,6 +145,7 @@ export function MusicStand({
         ))}
       </View>
       <View style={[styles.row, styles.actions, { backgroundColor: colors.surface, borderRadius: radii.pill }]}>
+        {jump(-10)}
         <PressTarget
           accessibilityLabel={playLabel} accessibilityState={{ busy, disabled: busy }} disabled={busy}
           onPress={onPlay} style={[styles.play, { width: playWidth, backgroundColor: colors.primary, borderRadius: radii.pill }]}
@@ -129,6 +153,17 @@ export function MusicStand({
           {busy ? <ActivityIndicator color={colors.bg} /> : <PlayIcon color={colors.bg} fill={colors.bg} size={18} />}
           {showPlay && <AppText variant="label" color={colors.bg}>{playLabel}</AppText>}
         </PressTarget>
+        {jump(10)}
+        {demo && concert && onKeyboardLock && (
+          <PressTarget accessibilityLabel={keyboardLocked ? 'Unlock keyboard' : 'Lock keyboard'}
+            accessibilityState={{ selected: keyboardLocked, disabled: busy }} disabled={busy}
+            accessibilityHint="Only affects your touches, not the notes in the demo."
+            onPress={() => onKeyboardLock(!keyboardLocked)}
+            style={[styles.tool, captions && styles.captioned, keyboardLocked && { backgroundColor: colors.selection }]}>
+            <LockIcon size={21} color={keyboardLocked ? colors.primary : colors.text} />
+            {captions && <AppText variant="label">{keyboardLocked ? 'Unlock keys' : 'Lock keys'}</AppText>}
+          </PressTarget>
+        )}
         <IconAction label="Restart" disabled={busy} icon={<RotateCcw size={21} color={colors.text} />} onPress={onRestart} />
         {slots >= 1 && (
           <IconAction label={`Switch to ${views[next]}`} icon={<PanelsTopLeft size={22} color={colors.text} />}
@@ -144,21 +179,21 @@ export function MusicStand({
             {click && <View style={[styles.on, { backgroundColor: colors.primary }]} />}
           </PressTarget>
         )}
-        {slots >= 3 && (
+        {slots >= 3 && study !== 'graded' && (
           <PressTarget accessibilityLabel="Tempo" onPress={() => onControls('playback')} disabled={busy}
             style={[styles.tool, captions && styles.captioned]}>
             <Gauge size={21} color={colors.text} />
             {captions && <AppText variant="label">Tempo</AppText>}
           </PressTarget>
         )}
-        {slots >= 4 && (
+        {slots >= 4 && study !== 'graded' && (
           <PressTarget accessibilityLabel={`Part · ${hand}`} onPress={() => onControls('section')} disabled={busy}
             style={[styles.tool, captions && styles.captioned]}>
             <Hand size={20} color={colors.text} />
             {captions && <AppText variant="label">{hand}</AppText>}
           </PressTarget>
         )}
-        {slots >= 5 && (
+        {slots >= 5 && study !== 'graded' && (
           <PressTarget
             accessibilityLabel="Repeat section" accessibilityState={{ selected: !!options.loop }}
             accessibilityHint={options.loop ? 'Confirm a new run without repetition.' : 'Choose measures and confirm a new loop.'}
@@ -189,19 +224,16 @@ interface PositionProps {
   loop?: number;
   mic: boolean;
   reading?: string;
-  low?: number;
-  onOctave: (low: number) => void;
 }
 
 // Only a new transport beat pulses. A wait gate, hold, or repeated note never starts a second clock.
 export const PositionStrip = memo(function PositionStrip({
-  bar, beat, tempo, active, progress, accuracy, loop, mic, reading, low, onOctave,
+  bar, beat, tempo, active, progress, accuracy, loop, mic, reading,
 }: PositionProps) {
   const { colors, motion } = useTheme();
   const { width, height, scale } = usePracticeSize();
-  const windowed = low !== undefined;
   // Allocate space before the first pitch arrives so listening never moves the keyboard.
-  const stacked = height >= 400 && width - (windowed ? 104 : 0) < (370 + (loop ? 64 : 0) + (mic ? 144 : 0)) * scale;
+  const stacked = height >= 400 && width < (370 + (loop ? 64 : 0) + (mic ? 144 : 0)) * scale;
   const type = width >= 732 && height >= 440 ? 'label' : 'caption';
   const pulse = useSharedValue(0);
   useEffect(() => {
@@ -216,8 +248,7 @@ export const PositionStrip = memo(function PositionStrip({
   const ink = !active ? colors.muted : beat < 0 ? colors.amber : beat === 1 ? colors.primary : colors.blue;
   return (
     <View style={{ backgroundColor: colors.backdrop }}>
-      <View style={[styles.row, !windowed && styles.inset]}>
-        {windowed && <OctaveButton low={low} onChange={onOctave} />}
+      <View style={[styles.row, styles.inset]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={[styles.track, { paddingVertical: height < 360 ? 0 : 4 }]}>
           <View style={[styles.readout, !stacked && styles.row]}>
@@ -236,7 +267,6 @@ export const PositionStrip = memo(function PositionStrip({
           </View>
           {reading && <AppText variant={type} color={colors.secondary} style={ui.numbers}>{reading}</AppText>}
         </ScrollView>
-        {windowed && <OctaveButton low={low} up onChange={onOctave} />}
       </View>
       <Meter label="Practice progress" value={progress} />
     </View>

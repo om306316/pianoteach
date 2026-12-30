@@ -1,27 +1,36 @@
-import { Canvas, Group, LinearGradient, matchFont, Path, RadialGradient, Rect, RoundedRect, select, Text, type SkFont } from '@shopify/react-native-skia';
+import {
+  Canvas, createPicture, Group, LinearGradient, matchFont, Path, Picture, RadialGradient, Rect, select, Skia,
+  type SkPath, type SkRect,
+} from '@shopify/react-native-skia';
 import { memo, useMemo, type PropsWithChildren } from 'react';
 import { StyleSheet } from 'react-native';
-import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { nativeAudio } from '../../modules/keyflow-audio/src/native';
 import type { LessonEvent } from '../contracts';
-import { noteName } from '../contracts/music';
+import { selectedVoices } from '../contracts/lesson';
 import { useTheme } from '../design';
 import { ConcertBackground } from './ConcertBackground';
 import { Impacts } from './Impacts';
-import { NoteLight, NoteMaterial, NoteWake, pressure, useFluidFilm, usePitchLights } from './Materials';
+import { NoteLight, pressure, useFluidFilm, usePitchLights } from './Materials';
 import { stageLight } from './lighting';
-import type { PianoCamera, PianoGeometry, PianoKey } from './piano';
-import { concertInk, runwayScale, runwayStride, tileBounds, tileContour, type ConcertScene } from './scene';
+import type { PanProjection, PianoCamera, PianoGeometry } from './piano';
+import { drawRoll, inkCache, prepareInk, type InkPage } from './rollInk';
+import { concertInk, recordingStart, rollIndex, runwayScale, runwayWindow, strideMs, type ConcertScene, type RollIndex } from './scene';
+import { notchPath, railNotches, rollKeys, tileLayout, type TileNotches } from './tileShape';
 import type { Timeline } from './timeline';
 import { handColor, type Strike } from './useStrike';
 
 interface TilesProps {
   geometry: PianoGeometry;
   camera?: PianoCamera;
+  projection?: PanProjection;
   timeline: Timeline;
   height: number;
-  windowBeat: number;
-  fixedBeat?: number;
+  voices?: RollIndex;
   playhead: SharedValue<number>;
+  positionMs: SharedValue<number>;
+  muted?: ReadonlySet<string>;
   learnClock?: SharedValue<number>;
   current: LessonEvent | null;
   waiting: boolean;
@@ -29,42 +38,47 @@ interface TilesProps {
   sustain?: SharedValue<number>;
   strike?: Strike;
   scene?: ConcertScene;
+  contact?: ConcertScene;
 }
 
-// Key this inside Canvas: an outgoing Skia recording can still read its mapper
-// while React prepares the next window. Never rebase that mapper under old tiles.
-function NoteTrack({ children, windowBeat, playhead, pixels, moving }: PropsWithChildren<
-  Pick<TilesProps, 'windowBeat' | 'playhead'> & { pixels: number; moving: boolean }
+function recordCount(count: number) {
+  nativeAudio?.recordTileWindow?.(count);
+}
+
+// The score origin never changes when the UI thread turns a page.
+function NoteTrack({ children, positionMs, pixelsPerMs }: PropsWithChildren<
+  Pick<TilesProps, 'positionMs'> & { pixelsPerMs: number }
 >) {
-  const shift = useDerivedValue(() => [{ translateY: (playhead.get() - windowBeat) * pixels }]);
-  return <Group transform={moving ? shift : undefined}>{children}</Group>;
+  const shift = useDerivedValue(() => [{ translateY: positionMs.get() * pixelsPerMs }]);
+  return <Group transform={shift}>{children}</Group>;
 }
 
-const TileLabel = memo(function TileLabel({ pianoKey, bottom, height, font, color }: {
-  pianoKey: PianoKey; bottom: number; height: number; font: SkFont; color: string;
-}) {
-  const { center, tileWidth, pitch } = pianoKey;
-  const name = noteName(pitch);
-  const width = tileWidth - Math.min(5.5, tileWidth * 0.32);
-  // Stack the octave on narrow lanes, but keep short notes on a single line.
-  const split = pianoKey.black ? 2 : 1;
-  const rows = height >= 23 && width < name.length * 5.75 ? [name.slice(0, split), name.slice(split)] : [name];
-  const gap = rows.length > 1 ? 2 : 0;
-  const rowHeight = Math.min(12, (height - Math.min(7, height * 0.38) - gap) / rows.length);
-  const middle = bottom - Math.min(height / 2, 25);
-  return rows.map((text, i) => {
-    const bounds = font.measureText(text);
-    const scaleY = Math.min(1, rowHeight / bounds.height, 1.8 * width / bounds.width);
-    const scaleX = Math.min(scaleY, width / bounds.width);
-    const translateY = middle + (i - (rows.length - 1) / 2) * (rowHeight + gap);
-    return (
-      <Text key={i} font={font} text={text} color={color}
-        x={-bounds.x - bounds.width / 2} y={-bounds.y - bounds.height / 2}
-        transform={[{ translateX: center }, { translateY }, { scaleX }, { scaleY }]} />
-    );
-  });
+function masksFor(notches: TileNotches, clips?: Record<string, SkRect>, fixed?: Record<string, SkPath>) {
+  'worklet';
+  const paths: Record<string, SkPath> = {};
+  for (const id of Object.keys(notches)) {
+    const cuts = notches[id];
+    if (fixed && clips && cuts.every(({ pitch, body }) => {
+      const clip = clips[pitch];
+      return clip.x <= body.x && clip.x + clip.width >= body.x + body.width;
+    })) {
+      paths[id] = fixed[id];
+      continue;
+    }
+    const path = Skia.Path.MakeFromSVGString(notchPath(cuts, clips));
+    if (!path) throw new Error('Invalid key shoulder path');
+    paths[id] = path;
+  }
+  return paths;
+}
 
-});
+// Cache the score-space contours. Playback only translates them; a pan
+// recomputes the exposed outline at the moving edge, not every material.
+function useMasks(notches: TileNotches, apertures?: PanProjection['clips']) {
+  const fixed = useMemo(() => masksFor(notches), [notches]);
+  const live = useDerivedValue(() => apertures ? masksFor(notches, apertures.get(), fixed) : fixed);
+  return { live, at: (id: string) => fixed[id] && (apertures ? select(live, id) : fixed[id]) };
+}
 
 const sabers = { purple: '#BFA4FF', cyan: '#5FE5FF', gold: '#FFD174', white: '#FAFAFF' };
 
@@ -101,37 +115,45 @@ function ContactRail({ scene, line, width, tint, depth }: {
 }
 
 export const Tiles = memo(function Tiles({
-  geometry, camera, timeline, height, windowBeat, fixedBeat, playhead, learnClock, current, waiting, matched, sustain, strike, scene,
+  geometry, camera, projection, timeline, height, voices: demo, playhead, positionMs, muted, learnClock, current,
+  waiting, matched, sustain, strike, scene, contact = scene,
 }: TilesProps) {
   const { colors, motion, name } = useTheme();
   const depth = motion === 'full' && name === 'midnight';
   const settings = scene?.settings;
   const low = settings?.quality === 'low';
-  const rail = settings ? concertInk(settings) : colors.primary;
-  const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontWeight: 'bold', fontSize: 16 }), []);
+  const rail = settings ? concertInk(settings, 'right') : colors.primary;
+  const font = useMemo(() => matchFont({ fontFamily: 'sans-serif', fontWeight: 'bold', fontSize: 21 }), []);
   const { width } = geometry;
+  const panelWidth = projection?.width ?? width;
+  const clip = (pitch: number) => projection && select(projection.clips, String(pitch));
   const style = settings?.style;
-  const { span, pixels, line } = runwayScale(height);
-  // A stopped recording includes the exact gate position without waiting for a mapper update.
-  const startBeat = fixedBeat ?? windowBeat;
-  const endBeat = startBeat + span + runwayStride + 1;
-  const y = (beat: number) => line - (beat - startBeat) * pixels;
-  const projected = useMemo(() => timeline.sounding(startBeat, endBeat).flatMap(note => {
-    const key = geometry.byPitch.get(note.midiNote);
-    return key ? [{ note, key, bounds: tileBounds(note, key, height, startBeat, style) }] : [];
-  }), [timeline, geometry, height, startBeat, endBeat, style]);
-  const focus = useMemo(() => new Set(current?.notes.map(note => note.id)), [current]);
-  const consumed = scene?.consumed;
-  const visible = useMemo(() => projected.flatMap(({ note, key, bounds }) => {
-    if (consumed?.has(note.id)) return [];
-    const color = settings ? concertInk(settings, note.hand) : handColor(colors, note.hand);
-    const active = focus.has(note.id);
-    const past = !!current && note.startBeat < current.startBeat;
-    return [{ note, key, bounds, color, active, past }];
-  }), [projected, consumed, settings, colors, focus, current]);
+  const { pixelsPerMs, line } = runwayScale(height);
+  const index = useMemo(() => demo ?? rollIndex(timeline), [timeline, demo]);
+  const keys = useMemo(() => rollKeys(geometry), [geometry]);
+  const start = useDerivedValue(() => recordingStart(positionMs.get(), height));
+  const page = useDerivedValue(() => {
+    const window = runwayWindow(start.get(), height, 1);
+    const layout = tileLayout(index, keys, height, window, style);
+    const y = -window.endMs * pixelsPerMs - height;
+    const rect = { x: 0, y, width, height: 2 * height - window.startMs * pixelsPerMs - y };
+    const animatedTop = -(window.startMs + strideMs(height)) * pixelsPerMs - 3;
+    return { rect, layout, animatedTop, fixed: masksFor(layout.notches) };
+  });
+  const apertures = projection?.clips;
+  const masks = useDerivedValue(() => {
+    const { fixed, layout } = page.get();
+    return apertures ? masksFor(layout.notches, apertures.get(), fixed) : fixed;
+  });
+  const diagnostic = !!demo && !!nativeAudio?.recordTileWindow;
+  useAnimatedReaction(() => diagnostic ? page.get().layout.projected.length : -1, (count, previous) => {
+    if (count >= 0 && count !== previous) scheduleOnRN(recordCount, count);
+  });
+  const focus = useMemo(() => current?.notes.flatMap(selectedVoices).map(note => note.id) ?? [], [current]);
+  const missed = useMemo(() => [...muted ?? []], [muted]);
   const lanes = current?.notes.flatMap(note => {
     const key = geometry.byPitch.get(note.midiNote);
-    if (!key || scene?.consumed.has(note.id)) return [];
+    if (!key) return [];
     const hand = timeline.byId.get(note.id)?.hand;
     const ink = settings ? concertInk(settings, hand) : handColor(colors, hand);
     const tint = matched.includes(note.midiNote) ? colors.blue : waiting ? colors.amber : ink;
@@ -147,7 +169,7 @@ export const Tiles = memo(function Tiles({
     const key = geometry.byPitch.get(pitch);
     if (!key || (strike?.error && (strike.error.pitch === undefined || strike.error.pitch === pitch))) return [];
     const { center, tileWidth } = key;
-    const radius = Math.min(62, tileWidth * (1.2 + force * 1.3));
+    const radius = Math.min(62, key.width * (0.7 + force * 0.9));
     return [{ pitch, center, tileWidth, radius, tint: playingInk(pitch), opacity: select(levels, String(pitch)) }];
   });
   const clock = !low && style !== 'classic' && settings?.texture && settings.intensity ? scene?.sceneMs : undefined;
@@ -155,30 +177,61 @@ export const Tiles = memo(function Tiles({
   const film = useFluidFilm(style === 'fluid' && settings?.gradient === 'material' ? clock : undefined, fluid);
   const amplitude = (settings?.intensity ?? 0) * (style === 'fluid' ? fluid * 0.005 : 0.32);
   const pace = style === 'plasma' ? 290 : style === 'golden' ? 535 : 940;
-  const shimmer = useDerivedValue(() => [{ translateY: clock ? Math.sin(clock.get() / pace) * amplitude : 0 }]);
-  const flow = clock ? shimmer : undefined;
+  const shimmer = useDerivedValue(() => clock ? Math.sin(clock.get() / pace) * amplitude : 0);
   const energy = scene?.hold;
   const holdScale = useDerivedValue(() => [{ scaleY: 0.45 + 0.55 * (energy?.get() ?? 0) }]);
-  const fill = useDerivedValue(() => [{ scaleY: sustain?.get() ?? 0 }]);
   const fade = strike?.fade;
   const glow = useDerivedValue(() => fade?.get() ?? 0);
   const rise = useDerivedValue(() => [{ translateY: -12 * (1 - glow.get()) }]);
   const shakeWidth = Math.min(1.5, geometry.whiteWidth * 0.025);
-  const shake = useDerivedValue(() => {
-    const strength = glow.get();
-    return [{ translateX: shakeWidth * strength * Math.sin(strength * Math.PI * 4) }];
-  });
-  const accepted = !scene && motion === 'full' ? strike?.accepted : undefined;
+  const shake = motion === 'full' && strike?.error ? glow : undefined;
+  const accepted = !contact && motion === 'full' ? strike?.accepted : undefined;
+  const held = scene?.held;
+  const markers = useMemo(() => {
+    const pitches = [...(current?.notes ?? []), ...(accepted?.notes ?? [])].map(note => note.midiNote);
+    return railNotches([...pitches, ...held ?? []].flatMap(pitch => geometry.byPitch.get(pitch) ?? []), line);
+  }, [geometry, current, accepted, held, line]);
+  const guides = useMasks(markers, apertures);
   const errorKey = scene && strike?.error?.pitch !== undefined ? geometry.byPitch.get(strike.error.pitch) : undefined;
-  const darkCore = settings?.gradient === 'material' && (style === 'golden' || style === 'plasma');
+  const flow = !!clock;
+  const cache = useDerivedValue(() => inkCache(font, colors, depth, settings, flow));
+  const ink = useDerivedValue(() =>
+    prepareInk(page.get().layout, cache.get(), focus, missed, matched, waiting));
+  const sheet = useDerivedValue<InkPage>(() => ({
+    rect: page.get().rect, tiles: ink.get(), colors, font, concert: !!settings, masks: masks.get(), clips: apertures?.get(),
+    animatedTop: page.get().animatedTop,
+  }));
+  const light = useDerivedValue(() => {
+    const frame = sheet.get();
+    return createPicture(canvas => drawRoll(canvas, frame, 'light'), frame.rect);
+  });
+  const material = useDerivedValue(() => {
+    const frame = sheet.get();
+    const flow = shimmer.get();
+    const uniforms = film?.uniforms.get();
+    return createPicture(canvas => {
+      const shader = uniforms && film?.source.makeShader([uniforms.seconds, uniforms.amount]);
+      drawRoll(canvas, frame, 'body', flow, shader);
+      shader?.dispose();
+    }, frame.rect);
+  });
+  const lettering = useDerivedValue(() => {
+    const frame = sheet.get();
+    const strength = shake?.get() ?? 0;
+    const dx = shakeWidth * strength * Math.sin(strength * Math.PI * 4);
+    const hold = sustain?.get();
+    return createPicture(canvas => drawRoll(canvas, frame, 'label', 0, undefined, hold, dx), frame.rect);
+  });
   return (
     <Canvas opaque pointerEvents="none" colorSpace="srgb" style={StyleSheet.absoluteFill}>
       {depth ? (
-        <ConcertBackground width={width} height={height} playhead={playhead} scene={scene} learnClock={learnClock} />
+        <ConcertBackground width={panelWidth} height={height} playhead={playhead} scene={scene} learnClock={learnClock} />
       ) : (
-        <Rect x={0} y={0} width={width} height={height} color={colors.bg} />
+        <Rect x={0} y={0} width={panelWidth} height={height} color={colors.bg} />
       )}
-      <Group matrix={camera?.roll} clip={{ x: 0, y: 0, width, height }}>
+      <Group matrix={camera?.roll} clip={{ x: 0, y: 0, width: panelWidth, height }}>
+      <Group matrix={projection?.matrix}>
+      <Group matrix={projection && geometry.toColumns}>
       {scene && scene.held.map(pitch => {
         const key = geometry.byPitch.get(pitch);
         if (!key || strike?.error?.pitch === pitch) return null;
@@ -186,11 +239,11 @@ export const Tiles = memo(function Tiles({
         const velocity = strike?.attack?.pitch === pitch ? strike.attack.velocity : attack?.velocity;
         const tint = playingInk(pitch);
         const length = Math.min(height * 0.3, 86) * (0.5 + pressure(velocity) * 0.5) * scene.settings.trail / 100;
-        const tail = Math.min(height * 0.4, (attack?.durationBeats ?? 0) * pixels);
+        const tail = Math.min(height * 0.4, (attack?.durationMs ?? 0) * pixelsPerMs);
         // A strict hold still has an opaque tile over its center.
         const w = key.tileWidth * (sustain && matched.includes(pitch) ? 1.4 : 0.44);
         return (
-          <Group key={pitch} origin={{ x: key.center, y: line }} transform={holdScale}>
+          <Group key={pitch} clip={clip(pitch)} origin={{ x: key.center, y: line }} transform={holdScale}>
             {length > 0 && <NoteLight x={key.center} y={line} width={w} height={length} tint={tint} opacity={0.8} />}
             {tail > 0 && (
               <Path path={`M${key.center - key.tileWidth * 0.28} ${line}l${key.tileWidth * 0.21} ${-tail}
@@ -203,106 +256,46 @@ export const Tiles = memo(function Tiles({
         );
       })}
       {!low && lights.map(({ pitch, center, radius, tint, opacity }) => (
-        <Rect key={pitch} x={center - radius} y={line - radius} width={radius * 2} height={radius} opacity={opacity}>
-          <RadialGradient c={{ x: center, y: line }} r={radius}
-            colors={['#FFFFFF', `${tint}AC`, `${tint}00`]} positions={[0, 0.25, 1]} />
-        </Rect>
+        <Group key={pitch} clip={clip(pitch)}>
+          <Rect x={center - radius} y={line - radius} width={radius * 2} height={radius} opacity={opacity}>
+            <RadialGradient c={{ x: center, y: line }} r={radius}
+              colors={['#FFFFFF', `${tint}AC`, `${tint}00`]} positions={[0, 0.25, 1]} />
+          </Rect>
+        </Group>
       ))}
-      <NoteTrack key={`${windowBeat}:${pixels}`} windowBeat={windowBeat} playhead={playhead}
-        pixels={pixels} moving={fixedBeat === undefined}>
-        {settings && visible.map(({ note, key, bounds, active, color, past }, i) => {
-          const next = visible[i + 1];
-          const linked = next?.note.startBeat === note.startBeat;
-          const row = linked ? y(note.startBeat) - Math.min(4, bounds.height / 2, next.bounds.height / 2) : 0;
-          return (
-            <Group key={note.id}>
-              {linked && (
-                <Rect x={key.center} y={row} width={next.key.center - key.center} height={1.25} opacity={active ? 0.84 : 0.42}>
-                  <LinearGradient start={{ x: key.center, y: row }} end={{ x: next.key.center, y: row }}
-                    colors={[color, next.color]} />
-                </Rect>
-              )}
-              {!past && <NoteWake bounds={bounds} settings={settings} tint={color} active={active} flow={flow} />}
-            </Group>
-          );
-        })}
-        {visible.map(({ note, key, bounds, color, active, past }) => {
-          const { x, y: top, width: w, height: h, r } = bounds;
-          const bottom = top + h;
-          const partial = active && matched.includes(note.midiNote);
-          const hit = accepted?.notes.some(n => n.id === note.id);
-          const highlight = partial ? colors.blue : waiting ? colors.amber : colors.text;
-          const trail = Math.min(22, h * 0.45);
-          const edge = Math.min(1.5, w * 0.09, h * 0.09);
-          return (
-            <Group key={note.id}>
-              {!settings && active && depth && (
-                <NoteLight x={key.center} y={top} width={w * 0.52} height={trail} tint={color} opacity={0.34} />
-              )}
-              {!settings && depth && h >= 4 && (
-                <Path
-                  path={`M${x} ${top + r}v${h - r}h${w}v${r - h}`}
-                  color={colors.bg} opacity={0.6} style="stroke" strokeWidth={edge * 3} strokeJoin="round"
-                />
-              )}
-              {settings ? (
-                <NoteMaterial bounds={bounds} settings={settings} tint={color} active={active} past={past} flow={flow} film={film} />
-              ) : (
-                <RoundedRect x={x} y={top} width={w} height={h} r={r} color={color} opacity={active ? 1 : past ? 0.37 : 0.86}>
-                  {depth && (
-                    <LinearGradient start={{ x, y: top }} end={{ x, y: bottom }}
-                      colors={[`${color}C0`, color, color, `${color}CE`]} positions={[0, 0.24, 0.86, 1]} />
-                  )}
-                </RoundedRect>
-              )}
-              {!settings && depth && h >= 4 && (
-                <Path path={`M${x + edge} ${top + r}v${h - r - edge * 2}h${w - edge * 2}`}
-                  color={colors.text} opacity={active ? 0.72 : 0.35} style="stroke" strokeWidth={edge} />
-              )}
-              {partial && sustain && (
-                <Group origin={{ x: key.center, y: bottom }} transform={fill}>
-                  {settings ? (
-                    <Rect x={x} y={top} width={w} height={h}>
-                      <LinearGradient start={{ x, y: top }} end={{ x: x + w, y: top }}
-                        colors={[colors.blue, `${colors.blue}00`, `${colors.blue}00`, colors.blue]}
-                        positions={[0, 0.23, 0.77, 1]} />
-                    </Rect>
-                  ) : <Rect x={x + w * 0.25} y={top} width={w * 0.5} height={h} color={colors.blue} />}
-                </Group>
-              )}
-              {active && (
-                <Group transform={strike?.error && motion === 'full' ? shake : undefined}>
-                  <Path
-                    path={tileContour(bounds, edge)}
-                    color={highlight} style="stroke" strokeJoin="round" strokeWidth={edge * (darkCore ? 0.7 : 1.3)}
-                  />
-                  {partial && <Rect x={x + edge} y={top + edge} width={w - 2 * edge} height={2 * edge} color={colors.blue} />}
-                </Group>
-              )}
-              {hit && (
-                <Rect x={x + edge} y={top} width={w - edge * 2} height={h} color={colors.primarySoft} opacity={glow} />
-              )}
-              <TileLabel pianoKey={key} bottom={bottom} height={h} font={font} color={past || darkCore ? colors.text : colors.bg} />
-            </Group>
-          );
-        })}
+      <Impacts width={width} height={height} scene={contact} masks={masks}>
+      <Group clip={{ x: 0, y: 0, width, height: line }}>
+      <NoteTrack positionMs={positionMs} pixelsPerMs={pixelsPerMs}>
+        <Picture picture={light} />
+        <Picture picture={material} />
+        <Picture picture={lettering} />
       </NoteTrack>
-      <ContactRail scene={scene} line={line} width={width} tint={rail} depth={depth} />
+      </Group>
+      </Impacts>
+      </Group>
+      </Group>
+      <ContactRail scene={scene} line={line} width={panelWidth} tint={rail} depth={depth} />
+      <Group matrix={projection?.matrix}>
+      <Group matrix={projection && geometry.toColumns}>
       {lanes?.map(({ pitch, center, tileWidth, tint }) => (
-        <Path key={pitch}
-          path={`M${center - tileWidth / 2} ${line - 5}v5h${tileWidth}v-5`}
-          color={tint} style="stroke" strokeWidth={waiting ? 3 : 2} strokeCap="round" />
+        <Group key={pitch} clip={clip(pitch)}>
+          <Group clip={guides.at(String(pitch))} invertClip>
+            <Path path={`M${center - tileWidth / 2} ${line - 5}v5h${tileWidth}v-5`}
+              color={tint} style="stroke" strokeWidth={Math.min(tileWidth * 0.06, waiting ? 3 : 2)} strokeCap="round" />
+          </Group>
+        </Group>
       ))}
       {lights.map(({ pitch, center, tileWidth, tint, opacity }) => (
-        <Group key={pitch} opacity={opacity}>
-          <Rect x={center - tileWidth} y={line - 1.5} width={tileWidth * 2} height={3.5}>
-            <LinearGradient start={{ x: center - tileWidth, y: line }} end={{ x: center + tileWidth, y: line }}
+        <Group key={pitch} opacity={opacity} clip={clip(pitch)}>
+          <Rect x={center - tileWidth / 2} y={line - 1.5} width={tileWidth} height={3.5}
+            clip={guides.at(String(pitch))} invertClip>
+            <LinearGradient start={{ x: center - tileWidth / 2, y: line }} end={{ x: center + tileWidth / 2, y: line }}
               colors={[`${tint}00`, tint, '#FFFFFF', tint, `${tint}00`]} positions={[0, 0.35, 0.5, 0.65, 1]} />
           </Rect>
         </Group>
       ))}
       {errorKey && (
-        <Group opacity={fade}>
+        <Group opacity={fade} clip={clip(errorKey.pitch)}>
           <Rect x={errorKey.center - errorKey.tileWidth / 2} y={line - 3}
             width={errorKey.tileWidth} height={5} color={colors.coral} opacity={0.68} />
         </Group>
@@ -315,8 +308,10 @@ export const Tiles = memo(function Tiles({
             const { center, tileWidth } = key;
             const radius = Math.min(10, tileWidth * 0.48);
             return (
-              <Group key={note.id}>
-                <Rect x={center - tileWidth / 2} y={line - 8} width={tileWidth} height={9} color={colors.primarySoft} />
+              <Group key={note.id} clip={clip(key.pitch)}>
+                <Group clip={guides.at(String(key.pitch))} invertClip>
+                  <Rect x={center - tileWidth / 2} y={line - 8} width={tileWidth} height={9} color={colors.primarySoft} />
+                </Group>
                 <Group transform={rise}>
                   <Path
                     path={`M${center} ${line - 12}v-6 M${center - radius / 2} ${line - 9}l${-radius / 2} -4 M${center + radius / 2} ${line - 9}l${radius / 2} -4`}
@@ -328,13 +323,16 @@ export const Tiles = memo(function Tiles({
           })}
         </Group>
       )}
-      {scene && <Impacts width={width} height={height} scene={scene} />}
+      </Group>
+      </Group>
       </Group>
     </Canvas>
   );
 }, (a, b) => (
-  a.geometry === b.geometry && a.camera === b.camera && a.timeline === b.timeline && a.height === b.height &&
-  a.windowBeat === b.windowBeat && a.fixedBeat === b.fixedBeat && a.playhead === b.playhead && a.current === b.current &&
+  a.geometry === b.geometry && a.camera === b.camera && a.projection === b.projection && a.timeline === b.timeline && a.height === b.height &&
+  a.voices === b.voices &&
+  a.playhead === b.playhead && a.current === b.current &&
+  a.positionMs === b.positionMs && a.muted === b.muted &&
   a.waiting === b.waiting && a.sustain === b.sustain && a.strike === b.strike &&
-  a.scene === b.scene && a.learnClock === b.learnClock && a.matched.join() === b.matched.join()
+  a.scene === b.scene && a.contact === b.contact && a.learnClock === b.learnClock && a.matched.join() === b.matched.join()
 ));

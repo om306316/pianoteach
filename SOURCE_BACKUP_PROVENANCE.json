@@ -1,0 +1,2078 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Source-only archival snapshot, not a complete runnable restoration",
+  "sourceBranch": "om306316-keyflow-android-engineering",
+  "sourceCommit": "f73a6fcea6c2c686f568824db367bc808d4015d5",
+  "publicParentCommit": "eab9c47fcb1ed4327b2092580dfde603c6899338",
+  "publicParentBranch": "om306316-keyflow-android-engineering",
+  "historyPolicy": "One new snapshot commit on a previously public ancestor. Original unpublished history is not included.",
+  "sourcePolicy": "Selected application, native module, backend, tool and test source; root dependency/configuration files; authored Markdown documentation. Included source blobs are byte-for-byte copies.",
+  "exclusionPolicy": [
+    "All content/ music, encoded scores, catalogues, licensing datasets and source assets",
+    "All assets/ images and all tests/fixtures/ raw fixture files",
+    "All binary/media files including MIDI, MusicXML, MXL, PDF, audio and image files",
+    "All nested JSON except native Expo module configuration",
+    "All third-party patches and GitHub workflow definitions",
+    "Generated MIDI *_TEST_RESULTS.md reports, including a report containing a local user path"
+  ],
+  "testFixtureNote": "Authored source code generating short synthetic parser/test fixtures is retained; no raw music fixture files are included.",
+  "screening": {
+    "scope": "All selected blob versions across the six source states",
+    "uniqueBlobs": 761,
+    "method": "UTF-8/text allowlist, heuristic token/private-key/credential/private-path/proprietary-marker/encoded-media screening and manual review of hits",
+    "reviewedHits": "Synthetic test data, parser file signatures, public dependency metadata and descriptive licensing text; no unresolved credential findings",
+    "limitations": "Not an exhaustive secret or copyright audit"
+  },
+  "restorationWarning": "Music/content datasets, private-import JSON, raw test fixtures, images and patches are deliberately absent. Imports, tests or builds may require omitted dependencies. No feature behavior was changed or tested.",
+  "includedFiles": [
+    {
+      "path": ".gitignore",
+      "gitBlob": "ec528f312ae25e460760606d21e2a6396c4e0cee"
+    },
+    {
+      "path": "DEVELOPMENT_STATUS.md",
+      "gitBlob": "3f9a815d3c3a4924a73f70a4c28dd34783862a3a"
+    },
+    {
+      "path": "README.md",
+      "gitBlob": "f52a99c3fbb024447aca1b65ed940948c3dd6cec"
+    },
+    {
+      "path": "app.json",
+      "gitBlob": "dd97d8ae85c1c6df2c61c11cd58121a7af1496a1"
+    },
+    {
+      "path": "app/(tabs)/_layout.tsx",
+      "gitBlob": "6cc88feb2b6cb3eea48bda2a1e65ea723fb31dcc"
+    },
+    {
+      "path": "app/(tabs)/discover.tsx",
+      "gitBlob": "b7522313fa48bc8319dce079a309c8e7c47b7b7f"
+    },
+    {
+      "path": "app/(tabs)/home.tsx",
+      "gitBlob": "333ee77d28f307a0e4952e0bf4c86dc5464617ee"
+    },
+    {
+      "path": "app/(tabs)/learn.tsx",
+      "gitBlob": "36c59fddb923d22de260bae92d88a9c9985741db"
+    },
+    {
+      "path": "app/(tabs)/library.tsx",
+      "gitBlob": "31822ab0b09cd057c3e5d64f3cee806848b1a440"
+    },
+    {
+      "path": "app/(tabs)/progress.tsx",
+      "gitBlob": "f48a52a11ae0cfea500083f47ab145c79cba51c1"
+    },
+    {
+      "path": "app/(tabs)/settings.tsx",
+      "gitBlob": "4e8ed71cd63ea2b1895c4fcd2e4d0315dc5fae9e"
+    },
+    {
+      "path": "app/+native-intent.ts",
+      "gitBlob": "755d925e48ca1df1e6c7dbcf1eaae64aee293575"
+    },
+    {
+      "path": "app/_layout.tsx",
+      "gitBlob": "483114db172af253473a7e5eed7cf6bc7124c6dd"
+    },
+    {
+      "path": "app/collection.tsx",
+      "gitBlob": "94fe58d23d4e9ad2df3e8b89a1515ee01064f706"
+    },
+    {
+      "path": "app/devices.tsx",
+      "gitBlob": "8b3259880cfcdb6a893488b6f235dac6ac58682d"
+    },
+    {
+      "path": "app/import.tsx",
+      "gitBlob": "cc2f80d21b065d95a94ca67dec6cc4a0500820ea"
+    },
+    {
+      "path": "app/index.tsx",
+      "gitBlob": "af4b714d6df3c8b1a4bcc4f6c6569e698ac5bda6"
+    },
+    {
+      "path": "app/lesson.tsx",
+      "gitBlob": "cb923566c9e55cb7eb323180d139c730d256a87f"
+    },
+    {
+      "path": "app/onboarding.tsx",
+      "gitBlob": "707334e9f43b909a9cd3599ebb2549eddd8e7b13"
+    },
+    {
+      "path": "app/practice.tsx",
+      "gitBlob": "cddd299c3f05a36ae88ffcc6d7a6f8fc0ef60f3d"
+    },
+    {
+      "path": "app/repertoire.tsx",
+      "gitBlob": "95cd0c5d9f83506e78373c3fcd30ea8a7835aaed"
+    },
+    {
+      "path": "app/song.tsx",
+      "gitBlob": "9878761ad40d579198f571af54855b94c96e1005"
+    },
+    {
+      "path": "backend/supabase/migrations/20261225000100_practice_progress.sql",
+      "gitBlob": "b62c261c3014198d8c0119b12f29cdf8ac7d17cf"
+    },
+    {
+      "path": "docs/ACADEMY_CONTENT.md",
+      "gitBlob": "21fede06900f6a7dd15be12dfeb5b839fdb35a8b"
+    },
+    {
+      "path": "docs/ADAPTIVE_KEYBOARD_VIEWPORT.md",
+      "gitBlob": "92395b40b38161a0ca07aae2fc0d941d28dbc7b0"
+    },
+    {
+      "path": "docs/ANDROID_EMULATOR.md",
+      "gitBlob": "968e11e2e854168c284121a259e670efc352d1e4"
+    },
+    {
+      "path": "docs/ANDROID_FLOWS.md",
+      "gitBlob": "ddf7903fcff20b6f6473aca5d88e432b2845666b"
+    },
+    {
+      "path": "docs/ANIMATION_SYSTEM.md",
+      "gitBlob": "1628c7b61d404c4517894f4c54582cd2ed00a88b"
+    },
+    {
+      "path": "docs/ANIME_AND_JAPANESE_MUSIC.md",
+      "gitBlob": "67229add81c7b18fb60ec8344531e58b04857175"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "gitBlob": "f17d7ff047a628f0020f07e9fd2ec967224ae239"
+    },
+    {
+      "path": "docs/AUDIO_ENGINE.md",
+      "gitBlob": "0e3df81d905c2ad142c7746ccce766dd813e324d"
+    },
+    {
+      "path": "docs/CLASSICAL_REPERTOIRE.md",
+      "gitBlob": "471fb9ae3d88d47c34f4218eb91419f56fbb08ce"
+    },
+    {
+      "path": "docs/CONTENT_LICENSING.md",
+      "gitBlob": "73208edde832de686cbcb3fe81810787f17190a2"
+    },
+    {
+      "path": "docs/CONTENT_LICENSING_REGISTER.md",
+      "gitBlob": "421063e9c1b66a85d9abe735d64fa3ebbacb5251"
+    },
+    {
+      "path": "docs/DATABASE_SCHEMA.md",
+      "gitBlob": "04025c461222caa177f7554b1b134d4e9839fc1e"
+    },
+    {
+      "path": "docs/DEVELOPMENT_PLAN.md",
+      "gitBlob": "e1f9d072e5bdeb9cbcc4f1cfc0ff4a5b8dc82557"
+    },
+    {
+      "path": "docs/KEYFLOW_ANIMATION_PERFORMANCE.md",
+      "gitBlob": "87c163892a8abbdfc0ad4917d072c2b989f9b0c8"
+    },
+    {
+      "path": "docs/KEYFLOW_NEW_DESIGN_SYSTEM.md",
+      "gitBlob": "d6cc61cab42975655e5f8e434416c05459f86a22"
+    },
+    {
+      "path": "docs/KEYFLOW_REDESIGN_PLAN.md",
+      "gitBlob": "23dfdae587fd754854d84234ead5a47eb2236cce"
+    },
+    {
+      "path": "docs/KEYFLOW_REPERTOIRE_CATALOGUE.md",
+      "gitBlob": "e22cc101f2f5448a5f29650513d1bc12a5cc906e"
+    },
+    {
+      "path": "docs/KEYFLOW_UI_AUDIT.md",
+      "gitBlob": "6aad7dd9c4692001252cb51b6f770b6d362dd497"
+    },
+    {
+      "path": "docs/KEYFLOW_UI_REDESIGN_REPORT.md",
+      "gitBlob": "4e72f183040a2614223346dd0bd3addf34099bae"
+    },
+    {
+      "path": "docs/KEYFLOW_VISUALIZER_ENGINE.md",
+      "gitBlob": "d0b3dc133adeb2d2339550977168cd423b28b8f5"
+    },
+    {
+      "path": "docs/KEYFLOW_VISUAL_RESEARCH.md",
+      "gitBlob": "693268cd05ce3e9f52e72cbfa77100336c432c4b"
+    },
+    {
+      "path": "docs/LESSON_ENGINE.md",
+      "gitBlob": "351b2dd4802d373ecfceb27c2191407d1dd9e647"
+    },
+    {
+      "path": "docs/MIDI_LAB.md",
+      "gitBlob": "b103b4d4d5e3bba8baa5a6739ee97fd28277ed4c"
+    },
+    {
+      "path": "docs/MIDI_NOTATION.md",
+      "gitBlob": "149ed58c4c2dc2a6c7078f75a1217407a3e7581e"
+    },
+    {
+      "path": "docs/MIDI_PLAYBACK_ARCHITECTURE.md",
+      "gitBlob": "aeb60b57675a9831997b1d97101b23bdac1597db"
+    },
+    {
+      "path": "docs/MIDI_PLAYBACK_DIAGNOSIS.md",
+      "gitBlob": "3bce02ab0e4c2b1f7c355484b97488dd7b1541b1"
+    },
+    {
+      "path": "docs/MIDI_PROVIDER_INTEGRATION.md",
+      "gitBlob": "8198e37ed1b011196cd0f1c90d97708164cf5b98"
+    },
+    {
+      "path": "docs/MIDI_PROVIDER_INTEGRATIONS.md",
+      "gitBlob": "ba9cf3d6510aefaf1ce42533a7e37676f9d70264"
+    },
+    {
+      "path": "docs/MIDI_PROVIDER_SETUP.md",
+      "gitBlob": "73a192767aa9415281da4d635eb3af013a211e76"
+    },
+    {
+      "path": "docs/MIDI_SEARCH_ARCHITECTURE.md",
+      "gitBlob": "f00138448dea0c345b67592294e0026f78cb53e3"
+    },
+    {
+      "path": "docs/MIDI_SEARCH_ENGINE.md",
+      "gitBlob": "31be0889374a5ff1189c56a49075ff108eaf50c2"
+    },
+    {
+      "path": "docs/MIDI_SOURCES.md",
+      "gitBlob": "4058a5df5356e5dc92838ed89393a82dc16206ed"
+    },
+    {
+      "path": "docs/MIDI_SOURCE_PERMISSIONS.md",
+      "gitBlob": "2417dddb69b9befc22102e3bd509b47a0da280a4"
+    },
+    {
+      "path": "docs/MUSIC_IMPORT_AND_OMR.md",
+      "gitBlob": "2b59f01ef56110b928d4c80dc981eee77e29d1fc"
+    },
+    {
+      "path": "docs/NAVIGATION_AND_LIBRARY_REDESIGN.md",
+      "gitBlob": "4b010f5a7392f9541344398b5be4382366f14ee2"
+    },
+    {
+      "path": "docs/PARTICLE_EFFECTS_ENGINE.md",
+      "gitBlob": "e6307ff58c4f85dcdf4aa16bb75cab6bfb48fea2"
+    },
+    {
+      "path": "docs/PERSONALIZED_REPERTOIRE.md",
+      "gitBlob": "273a17b74f509f560d01100fe6b5639b902aed7e"
+    },
+    {
+      "path": "docs/POP_AND_BOLLYWOOD_REPERTOIRE.md",
+      "gitBlob": "991a00dc1c153ea155d12037efcc02d5c62f7729"
+    },
+    {
+      "path": "docs/PRD.md",
+      "gitBlob": "cc26a0c51f0254d5254757c1b38433af5d3ac486"
+    },
+    {
+      "path": "docs/ROMANTIC_AND_CINEMATIC_PIANO.md",
+      "gitBlob": "654d68c73362950f7cdfbd5f33821c8d8c4bfbfb"
+    },
+    {
+      "path": "docs/SONG_CONTENT_PIPELINE.md",
+      "gitBlob": "16fd2a1757f01e1e6b8bead51d23e7bbde573131"
+    },
+    {
+      "path": "docs/SONG_INGESTION_PIPELINE.md",
+      "gitBlob": "0c5253768fb5bf8d15b42a7b32b9c1e907be04b9"
+    },
+    {
+      "path": "docs/TESTING_INFRASTRUCTURE.md",
+      "gitBlob": "f55b7690f7231cae643896567c7488a9645ed6e3"
+    },
+    {
+      "path": "docs/TESTING_STRATEGY.md",
+      "gitBlob": "d3f20bd426256e563dcfdfe25ed04d7415be2659"
+    },
+    {
+      "path": "docs/TILE_PREINITIALIZATION.md",
+      "gitBlob": "03c9bf4681649d18cb28cc38833b454e6f23dc92"
+    },
+    {
+      "path": "docs/UI_DESIGN_SYSTEM.md",
+      "gitBlob": "0c3cb49604fe7e9d1945aedf488c29eff17ffc85"
+    },
+    {
+      "path": "docs/UI_REDESIGN_REPORT.md",
+      "gitBlob": "fd0797a106c707984bbe95a5b584729e1d1e024c"
+    },
+    {
+      "path": "docs/UI_UX_AUDIT.md",
+      "gitBlob": "2e196665dd3b9b4814646069191c611af1f22f63"
+    },
+    {
+      "path": "docs/UI_UX_REDESIGN_REPORT.md",
+      "gitBlob": "8cea0f2f48f3066e148c394e5af86dba6ea89699"
+    },
+    {
+      "path": "docs/VISUALIZER_RENDERING_ARCHITECTURE.md",
+      "gitBlob": "4feb7f40aed2d01747f5aaf2a40769df6ea75401"
+    },
+    {
+      "path": "eslint.config.js",
+      "gitBlob": "60f2ec72f73ba5db9906034edc87efda0415439b"
+    },
+    {
+      "path": "jest.config.js",
+      "gitBlob": "db091bb039890739edcc4a0ab3c3bd218008b7e8"
+    },
+    {
+      "path": "metro.config.js",
+      "gitBlob": "424c538b980805cd4f27c240390a54932a1d1d8f"
+    },
+    {
+      "path": "modules/keyflow-audio/android/build.gradle",
+      "gitBlob": "db5c48282028f3306237074f3ad85e03663b55da"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/debug/AndroidManifest.xml",
+      "gitBlob": "c76c0debf85228e51753c8c2d3dce6d8a4175384"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/debug/java/expo/modules/keyflowaudio/KeyflowMidiService.kt",
+      "gitBlob": "15cac86c52579ec271f37cdab6c67c359d004c6a"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/debug/java/expo/modules/keyflowaudio/MidiMethods.kt",
+      "gitBlob": "151c83a0e3306de7329059b3d3700da79aeb62b0"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/debug/java/expo/modules/keyflowaudio/MidiSession.kt",
+      "gitBlob": "b3ea2e6bd83e4bcc5e0fc2a7884ae3dcdd16c219"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/debug/java/expo/modules/keyflowaudio/core/FakeMidiTransport.kt",
+      "gitBlob": "389eb27509de32b2aed8aee68413c4fbe3423fbc"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/debug/res/xml/keyflow_midi_lab.xml",
+      "gitBlob": "8aad0d9a07a4e3019feafa8beb7ac80f9a080cbe"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/AndroidManifest.xml",
+      "gitBlob": "60adc4faed3c9f5c8cff067c9af43c7e3af5009f"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/AudioMetrics.kt",
+      "gitBlob": "0922a34b2dcbacd7a8e126b93d93a82bc003894d"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/AudioOutput.kt",
+      "gitBlob": "e32c4848db4fc6a616fa9ea148e2f694ac76aba7"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/KeyflowAudioModule.kt",
+      "gitBlob": "1693abdeadbee3f81117a486a992693366ad6087"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/Microphone.kt",
+      "gitBlob": "453a8806b50d0ed91f917b301df53e0126617657"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/MidiInput.kt",
+      "gitBlob": "fc5879600726f48550d52af4b5e0e9c1f08f4c23"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/PairedMidi.kt",
+      "gitBlob": "91d414244f895752a27bb921e07e9f80b2b62f2a"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/Input.kt",
+      "gitBlob": "0b62a705f112150ea0afad6235d55a7f4afd0127"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/MidiPorts.kt",
+      "gitBlob": "a81e9b3f0fdcad1de635d5054374c057910b53a1"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/MidiStream.kt",
+      "gitBlob": "eae1c024ddb0696357a4c774128136e4cb9810e9"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/MidiTransport.kt",
+      "gitBlob": "e5e500c54c1114c73a6a91c8a52570cb40c53c41"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/PianoCommands.kt",
+      "gitBlob": "68f23076bf949ebca74f559fd99a8e12e9efa438"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/PitchStream.kt",
+      "gitBlob": "fefed1f3cb974323d77d45c5e6cd6082b58ef0f9"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/ScorePlayer.kt",
+      "gitBlob": "489adf7926cf134a835ce33591002a5eab647a1f"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/main/java/expo/modules/keyflowaudio/core/Synth.kt",
+      "gitBlob": "2baa290dca40dea4f889da1d3c17efd60a2f4b02"
+    },
+    {
+      "path": "modules/keyflow-audio/android/src/release/java/expo/modules/keyflowaudio/MidiSession.kt",
+      "gitBlob": "89e65cc3a64a1128894715a6669751ba985ad7a6"
+    },
+    {
+      "path": "modules/keyflow-audio/expo-module.config.json",
+      "gitBlob": "04468e57049399c5d6177a7a581c891569bbb7d6"
+    },
+    {
+      "path": "modules/keyflow-audio/index.ts",
+      "gitBlob": "b380bbcebc74bf29ef420e3fade416f1b1215e74"
+    },
+    {
+      "path": "modules/keyflow-audio/src/bridge.test.ts",
+      "gitBlob": "7378b707b838f1917b217db3a906666f38dede26"
+    },
+    {
+      "path": "modules/keyflow-audio/src/bridge.ts",
+      "gitBlob": "44c5d41b9b6e204c144b07a7c85227be75d168ae"
+    },
+    {
+      "path": "modules/keyflow-audio/src/native.android.ts",
+      "gitBlob": "53750fc98b78d56272a2924e1e536c3247f4ca9d"
+    },
+    {
+      "path": "modules/keyflow-audio/src/native.ts",
+      "gitBlob": "b15692387694a79004aeda5755b3ab96890a9dff"
+    },
+    {
+      "path": "modules/keyflow-audio/test/AudioHostTest.kt",
+      "gitBlob": "35e6d87420654937978c3f2372f510291cd5daf3"
+    },
+    {
+      "path": "modules/keyflow-audio/test/MidiBenchmark.kt",
+      "gitBlob": "7c8b4c827cd86dabba981bcd9c06fa258075c703"
+    },
+    {
+      "path": "modules/keyflow-audio/test/MidiLifecycle.kt",
+      "gitBlob": "666d0deb5c8469f0ba74e9c67861b00fbc26eb43"
+    },
+    {
+      "path": "modules/keyflow-audio/test/MidiPipe.kt",
+      "gitBlob": "05022f357eb43214430f9ef28688924ad9438cd0"
+    },
+    {
+      "path": "modules/keyflow-audio/test/PcmPipe.kt",
+      "gitBlob": "27d55fe1f35bdad9420347c6f6abe114dfd8a288"
+    },
+    {
+      "path": "modules/keyflow-audio/test/ScorePipe.kt",
+      "gitBlob": "f542cc63a9ea554631f1db31dede857a547bbd6a"
+    },
+    {
+      "path": "modules/keyflow-audio/test/ScorePlayerTest.kt",
+      "gitBlob": "595a6d82b17aa1a3a85e84fe13765dcae4995cb6"
+    },
+    {
+      "path": "modules/keyflow-audio/test/WavFixtureAcoustic.kt",
+      "gitBlob": "1b8db8e82b697be2ac7018fda124024994265ca4"
+    },
+    {
+      "path": "modules/keyflow-audio/test/WavFixtureAudioSource.kt",
+      "gitBlob": "3ec16fc9fac7664792c47a39865db43e9e4364a2"
+    },
+    {
+      "path": "modules/keyflow-audio/test/WavFixtureTest.kt",
+      "gitBlob": "f5525966818ae6c92dda1de1682178516d969e1d"
+    },
+    {
+      "path": "modules/keyflow-score/android/build.gradle",
+      "gitBlob": "be092914fc4ad2a8c3a56af05a5e783cf1f4ee5c"
+    },
+    {
+      "path": "modules/keyflow-score/android/src/main/AndroidManifest.xml",
+      "gitBlob": "270978664e5e7d0e38fce69ca1101abd30aede59"
+    },
+    {
+      "path": "modules/keyflow-score/android/src/main/java/app/keyflow/score/KeyflowScoreModule.kt",
+      "gitBlob": "411673ca420281913eaaab38a5d121df7937c616"
+    },
+    {
+      "path": "modules/keyflow-score/android/src/main/java/app/keyflow/score/Recognition.kt",
+      "gitBlob": "dd215add897c6d53db4f9a206edb5a6e8ca3995f"
+    },
+    {
+      "path": "modules/keyflow-score/expo-module.config.json",
+      "gitBlob": "a5a76ce122bc357668761effa53dd3bfde00dbd1"
+    },
+    {
+      "path": "modules/keyflow-score/index.ts",
+      "gitBlob": "de9a840872523de13e59e0f5f75aab8abc231f17"
+    },
+    {
+      "path": "package-lock.json",
+      "gitBlob": "50a2cb8dc6530a2e02a80227a4c1e8e8fe5eaaf7"
+    },
+    {
+      "path": "package.json",
+      "gitBlob": "b09d0bff9ee470eac2b0885eb958af040718a7ea"
+    },
+    {
+      "path": "src/academy/attempts.ts",
+      "gitBlob": "64d7450414f1b6278c3392a46c6f837f4d5357ea"
+    },
+    {
+      "path": "src/academy/content.ts",
+      "gitBlob": "08912bd1f4bb35aedff13172700232593b03727e"
+    },
+    {
+      "path": "src/academy/excerpt.ts",
+      "gitBlob": "098db3bb80cfefec180adcaad399392a32bf9dc7"
+    },
+    {
+      "path": "src/academy/progress.ts",
+      "gitBlob": "854e7a6a40085a38c1e3751de5569a219b7e2144"
+    },
+    {
+      "path": "src/academy/registry.ts",
+      "gitBlob": "077894d4fc423292fa12cf209ed9d6ed5b33cd23"
+    },
+    {
+      "path": "src/academy/steps.ts",
+      "gitBlob": "cb8df0a0de128522a7b201dd9a6f4563c2e3e830"
+    },
+    {
+      "path": "src/contracts/data.ts",
+      "gitBlob": "92bf7f487d4ee78c71d303cbc6d7d698815659b6"
+    },
+    {
+      "path": "src/contracts/index.ts",
+      "gitBlob": "21c6c11ba1eba0021358f8c29fb4140dfba5db8f"
+    },
+    {
+      "path": "src/contracts/input.ts",
+      "gitBlob": "ed98073e61980c7caf13247ae44de50b9a80d567"
+    },
+    {
+      "path": "src/contracts/lesson.ts",
+      "gitBlob": "b386b17bf49e9dbcd97509d684cba6012d24b96c"
+    },
+    {
+      "path": "src/contracts/music.ts",
+      "gitBlob": "a821c138349429026979b58f9803a2edcb20b400"
+    },
+    {
+      "path": "src/contracts/visualizer.ts",
+      "gitBlob": "21f96cc94f4dbe1e1bce39c2238a1b615b5bd90e"
+    },
+    {
+      "path": "src/data/backup.ts",
+      "gitBlob": "60f731f777e0364d481b9f47f98472470ae6edf2"
+    },
+    {
+      "path": "src/data/cloudProject.ts",
+      "gitBlob": "d420a9d52d19fa9ff3c651c577c6ae5c3bbcd28b"
+    },
+    {
+      "path": "src/data/fixtures.ts",
+      "gitBlob": "6ec0bee9b7c1bea7c916226d0cde969dad0368a9"
+    },
+    {
+      "path": "src/data/google.ts",
+      "gitBlob": "b51aa2c3592bcd36a72f51cac6bcef161098a689"
+    },
+    {
+      "path": "src/data/index.ts",
+      "gitBlob": "6dcb1d98892fd0aa69e97c6599f6a685fc9cd980"
+    },
+    {
+      "path": "src/data/repository.test.ts",
+      "gitBlob": "bee0f8a9c74de9324c36f5348d5afb9542a5b7cf"
+    },
+    {
+      "path": "src/data/repository.ts",
+      "gitBlob": "31ce8181a80bd9ebe2dd739f666d22aeca911c40"
+    },
+    {
+      "path": "src/data/sqlite.ts",
+      "gitBlob": "0145554ebf14b4b05022aade66dce4792a1dd107"
+    },
+    {
+      "path": "src/data/supabase.test.ts",
+      "gitBlob": "40d7e2e0106e2837b9561f24502a4eda35be6d14"
+    },
+    {
+      "path": "src/data/supabase.ts",
+      "gitBlob": "c00bdbd8193e50ccfbb273236f787a45762896f3"
+    },
+    {
+      "path": "src/data/sync.test.ts",
+      "gitBlob": "ebf217f5f9df3ec2c79dc4fe156c6529bf6eac2e"
+    },
+    {
+      "path": "src/data/sync.ts",
+      "gitBlob": "36d138ad4a28d398605ba01aba0b6ec7d34a0685"
+    },
+    {
+      "path": "src/data/testing.ts",
+      "gitBlob": "b36315e54f856c1bc145002cac171f92659c7aaa"
+    },
+    {
+      "path": "src/design/BrandMark.tsx",
+      "gitBlob": "ebc22faae160141c2c4fba4d7a119d8687cb499a"
+    },
+    {
+      "path": "src/design/CoverArt.tsx",
+      "gitBlob": "eb410319d7b5f26fcf6a5b14873897edebb66a87"
+    },
+    {
+      "path": "src/design/Phraseprint.tsx",
+      "gitBlob": "c3605a802aa86238564977f430e70e66820dae6d"
+    },
+    {
+      "path": "src/design/components.tsx",
+      "gitBlob": "342df8e0fabcc5c2f5ac17c2d8038e56a37a023a"
+    },
+    {
+      "path": "src/design/design.ui.test.tsx",
+      "gitBlob": "ce4d92531b7f63b46cf8ae2fa9b236302006ddf0"
+    },
+    {
+      "path": "src/design/index.ts",
+      "gitBlob": "fcab9b6118c8d126d9a18db3581ebf7de633f294"
+    },
+    {
+      "path": "src/design/motion.tsx",
+      "gitBlob": "573f4f3bef7cedfde6627e16843294c5332b2153"
+    },
+    {
+      "path": "src/design/palette.ts",
+      "gitBlob": "2afbbca10fb67c37955cb31a76e764cad9f60408"
+    },
+    {
+      "path": "src/design/theme.tsx",
+      "gitBlob": "ad58c05c7b9067d0d784e2e4b2177d9efc001752"
+    },
+    {
+      "path": "src/dev/MidiHistory.tsx",
+      "gitBlob": "4a39623998d38ce6500ed629f3e4b375cab04e0a"
+    },
+    {
+      "path": "src/dev/MidiLab.tsx",
+      "gitBlob": "ed096e0789be72abde4c0d9e76ce765ce7935a1e"
+    },
+    {
+      "path": "src/dev/MidiLab.ui.test.tsx",
+      "gitBlob": "b7a87b457fe1765e1cd73aa4a554e16e5df9f14e"
+    },
+    {
+      "path": "src/dev/checkTrace.ts",
+      "gitBlob": "b34381a03b5b4a814c5b7c9ed9565fd90779d28c"
+    },
+    {
+      "path": "src/dev/diagnostics.ts",
+      "gitBlob": "4af6255bdf49a6a46349e5f4b1610c276e81801d"
+    },
+    {
+      "path": "src/dev/packets.ts",
+      "gitBlob": "25ee18b1cc27a99dcfd7886e189a3d7ad2f1c194"
+    },
+    {
+      "path": "src/dev/usbChecks.tsx",
+      "gitBlob": "3004cc9865852c273b91cf78eede1db157a0a21f"
+    },
+    {
+      "path": "src/discovery/DiscoverLayout.tsx",
+      "gitBlob": "cdfde37022b2b3a64789f215ee8632f54bc7105d"
+    },
+    {
+      "path": "src/discovery/MidiDiscovery.tsx",
+      "gitBlob": "d6dbc6c0a9c7bfd87b071a1180765671886c439e"
+    },
+    {
+      "path": "src/discovery/ResultCard.tsx",
+      "gitBlob": "277862ee8eb5882c60400c2481415ac60cb2c793"
+    },
+    {
+      "path": "src/discovery/SearchResults.tsx",
+      "gitBlob": "8695f3222dcf6293f248a0dbe0b39144e60aa81d"
+    },
+    {
+      "path": "src/discovery/device.ts",
+      "gitBlob": "696bc73ee5faa8aee70f6b495cb59769d319ada0"
+    },
+    {
+      "path": "src/discovery/digest.ts",
+      "gitBlob": "0d5b0a5840032689312c7491a65e9db6e07fe4e7"
+    },
+    {
+      "path": "src/discovery/downloads.test.ts",
+      "gitBlob": "6e70389f9b2d8d489f340dbce67edf74c593ccfa"
+    },
+    {
+      "path": "src/discovery/downloads.ts",
+      "gitBlob": "33b2ed220b41204a92c4dd8d8f87427ada5b6981"
+    },
+    {
+      "path": "src/discovery/draft.ts",
+      "gitBlob": "d68a2d990fe06602b02f79d826f564762e7790a7"
+    },
+    {
+      "path": "src/discovery/engine.test.ts",
+      "gitBlob": "793bcde0ccc991427c54e3e7cb5a6316fe49a837"
+    },
+    {
+      "path": "src/discovery/facts.ts",
+      "gitBlob": "75cca68a7ce8a152ad654092c45881791cc9039f"
+    },
+    {
+      "path": "src/discovery/http.ts",
+      "gitBlob": "43d0172b6cc4147d13089ee95945fa794bd32960"
+    },
+    {
+      "path": "src/discovery/orchestrator.ts",
+      "gitBlob": "a751803ad930040e7e1ab528bd4b8a32b5d9e587"
+    },
+    {
+      "path": "src/discovery/providers/animezen.ts",
+      "gitBlob": "1d675306ec8a5958a342db736fe562a7d2149682"
+    },
+    {
+      "path": "src/discovery/providers/archive.ts",
+      "gitBlob": "1e28df30af7e24154b65314fbfee6e73a29d28a5"
+    },
+    {
+      "path": "src/discovery/providers/common.ts",
+      "gitBlob": "0461424de8c4f2f9e1e451fb8d0404dc5fa26e15"
+    },
+    {
+      "path": "src/discovery/providers/commons.ts",
+      "gitBlob": "abc03c7bf639d731ddd810b226968d6567062906"
+    },
+    {
+      "path": "src/discovery/providers/freemidi.ts",
+      "gitBlob": "86971a4251b46d8bed06b2c66dd588fe06f420cc"
+    },
+    {
+      "path": "src/discovery/providers/github.ts",
+      "gitBlob": "4a3b9575fe2a896540d07d649ceb603a98ce6159"
+    },
+    {
+      "path": "src/discovery/providers/index.ts",
+      "gitBlob": "fa3821d1bf525dfc546125cb489ae1d8d6c6fa21"
+    },
+    {
+      "path": "src/discovery/providers/lakh.ts",
+      "gitBlob": "b57bb7aef30eb4e20a04b9aeb5fa00f515dceb09"
+    },
+    {
+      "path": "src/discovery/providers/maestro.ts",
+      "gitBlob": "97515e8067a9ab31df7eeaa4b3e7de75da202e3a"
+    },
+    {
+      "path": "src/discovery/providers/midicollection.ts",
+      "gitBlob": "77c5510322b38936663c4dcdfe62ea7b6c2b452a"
+    },
+    {
+      "path": "src/discovery/providers/midisss.ts",
+      "gitBlob": "a90a2e5937b8d43dc7210290c7f2b07297ada185"
+    },
+    {
+      "path": "src/discovery/providers/mutopia.ts",
+      "gitBlob": "6201262e3bfdb68534451bdc9cc1632a7d295f19"
+    },
+    {
+      "path": "src/discovery/providers/pianovera.ts",
+      "gitBlob": "131bd1990d1daff0b4121c2a9b99d40eeee4d8b2"
+    },
+    {
+      "path": "src/discovery/query.ts",
+      "gitBlob": "8b975cdf665d31269e9c27a4343ff659b9a031ca"
+    },
+    {
+      "path": "src/discovery/rank.ts",
+      "gitBlob": "300400f72555043b0a4a334000a0b3d9fd16c2db"
+    },
+    {
+      "path": "src/discovery/sources.test.ts",
+      "gitBlob": "b2dc30abe407546942f4fc9748fa4191fb4a9822"
+    },
+    {
+      "path": "src/discovery/store.ts",
+      "gitBlob": "285830a09b6a2a9197a87943e5b0175b8648fe6a"
+    },
+    {
+      "path": "src/discovery/types.ts",
+      "gitBlob": "6c1aedc4b9db652c563f73760654619e5a33b35d"
+    },
+    {
+      "path": "src/discovery/validate.ts",
+      "gitBlob": "dd91635123570c0e4d2e9ce9cfe0e9453b4a8953"
+    },
+    {
+      "path": "src/engine/curriculum.ts",
+      "gitBlob": "cd694e3f268b8f24389f52ec5e4a08a1da593b99"
+    },
+    {
+      "path": "src/engine/drill.ts",
+      "gitBlob": "f6d468706aa52f335f2d5d50a32ea8260fe20a8b"
+    },
+    {
+      "path": "src/engine/feedback.ts",
+      "gitBlob": "91aaca95bacba5c7d1a15d1bae0256506febca8c"
+    },
+    {
+      "path": "src/engine/index.ts",
+      "gitBlob": "afdf730c25bfe2a0982ede6df1358ba0a0dcc46a"
+    },
+    {
+      "path": "src/engine/lesson.test.ts",
+      "gitBlob": "5a38bcf836fc00c13bf0285800140117c44a4d79"
+    },
+    {
+      "path": "src/engine/lesson.ts",
+      "gitBlob": "5b22046127932aeb98a7c64e6080f2f7f0348a53"
+    },
+    {
+      "path": "src/engine/recommend.ts",
+      "gitBlob": "5f57b18691d2937224fe07fa9df59badbeca6be0"
+    },
+    {
+      "path": "src/engine/teaching.test.ts",
+      "gitBlob": "4f577629d58a94fe8925e862602c132b445e2bfc"
+    },
+    {
+      "path": "src/engine/timeline.ts",
+      "gitBlob": "38e9f332320989aaba82cd4ec364900c79062379"
+    },
+    {
+      "path": "src/engine/validation.ts",
+      "gitBlob": "a09a8c4618d26ed141efea9b677903cf0a73c2c8"
+    },
+    {
+      "path": "src/import/ImportCenter.tsx",
+      "gitBlob": "e4e4dde7ec0de0f61511b21384419ea3d521cc1d"
+    },
+    {
+      "path": "src/import/ImportProgress.tsx",
+      "gitBlob": "16dc5707c6a3038be1a25f47f0f4a3187fcdb5b9"
+    },
+    {
+      "path": "src/import/ImportRights.tsx",
+      "gitBlob": "e36fde065ec57bda4a83d6e4327acce87389d6e1"
+    },
+    {
+      "path": "src/import/MidiArrangement.tsx",
+      "gitBlob": "1d38d610902e20dac3986b609873e9dd48a8c0c8"
+    },
+    {
+      "path": "src/import/MidiPreview.tsx",
+      "gitBlob": "1792a08ce62e78d7ec03288ea3f5b9bbc6329669"
+    },
+    {
+      "path": "src/import/PdfPreview.tsx",
+      "gitBlob": "4a3ab7dd0db6a12ae04b775e19effe5bf2375a73"
+    },
+    {
+      "path": "src/import/PdfSource.tsx",
+      "gitBlob": "36ca3941887c90dda1cb92030bc9dc62697cb46e"
+    },
+    {
+      "path": "src/import/ScoreReview.tsx",
+      "gitBlob": "423f897ac9c0b77df71c76a4003aaeaf3a62ca7b"
+    },
+    {
+      "path": "src/import/import.ui.test.tsx",
+      "gitBlob": "87455da609185547bf2ffd8bf251012c8b7bdaa8"
+    },
+    {
+      "path": "src/import/midi-lesson.ui.test.tsx",
+      "gitBlob": "b32697d49e1fa631f09031d1cc5bd74a05c1ae7a"
+    },
+    {
+      "path": "src/import/privateMidi.ts",
+      "gitBlob": "52a185ac833ba898039bc33f3961a130d98bdac5"
+    },
+    {
+      "path": "src/import/provenance.ts",
+      "gitBlob": "ec4521eef2b80c77836468dc0ab6dd3df9357cee"
+    },
+    {
+      "path": "src/import/review.test.ts",
+      "gitBlob": "ef6a8b50b71b6d4e237930e8d09158b22a92507b"
+    },
+    {
+      "path": "src/import/review.ts",
+      "gitBlob": "27d94d267b21f24506192ab16f15ce62078a75c8"
+    },
+    {
+      "path": "src/music/arrangement.ts",
+      "gitBlob": "59348561059f3af4630869b1f8505e6188d63f54"
+    },
+    {
+      "path": "src/music/common.ts",
+      "gitBlob": "1b941c0af15629d9926904c62860098d4ece5de2"
+    },
+    {
+      "path": "src/music/import.test.ts",
+      "gitBlob": "17dc76b4fc0320633df80b96ba08ce03fd005e24"
+    },
+    {
+      "path": "src/music/index.ts",
+      "gitBlob": "7599678aa2001b92789aaa7c5b5383a8e5464e74"
+    },
+    {
+      "path": "src/music/midi.test.ts",
+      "gitBlob": "b0807e1e5ef0fa9fbdd45383f23fde857dbb0786"
+    },
+    {
+      "path": "src/music/midi.ts",
+      "gitBlob": "5805612814bfb6bccefd70ee42da296db8286d6e"
+    },
+    {
+      "path": "src/music/midiAnalysis.ts",
+      "gitBlob": "000a9fa53d8c11e3546820a1431cb9776617fb5e"
+    },
+    {
+      "path": "src/music/midiNotation.test.ts",
+      "gitBlob": "3e71661b56135de16628185e426d52c370f68734"
+    },
+    {
+      "path": "src/music/midiNotation.ts",
+      "gitBlob": "f324db3db057cdcf21e82aff77ba805e40e20def"
+    },
+    {
+      "path": "src/music/musicxml.ts",
+      "gitBlob": "a7d2f6d0535071398d96eb8931ea5c2e916f718e"
+    },
+    {
+      "path": "src/music/notation.ts",
+      "gitBlob": "61c8600c6167b0aa0f28c6c76793ff6bfedb5966"
+    },
+    {
+      "path": "src/music/scoreMetrics.ts",
+      "gitBlob": "c9463ab849b1c2d3379c67cc1ce9a38ee1d19f75"
+    },
+    {
+      "path": "src/music/scoreMidi.test.ts",
+      "gitBlob": "7f1e0cf21527196333e76127df212e3cfce3b139"
+    },
+    {
+      "path": "src/music/scoreMidi.ts",
+      "gitBlob": "dbfedacd317810d8e5f43a28f5addefc9790e7f4"
+    },
+    {
+      "path": "src/music/wave.test.ts",
+      "gitBlob": "f69f19d04b95dcb09abd8ff51f84a303d87a52dc"
+    },
+    {
+      "path": "src/music/wave.ts",
+      "gitBlob": "b496571282d05438326928172ce952e9220ef683"
+    },
+    {
+      "path": "src/music/xml.ts",
+      "gitBlob": "6ea3b69fab4e3d71d33ba936abfb510e0b355485"
+    },
+    {
+      "path": "src/practice/Controls.tsx",
+      "gitBlob": "71b538008de09c605d510a3cec75f57ad51150c7"
+    },
+    {
+      "path": "src/practice/Controls.ui.test.tsx",
+      "gitBlob": "874ebc8bf6a6f4683468a06288fe3671682ca99c"
+    },
+    {
+      "path": "src/practice/MusicStand.tsx",
+      "gitBlob": "17f1fde038528e959fc5753ea8103f679552c1e7"
+    },
+    {
+      "path": "src/practice/Results.tsx",
+      "gitBlob": "569d8bfe910c6cd938e058756230820e4a0b9596"
+    },
+    {
+      "path": "src/practice/VisualizerSettings.tsx",
+      "gitBlob": "a67c71d4a49603ccb0e73fc0b67f9f67f115acc2"
+    },
+    {
+      "path": "src/practice/playback.ts",
+      "gitBlob": "88054acda9125de5a56609bbe96744b1e710233e"
+    },
+    {
+      "path": "src/practice/session.test.ts",
+      "gitBlob": "404a7a8906fb419f221e7699438c44fe5c040876"
+    },
+    {
+      "path": "src/practice/session.ts",
+      "gitBlob": "3b99b21727b442180d1763451f3da25fed3dabd5"
+    },
+    {
+      "path": "src/practice/transport.ts",
+      "gitBlob": "27c31ec815e750541c0f9ca8ed6c915d54a3869b"
+    },
+    {
+      "path": "src/practice/usePractice.ts",
+      "gitBlob": "c11fdc79cd686dfb660dc36bc18129659fcc5b49"
+    },
+    {
+      "path": "src/repertoire/arrangements.ts",
+      "gitBlob": "a72c7b4a0a338c3f2351430a0a35a4dd3cc31cff"
+    },
+    {
+      "path": "src/repertoire/bytes.ts",
+      "gitBlob": "145906d0b6816dd430f087a2f5829b1295432936"
+    },
+    {
+      "path": "src/repertoire/catalogue.ts",
+      "gitBlob": "aca3892aa23e0ffff8928426b2e2316795d1fe8e"
+    },
+    {
+      "path": "src/repertoire/filing.ts",
+      "gitBlob": "b4da3340dd2cd437f7367f9f65ecfe2fca12def9"
+    },
+    {
+      "path": "src/repertoire/filters.ts",
+      "gitBlob": "2646026f065f71e042e4cd102f2e0adb07a8119b"
+    },
+    {
+      "path": "src/repertoire/index.ts",
+      "gitBlob": "459036de94b65339efdc78524b23a4d6e4c490dc"
+    },
+    {
+      "path": "src/repertoire/progress.ts",
+      "gitBlob": "05b65d9877a2ed63c8730b3da3b01d7f870df7dc"
+    },
+    {
+      "path": "src/repertoire/recommend.ts",
+      "gitBlob": "b18d53fe956f9068f07e731154555097dc1f198f"
+    },
+    {
+      "path": "src/repertoire/repertoire.test.ts",
+      "gitBlob": "f820a547aaa8cff4e81c6367d8cd339ae0edfc58"
+    },
+    {
+      "path": "src/repertoire/shelves.ts",
+      "gitBlob": "160e68969efd491673428fe90c83c37d94473fbe"
+    },
+    {
+      "path": "src/repertoire/store.ts",
+      "gitBlob": "f3ec25604b0058911b61af7bd20f97df19c75fc1"
+    },
+    {
+      "path": "src/repertoire/transpose.ts",
+      "gitBlob": "4d0f7eee62d0a685fdfdf77e71720cd0a798c190"
+    },
+    {
+      "path": "src/runtime/StudioProvider.tsx",
+      "gitBlob": "f09f46a59a7d54f457f34dc19a79728bed7e0527"
+    },
+    {
+      "path": "src/runtime/documents.ts",
+      "gitBlob": "f110a97a5540e52f3d6c5a2d33e3807bab92d3d0"
+    },
+    {
+      "path": "src/runtime/errors.ts",
+      "gitBlob": "8fe54e94c7b11132014bc6fc41470bdddc0a22bc"
+    },
+    {
+      "path": "src/runtime/hardware.ts",
+      "gitBlob": "1a248b2ec3e6b7a93044bc9147684ecebae5990d"
+    },
+    {
+      "path": "src/runtime/index.ts",
+      "gitBlob": "0b4059d9f250fa9353019b4dc6bf792a1fc622f6"
+    },
+    {
+      "path": "src/runtime/progressSync.ts",
+      "gitBlob": "598164bda13eaff5433c235da0c930b799cd6dbd"
+    },
+    {
+      "path": "src/runtime/repertoire.ts",
+      "gitBlob": "c6c49e725949530ab4a64f2212592177ff0c5e52"
+    },
+    {
+      "path": "src/runtime/studio.ts",
+      "gitBlob": "ea26cb034c209dffddd49e7ab46d1410cb9d9084"
+    },
+    {
+      "path": "src/screens/AcademySongs.tsx",
+      "gitBlob": "2ec3b52ae402b28ad2f67f0c36a6467a2c5f472f"
+    },
+    {
+      "path": "src/screens/Account.tsx",
+      "gitBlob": "adeb307b7a61679c172f8b02ef802081f1445a09"
+    },
+    {
+      "path": "src/screens/Check.tsx",
+      "gitBlob": "f196f9865216d904ec9d7500c3d4fc3950d8bc02"
+    },
+    {
+      "path": "src/screens/InputDiagnostics.tsx",
+      "gitBlob": "19ee97a390dc5eea72eeddb8e6e0cd323024be06"
+    },
+    {
+      "path": "src/screens/InputKeys.tsx",
+      "gitBlob": "645f22b9b6570f6608e325fc7b0dfed3186b229a"
+    },
+    {
+      "path": "src/screens/Privacy.tsx",
+      "gitBlob": "f8a392ad8423fdf16ddf8bc12be65ec6718f7b8b"
+    },
+    {
+      "path": "src/screens/SkillTree.tsx",
+      "gitBlob": "93a9b007a81e2dbc582eadaf189df6dd536fe86e"
+    },
+    {
+      "path": "src/screens/academy.tsx",
+      "gitBlob": "3d00c61d7c7dd361598a9be75a5dbe698d60f986"
+    },
+    {
+      "path": "src/screens/assessment.ts",
+      "gitBlob": "a16895f039463b6abf4ca52a271df0368d844d52"
+    },
+    {
+      "path": "src/screens/filing.tsx",
+      "gitBlob": "6161f019df15fa862b445d8e8d81cce1bb2ad0ef"
+    },
+    {
+      "path": "src/screens/home.ui.test.tsx",
+      "gitBlob": "17452e842f01575122722538fdbaa9488c7045a8"
+    },
+    {
+      "path": "src/screens/input.test.ts",
+      "gitBlob": "9c7f541af448b30053c19dd1254f5aa24878b916"
+    },
+    {
+      "path": "src/screens/input.tsx",
+      "gitBlob": "a58e6ef316e53721d516fb1c2a8f6149289e06c0"
+    },
+    {
+      "path": "src/screens/input.ui.test.tsx",
+      "gitBlob": "c6e2996bf16c10a18bc0bab8353cd960e53f4512"
+    },
+    {
+      "path": "src/screens/inputModel.ts",
+      "gitBlob": "c029c5664eb8499ca641b151de01c846ee72029b"
+    },
+    {
+      "path": "src/screens/model.test.ts",
+      "gitBlob": "c1f58e4853422c128aef97bbb887ee82febc1928"
+    },
+    {
+      "path": "src/screens/model.ts",
+      "gitBlob": "45cb88200105b6da5ade8a84deb42a7de1f23640"
+    },
+    {
+      "path": "src/screens/partPractice.ts",
+      "gitBlob": "5091524a132dee6a90357e732a0adcc0a4447cbd"
+    },
+    {
+      "path": "src/screens/pieces.tsx",
+      "gitBlob": "04299d6b850beaec4baf8389f01844f86416ff34"
+    },
+    {
+      "path": "src/screens/progress.ui.test.tsx",
+      "gitBlob": "c351b635cb6e014781d31983c0870512627a3c5e"
+    },
+    {
+      "path": "src/screens/repertoire.tsx",
+      "gitBlob": "6242784497140b454f334def4b8f3ec041b613e9"
+    },
+    {
+      "path": "src/screens/repertoire.ui.test.tsx",
+      "gitBlob": "429542780a728911213d8fa47853a9284bb7ca94"
+    },
+    {
+      "path": "src/screens/student.ui.test.tsx",
+      "gitBlob": "611ed8013cca0a8351df1a683821a628203e3890"
+    },
+    {
+      "path": "src/screens/ui.tsx",
+      "gitBlob": "3b1fc219284aa1eed986c516ee903f752c85d430"
+    },
+    {
+      "path": "src/visuals/ConcertBackground.tsx",
+      "gitBlob": "6c920610ec91e5852acbd70ade76a31bb7c34b09"
+    },
+    {
+      "path": "src/visuals/EdgeCues.tsx",
+      "gitBlob": "5e2de865a4c502c661ba6674faed4bc0eb39b9d2"
+    },
+    {
+      "path": "src/visuals/Impacts.tsx",
+      "gitBlob": "24fa2a064f7a21c2d0fdd95f90ae1bfa2f1d3c09"
+    },
+    {
+      "path": "src/visuals/KeyModel.tsx",
+      "gitBlob": "42e1e76a07daad3c6449b5aabfa90d3b406abbc3"
+    },
+    {
+      "path": "src/visuals/Keyboard.tsx",
+      "gitBlob": "df1c9ccfe5cb55a99456baee2dfdfc8e7235083f"
+    },
+    {
+      "path": "src/visuals/Materials.tsx",
+      "gitBlob": "f9634188f27b6a2ad5ccd31bfe89b168bcd6ab80"
+    },
+    {
+      "path": "src/visuals/PracticeStage.tsx",
+      "gitBlob": "1ec18c705a38f4b405160ca55bfca2d801383f17"
+    },
+    {
+      "path": "src/visuals/ScoreView.tsx",
+      "gitBlob": "e9cec12fce4f95996d3d0cea1447d6360eb68453"
+    },
+    {
+      "path": "src/visuals/Tiles.tsx",
+      "gitBlob": "7f15be1a5090af2c9b62a7ab040baad836cebbbd"
+    },
+    {
+      "path": "src/visuals/VisualizerPreview.tsx",
+      "gitBlob": "895eeae1ed20b45b316d40ec4228ed430ae62aee"
+    },
+    {
+      "path": "src/visuals/ZoomBar.tsx",
+      "gitBlob": "7f501ec486e903d7c032158b7cbc6230f1d84a3c"
+    },
+    {
+      "path": "src/visuals/atmosphere.test.ts",
+      "gitBlob": "cd567e41e22003dd85f4ddac1089913bfdf55227"
+    },
+    {
+      "path": "src/visuals/atmosphere.ts",
+      "gitBlob": "8e58f2e48b080c47627213d07e5ded999670bb5f"
+    },
+    {
+      "path": "src/visuals/atmosphere.ui.test.tsx",
+      "gitBlob": "08b43c3cbde27723b02f95e9b6bd7d6a500c7762"
+    },
+    {
+      "path": "src/visuals/effects/draw.ts",
+      "gitBlob": "f1463a5b1570ef4068e1f0ca78efd031a3d77e63"
+    },
+    {
+      "path": "src/visuals/effects/erosion.ts",
+      "gitBlob": "fdb1adbe766e8689fab5c9804e38635578ae18c1"
+    },
+    {
+      "path": "src/visuals/effects/fluidShader.ts",
+      "gitBlob": "55d215d454c461b7bc73527c7e562880bf4f4dbc"
+    },
+    {
+      "path": "src/visuals/effects/maskShader.test.ts",
+      "gitBlob": "3c1dbac87e3fb95c42ee1c8e3e812da0715a8e0e"
+    },
+    {
+      "path": "src/visuals/effects/maskShader.ts",
+      "gitBlob": "19d71b32eeba8ede99d2678bb3d27a66e7093a9e"
+    },
+    {
+      "path": "src/visuals/effects/particles.test.ts",
+      "gitBlob": "f87aac168a3f7f5d5dab95a2a066913c53887c53"
+    },
+    {
+      "path": "src/visuals/effects/particles.ts",
+      "gitBlob": "8da36de1ceb5862e84d117b18472ec3023de6470"
+    },
+    {
+      "path": "src/visuals/index.ts",
+      "gitBlob": "9c37019115fbe2067505d4cb5871c60280e2f4de"
+    },
+    {
+      "path": "src/visuals/lighting.ts",
+      "gitBlob": "f9ec62d1bc23470d82c3cca3abf2ea3fe1ef619e"
+    },
+    {
+      "path": "src/visuals/piano.ts",
+      "gitBlob": "3569b1f5d55fe8d25fa36cba9d12aa19be6605b8"
+    },
+    {
+      "path": "src/visuals/playhead.ts",
+      "gitBlob": "ee06798e570a3482ae72e5475e5896d67a3bdbe0"
+    },
+    {
+      "path": "src/visuals/practice.ui.test.tsx",
+      "gitBlob": "4a951fde346801e4c638177ff0bbf78a630020fb"
+    },
+    {
+      "path": "src/visuals/rollInk.ts",
+      "gitBlob": "7f80e0b6bd7b58c403f45b3e6ca56063ca9287d9"
+    },
+    {
+      "path": "src/visuals/scene.test.ts",
+      "gitBlob": "b8d021b3cf86092ddca1535500b53356648e7961"
+    },
+    {
+      "path": "src/visuals/scene.ts",
+      "gitBlob": "0ce94a804d56e56292cc46231feff46f27a5a23d"
+    },
+    {
+      "path": "src/visuals/scoreLayout.ts",
+      "gitBlob": "6c71d5c9c2d4d99f5b33113a7c296dd52ea4cb2e"
+    },
+    {
+      "path": "src/visuals/tileShape.ts",
+      "gitBlob": "07894aa9fa64cc37d6a6ebd87e7ade363bf23645"
+    },
+    {
+      "path": "src/visuals/timeline.ts",
+      "gitBlob": "cd6dcfb6a5967ef4eac22a400d4b4ee64f8668ab"
+    },
+    {
+      "path": "src/visuals/usePlayhead.ts",
+      "gitBlob": "c8b8e909e93f32646908dcf0c68bc0e3af73275a"
+    },
+    {
+      "path": "src/visuals/useStrike.ts",
+      "gitBlob": "e386816f2bccee4f290c2d6ba3343aaff299eb53"
+    },
+    {
+      "path": "src/visuals/useViewport.ts",
+      "gitBlob": "6e5d53308ec90d099a8359fafd41552c61eed05f"
+    },
+    {
+      "path": "src/visuals/viewport.test.ts",
+      "gitBlob": "22fe7d7e87db8422e00343b260c605cd903e0982"
+    },
+    {
+      "path": "src/visuals/viewport.ts",
+      "gitBlob": "63f9a89c510b8f148f5900dd3ff6f9b73c8b08be"
+    },
+    {
+      "path": "src/visuals/visuals.test.ts",
+      "gitBlob": "7b51865b3fb8ee1945356afd5cbaeecdba28487c"
+    },
+    {
+      "path": "tests/academy-content.test.ts",
+      "gitBlob": "29e1d062412e69e826f7861c93ffc4f46dc57fb3"
+    },
+    {
+      "path": "tests/academy-practice.test.ts",
+      "gitBlob": "2edcd42f630b04057a49ba3ae1b9ebfcd012608d"
+    },
+    {
+      "path": "tests/academy-progress.test.ts",
+      "gitBlob": "5798803699a709f198a4db269997f3fb108f5944"
+    },
+    {
+      "path": "tests/academy-replay.ts",
+      "gitBlob": "b9e40a3294a2eac1bbc1208ff5b1f7d32fb06df0"
+    },
+    {
+      "path": "tests/account.ui.test.tsx",
+      "gitBlob": "f78fafb228748dc5e9f9dbe1fc5bb6b838ea93c2"
+    },
+    {
+      "path": "tests/fake-fetch.ts",
+      "gitBlob": "1778bdac1fe53a6914a58c8741bb9d793e337e32"
+    },
+    {
+      "path": "tests/lesson.test.ts",
+      "gitBlob": "e4832bc24a199bb24d4edb4539b785544eda8e45"
+    },
+    {
+      "path": "tests/library-practice.ui.test.tsx",
+      "gitBlob": "bef2a7fee8eab10f87f594ceb826a07221e162b6"
+    },
+    {
+      "path": "tests/midi/playback.test.ts",
+      "gitBlob": "88253d9197de521c4aaa16b3c5b8c43cbfb88aeb"
+    },
+    {
+      "path": "tests/midi/production.test.ts",
+      "gitBlob": "9503ada6f66450e6048968f750ee006fce6d3d99"
+    },
+    {
+      "path": "tests/midi/replay.ts",
+      "gitBlob": "ba8a8802fa9e56c3633292ed5ab608a80dea8242"
+    },
+    {
+      "path": "tests/music-fixtures.ts",
+      "gitBlob": "5b37570644e52299c06e623c6d26b6f7e31e3fec"
+    },
+    {
+      "path": "tests/playback-clock.ts",
+      "gitBlob": "dc11c2042f44de62252fe625ea673100cf2bbe34"
+    },
+    {
+      "path": "tests/printed-lesson.ui.test.tsx",
+      "gitBlob": "a6f38d916f8bd704944e02add072a91c3ab0a54a"
+    },
+    {
+      "path": "tests/reference-score.ts",
+      "gitBlob": "e4f2f3b595d72188b52d7d994e4af80dbd5bce73"
+    },
+    {
+      "path": "tests/repertoire-notation.test.ts",
+      "gitBlob": "71817e3e223a481ce83693b921b8b2d4291f34e5"
+    },
+    {
+      "path": "tests/repertoire-practice.test.ts",
+      "gitBlob": "1d30cb7f83ecf602e8b994698a1b310a7f15bc0c"
+    },
+    {
+      "path": "tests/repertoire-rights.test.ts",
+      "gitBlob": "4191c3646db8b36e8b66c156a5b22e97a83da08e"
+    },
+    {
+      "path": "tests/repertoire-selection.test.ts",
+      "gitBlob": "3e61b26b315a6117183532efd54d2a903f24f1ee"
+    },
+    {
+      "path": "tests/repertoire.ui.test.tsx",
+      "gitBlob": "923c4d8e84a37e56e71c692ba410f330bb5c5a05"
+    },
+    {
+      "path": "tests/runtime.ui.test.tsx",
+      "gitBlob": "617a18a6a5b7a0f19cf7839923463c88fd110f94"
+    },
+    {
+      "path": "tests/score-contract.test.ts",
+      "gitBlob": "a6446c1ee02cc8491847ec2353bc095c3ccbf12a"
+    },
+    {
+      "path": "tests/score-midi-catalogue.test.ts",
+      "gitBlob": "b431513d228a8ec1ab6ac87c41be2fa9448f7dc7"
+    },
+    {
+      "path": "tests/skia.ts",
+      "gitBlob": "5b806fab9cf6d3d1d4f552489fe3b5cfea54891e"
+    },
+    {
+      "path": "tests/source-to-lesson.test.ts",
+      "gitBlob": "b2c2bf572022f26fbdd8aa23eb2afb99a7fad25d"
+    },
+    {
+      "path": "tests/test-environment.d.ts",
+      "gitBlob": "7e3a61cbac7f657041d7f8604c5a8b91f567b5f5"
+    },
+    {
+      "path": "tests/transport.test.ts",
+      "gitBlob": "6f1c4cd61c8d10e2261bf1edecfb1b111f2cb214"
+    },
+    {
+      "path": "tools/android/emulator.mjs",
+      "gitBlob": "469620a46b4298863973bc406a17f1837265bff5"
+    },
+    {
+      "path": "tools/android/flows.mjs",
+      "gitBlob": "bd856c3143d5e0871a89c4bc900c9f8d1dc689d2"
+    },
+    {
+      "path": "tools/android/verify-apk.mjs",
+      "gitBlob": "669c68d151f67de38ced62a0906e54d7ce5fd08d"
+    },
+    {
+      "path": "tools/android/visual-evidence.mjs",
+      "gitBlob": "edb31053bbd8af39006a90b8aeb20fa92b4450a0"
+    },
+    {
+      "path": "tools/android/withFontNotice.cjs",
+      "gitBlob": "695424b43c83748b92049ed912370680ed74f7f2"
+    },
+    {
+      "path": "tools/content/academy.ts",
+      "gitBlob": "fb818ab1224c2a758e85ce7e7cd97c87e90e0ddc"
+    },
+    {
+      "path": "tools/content/build.ts",
+      "gitBlob": "f6e912233beffd200843802b9256021a3ab00ebd"
+    },
+    {
+      "path": "tools/content/calibrate.ts",
+      "gitBlob": "36ff7dea26cb2a5c543f8de29329d55abf185636"
+    },
+    {
+      "path": "tools/content/derive.ts",
+      "gitBlob": "63a4478d22dc72838d4c3919b082b72d6a894983"
+    },
+    {
+      "path": "tools/content/fetch-commons.mjs",
+      "gitBlob": "acf40173bb15228ce7511207105eb07fef29f284"
+    },
+    {
+      "path": "tools/content/fetch-mutopia.mjs",
+      "gitBlob": "b9e6d93d48294d2161f2cfd35d7eee2bf1f902e5"
+    },
+    {
+      "path": "tools/content/fetch-noctave.mjs",
+      "gitBlob": "ccb74bc2f0864326042c2dc0c341a1fb5a3ffa0c"
+    },
+    {
+      "path": "tools/content/fetch-osl.mjs",
+      "gitBlob": "27e8dd132f6bf981e04ac6ac0a727295fd7b5910"
+    },
+    {
+      "path": "tools/content/lib/analyze.ts",
+      "gitBlob": "d06222a4817a9b8774a17c96e03c0bfb58282dd9"
+    },
+    {
+      "path": "tools/content/lib/commonsMidi.ts",
+      "gitBlob": "fc8e25343a4d2cfb40e6c4cb99f17f94302d1f93"
+    },
+    {
+      "path": "tools/content/lib/derive.ts",
+      "gitBlob": "d9757c680f628cfd243c982f4638129724b7198a"
+    },
+    {
+      "path": "tools/content/lib/lilypond.ts",
+      "gitBlob": "c5481947a4301f5056601df4c67840984d9969ad"
+    },
+    {
+      "path": "tools/content/lib/midiMelodies.ts",
+      "gitBlob": "77573fdc965cc3051bd38550646efcb0ce2628df"
+    },
+    {
+      "path": "tools/content/lib/musicxml.ts",
+      "gitBlob": "b3714bd259dac94300e4f0f11d0e303a51a96b23"
+    },
+    {
+      "path": "tools/content/lib/online.ts",
+      "gitBlob": "9c93887404489cb33c8b726f6f37d2f0f25cdaed"
+    },
+    {
+      "path": "tools/content/lib/practice.ts",
+      "gitBlob": "6778766e1a7a448e3e54bd685d86091acec439c3"
+    },
+    {
+      "path": "tools/content/lib/release.ts",
+      "gitBlob": "b35bd15951842c7182a087b37f40baa160b02443"
+    },
+    {
+      "path": "tools/content/lib/report.ts",
+      "gitBlob": "d04e2a8b84e8347261264e7312bcf4ca0e4522c5"
+    },
+    {
+      "path": "tools/content/lib/rights.ts",
+      "gitBlob": "0a18e4e1389ec6f5e296de8c233c2fa5e342df24"
+    },
+    {
+      "path": "tools/content/lib/selection.ts",
+      "gitBlob": "30f069b6af02c4ef6ff29b62929fe9da144bfff2"
+    },
+    {
+      "path": "tools/content/lib/verify.ts",
+      "gitBlob": "93319c2228e2b654c89f680a79672ed40a93ab60"
+    },
+    {
+      "path": "tools/content/midi.test.ts",
+      "gitBlob": "b8ede3815db27f0e1a4b4d59704cda7ed05da707"
+    },
+    {
+      "path": "tools/content/midi.ts",
+      "gitBlob": "49da7934c55914ecc4f18fe677e1002c9dcd72ac"
+    },
+    {
+      "path": "tools/content/midi/acquire.ts",
+      "gitBlob": "04fd9bcc603df7ee63d30a40eff9fd6e09494531"
+    },
+    {
+      "path": "tools/content/midi/crosscheck.ts",
+      "gitBlob": "5e14acbae2a8b819e8eb4bdf1d4d2dd13bcf42a0"
+    },
+    {
+      "path": "tools/content/midi/download.ts",
+      "gitBlob": "82e37f9064323d2a53a27388def4ff9ff4f71244"
+    },
+    {
+      "path": "tools/content/midi/mido_dump.py",
+      "gitBlob": "beca581eca8351401977e924a9da0c1610426d6d"
+    },
+    {
+      "path": "tools/content/midi/policy.ts",
+      "gitBlob": "9cd81cf53fa8b5fcee94b49eb1bc4c8f0077ee5a"
+    },
+    {
+      "path": "tools/content/midi/prepare_melodies.py",
+      "gitBlob": "a2955b5e69678dce87cdeeb03834137206024881"
+    },
+    {
+      "path": "tools/content/midi/process.ts",
+      "gitBlob": "643dad345eeabf099e6cf5c25d42dc6714b9b118"
+    },
+    {
+      "path": "tools/content/midi/requirements.txt",
+      "gitBlob": "26bd263337e745fce3211e50a61caf4ea4b6555b"
+    },
+    {
+      "path": "tools/content/midi/smf.ts",
+      "gitBlob": "54556af0b9aa6c28ead4c5a54f04b6a63ad04821"
+    },
+    {
+      "path": "tools/content/midi/sources/authorized.ts",
+      "gitBlob": "c90f00536f2756c2015a30496bf699c008edacd5"
+    },
+    {
+      "path": "tools/content/midi/sources/common.ts",
+      "gitBlob": "bb7ba15e349b99959a06019ac5dc3565cf25405a"
+    },
+    {
+      "path": "tools/content/midi/sources/commons.ts",
+      "gitBlob": "938f7bdbcb53f2274fd7280447562f67ed5f9667"
+    },
+    {
+      "path": "tools/content/midi/sources/github.ts",
+      "gitBlob": "609e4204bcfe66702e8495e0f9cf7f0edddf0a25"
+    },
+    {
+      "path": "tools/content/midi/sources/local.ts",
+      "gitBlob": "086dadb08bc9de3f7067034da922334fc636521f"
+    },
+    {
+      "path": "tools/content/midi/sources/mutopia.ts",
+      "gitBlob": "04cc8fcd7be28a56a241db9525dac945f65542c6"
+    },
+    {
+      "path": "tools/content/midi/store.ts",
+      "gitBlob": "85584fa0b9fc3a273f05764f356e55cb3508c8e0"
+    },
+    {
+      "path": "tools/content/midi/test_mido_dump.py",
+      "gitBlob": "822f3f97d8213a9766eedccdc9ae4b5d893c2e8a"
+    },
+    {
+      "path": "tools/content/midi/types.ts",
+      "gitBlob": "d2d1b42c63c877a1125b7a85437688834582f623"
+    },
+    {
+      "path": "tools/content/pack.test.ts",
+      "gitBlob": "cca95f6214f273cf758853d2afd68e9dbc22726e"
+    },
+    {
+      "path": "tools/content/pack.ts",
+      "gitBlob": "14e2c90e9a290e52947f4fa8c7eae9c1064bb1fe"
+    },
+    {
+      "path": "tools/content/priorities.test.ts",
+      "gitBlob": "f5e744a5211d4296cd294b8e4c3380c901972e29"
+    },
+    {
+      "path": "tools/content/privatePack.ts",
+      "gitBlob": "8dc7296edb61998681db7cb5f78e76bea59a4b32"
+    },
+    {
+      "path": "tools/content/qa.ts",
+      "gitBlob": "109e0609cecc84b4901f50fb20b39ac3bb7b583f"
+    },
+    {
+      "path": "tools/content/search-midi.ts",
+      "gitBlob": "16aa3a08d27a08353e3f9127f10d7cdea409dd1a"
+    },
+    {
+      "path": "tools/content/transcribe.ts",
+      "gitBlob": "875fe292e558052e9c17010c7ac832a5aeeb3053"
+    },
+    {
+      "path": "tools/content/verify.test.ts",
+      "gitBlob": "6e1c5180229a5c9b388b60348df0a030a76ceabc"
+    },
+    {
+      "path": "tools/content/verify.ts",
+      "gitBlob": "c1f3365b94d7dbee55d7c502a9c562bdce4d7000"
+    },
+    {
+      "path": "tools/omr/compare.ts",
+      "gitBlob": "9ff16f663162aa6440e9629e76cfdf266ee625bb"
+    },
+    {
+      "path": "tools/omr/ensemble.py",
+      "gitBlob": "0bf2cf3770fbec0c95047f426a7dbbb307d11271"
+    },
+    {
+      "path": "tools/omr/make_fixtures.py",
+      "gitBlob": "3732da15253848fd38db49d95c27126e69fe374b"
+    },
+    {
+      "path": "tools/omr/noteheads.py",
+      "gitBlob": "af6cd5a3618545b79a4a7596603885af4eea36aa"
+    },
+    {
+      "path": "tools/omr/test_ensemble.py",
+      "gitBlob": "1ee561d710b39b1c4c632d4ba526cad695418a28"
+    },
+    {
+      "path": "tools/omr/test_worker.py",
+      "gitBlob": "a5a8552e0c0a06599b2c1c7adcaf1ab9f95736f2"
+    },
+    {
+      "path": "tools/omr/verify_print.py",
+      "gitBlob": "c529b0e7cb0430600c663f237594dfb088b2073e"
+    },
+    {
+      "path": "tools/omr/worker.py",
+      "gitBlob": "4d0b4325006c197010d169dc122b3732d85cd8a6"
+    },
+    {
+      "path": "tools/testing/checks.mjs",
+      "gitBlob": "d0c9e77844ae4dc716604d3478c894b6cfb1ba86"
+    },
+    {
+      "path": "tools/testing/midi-collection.ts",
+      "gitBlob": "2f4b6e399f21ac0eb34f0c57489903335ca7085c"
+    },
+    {
+      "path": "tools/testing/native.d.mts",
+      "gitBlob": "6f53ee72e32af99aea4c136d21daf5c2ab5495cb"
+    },
+    {
+      "path": "tools/testing/native.mjs",
+      "gitBlob": "3ff4e9cd8b97cfed05e2c52d65df9731245453d7"
+    },
+    {
+      "path": "tools/testing/node-reporter.mjs",
+      "gitBlob": "0a033aaaecbf9f2e262680cccc7fc30e6be36101"
+    },
+    {
+      "path": "tools/testing/performance.ts",
+      "gitBlob": "e0b1dd2f4de65b9ecb5f7942f1d4ad0dec1259e4"
+    },
+    {
+      "path": "tools/testing/report.mjs",
+      "gitBlob": "0df31ba7b2e237f869d175b97ddf9ce29bf96282"
+    },
+    {
+      "path": "tools/testing/run.mjs",
+      "gitBlob": "c4ddbef8e7fb3b7c77a435f972dd9a4ffa0685bc"
+    },
+    {
+      "path": "tools/testing/run.test.mjs",
+      "gitBlob": "a4a98229202b7f1f9451506b0b4f9c0e434189e4"
+    },
+    {
+      "path": "tools/testing/skia.test.mjs",
+      "gitBlob": "d152dc55612bbe34b329abcf528444d588a01ee4"
+    },
+    {
+      "path": "tools/testing/visual-evidence.test.mjs",
+      "gitBlob": "fd2f8291fdcf6c0734192d04d6ea860b17865c8a"
+    },
+    {
+      "path": "tsconfig.json",
+      "gitBlob": "752c738184f09cc5ea389c24c50a9b1fa993d049"
+    }
+  ],
+  "excludedFiles": [
+    ".github/workflows/keyflow.yml",
+    "assets/icon.png",
+    "assets/mark.png",
+    "content/.gitattributes",
+    "content/CATALOGUE_TABLES.md",
+    "content/CREDITS.md",
+    "content/README.md",
+    "content/arrangements/alouette/alouette--commons-cc0-melody-rh.musicxml",
+    "content/arrangements/alouette/alouette--keyflow-1929-piano-transcription.musicxml",
+    "content/arrangements/amazing-grace/amazing-grace--osl-easy-piano.musicxml",
+    "content/arrangements/au-clair-de-la-lune/au-clair-de-la-lune--l1-melody.musicxml",
+    "content/arrangements/au-clair-de-la-lune/au-clair-de-la-lune--l3-two-hands.musicxml",
+    "content/arrangements/auld-lang-syne/auld-lang-syne--l2-melody.musicxml",
+    "content/arrangements/auld-lang-syne/auld-lang-syne--l3-two-hands.musicxml",
+    "content/arrangements/bach-aria-bwv-515/bach-aria-bwv-515--score.mid",
+    "content/arrangements/bach-invention-13-bwv-784/bach-invention-13-bwv-784--score.mid",
+    "content/arrangements/bach-invention-4-bwv-775/bach-invention-4-bwv-775--score.mid",
+    "content/arrangements/bach-invention-8-bwv-779/bach-invention-8-bwv-779--score.mid",
+    "content/arrangements/bach-menuet-bwv-anh-113/bach-menuet-bwv-anh-113--score.mid",
+    "content/arrangements/bach-menuet-bwv-anh-115/bach-menuet-bwv-anh-115--score.mid",
+    "content/arrangements/bach-minuet-in-a-minor-bwv-anh-120/bach-minuet-in-a-minor-bwv-anh-120--score.mid",
+    "content/arrangements/bach-minuet-in-g-major-bwv-anh-114/bach-minuet-in-g-major-bwv-anh-114--l2-melody.musicxml",
+    "content/arrangements/bach-minuet-in-g-major-bwv-anh-114/bach-minuet-in-g-major-bwv-anh-114--score.mid",
+    "content/arrangements/bach-musette-bwv-anh-126/bach-musette-bwv-anh-126--score.mid",
+    "content/arrangements/bach-polonaise-in-g-minor-bwv-anh-119/bach-polonaise-in-g-minor-bwv-anh-119--score.mid",
+    "content/arrangements/bach-prelude-in-c-major-bwv-846/bach-prelude-in-c-major-bwv-846--noctave-easy.mxl",
+    "content/arrangements/bach-prelude-in-c-major-bwv-846/bach-prelude-in-c-major-bwv-846--score.mid",
+    "content/arrangements/beethoven-fur-elise-woo-59/beethoven-fur-elise-woo-59--l3-theme-a.musicxml",
+    "content/arrangements/beethoven-fur-elise-woo-59/beethoven-fur-elise-woo-59--osl-main-theme-easy.musicxml",
+    "content/arrangements/beethoven-fur-elise-woo-59/beethoven-fur-elise-woo-59--score.mid",
+    "content/arrangements/beethoven-moonlight-sonata-op-27-2/beethoven-moonlight-sonata-op-27-2--score.mid",
+    "content/arrangements/beethoven-pathetique-adagio-cantabile/beethoven-pathetique-adagio-cantabile--score.mid",
+    "content/arrangements/beethoven-sonata-20-tempo-di-menuetto/beethoven-sonata-20-tempo-di-menuetto--score.mid",
+    "content/arrangements/brahms-intermezzo-op-118-no-2/brahms-intermezzo-op-118-no-2--score.mid",
+    "content/arrangements/brahms-lullaby/brahms-lullaby--l2-melody.musicxml",
+    "content/arrangements/brahms-lullaby/brahms-lullaby--l3-two-hands.musicxml",
+    "content/arrangements/brahms-waltz-in-a-flat-op-39-no-15/brahms-waltz-in-a-flat-op-39-no-15--score.mid",
+    "content/arrangements/burgmuller-arabesque-op-100-no-2/burgmuller-arabesque-op-100-no-2--score.mid",
+    "content/arrangements/burgmuller-ballade-op-100-no-15/burgmuller-ballade-op-100-no-15--score.mid",
+    "content/arrangements/burgmuller-innocence-op-100-no-5/burgmuller-innocence-op-100-no-5--score.mid",
+    "content/arrangements/burgmuller-la-candeur-op-100-no-1/burgmuller-la-candeur-op-100-no-1--score.mid",
+    "content/arrangements/burgmuller-la-styrienne-op-100-no-14/burgmuller-la-styrienne-op-100-no-14--score.mid",
+    "content/arrangements/burgmuller-pastorale-op-100-no-3/burgmuller-pastorale-op-100-no-3--score.mid",
+    "content/arrangements/burgmuller-progres-op-100-no-6/burgmuller-progres-op-100-no-6--score.mid",
+    "content/arrangements/burgmuller-tender-flower-op-100-no-10/burgmuller-tender-flower-op-100-no-10--score.mid",
+    "content/arrangements/burgmuller-the-chase-op-100-no-9/burgmuller-the-chase-op-100-no-9--score.mid",
+    "content/arrangements/burgmuller-the-limpid-stream-op-100-no-7/burgmuller-the-limpid-stream-op-100-no-7--score.mid",
+    "content/arrangements/burgmuller-the-wagtail-op-100-no-11/burgmuller-the-wagtail-op-100-no-11--score.mid",
+    "content/arrangements/chopin-ballade-no-1-op-23/chopin-ballade-no-1-op-23--score.mid",
+    "content/arrangements/chopin-etude-op-10-no-1/chopin-etude-op-10-no-1--score.mid",
+    "content/arrangements/chopin-etude-op-25-no-1/chopin-etude-op-25-no-1--score.mid",
+    "content/arrangements/chopin-fantaisie-impromptu-op-66/chopin-fantaisie-impromptu-op-66--score.mid",
+    "content/arrangements/chopin-minute-waltz-op-64-no-1/chopin-minute-waltz-op-64-no-1--score.mid",
+    "content/arrangements/chopin-nocturne-op-9-no-2/chopin-nocturne-op-9-no-2--score.mid",
+    "content/arrangements/chopin-prelude-op-28-no-15-raindrop/chopin-prelude-op-28-no-15-raindrop--score.mid",
+    "content/arrangements/chopin-prelude-op-28-no-20/chopin-prelude-op-28-no-20--score.mid",
+    "content/arrangements/chopin-prelude-op-28-no-4/chopin-prelude-op-28-no-4--score.mid",
+    "content/arrangements/chopin-prelude-op-28-no-6/chopin-prelude-op-28-no-6--score.mid",
+    "content/arrangements/chopin-prelude-op-28-no-7/chopin-prelude-op-28-no-7--score.mid",
+    "content/arrangements/chopin-revolutionary-etude-op-10-no-12/chopin-revolutionary-etude-op-10-no-12--score.mid",
+    "content/arrangements/chopin-waltz-in-b-minor-op-69-no-2/chopin-waltz-in-b-minor-op-69-no-2--score.mid",
+    "content/arrangements/debussy-clair-de-lune/debussy-clair-de-lune--score.mid",
+    "content/arrangements/debussy-deuxieme-arabesque/debussy-deuxieme-arabesque--score.mid",
+    "content/arrangements/debussy-premiere-arabesque/debussy-premiere-arabesque--score.mid",
+    "content/arrangements/duff-montreal-bazaar-waltz/duff-montreal-bazaar-waltz--keyflow-scan-transcription.musicxml",
+    "content/arrangements/frere-jacques/frere-jacques--osl-easy-piano.musicxml",
+    "content/arrangements/greensleeves/greensleeves--l2-bass-line.musicxml",
+    "content/arrangements/greensleeves/greensleeves--l2-melody.musicxml",
+    "content/arrangements/greensleeves/greensleeves--l3-two-hands.musicxml",
+    "content/arrangements/grieg-aases-death-op-46-no-2/grieg-aases-death-op-46-no-2--score.mid",
+    "content/arrangements/grieg-albumblatt-op-12-no-7/grieg-albumblatt-op-12-no-7--score.mid",
+    "content/arrangements/grieg-in-the-hall-of-the-mountain-king/grieg-in-the-hall-of-the-mountain-king--score.mid",
+    "content/arrangements/grieg-march-of-the-dwarfs-op-54-no-3/grieg-march-of-the-dwarfs-op-54-no-3--score.mid",
+    "content/arrangements/grieg-wedding-day-at-troldhaugen-op-65-no-6/grieg-wedding-day-at-troldhaugen-op-65-no-6--score.mid",
+    "content/arrangements/jingle-bells/jingle-bells--osl-easy-piano.musicxml",
+    "content/arrangements/joplin-bethena/joplin-bethena--score.mid",
+    "content/arrangements/joplin-elite-syncopations/joplin-elite-syncopations--score.mid",
+    "content/arrangements/joplin-maple-leaf-rag/joplin-maple-leaf-rag--score.mid",
+    "content/arrangements/joplin-peacherine-rag/joplin-peacherine-rag--score.mid",
+    "content/arrangements/joplin-pineapple-rag/joplin-pineapple-rag--score.mid",
+    "content/arrangements/joplin-solace/joplin-solace--score.mid",
+    "content/arrangements/joplin-sunflower-slow-drag/joplin-sunflower-slow-drag--score.mid",
+    "content/arrangements/joplin-the-easy-winners/joplin-the-easy-winners--score.mid",
+    "content/arrangements/joplin-the-entertainer/joplin-the-entertainer--ie-live-2007.mid",
+    "content/arrangements/joplin-the-entertainer/joplin-the-entertainer--noctave-easy.mxl",
+    "content/arrangements/joplin-the-entertainer/joplin-the-entertainer--score.mid",
+    "content/arrangements/keynata-karaoke-12280/keynata-karaoke-12280--melody.mid",
+    "content/arrangements/keynata-karaoke-12716/keynata-karaoke-12716--melody.mid",
+    "content/arrangements/liszt-consolation-no-3/liszt-consolation-no-3--score.mid",
+    "content/arrangements/liszt-liebestraum-no-3/liszt-liebestraum-no-3--noctave-easy.mxl",
+    "content/arrangements/mozart-rondo-alla-turca-k-331/mozart-rondo-alla-turca-k-331--noctave-easy.mxl",
+    "content/arrangements/mozart-rondo-alla-turca-k-331/mozart-rondo-alla-turca-k-331--score.mid",
+    "content/arrangements/mozart-sonata-facile-k-545-i/mozart-sonata-facile-k-545-i--score.mid",
+    "content/arrangements/mozart-sonata-k-331-theme/mozart-sonata-k-331-theme--score.mid",
+    "content/arrangements/ode-to-joy/ode-to-joy--l1-melody.musicxml",
+    "content/arrangements/ode-to-joy/ode-to-joy--l2-bass-line.musicxml",
+    "content/arrangements/ode-to-joy/ode-to-joy--l3-two-hands.musicxml",
+    "content/arrangements/ode-to-joy/ode-to-joy--osl-easy-piano.musicxml",
+    "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--l2-bass-line.musicxml",
+    "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--l2-melody-right-hand.musicxml",
+    "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--noctave-easy.mxl",
+    "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--noctave-piano.mxl",
+    "content/arrangements/pachelbel-canon-in-d/pachelbel-canon-in-d--osl-easy-piano.musicxml",
+    "content/arrangements/sakura-sakura/sakura-sakura--keyflow-1888-melody-rh.musicxml",
+    "content/arrangements/satie-gnossienne-no-1/satie-gnossienne-no-1--score.mid",
+    "content/arrangements/satie-gnossienne-no-2/satie-gnossienne-no-2--score.mid",
+    "content/arrangements/satie-gnossienne-no-3/satie-gnossienne-no-3--score.mid",
+    "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--l2-melody.musicxml",
+    "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--l3-two-hands.musicxml",
+    "content/arrangements/satie-gymnopedie-no-1/satie-gymnopedie-no-1--score.mid",
+    "content/arrangements/satie-gymnopedie-no-2/satie-gymnopedie-no-2--score.mid",
+    "content/arrangements/satie-gymnopedie-no-3/satie-gymnopedie-no-3--score.mid",
+    "content/arrangements/schumann-an-important-event-op-15-no-6/schumann-an-important-event-op-15-no-6--score.mid",
+    "content/arrangements/schumann-blind-mans-buff-op-15-no-3/schumann-blind-mans-buff-op-15-no-3--score.mid",
+    "content/arrangements/schumann-curious-story-op-15-no-2/schumann-curious-story-op-15-no-2--score.mid",
+    "content/arrangements/schumann-happy-enough-op-15-no-5/schumann-happy-enough-op-15-no-5--score.mid",
+    "content/arrangements/schumann-happy-farmer-op-68-no-10/schumann-happy-farmer-op-68-no-10--score.mid",
+    "content/arrangements/schumann-melodie-op-68-no-1/schumann-melodie-op-68-no-1--score.mid",
+    "content/arrangements/schumann-of-foreign-lands-op-15-no-1/schumann-of-foreign-lands-op-15-no-1--score.mid",
+    "content/arrangements/schumann-pleading-child-op-15-no-4/schumann-pleading-child-op-15-no-4--score.mid",
+    "content/arrangements/schumann-romanze-op-28-no-2/schumann-romanze-op-28-no-2--score.mid",
+    "content/arrangements/schumann-soldiers-march-op-68-no-2/schumann-soldiers-march-op-68-no-2--score.mid",
+    "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--l2-melody.musicxml",
+    "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--l3-two-hands.musicxml",
+    "content/arrangements/schumann-traumerei-op-15-no-7/schumann-traumerei-op-15-no-7--score.mid",
+    "content/arrangements/schumann-wild-rider-op-68-no-8/schumann-wild-rider-op-68-no-8--score.mid",
+    "content/arrangements/silent-night/silent-night--osl-easy-piano.musicxml",
+    "content/arrangements/tagore-ekla-cholo-re/tagore-ekla-cholo-re--melody.mid",
+    "content/arrangements/tchaikovsky-march-of-the-wooden-soldiers-op-39-no-5/tchaikovsky-march-of-the-wooden-soldiers-op-39-no-5--score.mid",
+    "content/arrangements/tchaikovsky-morning-prayer-op-39-no-1/tchaikovsky-morning-prayer-op-39-no-1--l2-melody.musicxml",
+    "content/arrangements/tchaikovsky-morning-prayer-op-39-no-1/tchaikovsky-morning-prayer-op-39-no-1--score.mid",
+    "content/arrangements/tchaikovsky-old-french-song-op-39-no-16/tchaikovsky-old-french-song-op-39-no-16--score.mid",
+    "content/arrangements/twinkle-twinkle-little-star/twinkle-twinkle-little-star--osl-easy-piano.musicxml",
+    "content/catalogue.json",
+    "content/learning-path/challenges/challenges.json",
+    "content/learning-path/index.json",
+    "content/learning-path/skills.json",
+    "content/learning-path/worlds/world-01-piano-foundations/exercises.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-01-meet-your-piano.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-02-white-keys.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-03-black-keys.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-04-middle-c.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-05-musical-alphabet.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-06-notes-across-keyboard.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-07-first-five-notes.json",
+    "content/learning-path/worlds/world-01-piano-foundations/lesson-08-first-melody-challenge.json",
+    "content/learning-path/worlds/world-01-piano-foundations/world.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/exercises.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-01-understanding-beats.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-02-quarter-notes.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-03-half-notes.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-04-whole-notes.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-05-eighth-notes.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-06-rests.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-07-counting-music.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/lesson-08-rhythm-challenge.json",
+    "content/learning-path/worlds/world-02-rhythm-and-timing/world.json",
+    "content/learning-path/worlds/world-03-reading-music/exercises.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-01-treble-clef.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-02-bass-clef.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-03-staff-lines.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-04-staff-spaces.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-05-note-identification.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-06-ledger-lines.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-07-reading-simple-melodies.json",
+    "content/learning-path/worlds/world-03-reading-music/lesson-08-sheet-music-challenge.json",
+    "content/learning-path/worlds/world-03-reading-music/world.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/exercises.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-01-five-finger-position.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-02-finger-numbers.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-03-simple-stepwise-melodies.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-04-skipping-notes.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-05-playing-with-correct-timing.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-06-short-musical-phrases.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-07-first-complete-melody.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/lesson-08-melody-challenge.json",
+    "content/learning-path/worlds/world-04-right-hand-melodies/world.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/exercises.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-01-left-hand-finger-numbers.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-02-root-notes.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-03-simple-bass-notes.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-04-octaves.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-05-basic-accompaniment.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-06-repeated-bass-patterns.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-07-left-hand-rhythm.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/lesson-08-bass-challenge.json",
+    "content/learning-path/worlds/world-05-left-hand-basics/world.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/exercises.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-01-what-is-a-chord.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-02-major-triads.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-03-minor-triads.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-04-c-major.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-05-f-major.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-06-g-major.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-07-chord-inversions.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-08-chord-progressions.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/lesson-09-chord-challenge.json",
+    "content/learning-path/worlds/world-06-chords-and-harmony/world.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/exercises.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-01-simple-hands-together.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-02-melody-with-bass-notes.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-03-simultaneous-notes.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-04-chord-accompaniment.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-05-playing-different-rhythms.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-06-coordinating-both-hands.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-07-complete-beginner-piece.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/lesson-08-coordination-challenge.json",
+    "content/learning-path/worlds/world-07-two-hand-coordination/world.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/exercises.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-01-canon-in-d.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-02-fur-elise.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-03-sakura-sakura.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-04-gymnopedie-no-1.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-05-jingle-bells.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-06-greensleeves.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-07-traumerei.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/lesson-08-first-recital.json",
+    "content/learning-path/worlds/world-08-play-your-first-songs/world.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/exercises.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-01-scales.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-02-arpeggios.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-03-broken-chords.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-04-dynamic-control.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-05-pedal-usage.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-06-complex-rhythms.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-07-hand-independence.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-08-expressive-playing.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/lesson-09-intermediate-challenge.json",
+    "content/learning-path/worlds/world-09-intermediate-piano/world.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/exercises.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/lesson-01-complete-compositions.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/lesson-02-advanced-coordination.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/lesson-03-tempo-consistency.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/lesson-04-expression.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/lesson-05-performance-challenges.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/lesson-06-full-song-evaluation.json",
+    "content/learning-path/worlds/world-10-performance-and-mastery/world.json",
+    "content/licensing-manifest.json",
+    "content/qa/QA_REPORT.md",
+    "content/qa/online-recheck.json",
+    "content/qa/practice-report.json",
+    "content/qa/release-status.json",
+    "content/qa/rights-register.json",
+    "content/scores.json",
+    "content/sources/commons-lock.json",
+    "content/sources/commons-midi-lock.json",
+    "content/sources/commons-picks.json",
+    "content/sources/derivations-lock.json",
+    "content/sources/derivations.json",
+    "content/sources/difficulty-model.json",
+    "content/sources/difficulty-references.json",
+    "content/sources/metadata-overlay.json",
+    "content/sources/midi-melodies.json",
+    "content/sources/mutopia-lock.json",
+    "content/sources/mutopia-picks.json",
+    "content/sources/ndl-transcriptions.json",
+    "content/sources/noctave-lock.json",
+    "content/sources/noctave-picks.json",
+    "content/sources/osl-lock.json",
+    "content/sources/osl-picks.json",
+    "content/sources/raw/alouette-1929-lucerne.ia-scan.pdf",
+    "content/sources/raw/alouette.commons-nachtbold-2023.ly",
+    "content/sources/raw/alouette.commons-nachtbold-2023.pdf",
+    "content/sources/raw/au-clair-de-la-lune.mutopia-1111.mid",
+    "content/sources/raw/auld-lang-syne.mutopia-1121.mid",
+    "content/sources/raw/brahms-lullaby.mutopia-481.mid",
+    "content/sources/raw/duff-montreal-bazaar-waltz.ia-scan.pdf",
+    "content/sources/raw/ekla-chalo-re.mid",
+    "content/sources/raw/greensleeves.mutopia-1247.mid",
+    "content/sources/raw/karaoke_12280_guide.mid",
+    "content/sources/raw/karaoke_12716_guide.mid",
+    "content/sources/raw/ode-to-joy.mutopia-528.mid",
+    "content/sources/raw/sakura-sakura.ndl-R0000022.jpg",
+    "content/sources/raw/sakura-sakura.ndl-R0000023.jpg",
+    "content/sources/raw/sakura-sakura.ndl-item.json",
+    "content/sources/raw/sakura-sakura.ndl-manifest.json",
+    "content/sources/raw/sakura-sakura.ndl-oai.xml",
+    "content/sources/review/alouette-1929-piano.review.md",
+    "content/sources/review/duff-montreal-bazaar-waltz.review.md",
+    "content/sources/review/sakura-sakura-1888-melody.review.md",
+    "content/sources/scan-transcriptions.json",
+    "content/sources/songs.catalogue-only.json",
+    "content/sources/songs.public-domain.json",
+    "content/sources/taxonomy.json",
+    "content/sources/transcriptions-lock.json",
+    "content/sources/transcriptions.json",
+    "content/verification-report.json",
+    "docs/MIDI_DOWNLOAD_TEST_RESULTS.md",
+    "docs/MIDI_PLAYBACK_TEST_RESULTS.md",
+    "docs/MIDI_SEARCH_TEST_RESULTS.md",
+    "patches/@shopify+react-native-skia+2.14.0.patch",
+    "src/import/private-index.json",
+    "src/import/private-originals.json",
+    "tests/fixtures/audio/A4.wav",
+    "tests/fixtures/audio/C4-long.wav",
+    "tests/fixtures/audio/C4-loud.wav",
+    "tests/fixtures/audio/C4-quiet.wav",
+    "tests/fixtures/audio/C4-short.wav",
+    "tests/fixtures/audio/C4.wav",
+    "tests/fixtures/audio/D4.wav",
+    "tests/fixtures/audio/E4.wav",
+    "tests/fixtures/audio/G4.wav",
+    "tests/fixtures/audio/LICENSE.txt",
+    "tests/fixtures/audio/generate.py",
+    "tests/fixtures/audio/noise.wav",
+    "tests/fixtures/audio/noisy-A4.wav",
+    "tests/fixtures/audio/overlap.wav",
+    "tests/fixtures/audio/phrase.wav",
+    "tests/fixtures/audio/repeated-C4.wav",
+    "tests/fixtures/audio/silence.wav",
+    "tests/fixtures/expected/audio.txt",
+    "tests/fixtures/expected/grand-staff.json",
+    "tests/fixtures/expected/midi.json",
+    "tests/fixtures/expected/pdf.json",
+    "tests/fixtures/midi/two-hands.mid",
+    "tests/fixtures/midi/validation.mid",
+    "tests/fixtures/musicxml/grand-staff.musicxml",
+    "tests/fixtures/musicxml/grand-staff.mxl",
+    "tests/fixtures/pdf/clean.pdf",
+    "tests/fixtures/pdf/low-res.pdf",
+    "tests/fixtures/pdf/piano.pdf",
+    "tools/content/midi/registry.json",
+    "tools/omr/reference.json"
+  ]
+}

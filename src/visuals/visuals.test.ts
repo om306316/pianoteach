@@ -1,21 +1,43 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { presets, selectLook, type Song } from '../contracts';
+import { layeredMidi } from '../../tests/music-fixtures';
+import type { Song } from '../contracts';
+import { compile } from '../engine/timeline';
 import { validationSong } from '../engine/validation';
+import { analyzeMidi, parseMusicFile, projectMidi } from '../music';
 import { fitRange, hitKey, pianoCamera, pianoGeometry, stageLayout, TouchNotes } from './piano';
 import { projectFrame } from './playhead';
 import { layoutScore, nearestNote, notationPosition, scoreWindow } from './scoreLayout';
-import { makeTimeline } from './timeline';
+import { makeScoreTimeline, makeTimeline } from './timeline';
 
-test('all 61 keys hit their painted centers and semitone lanes never overlap', () => {
+test('estimated staves use selected MIDI voices without changing key lengths, source ticks or the practice clock', () => {
+  const song = parseMusicFile({ id: 'voices', name: 'voices.mid', bytes: layeredMidi });
+  const file = projectMidi(song);
+  const full = compile(song, {});
+  const sheet = makeScoreTimeline(song, full.events);
+  assert.ok(sheet.notes.every(n => n.voice && n.staff && n.spelling));
+  assert.ok(sheet.rests.length);
+  const left = makeScoreTimeline(song, compile(song, { hand: 'left' }).events);
+  assert.deepEqual(left.notes.map(n => [n.spelling, n.hand, n.durationBeats]), [['G4', 'left', 1]]);
+  assert.ok(left.rests.every(r => r.voice === left.notes[0].voice));
+  const firstBar = compile(song, { hand: 'melody', toMeasure: 1 });
+  const melody = makeScoreTimeline(song, firstBar.events);
+  assert.deepEqual(melody.notes.map(n => [n.spelling, n.durationBeats]), [['G4', 2], ['G4', 1], ['A4', 2]]);
+  assert.equal(firstBar.endMs, 2500);
+  assert.equal(analyzeMidi(song).metrics.durationMs, 4500);
+  assert.equal(compile(song, {}).endMs, 6500);
+  assert.equal(makeTimeline(song, full.events).rests.length, 0);
+  assert.deepEqual(projectMidi(song), file);
+});
+
+test('all 61 keys hit their painted centers and leave an inset on both sides of their own tile', () => {
   const piano = pianoGeometry([36, 96], 709, 145);
   assert.equal(piano.whites.length, 36);
   assert.equal(piano.blacks.length, 25);
   for (const key of piano.byPitch.values()) {
     assert.equal(hitKey(piano, key.center, key.height / 2), key.pitch);
-    const next = piano.byPitch.get(key.pitch + 1);
-    if (next) assert.ok(key.center + key.tileWidth / 2 < next.center - next.tileWidth / 2);
+    assert.ok(key.center - key.tileWidth / 2 > key.x && key.center + key.tileWidth / 2 < key.x + key.width);
     if (key.black) {
       assert.equal(hitKey(piano, key.x, 1), key.pitch);
       assert.equal(hitKey(piano, key.center - 1, key.height), key.pitch - 1);
@@ -44,32 +66,33 @@ test('fit includes both sides of black endpoints, all filtered targets and extre
   }
 });
 
-test('every camera lands both semitone planes at one rail and hit-tests the projected cap, not a flat column', () => {
+test('tiles keep both edges above their key and a constant time scale without flattening the bed', () => {
   function point(m: readonly number[], x: number, y: number) {
     const w = m[6] * x + m[7] * y + m[8];
     return { x: (m[0] * x + m[1] * y + m[2]) / w, y: (m[3] * x + m[4] * y + m[5]) / w };
   }
-  for (const [width, height, field] of [[1280, 186, 362], [411, 176, 331], [660, 84, 114]]) {
+  for (const [width, height, field] of [[1280, 200, 400], [800, 256, 784], [411, 176, 331], [660, 84, 114]]) {
     const piano = pianoGeometry([36, 96], width, height);
     const line = field - 2;
-    const baseline = pianoCamera(piano, field);
-    for (const preset of presets) {
-      const camera = pianoCamera(piano, field, selectLook(preset));
-      for (const key of piano.byPitch.values()) {
-        const tile = point(camera.roll, key.center, line);
-        const hinge = point(baseline.keys, key.center, 0);
-        assert.ok(Math.abs(tile.x - hinge.x) < 1e-6 && Math.abs(tile.y - line) < 1e-6);
-        for (const f of [0.12, 0.5, 0.9]) {
-          const cap = point(camera.keys, key.center, key.height * f);
-          assert.equal(hitKey(piano, cap.x, cap.y, camera), key.pitch);
-        }
+    const camera = pianoCamera(piano);
+    for (const key of piano.byPitch.values()) {
+      const hinge = point(camera.keys, key.center, 0);
+      const widthAtRail = point(camera.keys, key.x + key.width, 0).x - point(camera.keys, key.x, 0).x;
+      for (const y of [0, line / 2, line]) {
+        const left = point(camera.roll, key.center - key.tileWidth / 2, y);
+        const right = point(camera.roll, key.center + key.tileWidth / 2, y);
+        assert.ok(Math.abs(left.x - (hinge.x - 0.47 * widthAtRail)) < 1e-6);
+        assert.ok(Math.abs(right.x - (hinge.x + 0.47 * widthAtRail)) < 1e-6);
+        assert.equal(left.y, y);
+        assert.equal(right.y, y);
       }
-      const far = point(camera.roll, 0, 0);
-      const near = point(camera.roll, 0, line * 0.8);
-      if (preset !== 'minimal') assert.ok(far.x > near.x && near.x > camera.rear);
-      assert.ok(near.y <= line * 0.8 && near.y > 0);
-      assert.equal(hitKey(piano, camera.front / 2, height / 2, camera), null);
+      for (const f of [0.12, 0.5, 0.9]) {
+        const cap = point(camera.keys, key.center, key.height * f);
+        assert.equal(hitKey(piano, cap.x, cap.y, camera), key.pitch);
+      }
     }
+    assert.ok(point(camera.keys, 0, height).x < point(camera.keys, 0, 0).x);
+    assert.equal(hitKey(piano, camera.front / 2, height / 2, camera), null);
   }
 });
 
@@ -84,6 +107,41 @@ test('rotating Both moves the score, not the lane centers relative to the keys',
     if (w < h) assert.equal(score.height, tiles.top);
     else assert.ok(score.width < tiles.left);
   }
+});
+
+test('piano sizes change key width and height together while keeping the selected music playable', () => {
+  const phrase = [60, 61, 66].map(midiNote => ({ midiNote }));
+  for (const [width, height] of [[360, 560], [728, 205], [1280, 548], [1600, 940]]) {
+    for (const view of ['tiles', 'score', 'both', 'keyboard'] as const) {
+      for (const touch of [true, false]) {
+        let prior = { height: 0, whiteWidth: 0 };
+        for (const size of ['small', 'medium', 'large'] as const) {
+          const { keyboard, tiles, score, availableWidth } = stageLayout(view, width, height, size);
+          const range = fitRange(phrase, availableWidth, touch, size);
+          const piano = pianoGeometry(range, keyboard.width, keyboard.height);
+          assert.ok(piano.height > prior.height && piano.whiteWidth > prior.whiteWidth);
+          assert.ok(keyboard.left >= 0 && keyboard.left + keyboard.width <= width);
+          assert.ok(Math.abs(keyboard.top + keyboard.height - height) < 0.001);
+          if (tiles) {
+            assert.equal(tiles.left, keyboard.left);
+            assert.equal(tiles.width, keyboard.width);
+            assert.equal(tiles.top + tiles.height, keyboard.top);
+            assert.ok(tiles.height > 0);
+          }
+          if (score) assert.ok(score.height > 0 && (score.height <= keyboard.top || score.width < keyboard.left));
+          const camera = pianoCamera(piano);
+          for (const { midiNote } of phrase) {
+            const key = piano.byPitch.get(midiNote)!;
+            const m = camera.keys;
+            const y = key.height * 0.72, d = 1 + m[7] * y;
+            assert.equal(hitKey(piano, (m[0] * key.center + m[1] * y + m[2]) / d, m[4] * y / d, camera), midiNote);
+          }
+          prior = piano;
+        }
+      }
+    }
+  }
+  assert.deepEqual(fitRange([{ midiNote: 1 }, { midiNote: 126 }], 320, true, 'large'), [0, 127]);
 });
 
 test('tablet notation fills the stand for a short phrase but keeps longer holds and rests in view', () => {
@@ -102,6 +160,24 @@ test('tablet notation fills the stand for a short phrase but keeps longer holds 
   song.tracks[0].notes[0].durationBeats = 1;
   song.tracks[0].rests = [{ measure: 2, startBeat: 4, durationBeats: 2 }];
   assert.ok(scoreWindow(makeTimeline(song), 0, 1280).span >= 6);
+});
+
+test('adjacent chord heads fit and stay selectable one MIDI tick before a page turn', () => {
+  const song = validationSong();
+  const beat = 96 - 1 / 96;
+  const notes = [53, 55].map(midiNote => ({
+    id: String(midiNote), midiNote, startBeat: beat, durationBeats: 0.25, measure: 24,
+  }));
+  const timeline = makeTimeline({ ...song, tracks: [{ id: 'keys', name: 'Keys', notes }] });
+  for (const [width, height] of [[220, 146], [390, 240], [760, 240], [1280, 456]]) {
+    const { start, span } = scoreWindow(timeline, beat, width);
+    const page = layoutScore(timeline, start, span, width, height, true);
+    const [first, second] = page.heads;
+    assert.equal(first.x, page.inset + (beat - start) * page.step);
+    assert.ok(second.x > first.x + 2 * page.unit);
+    assert.ok(second.x + (1.18 + 0.36 / 2) * page.unit <= width, `clipped at ${width}`);
+    for (const head of page.heads) assert.equal(nearestNote(page, head.x, head.y), head.note.id);
+  }
 });
 
 test('a pitch belongs to all contacts until the last one leaves; swaps are atomic', () => {

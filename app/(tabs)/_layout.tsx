@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { ChartNoAxesColumn, House, Library, Route, Settings, type LucideIcon } from 'lucide-react-native';
+import { CircleUserRound, Compass, House, Library, Route, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -10,7 +10,7 @@ import { railWidth, useRail } from '@/screens/ui';
 
 const destinations: Record<string, [string, LucideIcon]> = {
   home: ['Home', House], learn: ['Learn', Route], library: ['Library', Library],
-  progress: ['Progress', ChartNoAxesColumn], settings: ['Settings', Settings],
+  discover: ['Discover', Compass], progress: ['Profile', CircleUserRound],
 };
 
 function Destination({ selected, label, icon: Icon, rail, onPress }: {
@@ -40,7 +40,7 @@ function Destination({ selected, label, icon: Icon, rail, onPress }: {
           <Icon size={21} color={color} strokeWidth={selected ? 2.4 : 1.9} />
         </Animated.View>
       </View>
-      <AppText variant="meta" style={{ textAlign: 'center', fontWeight: selected ? '800' : '600' }} color={color}>
+      <AppText variant="meta" style={{ textAlign: 'center', letterSpacing: 0, fontWeight: selected ? '800' : '600' }} color={color}>
         {label}
       </AppText>
     </PressTarget>
@@ -64,8 +64,10 @@ function Navigation({ state, emitter, navigateToTab, insets }: BottomTabBarProps
       >
         {rail && <View style={{ alignItems: 'center', marginVertical: 16 }}><BrandMark size={36} /></View>}
         {state.routes.map((route, index) => {
+          // Progress and Settings keep their deep links and share one Profile destination.
+          if (route.name === 'settings') return null;
           const [label, Icon] = destinations[route.name];
-          const selected = index === state.index;
+          const selected = index === state.index || (route.name === 'progress' && state.routes[state.index].name === 'settings');
           return (
             <Destination
               key={route.key} rail={rail} label={label} icon={Icon} selected={selected}
@@ -110,6 +112,7 @@ export default function StudentTabs() {
       {Object.entries(destinations).map(([name, [title]]) => (
         <Tabs.Screen key={name} name={name} options={{ title }} />
       ))}
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }
@@ -117,8 +120,8 @@ export default function StudentTabs() {
 const styles = StyleSheet.create({
   dock: { borderRadius: 28, overflow: 'hidden' },
   shadow: { boxShadow: '0 -6px 24px #06061560, 0 1px 8px #03030B66' },
-  tab: { alignItems: 'center', justifyContent: 'center', minHeight: 62, paddingVertical: 6, gap: 4, borderRadius: 16 },
-  mark: { alignItems: 'center', justifyContent: 'center', width: 52, height: 32 },
+  tab: { alignItems: 'center', justifyContent: 'center', minHeight: 56, paddingVertical: 4, gap: 2, borderRadius: 16 },
+  mark: { alignItems: 'center', justifyContent: 'center', width: 48, height: 30 },
   indicator: { ...StyleSheet.absoluteFill, borderRadius: 16, alignItems: 'center' },
   light: { position: 'absolute', bottom: 0, width: 16, height: 2, borderRadius: 2 },
 });

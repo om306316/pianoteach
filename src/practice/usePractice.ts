@@ -1,9 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, BackHandler } from 'react-native';
+import { PlaybackLimitError } from '../../modules/keyflow-audio/src/bridge';
 import type { InputSource, Preferences, Song } from '@/contracts';
 import { hardware, studio, useDevice } from '@/runtime';
 import { diagnostic } from '@/runtime/errors';
+import { progressSync } from '@/runtime/progressSync';
 import { back, confirm, useAction } from '@/screens/ui';
 import { checkpoint, type Run } from './session';
 import type { PracticeTransport } from './transport';
@@ -21,12 +23,13 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
   const save = useCallback(() => {
     if (!record) return Promise.resolve(true);
     const frame = transport.lesson.snapshot();
-    const stamp = `${frame.elapsedMs}:${frame.index}:${frame.phase}:${frame.iteration}:${frame.seekCount ?? 0}`;
+    const { correct, wrong, missed, extras } = frame.metrics;
+    const stamp = `${frame.elapsedMs}:${frame.index}:${frame.phase}:${frame.iteration}:${frame.seekCount ?? 0}:${correct + wrong + missed + extras}`;
     if (last.current?.stamp === stamp) return last.current.result;
     const session = checkpoint(song, run, frame, Math.max(Date.now(), historyTime.current + 1));
     if (!session) return Promise.resolve(true);
     historyTime.current = session.updatedAt;
-    const result = studio.saveSession(session).then(() => {
+    const result = studio.saveSession(session, !!run.academy && transport.running()).then(() => {
       setSaveError(false);
       return true;
     }, reason => {
@@ -66,19 +69,30 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
   const demo = run.options.mode === 'demo';
   useFocusEffect(useCallback(() => {
     let periodic = 0;
+    let savedMetrics = transport.snapshot().metrics;
     let pulse: ReturnType<typeof setInterval> | undefined;
     const off = transport.subscribe(() => {
       if (transport.running()) {
+        if (run.study === 'graded' && !demo) {
+          const m = transport.snapshot().metrics;
+          if (m.correct !== savedMetrics.correct || m.wrong !== savedMetrics.wrong ||
+            m.missed !== savedMetrics.missed || m.extras !== savedMetrics.extras) {
+            savedMetrics = m;
+            void save();
+          }
+        }
         if (pulse !== undefined) return;
+        progressSync.playing(true);
         periodic = transport.lesson.snapshot().elapsedMs;
         pulse = setInterval(() => {
           transport.pulse();
-          if (!demo && transport.running() && transport.lesson.snapshot().elapsedMs - periodic >= 12_000) {
+          if (!demo && !run.study && transport.running() && transport.lesson.snapshot().elapsedMs - periodic >= 12_000) {
             periodic = transport.lesson.snapshot().elapsedMs;
             void save();
           }
         }, demo ? 16 : 32);
       } else {
+        if (pulse !== undefined) progressSync.playing(false);
         clearInterval(pulse);
         pulse = undefined;
         if (transport.finished()) {
@@ -109,12 +123,13 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
       lifecycle.remove();
       exit.remove();
       clearInterval(pulse);
+      if (pulse !== undefined) progressSync.playing(false);
       void pause();
       hardware.silence();
     };
-  }, [demo, leave, pause, releaseMic, save, setError, source, transport]));
+  }, [demo, leave, pause, releaseMic, run.study, save, setError, source, transport]));
 
-  function play(sound: Preferences['sound'], metronome: boolean) {
+  function play(sound: Preferences['sound'], metronome: boolean, hearOtherHand = false) {
     return attempt(async () => {
       const ticket = ++generation.current;
       const device = useDevice.getState();
@@ -123,6 +138,9 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
         throw new Error('Connect a MIDI port in Devices, or switch to Touch.');
       }
       if (!demo && source === 'microphone') {
+        if (run.study === 'graded' && run.academy && !run.academy.modalities.includes('microphone')) {
+          throw new Error('This exercise needs MIDI or Touch for chords, overlapping notes, pedal or graded releases. Choose an input in Devices.');
+        }
         if (transport.polyphonic) throw new Error('For microphone practice choose Melody, or use MIDI or Touch for chords.');
         ownsMic.current = true;
         try {
@@ -143,12 +161,12 @@ export function usePractice(song: Song, run: Run, transport: PracticeTransport, 
       }
       try {
         transport.play({
-          sound, source, metronome,
+          sound, source, metronome, hearOtherHand,
           onAudioError(cause) {
             diagnostic('Practice audio interrupted', cause);
             releaseMic();
             void save();
-            setError('Audio was interrupted. Check your output before playing again.');
+            setError(cause instanceof PlaybackLimitError ? cause.message : 'Audio was interrupted. Check your output before playing again.');
           },
         });
       } catch (cause) {
