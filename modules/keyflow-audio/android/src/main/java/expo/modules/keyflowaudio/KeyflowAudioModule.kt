@@ -2,12 +2,16 @@ package expo.modules.keyflowaudio
 
 import android.os.Handler
 import android.os.HandlerThread
+import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import expo.modules.keyflowaudio.core.InputBuffer
+import expo.modules.keyflowaudio.core.ScorePlan
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.typedarray.Float64Array
+import java.nio.ByteOrder
 
 private const val INPUT = "onInputReady"
 private const val STATUS = "onStatus"
@@ -67,6 +71,9 @@ class KeyflowAudioModule : Module() {
     Function("nowMs") { System.nanoTime() / 1_000_000.0 }
     Function("readInput") { readInput() }
     Function("diagnostics") { AudioMetrics.snapshot() }
+    if (BuildConfig.PLAYBACK_METRICS) {
+      Function("recordTileWindow") { bodies: Int -> Log.d("KeyFlowTiles", "recorded=$bodies") }
+    }
     AsyncFunction("devices") { promise: Promise ->
       submit(promise, "E_MIDI") { promise.resolve(midi.devices()) }
     }
@@ -117,7 +124,39 @@ class KeyflowAudioModule : Module() {
       requireForeground()
       output.play(note, velocity, durationMs)
     }
+    Function("startScore") { rows: Float64Array, start: Double, end: Double, position: Double, loop: Boolean,
+                             beats: Float64Array, metronome: Boolean ->
+      require(rows.length in ScorePlan.STRIDE..(ScorePlan.STRIDE * ScorePlan.MAX_NOTES) && beats.length in 4..440_004)
+      // The borrowed JS buffer must never escape this synchronous call.
+      fun copy(view: Float64Array) = DoubleArray(view.length).also {
+        view.toDirectBuffer().order(ByteOrder.nativeOrder()).asDoubleBuffer().get(it)
+      }
+      val plan = ScorePlan(copy(rows), start, end, position, loop, copy(beats))
+      synchronized(output) {
+        requireForeground()
+        output.startScore(plan, metronome).toDouble()
+      }
+    }
+    Function("scoreElapsedMs") { generation: Double, stop: Boolean ->
+      output.scoreElapsedMs(generation.toLong(), stop)
+    }
+    Function("setScoreClick") { generation: Double, enabled: Boolean ->
+      output.setScoreClick(generation.toLong(), enabled)
+    }
+    Function("scoreTouch") { generation: Double, note: Int, velocity: Int ->
+      if (velocity > 0) requireForeground()
+      output.scoreTouch(generation.toLong(), note, velocity)
+    }
+    Function("sustain") { generation: Double, note: Int? ->
+      output.sustain(generation.toLong(), note)
+    }
     Function("stop") { note: Int -> output.play(note, 0, 0.0) }
+    Function("playBacking") { note: Int, velocity: Int, durationMs: Double ->
+      requireForeground()
+      require(durationMs > 0)
+      output.play(note, velocity, durationMs, backing = true)
+    }
+    Function("stopBacking") { output.stopBacking() }
     Function("click") { accent: Boolean ->
       requireForeground()
       output.click(accent)

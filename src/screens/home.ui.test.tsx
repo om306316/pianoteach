@@ -46,6 +46,13 @@ test('first phrase keeps the daily target and input recovery without showing emp
   await render(<Home />);
   expect(screen.getByText('15 min')).toBeVisible();
   expect(screen.getByText('Streak')).toBeVisible();
+  for (const section of ['Cinematic Soundtracks', 'Bollywood Piano', 'Recently Added']) {
+    expect(screen.getByText(section)).toBeVisible();
+  }
+  await press('See all Bollywood Piano');
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: '/collection', params: { id: 'bollywood' } });
+  await press('See all Recently Added');
+  expect(router.push).toHaveBeenLastCalledWith({ pathname: '/collection', params: { id: 'recently-added' } });
   expect(screen.queryByText('0 days')).toBeNull();
   expect(screen.queryByRole('progressbar')).toBeNull();
   await press('Use Touch');

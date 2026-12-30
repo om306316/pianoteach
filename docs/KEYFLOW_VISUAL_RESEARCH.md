@@ -57,8 +57,8 @@ for UI interpolation and reuse existing Android Fabric, SVG and Skia support.
 Follow Android's [system bars](https://developer.android.com/design/ui/mobile/guides/foundations/system-bars)
 and [adaptive layout](https://developer.android.com/design/ui/mobile/guides/layout-and-content/adapt-layout)
 guidance: account for insets once, reflow by usable width then height,
-and never force orientation. On the 61-key view the pitch centre cannot
-shift for a bevel, camera transform, animation or font.
+and never force orientation. At every zoom the pitch centre at contact
+must match its key, independent of bevel, camera transform, animation or font.
 
 High overdraw, extra surfaces, filter passes, per-particle allocations,
 React invalidations, stalls on shader compilation and stale effects after

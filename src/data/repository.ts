@@ -1,4 +1,12 @@
-import { preferencesSchema, type Library, type PracticeSession, type Preferences, type Repository, type Song } from '../contracts';
+import { exerciseIndex, matchesExercise } from '../academy/attempts';
+import { ACADEMY_PREFIX } from '../academy/content';
+import {
+  DuplicateMidiError, preferencesSchema, privateMidiSchema,
+  type Library, type PracticeSession, type Preferences, type PrivateMidi, type Repository, type Song,
+} from '../contracts';
+import { openPrivateMidi, privateCard, privateIndex, privateOriginal, withPackCategory } from '../import/privateMidi';
+import { MAX_BYTES } from '../music/common';
+import { sha256Hex } from '../repertoire/bytes';
 import {
   checkBackupSize, correctionsSchema, decodeBackup, encodeBackup, ownerSchema, recordIdSchema, runKeySchema,
   savedSessionSchema, savedSongSchema, storedSessionSchema, storedSongSchema, type Backup, type Owner, type SavedSession,
@@ -48,6 +56,10 @@ function requireSameOwner(current: Owner | null, requested: Owner) {
   }
 }
 
+function eligibleSummary(session: PracticeSession) {
+  return exerciseIndex.has(session.songId) ? matchesExercise(session) : session.fullSong !== false;
+}
+
 export class LocalRepository implements Repository {
   private readonly enqueue = serialQueue();
   // Only pairing, auth and destructive resets wait for sync. Practice can
@@ -78,15 +90,19 @@ export class LocalRepository implements Repository {
     const favorites = await this.db.getAllAsync<{ song_id: string }>('SELECT song_id FROM favorites ORDER BY song_id');
     const sessions = await this.db.getAllAsync<SessionRow>(`${sessionsSql} ORDER BY s.updated_at DESC, s.id DESC`);
     try {
+      const privateMidi: PrivateMidi[] = [];
+      const savedSongs: Backup['songs'] = [];
+      for (const row of songs) {
+        const song = JSON.parse(row.song_json);
+        if (song.id !== row.id) throw new Error('Mismatched song ID');
+        if (song.sha256) privateMidi.push(privateMidiSchema.parse(song));
+        else savedSongs.push(savedSongSchema.parse({ song, corrections: JSON.parse(row.corrections), savedAt: row.saved_at }));
+      }
+      privateMidi.sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
       return {
         preferences: preferencesSchema.parse(prefs ? JSON.parse(prefs.value) : {}),
-        songs: songs.map(row => {
-          const saved = savedSongSchema.parse({
-            song: JSON.parse(row.song_json), corrections: JSON.parse(row.corrections), savedAt: row.saved_at,
-          });
-          if (saved.song.id !== row.id) throw new Error('Mismatched song ID');
-          return saved;
-        }),
+        songs: savedSongs,
+        ...(privateMidi.length ? { privateMidi } : {}),
         favorites: favorites.map(row => recordIdSchema.parse(row.song_id)),
         sessions: sessions.map(readSession),
       };
@@ -98,12 +114,33 @@ export class LocalRepository implements Repository {
   load(): Promise<Library> {
     return this.atomic(async () => {
       const data = await this.snapshot();
+      const recentSearches = await this.readSearches();
       return {
         preferences: data.preferences, favorites: data.favorites,
         songs: data.songs.map(saved => saved.song),
+        ...(recentSearches.length && { recentSearches }),
+        ...(data.privateMidi && { privateMidi: data.privateMidi }),
         sessions: data.sessions.map(saved => saved.session),
       };
     }, false);
+  }
+
+  // Query text belongs to this device, not to a score backup or cloud progress.
+  private async readSearches() {
+    const rows = await this.db.getAllAsync<{ query: string }>('SELECT query FROM recent_searches ORDER BY rowid DESC');
+    return rows.map(row => row.query);
+  }
+
+  updateSearches(term: string | null) {
+    return this.atomic(async () => {
+      if (term === null) await this.db.execAsync('DELETE FROM recent_searches');
+      else {
+        await this.db.runAsync('INSERT OR REPLACE INTO recent_searches(query) VALUES (?)', term.trim());
+        await this.db.execAsync(`DELETE FROM recent_searches WHERE rowid NOT IN
+          (SELECT rowid FROM recent_searches ORDER BY rowid DESC LIMIT 6)`);
+      }
+      return this.readSearches();
+    });
   }
 
   private async putPreferences(preferences: Preferences) {
@@ -116,7 +153,7 @@ export class LocalRepository implements Repository {
     return this.atomic(() => this.putPreferences(valid));
   }
 
-  private async putSong(song: Song, savedAt: number, corrections?: string[]) {
+  private async putSong(song: Song | PrivateMidi, savedAt: number, corrections?: string[]) {
     const result = await this.db.runAsync(
       `INSERT INTO songs(id, kind, song_json, saved_at, corrections) VALUES (?, 'local', ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET song_json = excluded.song_json, saved_at = excluded.saved_at,
@@ -127,10 +164,118 @@ export class LocalRepository implements Repository {
     if (!result.changes) throw new Error('A bundled lesson cannot be overwritten.');
   }
 
-  async saveSong(song: Song, corrections?: string[]) {
+  async installPrivateMidi(entries: readonly PrivateMidi[], original: (hash: string) => Uint8Array, current: () => boolean) {
+    if (!entries.length || !current()) return 0;
+    const { seen, missing } = await this.atomic(async () => {
+      // The ledger outlives individual deletes. A later build must not resurrect a removed file.
+      await this.db.execAsync('CREATE TABLE IF NOT EXISTS private_install (sha256 TEXT PRIMARY KEY NOT NULL)');
+      const seen = await this.db.getAllAsync<{ sha256: string }>('SELECT sha256 FROM private_install');
+      // The ledger covers original files, not metadata upgrades. Never recreate a deleted row.
+      const missing = await this.db.getAllAsync<{ id: string }>(
+        `SELECT id FROM songs WHERE kind = 'local' AND id GLOB 'import:private:*'
+          AND json_extract(song_json, '$.metadata.primaryCategory') IS NULL`,
+      );
+      return { seen: new Set(seen.map(row => row.sha256)), missing: new Set(missing.map(row => row.id)) };
+    });
+    if (seen.has('disabled')) return 0;
+    const upgrades = entries.filter(entry => entry.metadata.primaryCategory && missing.has(entry.id));
+    let changed = 0;
+    for (let i = 0; i < upgrades.length && current(); i += 32) {
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      await this.atomic(async () => {
+        if (!current()) return;
+        const batch = new Map(upgrades.slice(i, i + 32).map(entry => [entry.id, entry]));
+        const rows = await this.db.getAllAsync<Pick<SongRow, 'id' | 'song_json'>>(
+          `SELECT id, song_json FROM songs WHERE kind = 'local' AND id IN (${[...batch].map(() => '?').join(',')})`,
+          ...batch.keys(),
+        );
+        for (const row of rows) {
+          const saved = privateMidiSchema.parse(JSON.parse(row.song_json));
+          const upgraded = withPackCategory(saved, batch.get(row.id));
+          if (saved === upgraded) continue;
+          await this.db.runAsync('UPDATE songs SET song_json = ? WHERE id = ?', JSON.stringify(upgraded), row.id);
+          changed++;
+        }
+      });
+    }
+    const pending = entries.filter(entry => !seen.has(entry.sha256));
+    for (let i = 0; i < pending.length && current(); i += 8) {
+      // Give input, rendering and ordinary saves a turn between short, restartable batches.
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+      await this.atomic(async () => {
+        if (!current()) return;
+        const batch = pending.slice(i, i + 8);
+        const existing = await this.db.getAllAsync<{ hash: string; restored: string | null }>(
+          `SELECT sha256 AS hash, NULL AS restored FROM midi_sources WHERE sha256 IN (${batch.map(() => '?').join(',')}) UNION ALL
+           SELECT json_extract(song_json, '$.metadata.midi.sha256') AS hash, id AS restored FROM songs
+           WHERE kind = 'local' AND id NOT GLOB 'drill:*' AND id NOT IN (SELECT song_id FROM midi_sources)
+             AND json_extract(song_json, '$.sourceType') = 'midi'`,
+          ...batch.map(item => item.sha256),
+        );
+        const owned = new Map(existing.map(row => [row.hash, row.restored]));
+        for (const value of batch) {
+          const item = privateMidiSchema.parse(value);
+          const marker = await this.db.runAsync('INSERT OR IGNORE INTO private_install VALUES (?)', item.sha256);
+          const restored = owned.get(item.sha256);
+          if (!marker.changes || restored === null) continue;
+          const bytes = original(item.sha256);
+          if (sha256Hex(bytes) !== item.sha256) throw new Error('Private MIDI pack failed its integrity check.');
+          if (!restored) {
+            const now = Date.now();
+            if (item.metadata.provenance) item.metadata.provenance.recordedAt = now;
+            await this.db.runAsync("INSERT INTO songs(id, kind, song_json, saved_at) VALUES (?, 'local', ?, ?)", item.id, JSON.stringify(item), now);
+            changed++;
+          }
+          // Reattach a missing original from a manual backup without replacing edits or progress.
+          await this.db.runAsync('INSERT INTO midi_sources(song_id, sha256, original) VALUES (?, ?, ?)', restored ?? item.id, item.sha256, bytes);
+        }
+      });
+    }
+    return changed;
+  }
+
+  openPrivateMidi(id: string) {
+    return this.atomic(async () => {
+      const row = await this.db.getFirstAsync<{ song_json: string; original: Uint8Array }>(
+        `SELECT song_json, original FROM songs JOIN midi_sources ON song_id = id WHERE id = ? AND kind = 'local'`, id,
+      );
+      if (!row) throw new Error('This private MIDI file is no longer on the device.');
+      const item = privateMidiSchema.parse(JSON.parse(row.song_json));
+      if (item.id !== id) throw new Error('Mismatched private MIDI identity.');
+      return openPrivateMidi(item, row.original);
+    }, false);
+  }
+
+  async saveSong(song: Song, corrections?: string[], originalMidi?: Uint8Array) {
     const valid = storedSongSchema.parse(song);
     const edits = correctionsSchema.optional().parse(corrections);
-    return this.atomic(() => this.putSong(valid, Date.now(), edits));
+    if (!originalMidi) return this.atomic(async () => {
+      const retained = await this.db.getFirstAsync<{ sha256: string }>('SELECT sha256 FROM midi_sources WHERE song_id = ?', valid.id);
+      if (retained && (valid.sourceType !== 'midi' || retained.sha256 !== valid.metadata.midi?.sha256)) {
+        throw new Error('This edit does not match the saved MIDI source.');
+      }
+      if (valid.id.startsWith('import:private:') && !retained) throw new Error('The original private MIDI is no longer on this device.');
+      await this.putSong(valid.id.startsWith('import:private:') ? privateCard(valid) : valid, Date.now(), edits);
+    });
+    if (valid.id.startsWith('import:private:')) throw new Error('A private pack ID cannot be used for a new import.');
+    if (valid.sourceType !== 'midi' || originalMidi.length < 14 || originalMidi.length > MAX_BYTES) {
+      throw new Error('Invalid original MIDI file.');
+    }
+    const source = new Uint8Array(originalMidi);
+    const hash = sha256Hex(source);
+    if (hash !== valid.metadata.midi?.sha256) throw new Error('This draft does not match the original MIDI file.');
+    return this.atomic(async () => {
+      // Restored originals have no BLOB. Drills retain MIDI timing evidence but never own the file.
+      if (await this.db.getFirstAsync('SELECT 1 FROM midi_sources WHERE sha256 = ?', hash) || await this.db.getFirstAsync(
+        `SELECT 1 FROM songs WHERE kind = 'local' AND id NOT GLOB 'drill:*' AND json_extract(song_json, '$.sourceType') = 'midi'
+         AND json_extract(song_json, '$.metadata.midi.sha256') = ? LIMIT 1`, hash,
+      )) throw new DuplicateMidiError();
+      if (await this.db.getFirstAsync('SELECT 1 FROM songs WHERE id = ?', valid.id)) {
+        throw new Error('A new import cannot replace an existing song.');
+      }
+      await this.putSong(valid, Date.now(), edits);
+      await this.db.runAsync('INSERT INTO midi_sources(song_id, sha256, original) VALUES (?, ?, ?)', valid.id, hash, source);
+    });
   }
 
   async deleteSong(id: string) {
@@ -174,6 +319,9 @@ export class LocalRepository implements Repository {
 
   async saveSession(value: PracticeSession) {
     const session = storedSessionSchema.parse(value);
+    if (this.bundled.has(session.songId) && exerciseIndex.has(session.songId) && !matchesExercise(session)) {
+      throw new Error('The checkpoint does not match the prescribed Academy exercise.');
+    }
     return this.atomic(async () => {
       const row = await this.db.getFirstAsync<Pick<SessionRow, 'song_id' | 'run_key' | 'updated_at'>>(
         'SELECT song_id, run_key, updated_at FROM sessions WHERE id = ?', session.id,
@@ -186,6 +334,7 @@ export class LocalRepository implements Repository {
 
   private async wipe(retired: readonly string[] = []) {
     await this.db.execAsync(`DELETE FROM preferences;
+      DELETE FROM recent_searches;
       DELETE FROM favorites;
       DELETE FROM skills;
       DELETE FROM sessions;
@@ -197,7 +346,13 @@ export class LocalRepository implements Repository {
   }
 
   clear() {
-    return this.accountOperation(() => this.atomic(() => this.wipe()));
+    return this.accountOperation(() => this.atomic(async () => {
+      await this.wipe();
+      if (privateIndex().length || await this.db.getFirstAsync("SELECT 1 FROM sqlite_master WHERE type='table' AND name='private_install'")) {
+        await this.db.execAsync(`CREATE TABLE IF NOT EXISTS private_install (sha256 TEXT PRIMARY KEY NOT NULL);
+          DELETE FROM private_install; INSERT INTO private_install VALUES ('disabled')`);
+      }
+    }));
   }
 
   backup() {
@@ -225,11 +380,29 @@ export class LocalRepository implements Repository {
     return this.accountOperation(() => this.atomic(async () => {
       const paired = await this.owner();
       if (data.owner) requireSameOwner(paired, data.owner);
+      // Backups contain local card settings, never raw MIDI. Require a matching private build or device copy.
+      const originals = new Map<string, Uint8Array>();
+      const pack = new Map(privateIndex().map(item => [item.sha256, item]));
+      for (const item of data.privateMidi ?? []) {
+        const row = await this.db.getFirstAsync<{ original: Uint8Array; link: string | null }>(
+          `SELECT original, json_extract(song_json, '$.metadata.privateMatch') AS link
+           FROM midi_sources JOIN songs ON song_id = id WHERE sha256 = ?`, item.sha256);
+        const bytes = row?.original ?? privateOriginal(item.sha256);
+        if (sha256Hex(bytes) !== item.sha256) throw new Error('Private MIDI source mismatch. No data was replaced.');
+        if (item.metadata.privateMatch && item.metadata.privateMatch !== (pack.get(item.sha256)?.metadata.privateMatch ?? row?.link)) {
+          throw new Error('Private MIDI catalogue match not found. No data was replaced.');
+        }
+        originals.set(item.sha256, bytes);
+      }
       await this.wipe(data.retiredLessons);
       const owner = paired ?? data.owner;
       if (owner) await this.pair(owner);
       await this.putPreferences(data.preferences);
       for (const saved of data.songs) await this.putSong(saved.song, saved.savedAt, saved.corrections);
+      for (const item of data.privateMidi ?? []) {
+        await this.putSong(withPackCategory(item, pack.get(item.sha256)), item.metadata.provenance?.recordedAt ?? 0);
+        await this.db.runAsync('INSERT INTO midi_sources(song_id, sha256, original) VALUES (?, ?, ?)', item.id, item.sha256, originals.get(item.sha256)!);
+      }
       for (const id of data.favorites) await this.putFavorite(id);
       for (const saved of data.sessions) await this.putSession(saved);
     }));
@@ -257,12 +430,15 @@ export class LocalRepository implements Repository {
       if (!paired) await this.pair(owner);
       const rows = await this.db.getAllAsync<SessionRow>(`${sessionsSql}
         JOIN songs l ON l.id = s.song_id
-        WHERE l.kind = 'bundled' AND s.full_song IS NOT 0 ORDER BY s.run_key`);
+        WHERE l.kind = 'bundled' AND (s.full_song IS NOT 0 OR s.song_id GLOB ?) ORDER BY s.run_key`, `${ACADEMY_PREFIX}*`);
       const active: SavedSession[] = [];
       const retired = new Map<string, string>();
       for (const row of rows) {
-        if (this.bundled.has(row.song_id)) active.push(readSession(row));
-        else retired.set(row.run_key, row.song_id);
+        if (!this.bundled.has(row.song_id)) retired.set(row.run_key, row.song_id);
+        else {
+          const saved = readSession(row);
+          if (eligibleSummary(saved.session)) active.push(saved);
+        }
       }
       return { active, retired };
     });
@@ -274,16 +450,16 @@ export class LocalRepository implements Repository {
       if (!paired) throw new Error('Local data was reset. Retry sync.');
       requireSameOwner(paired, owner);
       for (const { runKey, session } of summaries) {
-        if (!this.bundled.has(session.songId) || session.fullSong === false) {
+        if (!this.bundled.has(session.songId) || !eligibleSummary(session)) {
           throw new Error('Cloud progress references an unknown lesson. Update KeyFlow and retry.');
         }
         const row = await this.db.getFirstAsync<SessionRow>(`${sessionsSql} WHERE s.run_key = ?`, runKey);
         if (!row) {
-          await this.putSession({ runKey, session: { ...session, fullSong: true } });
+          await this.putSession({ runKey, session: { ...session, fullSong: session.fullSong ?? true } });
           continue;
         }
         const local = readSession(row).session;
-        if (local.songId !== session.songId || local.fullSong === false) {
+        if (local.songId !== session.songId || !eligibleSummary(local)) {
           throw new Error('Cloud progress conflicts with a local practice run.');
         }
         if (local.updatedAt > session.updatedAt) continue;

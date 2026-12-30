@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { createAudioPort, type NativeAudio } from '../../modules/keyflow-audio/src/bridge';
 import { pianoEventSchema } from '../../src/contracts';
 import type { Packet } from '../../src/dev/packets';
+import { scoreOutput } from '../playback-clock';
 
 const midi = { source: z.literal('midi'), channel: z.int().min(0).max(15) };
 const drain = z.array(z.discriminatedUnion('eventType', [
@@ -18,7 +19,7 @@ const drain = z.array(z.discriminatedUnion('eventType', [
 export type Command = { at: number; packet: Packet } | 'connect' | 'disconnect';
 export type Batch = ReturnType<NativeAudio['readInput']>;
 
-function nativeLines(pipe: 'midi' | 'pcm', input: string) {
+export function nativeLines(pipe: 'midi' | 'pcm' | 'score', input: string) {
   return execFileSync(process.execPath, [join('tools', 'testing', 'native.mjs'), pipe], {
     input: `${input}\n`, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, windowsHide: true,
   }).trim().split(/\r?\n/);
@@ -49,7 +50,9 @@ export function replayPort(source: 'midi' | 'microphone' = 'midi') {
   let clock = 0;
   let pending: Batch = [];
   const unsupported = async (): Promise<never> => { throw new Error('JVM playback has no Android device'); };
+  const output = scoreOutput(() => clock);
   const port = createAudioPort({
+    ...output.native,
     nowMs: () => clock,
     status: async () => source === 'microphone' ? { microphone: true } : { microphone: false, simulation: 'fake' },
     readInput() {
@@ -64,10 +67,10 @@ export function replayPort(source: 'midi' | 'microphone' = 'midi') {
     devices: async () => [], connect: unsupported, disconnect: unsupported,
     pairedBluetoothDevices: unsupported, connectBluetooth: unsupported,
     startMicrophone: unsupported, stopMicrophone: unsupported,
-    play() {}, silence() {}, stop() {}, click() {},
+    play() {}, playBacking() {}, stopBacking() {}, silence() {}, stop() {}, click() {},
   });
   return {
-    port,
+    port, scores: output.scores, touches: output.touches, pedals: output.pedals,
     at(ms: number) { clock = ms; },
     send(batch: Batch) {
       if (!batch.length) return;

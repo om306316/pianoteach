@@ -5,6 +5,9 @@ import { readMusicXml } from './musicxml';
 import { readWave } from './wave';
 import { readScore } from './xml';
 
+export { projectMidi } from './midi';
+export { analyzeMidi, type MidiAnalysis, type MidiMetrics, type MidiTrackAnalysis } from './midiAnalysis';
+
 function validate(song: Song): Song {
   check(song.tracks.some(t => t.notes.length), 'No playable notes found. Check the score or try a different file.');
   const result = songSchema.safeParse(song);

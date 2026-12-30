@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
 import grandStaff from '../../tests/fixtures/expected/grand-staff.json';
 import midi from '../../tests/fixtures/expected/midi.json';
+import { smf } from '../../tests/music-fixtures';
 import { createLesson } from '../engine';
 import { parseMusicFile, parseOmrPages } from './index';
 
@@ -32,11 +33,6 @@ for (const name of ['validation.mid', 'two-hands.mid'] as const) {
       assert.deepEqual(song.measures?.map(m => m.durationBeats), [4, 3]);
     }
   });
-}
-
-function smf(events: number[]) {
-  return Uint8Array.of(77, 84, 104, 100, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96,
-    77, 84, 114, 107, 0, 0, 0, events.length, ...events);
 }
 
 test('overlapping identical MIDI notes pair FIFO within each channel; no fabricated releases', () => {

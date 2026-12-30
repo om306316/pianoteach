@@ -44,6 +44,24 @@ remain in place.
    attempt. Changing a lesson option such as Continuous Play instead
    shows **Apply and restart**. Missing timed notes is not a success.
 
+## What to look for on the piano
+
+Compare **Classic Studio**, **Cinematic Concert** and **Minimal** at
+the same waiting pitch. The material and scenery can change, but the
+tiles must stay straight. The target, key position and grade should not change.
+Look for a narrow contact line, ivory front walls, elevated ebony caps
+with rounded shadows, and the reflected edge on the cabinet. The wakes
+fade to transparency rather than ending in a rectangular band.
+
+Press C4 and then C-sharp 4. The pressed cap should cover part of its
+front wall and uncover it again on release. A wrong key still moves
+but cannot disintegrate a tile. A strict chord needs all its voices
+and sufficient hold time before the edge lights up. Watch a long
+note against a short one: the body stays intact above the rail and
+each lane loses only the portion entering the keys. Releasing a note
+with the pedal down should lift the cap while the note continues to
+sound. The note-on, evaluation and sound lifetime are separate events.
+
 The [visualizer engine](KEYFLOW_VISUALIZER_ENGINE.md) describes the
 shared timing and note geometry. See [motion and performance](KEYFLOW_ANIMATION_PERFORMANCE.md)
 for quality settings, measurement definitions and limitations.

@@ -161,7 +161,7 @@ def report(path, rows):
 def main():
     catalog = json.loads((HERE / "reference.json").read_text(encoding="utf-8"))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("fixture", choices=("duff", "alouette", *ORIGINALS))
+    parser.add_argument("fixture", choices=(*(k for k in catalog if k != "method"), *ORIGINALS))
     parser.add_argument("--pdf", type=Path, help="Local pinned historical page")
     parser.add_argument("--dpi", type=int, default=200)
     parser.add_argument("--audiveris", type=Path)

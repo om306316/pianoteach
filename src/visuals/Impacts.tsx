@@ -1,38 +1,48 @@
-import { createPicture, Picture } from '@shopify/react-native-skia';
-import { useEffect, useMemo } from 'react';
-import { useDerivedValue } from 'react-native-reanimated';
-import { compileMask, drawImpacts } from './effects/draw';
-import { prepareImpacts } from './effects/particles';
-import type { ConcertScene } from './scene';
+import { createPicture, Picture, type SkPath } from '@shopify/react-native-skia';
+import { useMemo, type PropsWithChildren } from 'react';
+import { useDerivedValue, type DerivedValue } from 'react-native-reanimated';
+import { compileMask, drawContact, drawImpacts, sprayBuffer } from './effects/draw';
+import { prepareImpacts, prepareSpray } from './effects/particles';
+import { runwayScale, type ConcertScene } from './scene';
 
 interface ImpactsProps {
   width: number;
   height: number;
-  scene: ConcertScene;
+  scene?: ConcertScene;
+  masks?: DerivedValue<Record<string, SkPath>>;
 }
 
-export function Impacts(props: ImpactsProps) {
-  // Canvas reconciles separately from the native cue. Let the child picture
-  // register its derived values before the visual clock takes this batch.
-  const { commitImpacts, settings, effect } = props.scene;
-  useEffect(commitImpacts, [commitImpacts]);
-  return settings.intensity > 0 && effect !== 'none' ? <BurstPicture {...props} /> : null;
-}
-
-function BurstPicture({ width, height, scene }: ImpactsProps) {
-  const { sceneMs, bursts, effect, settings } = scene;
-  const { quality, intensity, particles, glow, trail, dissolveMs, style, speed, lifetimeMs, fluid } = settings;
-  const mask = useMemo(() => compileMask(), []);
+export function Impacts({ width, height, scene, children, masks }: PropsWithChildren<ImpactsProps>) {
+  const { sceneMs, positionMs, bursts, effect, settings } = scene ?? {};
+  const { pixelsPerMs } = runwayScale(height);
+  const pool = useMemo(() => settings?.intensity && effect ? prepareSpray(effect, settings) : null, [effect, settings]);
+  const shader = !!pool && settings?.quality !== 'low';
+  const mask = useMemo(() => shader ? compileMask() : null, [shader]);
+  const buffer = useDerivedValue(() => sprayBuffer(pool?.available ?? 0));
   const empty = useMemo(() => createPicture(() => {}, { width: 1, height: 1 }), []);
-  const plan = useDerivedValue(() => prepareImpacts(bursts.get(), effect, {
-    quality, intensity, particles, glow, trail, dissolveMs, style, speed, lifetimeMs, fluid,
-  }));
-  const picture = useDerivedValue(() => {
+  const plan = useDerivedValue(() => bursts && pool ? prepareImpacts(bursts.get(), pool) : null);
+  const plume = useDerivedValue(() => {
     const frame = plan.get();
-    if (!frame || width <= 0 || height <= 0) return empty;
-    const now = sceneMs.get();
-    if (now - frame.chords[0].atMs >= frame.lifetimeMs) return empty;
-    return createPicture(canvas => drawImpacts(canvas, frame, now, width, height, mask), { width, height });
+    if (!frame || !sceneMs || !positionMs) return empty;
+    const now = sceneMs.get(), position = positionMs.get();
+    const slots = buffer.get();
+    return createPicture(canvas => drawImpacts(slots, canvas, frame, now, position, width, height), { width, height });
   });
-  return <Picture picture={picture} />;
+  const edge = useDerivedValue(() => {
+    const frame = plan.get();
+    if (!frame || !sceneMs || !positionMs) return empty;
+    const now = sceneMs.get(), position = positionMs.get();
+    const cuts = masks?.get();
+    return createPicture(canvas => drawContact(canvas, frame, now, position, mask, cuts, position * pixelsPerMs),
+      { width, height });
+  });
+  // Particles pass behind the notes. Only the thin, rail-anchored reaction
+  // front is painted over the material, never subtracted from it.
+  return (
+    <>
+      {pool && <Picture picture={plume} />}
+      {children}
+      {pool && <Picture picture={edge} />}
+    </>
+  );
 }

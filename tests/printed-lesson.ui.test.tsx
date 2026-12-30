@@ -22,6 +22,8 @@ jest.mock('lucide-react-native', () => new Proxy({}, { get: () => 'Icon' }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.requireActual('node:crypto').randomUUID }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({
+  Paths: { document: 'memory:' },
+  Directory: jest.fn(() => ({ exists: true, list: () => [] })),
   File: jest.fn((uri: string) => ({ bytes: async () => mockFiles.get(uri) })),
 }));
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
@@ -264,7 +266,7 @@ test('repairing an overfull printed measure survives tablet resize, undo, SQLite
   expect(song.tracks[0].notes.map(n => [n.startBeat, n.sourcePage])).toEqual([[0, 2], [4, 2]]);
   const corrections = db.prepare('SELECT corrections FROM songs WHERE id = ?').get(pdf.id)!.corrections;
   expect(JSON.parse(String(corrections))).toHaveLength(2);
-  await press('Start practice');
+  await press('Learn Song');
   await fireEvent(screen.getByTestId('practice-stage'), 'layout', { nativeEvent: { layout: { width: 760, height: 800 } } });
   await press('Play');
   await act(() => { jest.advanceTimersByTime(2080); });
@@ -294,7 +296,7 @@ test('local export cancellation, corrected score, accessible Wait, checkpoint an
   expect(bridge.close).toHaveBeenCalledWith(pdf.id);
 
   await act(() => studio.reload());
-  await press('Start practice');
+  await press('Learn Song');
   expect(ui.getPathname()).toBe('/practice');
   const layout = () => fireEvent(screen.getByTestId('practice-stage'), 'layout', {
     nativeEvent: { layout: { width: 420, height: 320 } },

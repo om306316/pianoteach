@@ -2,7 +2,7 @@ import type {
   InputEvent, Lesson, LessonDecision, LessonEvent, LessonOptions, LessonPhase, LessonSnapshot,
   PianoNoteEvent, Song, SongNote,
 } from '../contracts';
-import { Feedback, type Strike } from './feedback';
+import { Feedback, releaseWindow, type Strike } from './feedback';
 import { clockEpsilonMs, compile, upperBound } from './timeline';
 
 interface Key {
@@ -29,13 +29,17 @@ type Status = 'IDLE' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 const pulseMs = 32;
 const releaseLookbackMs = { touch: 0, midi: 2 * pulseMs, microphone: 32 + 4 * 12 + pulseMs };
 
-export function createLesson(song: Song, options: LessonOptions = {}, outbox?: LessonDecision[]): Lesson {
+export function createLesson(
+  song: Song, options: LessonOptions = {}, outbox?: LessonDecision[],
+  observeKey?: (event: PianoNoteEvent, repeatedDown: boolean) => void,
+): Lesson {
   const score = compile(song, options);
   const { events, map, windows, startIndex, startMs, endMs, startBeat, endBeat } = score;
   const wait = !options.mode || options.mode === 'wait';
   const demo = options.mode === 'demo';
   const loop = options.loop ?? false;
-  const strict = options.strictHold ?? false;
+  const assessRelease = !!options.assessRelease;
+  const strict = options.strictHold || assessRelease;
   const penalize = options.penalizeExtras ?? true;
   const octave = options.tolerateOctave ?? false;
   const latency = options.latencyMs ?? 0;
@@ -65,12 +69,18 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
   const missed = new Map<number, SongNote>();
   let feedback = new Feedback(previous?.metrics);
   const checkpoint = previous && feedback.snapshot();
+  let passMetrics = checkpoint;
+  let passStart = startIndex;
+  // Grades can settle out of order (a long bass under short melody notes).
+  // Retain their original targets, not a copy of every cumulative snapshot.
+  let grades: { beat: number; apply: (result: Feedback) => void }[] = [];
   let status: Status = 'IDLE';
   let cue: LessonPhase | undefined;
   let index = startIndex;
   let clock = 0;
   let started = 0;
   let elapsedAtEnd = 0;
+  let finishedBeat = endBeat;
   let acceptFrom = 0;
   let countUntil = 0;
   let origin = 0; // Native timestamp at mapped beat zero, re-anchored only at transport changes.
@@ -79,6 +89,24 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
   let iteration = 1;
   let revision = 0;
   let seekCount = 0;
+
+  function grade<T>(event: LessonEvent, apply: (result: Feedback) => T): T {
+    grades.push({ beat: event.startBeat, apply });
+    return apply(feedback);
+  }
+
+  function rewindGrades(target: number) {
+    // A reopened checkpoint contains totals, not individual grades. Once
+    // inside that prefix it cannot also count towards a new performance.
+    if (target < passStart) {
+      passStart = 0;
+      passMetrics = undefined;
+    }
+    const before = events[target]?.startBeat ?? endBeat;
+    feedback = new Feedback(passMetrics);
+    grades = grades.filter(mark => mark.beat < before);
+    for (const mark of grades) mark.apply(feedback);
+  }
 
   function offset(i: number) {
     // Negative calibration can use the count-in, but not time before Play.
@@ -102,8 +130,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
   // Copy only the presentation fields, in target order even when proofs resolve out of order.
   function accepted(event: LessonEvent, strikes: Iterable<Strike>) {
     if (!outbox) return;
-    const hits = Array.from(strikes, ({ note, actual, velocity, source, time }) =>
-      Object.freeze({ note, actual, velocity, source, attackMs: time }));
+    const hits = Array.from(strikes, ({ attackId, note, actual, velocity, source, time }) =>
+      Object.freeze({ attackId, note, actual, velocity, source, attackMs: time }));
     hits.sort((a, b) => a.note.midiNote - b.note.midiNote);
     outbox.push({
       kind: 'accepted', iteration, clockMs: clock, event, hits: Object.freeze(hits),
@@ -122,7 +150,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     const limit = counting ? entry : wait && current ? current.startBeat : endBeat;
     let beat: number;
     if (status === 'IDLE') beat = entry;
-    else if (status === 'COMPLETED') beat = wait ? events[events.length - 1].startBeat : endBeat;
+    else if (status === 'COMPLETED') beat = finishedBeat;
     else beat = liveBeat(limit, !!atGate);
     const moving = status === 'ACTIVE' && beat < limit;
     let phase: LessonPhase;
@@ -151,12 +179,23 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       metrics: feedback.snapshot(),
       elapsedMs: priorElapsed + (status === 'COMPLETED' ? elapsedAtEnd : clock - started),
       iteration, clockMs: clock, moving,
-      boundaryBeat: moving ? (counting ? entry : Math.min(limit, map.nextChange(beat))) : beat,
+      // A paused count-in still belongs to the destination tempo, not the preceding bar.
+      boundaryBeat: counting ? entry : moving ? Math.min(limit, map.nextChange(beat)) : beat,
       revision, ...(seekCount && { seekCount }),
     };
     if (proofs.size > 0) {
+      const first = pendingGrades.values().next().value;
+      if (first) {
+        result.pendingHold = { index: first.index, measure: events[first.index].measure, progress: first.index / events.length };
+      }
       let fraction = 1;
-      for (const s of proofs.keys()) fraction = Math.min(fraction, (clock - s.time) / s.length);
+      for (const s of proofs.keys()) {
+        const elapsed = clock - s.time;
+        fraction = Math.min(fraction, elapsed / s.length);
+        if (assessRelease && elapsed >= s.length - releaseWindow(s.length) / 2) {
+          (result.releaseDue ??= []).push(s.actual);
+        }
+      }
       result.holdProgress = Math.max(0, fraction);
     }
     return result;
@@ -172,15 +211,20 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     cue = undefined;
   }
 
-  function finish(when: number) {
+  function finish(when: number, beat = endBeat) {
     clearInput();
     elapsedAtEnd = Math.max(0, when - started);
+    finishedBeat = beat;
+    grades.length = 0;
     status = 'COMPLETED';
     revision++;
   }
 
   function repeat(when: number, passes: number) {
     missed.clear();
+    passMetrics = feedback.snapshot();
+    passStart = 0;
+    grades.length = 0;
     iteration += passes;
     revision += passes;
     index = 0;
@@ -199,16 +243,16 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     let ready = 0;
     for (const s of matched.values()) {
       attack = Math.max(attack, s.time);
-      ready = Math.max(ready, s.time + (strict ? s.length : 0));
-      feedback.correct(s);
+      ready = assessRelease ? clock : Math.max(ready, s.time + (strict ? s.length : 0));
+      grade(s.event, result => result.correct(s));
     }
-    if (matched.size > 1) feedback.chord(true);
+    if (matched.size > 1) grade(events[index], result => result.chord(true));
     accepted(events[index], matched.values());
     matched.clear();
     const previous = windows[index++];
     if (index === events.length) {
       if (loop) repeat(ready, 1);
-      else finish(ready);
+      else finish(ready, events[index - 1].startBeat);
       return;
     }
     // Spend the verified hold on the next gap, but never pass the next gate.
@@ -235,8 +279,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     // not earn credit twice when their onsets fall inside that replay.
     for (const proof of pendingGrades) {
       if (proof.remaining) break;
-      for (const s of proof.earned) feedback.correct(s);
-      if (events[proof.index].notes.length > 1) feedback.chord(!proof.failed);
+      for (const s of proof.earned) grade(s.event, result => result.correct(s));
+      if (events[proof.index].notes.length > 1) grade(events[proof.index], result => result.chord(!proof.failed));
       if (!proof.failed) accepted(events[proof.index], proof.earned);
       pendingGrades.delete(proof);
     }
@@ -244,13 +288,13 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
 
   function resolveHold(s: Strike, group: Proof, duration: number) {
     detach(s);
-    feedback.hold(s, duration, true);
+    const error = grade(s.event, result => result.hold(s, duration, true, assessRelease));
     group.remaining--;
-    if (duration + clockEpsilonMs < s.length) {
+    if (error) {
       group.failed = true;
-      muted(s.event, 'short', s.actual);
+      muted(s.event, error, s.actual);
       if (wait) {
-        if (s.event.notes.length > 1) feedback.chord(false);
+        if (s.event.notes.length > 1) grade(s.event, result => result.chord(false));
         retry();
         return;
       }
@@ -264,12 +308,22 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
 
   function verifyHolds(input?: InputEvent) {
     for (const [s, group] of proofs) {
+      // A same-tick tap has an onset to grade but no physical hold to prove.
+      if (s.length === 0) {
+        resolveHold(s, group, 0);
+        continue;
+      }
       const key = keys.get(s.key);
       if (!key || (input && input.source !== key.source)) continue;
       // An ordered source edge proves the stream has reached its timestamp.
       // A render sample alone may be ahead of releases still in flight.
       const through = input?.timestampMs ?? clock - releaseLookbackMs[key.source];
-      if (through + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
+      if (assessRelease) {
+        // Only a real lift can pass. A key still sounding past the window fails once.
+        if (through > s.time + s.length + releaseWindow(s.length) + clockEpsilonMs) {
+          resolveHold(s, group, through - s.time);
+        }
+      } else if (through + clockEpsilonMs >= s.time + s.length) resolveHold(s, group, s.length);
     }
   }
 
@@ -286,8 +340,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       releaseGate();
       return;
     } else {
-      for (const s of matched.values()) feedback.correct(s);
-      if (event.notes.length > 1) feedback.chord(complete);
+      for (const s of matched.values()) grade(event, result => result.correct(s));
+      if (event.notes.length > 1) grade(event, result => result.chord(complete));
       if (complete) accepted(event, matched.values());
     }
     if (!wait) {
@@ -308,7 +362,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     for (const hit of matched.values()) first = Math.min(first, hit.time);
     const expires = first + chordWindow;
     if (now <= expires + clockEpsilonMs || (!wait && expires >= origin + deadline(index))) return;
-    feedback.timeout(event, event.notes.find(n => !matched.has(n.midiNote))!);
+    const missing = event.notes.find(n => !matched.has(n.midiNote))!;
+    grade(event, result => result.timeout(event, missing));
     muted(event, 'timeout');
     retry();
   }
@@ -323,7 +378,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       missed.clear();
       for (const n of event.notes) {
         if (!matched.has(n.midiNote)) {
-          feedback.miss(n, event);
+          grade(event, result => result.miss(n, event));
           missed.set(n.midiNote, n);
         }
       }
@@ -339,7 +394,15 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     if (clock + clockEpsilonMs < countUntil + leadInMs) return;
     verifyHolds(input);
     expirePartial(input?.timestampMs);
-    if (wait) return;
+    if (wait) {
+      // A seek can land in the rest after the last gate. There is then
+      // nothing left to wait for, but the remaining score time still runs.
+      if (index === events.length && clock + clockEpsilonMs >= origin + endMs) {
+        if (loop) repeat(origin + endMs, 1);
+        else finish(origin + endMs);
+      }
+      return;
+    }
     advanceTimed(input);
     finishPass(input);
   }
@@ -348,7 +411,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     const end = origin + passEnd;
     if (index < events.length || proofs.size || clock + clockEpsilonMs < end) return;
     if (!loop) {
-      finish(end);
+      finish(assessRelease ? clock : end);
       return;
     }
     const period = normalEnd - startMs;
@@ -369,12 +432,12 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     const proof = proofs.get(s);
     if (proof) resolveHold(s, proof, when - s.time);
     else if (matched.get(s.note.midiNote) === s) matched.delete(s.note.midiNote);
-    else if (!strict) feedback.hold(s, when - s.time, false);
+    else if (!strict) grade(s.event, result => result.hold(s, when - s.time, false));
   }
 
   function extra(key: Key, event: LessonEvent) {
     if (!penalize) return;
-    feedback.extra(event, key.pitch);
+    grade(event, result => result.extra(event, key.pitch));
     muted(event, 'extra', key.pitch);
     key.wrong = true;
     cue = 'WRONG_INPUT';
@@ -382,17 +445,21 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
 
   function attack(id: string, key: Key, input: PianoNoteEvent) {
     if (key.time + clockEpsilonMs < countUntil + leadInMs) return;
-    if (key.source === 'midi') feedback.velocity(input.velocity);
     const event = events[index];
     const window = windows[index];
     const early = event && key.time + clockEpsilonMs < origin + (wait ? window.at : window.early + offset(index));
     const late = missed.get(key.pitch);
+    if (key.source === 'midi') {
+      const target = late && (early || !event) ? events[index - 1] : event ?? events[events.length - 1];
+      grade(target, result => result.velocity(input.velocity));
+    }
     if (late && (early || !event)) {
       // The missed target is already charged. Preserve the timing evidence
       // without reopening it or also charging an extra key for the same miss.
       const previous = windows[index - 1];
       if (key.time > origin + deadline(index - 1)) {
-        feedback.late(late, key.pitch, key.time - (origin + previous.at) - offset(index - 1));
+        const deviation = key.time - (origin + previous.at) - offset(index - 1);
+        grade(events[index - 1], result => result.late(late, key.pitch, deviation));
         muted(events[index - 1], 'late', key.pitch);
         missed.delete(key.pitch);
         key.wrong = true;
@@ -419,7 +486,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     if (!pitchMatches || early) {
       if (!pitchMatches && (matched.size || early)) extra(key, early && index ? events[index - 1] : event);
       else {
-        feedback.wrong(target, key.pitch, early ? deviation : undefined);
+        grade(event, result => result.wrong(target, key.pitch, early ? deviation : undefined));
         muted(event, 'wrong', key.pitch);
         key.wrong = true;
         cue = 'WRONG_INPUT';
@@ -429,7 +496,7 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     cue = undefined;
     const release = Math.min(endBeat, target.startBeat + target.durationBeats);
     const strike: Strike = {
-      event, note: target, key: id, actual: key.pitch, time: key.time,
+      attackId: input.id, event, note: target, key: id, actual: key.pitch, time: key.time,
       source: input.source, velocity: input.velocity,
       length: map.millisecondsAt(release) - window.at,
       deviation: Math.abs(deviation) < clockEpsilonMs ? 0 : deviation, tolerance: window.tolerance,
@@ -449,6 +516,8 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
         !Number.isInteger(e.velocity) || e.velocity < 0 || e.velocity > 127)) return snapshot();
     if (seen.size === 1024) seen.delete(seen.values().next().value!);
     seen.add(e.id);
+    // This edge can itself prove the final hold, which detaches input in advance().
+    if (e.eventType === 'note_off' || (e.eventType === 'note_on' && !e.velocity)) observeKey?.(e, false);
     advance(Math.max(clock, e.timestampMs), e);
     if (status !== 'ACTIVE' || e.timestampMs < acceptFrom) return snapshot();
     if (e.eventType === 'pedal') {
@@ -469,12 +538,19 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
           old.down = false;
           if (old.source !== 'midi' || !pedals.has(channel)) lift(id, old, e.timestampMs);
         }
-      } else if (!old?.down && (!old || e.timestampMs >= old.time)) {
+      } else if (!old || e.timestampMs >= old.time) {
+        // MIDI sequencers can overlap distinct attacks on one channel/key.
+        // Show each instance, but require a fresh physical press for credit.
+        if (old?.down) {
+          if (e.source === 'midi') observeKey?.(e, true);
+          return snapshot();
+        }
+        observeKey?.(e, false);
         if (wait && old?.strike && proofs.has(old.strike)) {
           // A re-strike while the pedal is still down did not silence this hold.
           old.down = true;
           old.time = e.timestampMs;
-          feedback.velocity(e.velocity);
+          grade(old.strike.event, result => result.velocity(e.velocity));
           extra(old, old.strike.event);
           return snapshot();
         }
@@ -491,6 +567,19 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
     return snapshot();
   }
 
+  function moveTo(position: number, target: number) {
+    clearInput();
+    if (status === 'IDLE') status = 'PAUSED';
+    index = target;
+    acceptFrom = countUntil = clock;
+    origin = clock - position;
+    resetPass(position);
+    if (target === events.length) passEnd = endMs;
+    seekCount++;
+    revision++;
+    return snapshot();
+  }
+
   return {
     events, millisecondsAt: map.millisecondsAt, snapshot, input,
     start(now) {
@@ -498,6 +587,9 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       clearInput();
       seen.clear();
       if (status !== 'IDLE') feedback = new Feedback(checkpoint);
+      passMetrics = checkpoint;
+      passStart = startIndex;
+      grades.length = 0;
       status = 'ACTIVE';
       started = clock = acceptFrom = now;
       index = startIndex;
@@ -539,17 +631,19 @@ export function createLesson(song: Song, options: LessonOptions = {}, outbox?: L
       }
       const target = upperBound(events, measure - 1, event => event.measure);
       if (target >= events.length) throw new RangeError('There are no more notes in this part.');
-      // Move the time origin, never replay skipped events through grading.
-      clearInput();
-      status = 'PAUSED';
-      index = target;
-      countUntil = clock;
-      const position = map.millisecondsAt(beat);
-      origin = clock - position;
-      resetPass(position);
-      seekCount++;
-      revision++;
-      return snapshot();
+      return moveTo(map.millisecondsAt(beat), target);
+    },
+    seekBy(seconds) {
+      if (demo || status === 'COMPLETED') throw new Error('Choose an active or paused practice run.');
+      if (seconds !== -10 && seconds !== 10) throw new RangeError('Choose a ten-second practice jump.');
+      // Count-in is outside the score. At a Wait gate the real clock keeps
+      // advancing but the mapped position stays at the required onset.
+      const here = status === 'IDLE' || clock < countUntil ? entryMs :
+        Math.min(clock - origin, wait && windows[index] ? windows[index].at : endMs);
+      const position = Math.max(startMs, Math.min(endMs, here + seconds * 1000));
+      const target = upperBound(windows, position - clockEpsilonMs, window => window.at);
+      if (seconds < 0) rewindGrades(target);
+      return moveTo(position, target);
     },
     resume(now) {
       if (status === 'PAUSED' && Number.isFinite(now) && now >= clock) {

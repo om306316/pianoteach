@@ -3,11 +3,11 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { configureFonts, MD3DarkTheme, ThemeProvider, type MD3Theme } from 'react-native-paper';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { Preferences } from '../contracts';
-import { handPalette } from './palette';
+import { handPalette, neutralInk } from './palette';
 
 const colors = {
   bg: '#080A14', backdrop: '#0D1020', surface: '#15192C', raised: '#1D2340', elevated: '#292F4F',
-  text: '#F8FAFF', secondary: '#B8C0D8', muted: '#A3ADC8',
+  text: '#F8FAFF', secondary: neutralInk, muted: '#A3ADC8',
   divider: '#303752', outline: '#828EB5',
   primary: '#B39AFF', primarySoft: '#D8CDFF', selection: '#372E65', indigo: '#7379FF',
   violet: handPalette.violet, violetText: '#C7B7FF', blue: '#88B9FF',
